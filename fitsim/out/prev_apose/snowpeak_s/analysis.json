@@ -1,0 +1,65 @@
+{
+ "stage": "analyze",
+ "sim": "fitsim/out/sim/snowpeak_s",
+ "size": "snowpeak_s",
+ "garment": "fitsim/out/garment/garment_snowpeak_s.json",
+ "hem": {
+  "front_mean_m": 0.846888,
+  "back_mean_m": 0.84306,
+  "mean_m": 0.844974,
+  "lowest_m": 0.841882,
+  "highest_m": 0.848693,
+  "crotch_m": 0.840815,
+  "below_crotch_cm": -0.415872
+ },
+ "chest": {
+  "band_height_m": 1.285571,
+  "course_strain_mean": 0.001399,
+  "max_principal_strain_mean": 0.007914
+ },
+ "girths": {
+  "chest": {
+   "height_m": 1.285571,
+   "garment_cm": 101.783133,
+   "body_cm": 92.007761,
+   "ease_cm": 9.775372
+  },
+  "waist": {
+   "height_m": 1.096893,
+   "garment_cm": 102.539086,
+   "body_cm": 75.007162,
+   "ease_cm": 27.531925
+  },
+  "hips": {
+   "height_m": 0.915649,
+   "garment_cm": 103.162133,
+   "body_cm": 90.019573,
+   "ease_cm": 13.14256
+  }
+ },
+ "strain": {
+  "course_p05": -0.001095,
+  "course_p95": 0.079522,
+  "max_p95": 0.130061,
+  "max_p99": 0.291168
+ },
+ "distance_to_body_cm": {
+  "median": 1.5494,
+  "p95": 4.88512
+ },
+ "seams": {
+  "gap_max_mm": 0.0,
+  "gap_mean_mm": 0.0,
+  "gap_p95_mm": 0.0
+ },
+ "penetration": {
+  "vertices_inside_body": 0,
+  "fraction": 0.0,
+  "max_depth_mm": 0.0
+ },
+ "mesh": {
+  "welded_vertices": 6619,
+  "triangles": 13060
+ },
+ "pose": "A-pose (MakeHuman default, arms ~41 deg from vertical)"
+}

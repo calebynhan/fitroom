@@ -1,4 +1,4 @@
-# Physics fit pipeline: results (2026-11-30)
+# Physics fit pipeline: results (2026-11-30, updated the same day: round 2)
 
 Every number below is read from the stage outputs in `fitsim/out/` (`fitsim/summary.py` prints them).
 **No input in `inputs/` existed**, so every result runs on labelled placeholders (list at the end). The pipeline is
@@ -10,13 +10,66 @@ built and verified as machinery; whether it matches reality is unknown until rea
 |---|---|---|
 | 1 Body | **PASS** | Every circumference within 0.02 cm of `body.json` (threshold 1 cm). On placeholder numbers. |
 | 2 Garment spec | **BUILT; tracing NOT VERIFIED** | No panel photos, so the panels are drafted from UNIQLO's chart. The tracer passes its self-test on synthetic photos. Panels image sent for review. |
-| 3 Simulation | **PASS** | Blender cloth: stitched, draped, welded seams, zero body penetration, per-vertex strain map. Stayed on Blender (see "Warp"). |
+| 3 Simulation | **PASS** | Blender cloth: stitched, draped in the A-pose, then arms lowered to a natural stance (round 2); welded seams, per-vertex strain map. Stayed on Blender (see "Warp"). |
 | 4 Sizes | **PASS** | All 8 sizes graded to the chart (worst error 0.0001 cm) and simulated. |
-| 5 Checks | **PASS** | Two runs bitwise identical. XXS: chest strain 2.46 % vs 0.03 % for S; hem 5.2 cm higher. |
-| 6 Validation | **BUILT; NOT RUN (no photos)** | Self-test on pseudo-photos passes: IoU 0.994 identity, hem error within 0.2 cm of truth. |
+| 5 Checks | **PASS** | Two runs bitwise identical. XXS: chest strain 2.18 % vs 0.47 % for S; hem 4.9 cm higher. |
+| 6 Validation | **BUILT; NOT RUN (no usable photos)** | Self-test on pseudo-photos passes: IoU 0.994 identity, hem error within 0.45 cm of truth. Your Snow Peak photo allowed only a rough check (round 2). |
 | 7 Tuning | **CANNOT EVALUATE: STOP** | Needs photos of two sizes. The self-test recovers a known fabric exactly, but that test is circular by design. |
 | 8 Shortcut | **RAN; shortcut unusable for this item** | UNIQLO's flat-lay is styled (sides folded under): chest reads 22.7 cm narrow, length 9.7 cm long. |
 | 9 Integration | **NOT STARTED** | Gated on step 7 passing and on your go-ahead. |
+
+## Round 2: natural stance, your Snow Peak S, your photo
+
+**Your Snow Peak S** (`inputs/garments/snowpeak_S.json`, measured flat: chest 52, length 70, shoulder 46, sleeve 21
+from the shoulder seam) is now a real input.
+- In chart terms: chest 104, length 70, shoulder 46, sleeve 44 from centre back, nearly the same as UNIQLO's S
+  (106 / 69 / 46.5 / 45).
+- `measured.py` drafts it from those four numbers. Armhole depth, neck, and sleeve width and opening still come from
+  drafting conventions, until you measure them.
+- Simulated on the placeholder body: hem 0.8 cm above the crotch, chest ease 10.0 cm, chest strain +0.29 %.
+
+**Natural stance (now the default).** MakeHuman's body stands in an A-pose (arms 41° out); you and every shopper
+stand with arms down.
+- Each simulation now drapes in the A-pose, then lowers the arms to 12° from vertical while the cloth keeps moving
+  (`pose.py`, MPFB's rig).
+- First attempt raised the shirt: the skinning lifted the trapezius 6–7 mm as the arm came down. The rotation now
+  fades out on the neck side of the shoulder joint, and the shoulder line stays put.
+- What the pose does, across all 8 sizes:
+  - **Hem:** moves only 0.0–0.6 cm (upward, because this pattern's flat sleeve cap tugs the armhole up when the arm
+    hangs).
+  - **Sleeves:** hang 3 cm lower.
+  - **Strain:** the 99th percentile rises (S: 23 % → 40 %), concentrated where the sleeve cap pulls over the lowered
+    shoulder.
+- A-pose numbers are kept in `out/prev_apose/`.
+
+**Your photo (Snow Peak S, family photo).** It has no metric scale: cut at mid-thigh, arms partly hidden, and a
+screenshot without camera data. So it allows a rough check only, and the image is never stored in the repo.
+
+| check | your photo | simulation | verdict |
+|---|---|---|---|
+| neck-to-hem ÷ neck-to-sleeve-hem (needs no scale) | 2.22 | 2.27 | agrees within 2 % (~0.6 cm) |
+| chin to hem, with your head as the ruler | 67.7–78.9 cm (0–4 cm of hair) | 68.7 cm | consistent, but ±6 cm can't test 2 cm |
+| width mid-torso, shirt length as the ruler | 36 cm | 37 cm | agrees |
+| width across shoulders and sleeves | 46 cm | 54 cm | **simulation 8 cm wider** |
+| arm angle | ~5° | 12° | photo arms closer |
+
+The width gap points at two unmeasured inputs:
+- **Your shoulder breadth.** The body has MakeHuman's average shoulders: 51.2 cm with arms relaxed, against a
+  typical 45–48 cm for a slim build.
+- **The sleeve width.** It's a drafting rule, 38 cm around the bicep.
+
+`body.py` now accepts `shoulderBreadthCm` (two books against the outside of your upper arms, tape between them) and
+frees MakeHuman's torso-width target to reach it. Tested: a hypothetical 46 cm is reached within 0.05 cm, with chest,
+waist and hips still within 0.02 cm. `measured.py` accepts `armholeFlatCm`, `bicepFlatCm`, `sleeveOpeningFlatCm`,
+`hemFlatCm`, `neckWidthCm` and `frontNeckDropCm`.
+
+Natural-stance caveats:
+- **Contact at the armpits:** 1–2 vertices sit 1.3–2.4 mm into the body in a few sizes, the Snow Peak and the stress
+  test, where arm and torso nearly meet (6,000+ vertices each; too small to move a fit number).
+- **Ease reads low for the loosest sizes:** the lowered arms press an oversized tee's spare side fabric against the
+  body (3XL reads 32.4 cm against XXL's 32.0).
+- **Validation self-test is closer to its tolerance:** 0.45 cm against 0.5, because the hanging arms now sit next to
+  the hem in front views.
 
 ## 1. Body: PASS
 
@@ -96,15 +149,17 @@ there's no perspective correction: shoot straight down.
 1. **Sew, unwelded:** panels wrapped isometrically around a copy of the body shrunk toward its MPFB bones. Sewing
    springs close the seams (from 24 cm apart to under 3 mm by frame 40).
 2. **Weld:** seam pairs merged into single vertices.
-3. **Grow and settle:** the body grows back inside the garment with gravity on, then the garment settles (200 frames).
+3. **Grow and settle:** the body grows back inside the garment with gravity on.
+4. **Lower the arms:** from the A-pose to 12° from vertical (frames 120–180), then settle (260 frames in all, ~5 min
+   alone or ~10 min with four runs sharing 4 CPUs).
 
 The rest shape is the flat pattern; after welding it's a 3-D shape whose edge lengths match the pattern to 0.07 %
 on average (worst edge 2–7 %, where four seams meet). Strain is always measured against the flat pattern.
 
-Size S:
-- Hem 1.4 cm above the crotch.
-- Chest ease 10.9 cm, measured on the draped garment.
-- Chest strain +0.03 % (loose, as expected); strain concentrates where the dropped shoulder sits on the deltoid.
+Size S (natural stance):
+- Hem 2.0 cm above the crotch.
+- Chest ease 9.5 cm, measured on the draped garment.
+- Chest strain +0.47 % (loose, as expected); strain concentrates where the dropped shoulder sits on the deltoid.
 - Zero vertices inside the body; seams closed.
 - Outputs: `out/sim/S/draped.glb` (textured), `draped_strain.glb`, `strain_map.png`, per-vertex strain in `draped.npz`.
 
@@ -124,13 +179,15 @@ Your rule was to switch to NVIDIA Warp if tight fits caused collision failures. 
 | Blender at my first settings (quality 10, collision quality 4, 1 cm inner shell) | 153 | 5.2 cm |
 | Thicker inner shell (4 cm) + collision quality 8 | 2 | — |
 | Same, plus quality 20 | **0** (chest strain 11.1 %) | — |
+| Same, natural stance (arms lowered after the drape) | 1 (chest strain 9.4 %) | 2.4 mm |
 
 The penetration crept in during settling, under sustained tension, not during the grow phase. The fix was
 collision settings, not a new solver, so I stayed on Blender. These are now the defaults for every run: about 2x
 slower, ~7 min per size with 3–4 runs in parallel on 4 CPUs.
 
-The shortcut garment's penetrations (below) turned out to be bugs in my photo estimator, not tightness. All eight
-real sizes have zero penetration under both settings.
+The shortcut garment's penetrations (below) turned out to be bugs in my photo estimator, not tightness. In the A-pose
+all eight real sizes had zero penetration; in the natural stance a few have 1–2 vertices touching 1.3–1.6 mm into the
+armpit.
 
 ## 4. Sizes: PASS
 
@@ -139,28 +196,31 @@ redrafts, so it works on traced patterns too). The shoulder point and sleeve cap
 measurement and cap ease stay right. Worst |pattern − chart| over all sizes: 0.0001 cm. Grade nest:
 `out/garment/grade_nest.png`.
 
-| size | hem m | hem vs crotch cm | chest strain % | chest ease cm | strain p99 % | inside body |
-|---|---|---|---|---|---|---|
-| XXS | 0.908 | +6.7 | +2.46 | 3.8 | 47 | 0 |
-| XS | 0.884 | +4.3 | +0.41 | 7.0 | 34 | 0 |
-| **S** | 0.855 | +1.4 | +0.03 | 10.9 | 23 | 0 |
-| M | 0.825 | −1.5 | +0.11 | 16.0 | 15 | 0 |
-| L | 0.795 | −4.6 | +0.19 | 21.5 | 15 | 0 |
-| XL | 0.772 | −6.8 | +0.12 | 29.1 | 10 | 0 |
-| XXL | 0.772 | −6.9 | +0.04 | 36.1 | 7 | 0 |
-| 3XL | 0.763 | −7.8 | +0.06 | 41.2 | 5 | 0 |
+Natural stance (the default since round 2); the A-pose hem is shown for comparison:
+
+| size | hem m | A-pose hem m | hem vs crotch cm | chest strain % | chest ease cm | strain p99 % | inside body |
+|---|---|---|---|---|---|---|---|
+| XXS | 0.909 | 0.908 | +6.9 | +2.18 | 4.6 | 66 | 2 (1.3 mm) |
+| XS | 0.887 | 0.884 | +4.6 | +0.76 | 7.9 | 53 | 0 |
+| **S** | 0.861 | 0.855 | +2.0 | +0.47 | 9.5 | 40 | 0 |
+| M | 0.828 | 0.825 | −1.3 | +0.33 | 17.3 | 29 | 0 |
+| L | 0.799 | 0.795 | −4.1 | +0.12 | 19.0 | 27 | 0 |
+| XL | 0.773 | 0.772 | −6.8 | +0.16 | 26.0 | 18 | 2 (1.6 mm) |
+| XXL | 0.774 | 0.772 | −6.6 | +0.21 | 32.0 | 11 | 2 (1.5 mm) |
+| 3XL | 0.765 | 0.763 | −7.6 | +0.09 | 32.4 | 8 | 0 |
 
 - XL and XXL hems match because the chart gives both a 77 cm length.
 - Chest strain under ~0.2 % is noise for the loose sizes.
+- Ease for the loosest sizes reads low in the natural stance (the arms press the spare fabric in; see round 2).
 - Solver-setting sensitivity: changing the collision settings (above) moved hems by at most 0.7 cm (XS; earlier
   numbers in `out/prev_q10/`).
 
 ## 5. Checks: PASS
 
-- **Determinism.** Body, garment mesh and simulation are all bitwise identical between independent runs. Both size
-  S runs hash `62b74d7e…`; they ran under different CPU loads (one alongside three other simulations).
-- **Smallest size vs mine.** XXS chest course strain 2.46 % > S 0.03 %, and the XXS hem is 5.23 cm higher, matching
-  the chart's 5 cm length difference.
+- **Determinism.** Body, garment mesh and simulation are all bitwise identical between independent runs. Both natural
+  stance size S runs hash `396c89e0…` (both A-pose runs hashed `62b74d7e…`); they ran under different CPU loads.
+- **Smallest size vs mine.** XXS chest course strain 2.18 % > S 0.47 %, and the XXS hem is 4.85 cm higher (A-pose:
+  2.46 % vs 0.03 %, 5.23 cm), matching the chart's 5 cm length difference.
 
 ## 6. Validation: built, not run
 
@@ -176,11 +236,13 @@ Self-test with pseudo-photos rendered from the simulations:
 | simulation vs pseudo-photo | mean IoU | hem error front | hem error back |
 |---|---|---|---|
 | S vs S (identity) | 0.994 | +0.00 cm (true 0) | +0.00 cm (true 0) |
-| S vs XXS | 0.806 | −5.48 (true −5.36) | −5.28 (true −5.10) |
-| S vs M | 0.915 | +3.01 (true +3.06) | +2.78 (true +2.90) |
+| S vs XXS | 0.820 | −5.20 (true −4.89) | −4.73 (true −4.82) |
+| S vs M | 0.903 | +2.74 (true +3.19) | +3.34 (true +3.41) |
 
 This checks camera, rendering, segmentation and the cm conversion, not the physics.
-- IoU only moderately separates sizes (S vs M is still 0.915), so hem error is the sharper metric.
+- IoU only moderately separates sizes (S vs M is still 0.903), so hem error is the sharper metric.
+- In the natural stance the worst case is 0.45 cm off (tolerance 0.5 cm): the hanging arms sit next to the hem in
+  front views.
 - Colour segmentation refuses garments whose colour is close to the backdrop's.
 - For real photos, masks (`<view>_mask.png`) are the reliable route.
 
@@ -200,7 +262,7 @@ Caveats:
 - This is circular: it proves the loop works and that silhouettes can identify the fabric with perfect "photos".
 - In that test a 2x stretch error moved the hem only 0.55 cm, and wrong candidates scored only 0.02–0.10 IoU below
   the truth. Real pose and segmentation errors may swamp signals that small.
-- It ran with the earlier collision settings (quality 10); same code path.
+- It ran with the earlier collision settings (quality 10) in the A-pose; same code path.
 
 ## 8. Shortcut (product page only): ran; unusable for this item
 
@@ -249,7 +311,9 @@ Per your instructions, this waits for step 7 to pass and for your go-ahead. One 
 longer contains the 3D viewer (removed 2026-11-09; it's in git history), so "the existing viewer" would need
 restoring or a new one.
 
-## Missing inputs (all of them)
+## Inputs: one real, the rest placeholders
+
+Real: `inputs/garments/snowpeak_S.json` (your Snow Peak S, measured flat).
 
 | input | what was used instead |
 |---|---|
@@ -258,7 +322,20 @@ restoring or a new one.
 | `inputs/fabric.json` | typical 100 % cotton single jersey: 165 g/m², course 25 % / wale 8 % at 5 N on 5 cm, bending length 1.2 / 1.6 cm, μ 0.35 |
 | `inputs/fabric.jpg` | procedural knit texture, UNIQLO colour 07 |
 | `inputs/size_chart.json` | UNIQLO's published chart for E422992-000 (from catalog.json); my size S per CLAUDE.md |
-| `inputs/photos/` | nothing: steps 6–7 only self-tested |
+| `inputs/photos/` | nothing usable (the casual photos sent can't fix a scale): steps 6–7 only self-tested |
 
 Formats and photo protocols: `fitsim/README.md`. Once files are in `inputs/`, `run.py all` re-runs everything,
 and `run.py status` shows what's still a placeholder.
+
+## Next, in order of what limits accuracy most
+
+1. **Body tape measurements**, `inputs/body.json`: chest, waist, hips, inseam, plus shoulder breadth. The body is
+   still the CLAUDE.md numbers with MakeHuman's average shoulders, and your photo suggests the shoulders are too broad.
+2. **Snow Peak details**, laid flat: armhole (end of the shoulder seam straight down to the armpit seam), sleeve width
+   at the underarm, sleeve opening, hem width, neck width, front neck drop. These replace the drafting conventions that
+   still shape the shoulders and sleeves.
+3. **Validation photos** in the Snow Peak (`inputs/photos/snowpeak_s/`): front, left side and back, natural stance
+   (`out/body/body_pose.png`), head to feet, plain wall, taken by someone else about 3 m away at about 1.2 m height,
+   both distances taped, original files. Then the same for a second shirt you own, measured flat the same way, as the
+   held-out garment.
+4. With those, step 7 runs for real. Getting it into the live app comes after it passes, and needs your go-ahead.

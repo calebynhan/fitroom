@@ -72,6 +72,12 @@
   "neck": 1.537456,
   "thigh": 0.828815
  },
+ "measured_on_mesh_not_fitted": {
+  "neckCm": 39.468319,
+  "thighCm": 56.186638,
+  "upperArmCm": 31.428917,
+  "shoulderBreadthCm": 51.173504
+ },
  "not_fitted": {
   "weightKg": 65,
   "mesh_volume_l": 66.721207,
@@ -92,6 +98,7 @@
   "fitsim/out/body/body.glb",
   "fitsim/out/body/body.npz",
   "fitsim/out/body/body_report.json",
-  "fitsim/out/body/body.png"
+  "fitsim/out/body/body.png",
+  "fitsim/out/body/body_pose.png"
  ]
 }

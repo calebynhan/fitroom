@@ -104,6 +104,7 @@ def draft_rules(m: dict) -> dict:
 
 def _torso(name: str, r: dict) -> dict:
     W, Ws, nw = r["half_chest"], r["shoulder_half"], r["neck_half_width"]
+    Wh = r.get("hem_half", W)                 # hem half-width (straight side seam when equal to the chest)
     hps_y = r["length_cb"] + r["back_neck_drop"]
     sp_y = hps_y - r["shoulder_drop"]
     ua_y = hps_y - r["armhole_depth"]
@@ -128,14 +129,14 @@ def _torso(name: str, r: dict) -> dict:
     first, second = ("r", "l") if name == "front" else ("l", "r")
     sx = {"l": L_, "r": R_}
     pieces = [
-        np.array([(-W, 0.0), (W, 0.0)]),                                         # hem (x: -W -> W)
-        np.array([(W, 0.0), (W, ua_y)]),                                         # side on +x
+        np.array([(-Wh, 0.0), (Wh, 0.0)]),                                       # hem (x: -Wh -> Wh)
+        np.array([(Wh, 0.0), (W, ua_y)]),                                        # side on +x
         armhole(+1),                                                              # armhole on +x
         np.array([(Ws, sp_y), (nw, hps_y)]),                                     # shoulder on +x
         neck(+1),                                                                 # neck +x -> -x
         np.array([(-nw, hps_y), (-Ws, sp_y)]),                                   # shoulder on -x
         armhole(-1)[::-1],                                                        # armhole -x: sp -> underarm
-        np.array([(-W, ua_y), (-W, 0.0)]),                                       # side on -x
+        np.array([(-W, ua_y), (-Wh, 0.0)]),                                      # side on -x
     ]
     assert sx[second] == 1 and sx[first] == -1
     return make_panel(name, name, pieces, corners, edges)

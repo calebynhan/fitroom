@@ -608,7 +608,10 @@ tests, fitsim/calibrate.py); statics depend only on stiffness/mass, so runs scal
 doesn't scale with mass); sewing springs are only as stiff as the fabric (seams gaped 9-13 mm), so panels are sewn
 around a shrunk body and then welded; Blender cloth friction is drag-like (can't hold a patch on a 10 deg incline);
 UNIQLO's flat-lay product photos are styled with the sides folded under (chest reads 24 cm narrow), so they can't
-give widths.
+give widths. Round 2 (same day): natural stance by default (drape in the A-pose, then lower the arms to 12 deg with
+the MPFB rig, fitsim/pose.py; the rotation fades out on the neck side of the shoulder or the trapezius rises and lifts
+the shirt); the owner's Snow Peak S measured flat is the first real input (inputs/garments/, fitsim/measured.py);
+photos of people are never committed (inputs/photos/ is gitignored).
 
     .venv/bin/python fitsim/run.py status     # which inputs are real
     .venv/bin/python fitsim/run.py all        # every stage (~45 min on 4 CPUs)

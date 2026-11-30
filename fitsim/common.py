@@ -36,22 +36,21 @@ def load_input(name: str, inputs: Path = INPUTS) -> tuple[dict, dict]:
     its report so a placeholder can never pass for a measurement."""
     real = inputs / name
     if real.exists():
-        return json.loads(real.read_text()), {"file": str(real.relative_to(ROOT)), "placeholder": False,
-                                               "source": "user input"}
+        return json.loads(real.read_text()), {"file": rel(real), "placeholder": False, "source": "user input"}
     ph = PLACEHOLDERS / name
     if not ph.exists():
         raise FileNotFoundError(f"{real} is missing and there is no placeholder {ph}")
     data = json.loads(ph.read_text())
-    return data, {"file": str(ph.relative_to(ROOT)), "placeholder": True,
-                  "source": data.get("_source", "placeholder"), "missing": str(real.relative_to(ROOT))}
+    return data, {"file": rel(ph), "placeholder": True,
+                  "source": data.get("_source", "placeholder"), "missing": rel(real)}
 
 
 def input_path(name: str, inputs: Path = INPUTS) -> tuple[Path | None, dict]:
     """A non-JSON input (fabric.jpg, panels/, photos/): its path if present, else None + provenance."""
     p = inputs / name
     if p.exists() and (p.is_file() or any(p.iterdir())):
-        return p, {"file": str(p.relative_to(ROOT)), "placeholder": False, "source": "user input"}
-    return None, {"file": None, "placeholder": True, "missing": str(p.relative_to(ROOT))}
+        return p, {"file": rel(p), "placeholder": False, "source": "user input"}
+    return None, {"file": None, "placeholder": True, "missing": rel(p)}
 
 
 # ---------------------------------------------------------------------------------------------- output

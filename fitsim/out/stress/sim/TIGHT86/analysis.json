@@ -4,42 +4,42 @@
  "size": "TIGHT86",
  "garment": "fitsim/out/stress/garment_TIGHT86.json",
  "hem": {
-  "front_mean_m": 0.932424,
-  "back_mean_m": 0.943784,
-  "mean_m": 0.938104,
-  "lowest_m": 0.928152,
-  "highest_m": 0.946374,
+  "front_mean_m": 0.938813,
+  "back_mean_m": 0.94911,
+  "mean_m": 0.943961,
+  "lowest_m": 0.935319,
+  "highest_m": 0.951839,
   "crotch_m": 0.840815,
-  "below_crotch_cm": -9.728874
+  "below_crotch_cm": -10.314621
  },
  "chest": {
   "band_height_m": 1.285571,
-  "course_strain_mean": 0.11079,
-  "max_principal_strain_mean": 0.129
+  "course_strain_mean": 0.093827,
+  "max_principal_strain_mean": 0.116871
  },
  "girths": {
   "chest": {
    "height_m": 1.285571,
-   "garment_cm": 95.330815,
-   "body_cm": 92.007761,
-   "ease_cm": 3.323054
+   "garment_cm": 93.80491,
+   "body_cm": 90.498368,
+   "ease_cm": 3.306542
   },
   "waist": {
    "height_m": 1.096893,
-   "garment_cm": 84.088007,
+   "garment_cm": 84.250401,
    "body_cm": 75.007162,
-   "ease_cm": 9.080846
+   "ease_cm": 9.243239
   }
  },
  "strain": {
-  "course_p05": 0.000636,
-  "course_p95": 0.32569,
-  "max_p95": 0.411857,
-  "max_p99": 0.66165
+  "course_p05": 0.000288,
+  "course_p95": 0.369417,
+  "max_p95": 0.494384,
+  "max_p99": 0.834434
  },
  "distance_to_body_cm": {
-  "median": 1.113271,
-  "p95": 1.868663
+  "median": 1.118116,
+  "p95": 1.859127
  },
  "seams": {
   "gap_max_mm": 0.0,
@@ -47,12 +47,33 @@
   "gap_p95_mm": 0.0
  },
  "penetration": {
-  "vertices_inside_body": 0,
-  "fraction": 0.0,
-  "max_depth_mm": 0.0
+  "vertices_inside_body": 1,
+  "fraction": 0.000208,
+  "max_depth_mm": 2.43689
  },
  "mesh": {
   "welded_vertices": 4808,
   "triangles": 9465
+ },
+ "pose": {
+  "arm_from_vertical_deg": 12,
+  "frames": [
+   120,
+   180
+  ],
+  "arms": {
+   "l": {
+    "from_deg": 41.121418,
+    "to_deg": 12,
+    "rotated_deg": 29.121418,
+    "vertices_moved": 2235
+   },
+   "r": {
+    "from_deg": 41.121418,
+    "to_deg": 12,
+    "rotated_deg": 29.121418,
+    "vertices_moved": 2235
+   }
+  }
  }
 }

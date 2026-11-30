@@ -5,8 +5,10 @@
     .venv/bin/python fitsim/validate.py --selftest        # pseudo-photos rendered from simulations (no real photos)
 
 Photo protocol (inputs/photos/):
-  <size>/front.jpg, <size>/side.jpg (your left side), <size>/back.jpg: you wearing that size, standing in the
-  body's pose (fitsim/out/body/body.png: feet hip-width, arms ~40 deg from vertical, palms in), plain background.
+  <size>/front.jpg, <size>/side.jpg (your left side), <size>/back.jpg: you wearing that size (or, for a measured
+  garment, <garment id>/, e.g. snowpeak_s/), standing in the simulation's stance (fitsim/out/body/body_pose.png: feet
+  hip-width, arms hanging relaxed about a hand's width from the thighs, i.e. 12 deg from vertical, palms in), alone,
+  head to feet in frame, plain background, original photos (not screenshots).
   camera.json: {"views": {"front": {"distance_m": 3.0, "height_m": 1.2, "focal_mm_35": 26}, "side": {...}, ...}}
   measured with a tape: lens to the body's centre line on the floor, lens height; camera level and aimed at the
   centre line. focal_mm_35 may be omitted when the photo's EXIF has FocalLengthIn35mmFilm.
@@ -188,8 +190,14 @@ def garment_geometry(sim_dir: Path):
     return dr["v"], dr["f"]
 
 
+def posed_body(sim_dir: Path, body: dict) -> dict:
+    """The body as the simulation left it (posed when the sim used a pose)."""
+    dr = np.load(sim_dir / "draped.npz")
+    return dict(body, v=dr["body_v"]) if "body_v" in dr.files else body
+
+
 def validate(size: str, sim_dir: Path, photos: Path, out: Path, body=None, cams=None, gcol_hex=None) -> dict:
-    body = body or dict(np.load(OUT / "body" / "body.npz"))
+    body = posed_body(sim_dir, body or dict(np.load(OUT / "body" / "body.npz")))
     gv, gf = garment_geometry(sim_dir)
     cams_doc = cams or json.loads((photos / "camera.json").read_text())["views"]
     garment = json.loads((ROOT / json.loads((sim_dir / "sim.json").read_text())["garment"]).read_text())
@@ -242,7 +250,7 @@ SELFTEST_CAMS = {"front": {"distance_m": 3.0, "height_m": 1.15, "focal_mm_35": 3
 def pseudo_photos(sim_dir: Path, dest: Path, size: str, hex_c: str, seed: int = 0, W: int = 720, H: int = 1080):
     """Render a simulation as stand-in 'photos' (wall-grey background, noise, JPEG). Deterministic."""
     import io
-    body = dict(np.load(OUT / "body" / "body.npz"))
+    body = posed_body(sim_dir, dict(np.load(OUT / "body" / "body.npz")))
     gv, gf = garment_geometry(sim_dir)
     gcol = tuple(int(hex_c[i:i + 2], 16) / 255 for i in (1, 3, 5))
     rng = np.random.default_rng(seed)

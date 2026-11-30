@@ -93,7 +93,7 @@ def analyze(sim_dir: Path, garment_path: Path | None = None, body_path: Path = O
     sim = np.load(sim_dir / "sim.npz")
     v = sim["final"]
     body = np.load(body_path)
-    bv, bf = body["v"], body["f"]
+    bv, bf = (sim["body_v"] if "body_v" in sim.files else body["v"]), body["f"]   # posed body when the sim posed it
     lm = dict(zip(body["landmark_names"], body["landmarks_m"]))
 
     st = triangle_strain(rest, v, faces)
@@ -152,9 +152,10 @@ def analyze(sim_dir: Path, garment_path: Path | None = None, body_path: Path = O
         "penetration": {"vertices_inside_body": int(inside.sum()), "fraction": float(inside.mean()),
                         "max_depth_mm": float(max(0.0, -signed.min()) * 1000)},
         "mesh": {"welded_vertices": int(nw), "triangles": int(len(fw))},
+        "pose": sim_meta.get("placement", {}).get("pose") or "A-pose (MakeHuman default, arms ~41 deg from vertical)",
     }
     np.savez(sim_dir / "draped.npz", v=vw, f=fw, vmap=vmap, strain_course=pv["course"], strain_wale=pv["wale"],
-             strain_max=pv["max"], dist_to_body=d, unwelded=v)
+             strain_max=pv["max"], dist_to_body=d, unwelded=v, body_v=bv)
     # GLBs: textured garment + body, and a strain-coloured garment
     uv_cm = np.zeros((nw, 2))
     np.add.at(uv_cm, vmap, rest)

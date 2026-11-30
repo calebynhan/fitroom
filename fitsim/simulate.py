@@ -14,6 +14,10 @@ Schedule (frames at 24 fps):
                  (position-based relaxation from the sewn state; its residual is reported).
   SEW .. GROW    phase 2, welded: the body grows back to its real shape inside the garment; gravity ramps in.
   GROW .. END    settle under gravity with the full body.
+  pose (optional, {"pose": {"arm_from_vertical_deg": 12}}): after GROW the arms lower from the A-pose to a natural
+                 stance over POSE_FRAMES while the cloth keeps simulating (fitsim/pose.py), then the garment settles
+                 again; the frame schedule becomes POSED_FRAMES. Draping straight into a natural pose would start the
+                 sleeves pinched between arm and torso.
 Placement: front/back panels wrapped (isometrically) on an elliptical cylinder whose perimeter is the pattern's chest
 width, so the side seams start touching; sleeves wrapped on cylinders around the upper-arm bones. The rest shape is
 the flat pattern (a shape key), so spring rest lengths and bending rest angles come from the pattern, not from the
@@ -44,6 +48,10 @@ SEW, GROW, END = 40, 80, 200
 DEFAULTS = {"quality": 20, "collision_quality": 8, "air": 2.0, "distance_min": 0.0025, "body_thickness": 0.002,
             "sewing_force": 0.0, "shrink": SHRINK, "frames": [SEW, GROW, END], "relax_iters": 400,
             "body_thickness_inner": 0.04,
+            # natural stance by default: shoppers and validation photos stand with arms down, not in MakeHuman's
+            # A-pose (arms 41 deg out); 12 deg leaves ~26 mm between arm and torso for two layers of fabric.
+            # {"pose": null} drapes in the A-pose.
+            "pose": {"arm_from_vertical_deg": 12},
             "compression_ratio": 1.0}     # compression stiffness / tension stiffness
 
 
@@ -146,10 +154,16 @@ def place(garment: dict, mesh: dict, body: dict) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------------- Blender
+POSED_FRAMES = [SEW, GROW, 260]
+POSE_FRAMES = (120, 180)
+
+
 def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
     import bpy
     import bl
     p = dict(DEFAULTS, **params)
+    if p.get("pose") and "frames" not in params:
+        p["frames"] = POSED_FRAMES
     SEW_, GROW_, END_ = p["frames"]
     start, info = place(garment, mesh, body)
     bl.reset_scene()
@@ -229,6 +243,16 @@ def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
     for fr, val in ((1, 1.0), (GROW_ - SEW_ + 1, 0.0)):
         sk.value = val
         sk.keyframe_insert("value", frame=fr)
+    body_final = body["v"]
+    if p.get("pose"):
+        from pose import pose_body
+        body_final, pinfo = pose_body(body, p["pose"])
+        pk = bob.shape_key_add(name="posed", from_mix=False)
+        pk.data.foreach_set("co", body_final.astype(np.float32).reshape(-1))
+        for fr, val in ((1, 0.0), (POSE_FRAMES[0] - SEW_ + 1, 0.0), (POSE_FRAMES[1] - SEW_ + 1, 1.0)):
+            pk.value = val
+            pk.keyframe_insert("value", frame=fr)
+        info["pose"] = dict(p["pose"], frames=list(POSE_FRAMES), arms=pinfo)
     sc.frame_start, sc.frame_end = 1, n2
     for fr in range(1, n2 + 1):
         sc.frame_set(fr)
@@ -240,6 +264,7 @@ def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
     info.update(sew_gap_max_mm=float(sew_gap.max() * 1000), sew_gap_mean_mm=float(sew_gap.mean() * 1000),
                 welded_vertices=int(len(vw)), rest_shape_length_error_mean_pct=float(np.abs(rel_err).mean() * 100),
                 rest_shape_length_error_max_pct=float(np.abs(rel_err).max() * 100))
+    info["_body_final"] = body_final
     return final, start, snaps, info, p, time.time() - t0
 
 
@@ -310,8 +335,9 @@ def main(argv=None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     print(f"simulating {rel(a.garment)}: {len(mesh['rest_cm'])} verts, {len(mesh['seam_pairs'])} seam pairs")
     final, start, snaps, info, p, secs = simulate(garment, mesh, body, over)
+    body_v = info.pop("_body_final")
     np.savez(out / "sim.npz", final=final, start=start, frames=np.array(sorted(snaps)),
-             snaps=np.stack([snaps[k] for k in sorted(snaps)]))
+             snaps=np.stack([snaps[k] for k in sorted(snaps)]), body_v=body_v)
     import bpy
     write_json(out / "sim.json", {
         "stage": "simulate", "garment": rel(a.garment), "body": rel(a.body), "size": garment["size"],

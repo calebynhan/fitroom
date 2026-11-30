@@ -15,10 +15,13 @@
   "frames": [
    40,
    80,
-   200
+   260
   ],
   "relax_iters": 400,
   "body_thickness_inner": 0.04,
+  "pose": {
+   "arm_from_vertical_deg": 12
+  },
   "compression_ratio": 1.0
  },
  "fabric_solver": {
@@ -39,12 +42,33 @@
   "ellipse_b": 0.153523,
   "ellipse_perimeter": 1.2,
   "chest_y_centre": -0.03458,
+  "pose": {
+   "arm_from_vertical_deg": 12,
+   "frames": [
+    120,
+    180
+   ],
+   "arms": {
+    "l": {
+     "from_deg": 41.121418,
+     "to_deg": 12,
+     "rotated_deg": 29.121418,
+     "vertices_moved": 2235
+    },
+    "r": {
+     "from_deg": 41.121418,
+     "to_deg": 12,
+     "rotated_deg": 29.121418,
+     "vertices_moved": 2235
+    }
+   }
+  },
   "sew_gap_max_mm": 1.396736,
   "sew_gap_mean_mm": 0.127047,
   "welded_vertices": 8581,
   "rest_shape_length_error_mean_pct": 0.096661,
   "rest_shape_length_error_max_pct": 6.799237
  },
- "seconds": 431.967619,
- "final_sha256": "554e27c9c66dc4a6d55797b69d616f9a5368c3ff4c53d7021e6400cf19889ee1"
+ "seconds": 627.709497,
+ "final_sha256": "c4be6e8b8b880c90583f8e748a8a5ef4115c04a476d3847b1d85adc4977c1958"
 }

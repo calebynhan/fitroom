@@ -38,6 +38,9 @@ def status(inputs: Path) -> list[dict]:
                         "panels": "pattern drafted from size_chart.json (pattern.draft_tee)",
                         "photos": "none: validation (6) and tuning (7) cannot run"}[name]
             rows.append({"input": rel(p), "status": "MISSING", "fallback": fallback})
+    gdir = inputs / "garments"
+    for g in sorted(gdir.glob("*.json")) if gdir.exists() else []:
+        rows.append({"input": rel(g), "status": "present (measured garment)"})
     return rows
 
 
@@ -54,7 +57,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     rows = status(a.inputs)
     for r in rows:
-        print(f"  {r['input']:<26} {r['status']}" + (f"  ({r.get('fallback') or r.get('placeholder')})"))
+        extra = r.get("fallback") or r.get("placeholder")
+        print(f"  {r['input']:<34} {r['status']}" + (f"  ({extra})" if extra else ""))
     if a.what == "status":
         return 0
     F = ROOT / "fitsim"

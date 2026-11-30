@@ -115,9 +115,20 @@ class BodyModel:
         """MPFB 'game engine' rig on a shaped body: bone names, heads, tails (from joint-cube centres) and a dense
         (n_body, n_bones) skin-weight matrix (rows sum to 1)."""
         import json
-        rig = json.loads((MPFB / "rigs" / "standard" / "rig.game_engine.json").read_text())
-        wts = json.loads((MPFB / "rigs" / "standard" / "weights.game_engine.json").read_text())["weights"]
-        names = sorted(rig)
+        if not hasattr(self, "_rig"):
+            rig = json.loads((MPFB / "rigs" / "standard" / "rig.game_engine.json").read_text())
+            wts = json.loads((MPFB / "rigs" / "standard" / "weights.game_engine.json").read_text())["weights"]
+            names_ = sorted(rig)
+            remap = -np.ones(len(v_all), np.int64)
+            remap[self.body_index] = np.arange(len(self.body_index))
+            W_ = np.zeros((len(self.body_index), len(names_)), np.float32)
+            for j, n in enumerate(names_):
+                for i, w in wts.get(n, []):
+                    if remap[i] >= 0:
+                        W_[remap[i], j] += w
+            W_ /= np.maximum(W_.sum(axis=1, keepdims=True), 1e-9)
+            self._rig = (rig, names_, W_)
+        rig, names, W = self._rig
         cen = {k: v_all[idx].mean(axis=0) for k, idx in self.joints.items()}
 
         def end(spec):
@@ -127,12 +138,4 @@ class BodyModel:
             return p
         heads = np.array([end(rig[n]["head"]) for n in names])
         tails = np.array([end(rig[n]["tail"]) for n in names])
-        remap = -np.ones(len(v_all), np.int64)
-        remap[self.body_index] = np.arange(len(self.body_index))
-        W = np.zeros((len(self.body_index), len(names)), np.float32)
-        for j, n in enumerate(names):
-            for i, w in wts.get(n, []):
-                if remap[i] >= 0:
-                    W[remap[i], j] += w
-        W /= np.maximum(W.sum(axis=1, keepdims=True), 1e-9)
-        return names, heads, tails, W
+        return names, heads, tails, W.copy()

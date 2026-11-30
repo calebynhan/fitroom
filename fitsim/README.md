@@ -41,6 +41,7 @@ Unit tests: `.venv/bin/python -m pytest fitsim/tests -q`. Numbers for the report
 | 6 Validation | `validate.py --size S` (`--selftest` without photos) | `photos/` | `out/validate/<size>/overlay_*.png`, `validation.json` |
 | 7 Tuning | `tune.py --size S --heldout M` (`--selftest` without photos) | `photos/` | `out/tune/tune_report.json` |
 | Tight-fit stress test | `stress.py` | base garment | `out/stress/` (hypothetical 86 cm chest) |
+| Measured garment | `measured.py` | `garments/<id>.json` | `out/garment/garment_<id>.json`, `out/sim/<id>/` |
 | 8 Shortcut | `shortcut.py` | UNIQLO product photo, size chart, composition | `out/shortcut/` (estimate, pattern, sim, `shortcut_vs_main.json`) |
 
 ## Inputs (`inputs/`, at the repo root)
@@ -48,8 +49,16 @@ Unit tests: `.venv/bin/python -m pytest fitsim/tests -q`. Numbers for the report
 Missing inputs fall back to clearly labelled placeholders in `fitsim/placeholders/` (every report records which).
 
 - **body.json**: `{"heightCm", "weightKg", "chestCm", "waistCm", "hipsCm", "inseamCm"}`, optional `neckCm`,
-  `upperArmCm`, `thighCm`. Tape-measured: chest at nipple level under the arms, natural waist (narrowest), hips at
-  the fullest point of the seat, inseam = crotch to floor barefoot.
+  `upperArmCm`, `thighCm`, `shoulderBreadthCm`. Tape-measured: chest at nipple level under the arms, natural waist
+  (narrowest), hips at the fullest point of the seat, inseam = crotch to floor barefoot. Shoulder breadth: arms hanging
+  relaxed, a helper holds two hardcover books upright against the outside of your upper arms at their widest, and
+  measures between the books. It matters for a T-shirt (where the shoulder seam sits, how the sleeves hang); without it
+  the body has MakeHuman's average shoulders.
+- **garments/<id>.json** (a garment you own, measured flat): `{"name", "size", "measuredFlat": {"chestCm" (across,
+  2.5 cm below the armpits), "lengthCm" (back neck seam to hem), "shoulderCm" (seam to seam across the back),
+  "sleeveFromShoulderSeamCm"}}`, and when you can: `bicepFlatCm` (sleeve width at the underarm), `sleeveOpeningFlatCm`,
+  `armholeFlatCm` (end of the shoulder seam straight to the armpit seam point), `hemFlatCm`, `neckWidthCm` (neck seam to
+  neck seam), `frontNeckDropCm`. `fitsim/measured.py inputs/garments/<id>.json` drafts and simulates it.
 - **size_chart.json**: `{"garment", "units": "cm", "mySize": "S", "sizes": {"S": {"chestCm", "lengthCm",
   "shoulderCm", "sleeveCm"}, ...}}`: garment measurements (chest = full circumference, length = centre back neck to
   hem, shoulder along the shoulder seams and across the back neck, sleeve from centre back neck to the sleeve hem).
@@ -67,14 +76,19 @@ Missing inputs fall back to clearly labelled placeholders in `fitsim/placeholder
   up, on a plain contrasting background, a millimetre ruler flat beside it (ticks at least 4 px apart; a phone photo
   framing a 70 cm panel gives ~45 px/cm), camera straight overhead. Optional `scale.json`
   `{"front": {"px_per_cm": 44.1}}` overrides the ruler. Check `out/garment/garment_<size>_panels.png` after tracing.
-- **photos/**: `<size>/front.jpg`, `side.jpg` (your left side), `back.jpg` wearing that size, in the body's pose
-  (`out/body/body.png`: arms ~40 degrees from vertical, palms in, feet hip-width), plain background; at least your size
-  and one more size (held out for step 7). `camera.json`: `{"views": {"front": {"distance_m": 3.0, "height_m": 1.2,
+- **photos/** (never committed): `<size or garment id>/front.jpg`, `side.jpg` (your left side), `back.jpg` wearing
+  it, in the simulation's stance (`out/body/body_pose.png`: arms hanging relaxed about a hand's width from the thighs,
+  i.e. 12 degrees from vertical, palms in, feet hip-width), alone, head to feet in frame, plain background, original
+  photos; at least two garments or sizes (one held out for step 7). `camera.json`: `{"views": {"front": {"distance_m": 3.0, "height_m": 1.2,
   "focal_mm_35": 26}, ...}}`, tape-measured (lens to the body's centre line on the floor, lens height), camera level.
   Optional `<size>/<view>_mask.png` (white = garment) and `<view>_person.png` (white = you) make validation robust.
 
 ## Solver notes
 
+- Pose: the drape happens in MakeHuman's A-pose (arms 41 deg out), then the arms lower to a natural stance (12 deg from
+  vertical, the default) while the cloth keeps simulating (`pose.py`). Each arm turns about its shoulder joint by its
+  skin weight times the angle, faded out on the neck side of the joint (otherwise the trapezius rose 6-7 mm and lifted
+  the shirt). `{"pose": null}` keeps the A-pose.
 - Blender cloth is isotropic: stretch uses the crosswise (course) test because chest fit depends on it. The wale
   test is reported, not modelled.
 - All solver runs scale mass and stiffness together by lambda = 1000 (static drape depends only on their ratio;

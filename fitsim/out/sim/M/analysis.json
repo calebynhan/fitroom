@@ -4,48 +4,48 @@
  "size": "M",
  "garment": "fitsim/out/garment/garment_M.json",
  "hem": {
-  "front_mean_m": 0.825587,
-  "back_mean_m": 0.825259,
-  "mean_m": 0.825423,
-  "lowest_m": 0.822338,
-  "highest_m": 0.828921,
+  "front_mean_m": 0.830834,
+  "back_mean_m": 0.824885,
+  "mean_m": 0.827859,
+  "lowest_m": 0.822166,
+  "highest_m": 0.834434,
   "crotch_m": 0.840815,
-  "below_crotch_cm": 1.539238
+  "below_crotch_cm": 1.295595
  },
  "chest": {
   "band_height_m": 1.285571,
-  "course_strain_mean": 0.001149,
-  "max_principal_strain_mean": 0.006879
+  "course_strain_mean": 0.003325,
+  "max_principal_strain_mean": 0.012579
  },
  "girths": {
   "chest": {
    "height_m": 1.285571,
-   "garment_cm": 108.030373,
-   "body_cm": 92.007761,
-   "ease_cm": 16.022612
+   "garment_cm": 107.824795,
+   "body_cm": 90.498368,
+   "ease_cm": 17.326428
   },
   "waist": {
    "height_m": 1.096893,
-   "garment_cm": 109.642255,
+   "garment_cm": 109.433188,
    "body_cm": 75.007162,
-   "ease_cm": 34.635093
+   "ease_cm": 34.426026
   },
   "hips": {
    "height_m": 0.915649,
-   "garment_cm": 110.039189,
+   "garment_cm": 109.885589,
    "body_cm": 90.019573,
-   "ease_cm": 20.019616
+   "ease_cm": 19.866016
   }
  },
  "strain": {
-  "course_p05": -0.003946,
-  "course_p95": 0.050765,
-  "max_p95": 0.079964,
-  "max_p99": 0.151964
+  "course_p05": -0.002916,
+  "course_p95": 0.083324,
+  "max_p95": 0.141169,
+  "max_p99": 0.286256
  },
  "distance_to_body_cm": {
-  "median": 2.061513,
-  "p95": 5.693786
+  "median": 1.824064,
+  "p95": 5.730872
  },
  "seams": {
   "gap_max_mm": 0.0,
@@ -55,10 +55,31 @@
  "penetration": {
   "vertices_inside_body": 0,
   "fraction": 0.0,
-  "max_depth_mm": 0.0
+  "max_depth_mm": 0.904254
  },
  "mesh": {
   "welded_vertices": 7463,
   "triangles": 14736
+ },
+ "pose": {
+  "arm_from_vertical_deg": 12,
+  "frames": [
+   120,
+   180
+  ],
+  "arms": {
+   "l": {
+    "from_deg": 41.121418,
+    "to_deg": 12,
+    "rotated_deg": 29.121418,
+    "vertices_moved": 2235
+   },
+   "r": {
+    "from_deg": 41.121418,
+    "to_deg": 12,
+    "rotated_deg": 29.121418,
+    "vertices_moved": 2235
+   }
+  }
  }
 }

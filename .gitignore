@@ -27,3 +27,6 @@ fitsim/out/validate_selftest/**/*.png
 !fitsim/out/validate_selftest/sim_S_vs_photo_XXS/overlay_front.png
 # derived from UNIQLO's product photo: regenerate with fitsim/shortcut.py, don't store their imagery
 fitsim/out/shortcut/photo_measurements.png
+# photos of people never go in git (CLAUDE.md conventions)
+inputs/photos/
+inputs/panels/

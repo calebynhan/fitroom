@@ -13,6 +13,8 @@ torso or thigh girth. Landmarks are found on the mesh itself, not as fixed fract
   neck    = smallest girth between armpit + 10 cm and armpit + 25 cm (around the neck base)
   thigh   = largest single-leg girth between crotch - 12 cm and crotch - 1 cm
   upper arm = largest girth of a slice perpendicular to the arm, 25-55 % of the way from armpit to wrist
+  shoulder breadth = widest straight distance across the shoulders and upper arms, arms hanging relaxed (measured on
+            the body posed to the simulation's stance; at home: two books against the outside of the upper arms)
 Each search samples every 4 mm and refines the extremum with a parabola, so the value is smooth in the shape
 parameters (the optimiser takes finite differences).
 """
@@ -181,6 +183,14 @@ def measure(v: np.ndarray, mesh: Mesh, want: tuple[str, ...] = ("chest", "waist"
     if "upperArm" in want:
         out["upperArmCm"] = upper_arm(v, mesh, lm) * 100
     return out
+
+
+def shoulder_breadth(v_posed, heads, names, armpit_z) -> float:
+    """Widest straight distance across the shoulders and upper arms (m), arms hanging relaxed (pass the posed body):
+    the x-extent of the body between 2 cm below the armpit and the top of the shoulder joints + 6 cm."""
+    top = max(heads[names.index("upperarm_l")][2], heads[names.index("upperarm_r")][2]) + 0.06
+    band = v_posed[(v_posed[:, 2] > armpit_z - 0.02) & (v_posed[:, 2] < top)]
+    return float(band[:, 0].max() - band[:, 0].min())
 
 
 def upper_arm(v, mesh, lm) -> float:

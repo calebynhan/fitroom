@@ -26,9 +26,10 @@ import raster                                                                   
 
 CIRCS = {"chestCm": "bust", "waistCm": "waist", "hipsCm": "hips", "neckCm": "neck", "upperArmCm": "upperarm",
          "thighCm": "thigh"}
-LENGTHS = {"inseamCm": "upperleg"}
+LENGTHS = {"inseamCm": "upperleg", "shoulderBreadthCm": "shoulder"}
 WANT = {"chestCm": "chest", "waistCm": "waist", "hipsCm": "hips", "neckCm": "neck", "upperArmCm": "upperArm",
-        "thighCm": "thigh", "inseamCm": "inseam"}
+        "thighCm": "thigh", "inseamCm": "inseam", "shoulderBreadthCm": "shoulderBreadth"}
+EXTRA_FREE = {"shoulderBreadthCm": ["torsowidth"]}   # extra targets freed when a measurement is given
 REG_MEASURE = 0.6    # cm of residual per unit of measure-target weight
 REG_MACRO = 2.0      # cm per unit of the weight macro away from average
 TOL_CM = 1.0
@@ -68,13 +69,27 @@ def main(argv=None) -> int:
     h = 0.5 * (lo + hi)
 
     keys = [CIRCS.get(k) or LENGTHS[k] for k in targets]
+    keys += [e for k in targets for e in EXTRA_FREE.get(k, []) if e not in keys]
     tkeys = list(targets)
     tvals = np.array([targets[k] for k in tkeys])
     evals = {"n": 0}
 
+    def measure_all(v_all, want_):
+        v_ = v_all[bm.body_index]
+        m = measure(v_, mesh, tuple(w for w in want_ if w != "shoulderBreadth"))
+        if "shoulderBreadth" in want_:
+            from measure import shoulder_breadth, landmarks
+            from pose import pose_body
+            names, heads, tails, W = bm.rig(v_all)
+            rig = {"v": v_, "bone_names": np.array(names), "bone_heads": heads, "bone_tails": tails, "skin_weights": W}
+            from simulate import DEFAULTS as SIM
+            vp, _ = pose_body(rig, SIM["pose"] or {})
+            m["shoulderBreadthCm"] = shoulder_breadth(vp, heads, list(names), landmarks(v_, mesh)["armpit"]) * 100
+        return m
+
     def residual(x):
         evals["n"] += 1
-        m = measure(build(bm, h, x, keys, height_m), mesh, want)
+        m = measure_all(build(bm, h, x, keys, height_m, full=True), want)
         r = np.array([m[k] for k in tkeys]) - tvals
         r = np.where(np.isfinite(r), r, 50.0)
         return np.concatenate([r, REG_MACRO * np.array([x[0] - 0.5]), REG_MEASURE * x[1:]])
@@ -86,8 +101,8 @@ def main(argv=None) -> int:
                         max_nfev=200, method="trf")
     # 2) with the shape found, drop the penalty on whichever residuals are still > 0.3 cm (penalty bias)
     x = sol.x
-    final = measure(build(bm, h, x, keys, height_m), mesh, want + ("chest", "waist", "hips", "inseam", "neck",
-                                                                     "thigh", "upperArm"))
+    final = measure_all(build(bm, h, x, keys, height_m, full=True),
+                        want + ("chest", "waist", "hips", "inseam", "neck", "thigh", "upperArm"))
     if max(abs(final[k] - targets[k]) for k in tkeys) > 0.3:
         global REG_MEASURE, REG_MACRO
         REG_MEASURE, REG_MACRO = 0.1, 0.3
@@ -96,7 +111,7 @@ def main(argv=None) -> int:
         x = sol.x
     v_all = build(bm, h, x, keys, height_m, full=True)
     v = v_all[bm.body_index]
-    final = measure(v, mesh, ("chest", "waist", "hips", "inseam", "neck", "thigh", "upperArm"))
+    final = measure_all(v_all, ("chest", "waist", "hips", "inseam", "neck", "thigh", "upperArm", "shoulderBreadth"))
     bone_names, heads, tails, weights = bm.rig(v_all)
 
     rows, ok = [], True
@@ -125,6 +140,8 @@ def main(argv=None) -> int:
         "parameters": {"height_macro": h, "muscle_macro": 0.5, "weight_macro": float(x[0]),
                        **{f"measure:{k}": float(val) for k, val in zip(keys, x[1:])}},
         "landmarks_m_above_floor": final["_landmarks_m"],
+        "measured_on_mesh_not_fitted": {k: final[k] for k in ("neckCm", "thighCm", "upperArmCm", "shoulderBreadthCm")
+                                        if k not in targets and k in final},
         "not_fitted": {"weightKg": body.get("weightKg"),
                        "mesh_volume_l": vol * 1000, "implied_mass_kg_at_1.01kg_per_l": vol * 1010,
                        "note": "Weight is not a fit target (MakeHuman's weight macro is not calibrated in kg); the "
@@ -132,10 +149,14 @@ def main(argv=None) -> int:
         "optimizer": {"evaluations": evals["n"], "status": int(sol.status), "message": sol.message},
         "mesh": {"vertices": int(len(v)), "triangles": int(len(bm.f)), "sha256": array_hash(v.astype(np.float32),
                                                                                             bm.f.astype(np.int32))},
-        "outputs": [rel(a.out / n) for n in ("body.glb", "body.npz", "body_report.json", "body.png")],
+        "outputs": [rel(a.out / n) for n in ("body.glb", "body.npz", "body_report.json", "body.png", "body_pose.png")],
     }
     write_json(a.out / "body_report.json", report)
     preview(v, bm.f, final["_landmarks_m"], a.out / "body.png")
+    from pose import pose_body
+    from simulate import DEFAULTS as SIM
+    rig = {"v": v, "bone_names": np.array(bone_names), "bone_heads": heads, "bone_tails": tails, "skin_weights": weights}
+    preview(pose_body(rig, SIM["pose"] or {})[0], bm.f, final["_landmarks_m"], a.out / "body_pose.png")
     for r in rows:
         tag = "" if r["pass"] is None else ("PASS" if r["pass"] else "FAIL")
         print(f"  {r['measurement']:<11} target {r['target_cm']:7.2f}  achieved {r['achieved_cm']:7.2f}  "

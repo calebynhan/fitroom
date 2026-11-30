@@ -87,3 +87,36 @@ def test_girth_of_a_cylinder():
         f += [[a, b, d], [a, d, c]]
     loops = slice_loops(v, Mesh(np.array(f), len(v)), np.array([0, 0, 0.5]), np.array([0, 0, 1.0]))
     assert len(loops) == 1 and abs(girth(loops[0]) - 2 * n * r * math.sin(math.pi / n)) < 1e-9
+
+
+def _body():
+    p = Path(__file__).resolve().parent.parent / "out" / "body" / "body.npz"
+    if not p.exists():
+        pytest.skip("run fitsim/body.py first")
+    return dict(np.load(p))
+
+
+def test_pose_reaches_angle_and_keeps_shoulder_line():
+    from pose import pose_body, self_clearance
+    b = _body()
+    v1, info = pose_body(b, {"arm_from_vertical_deg": 12})
+    v0 = b["v"]
+    for side in ("l", "r"):
+        assert abs(info[side]["to_deg"] - 12) < 1e-9 and info[side]["rotated_deg"] > 20
+    near_neck = (np.abs(v0[:, 0]) > 0.08) & (np.abs(v0[:, 0]) < 0.18) & (v0[:, 2] > 1.4)
+    assert abs(v1[near_neck, 2].max() - v0[near_neck, 2].max()) < 0.001     # the shoulder line doesn't rise
+    assert self_clearance(v1, b, "l") > 0.015                                # room for two layers of fabric
+    v_same, _ = pose_body(b, {})
+    assert np.array_equal(v_same, v0)
+
+
+def test_measured_garment_conversion():
+    from measured import chart_row, rules
+    g = {"name": "x", "size": "S", "measuredFlat": {"chestCm": 52, "lengthCm": 70, "shoulderCm": 46,
+                                                   "sleeveFromShoulderSeamCm": 21, "sleeveOpeningFlatCm": 17}}
+    row = chart_row(g)
+    assert row == {"chestCm": 104, "lengthCm": 70, "shoulderCm": 46, "sleeveCm": 44.0}
+    r, measured, assumed = rules(g, row)
+    assert "sleeveOpeningFlatCm" in measured and "cuff_taper" in r and "armhole_depth" in assumed
+    m = P.measure_pattern(P.draft_tee(row, "x", r))
+    assert abs(m["chestCm"] - 104) < 0.05 and abs(m["sleeveCm"] - 44) < 0.05
