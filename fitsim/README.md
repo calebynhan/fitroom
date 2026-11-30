@@ -43,6 +43,9 @@ Unit tests: `.venv/bin/python -m pytest fitsim/tests -q`. Numbers for the report
 | Tight-fit stress test | `stress.py` | base garment | `out/stress/` (hypothetical 86 cm chest) |
 | Measured garment | `measured.py` | `garments/<id>.json` | `out/garment/garment_<id>.json`, `out/sim/<id>/` |
 | 8 Shortcut | `shortcut.py` | UNIQLO product photo, size chart, composition | `out/shortcut/` (estimate, pattern, sim, `shortcut_vs_main.json`) |
+| Pose from a photo | `pose_from_photo.py PHOTO --name <n>` | a photo of you (read, never stored) | `out/pose/<n>.json` (arm directions, trusted joints, landmark pixels) |
+| Photo comparison | `photo_compare.py PHOTO --pose ... --sim ...` | photo, pose.json, a simulation | `out/photo/<n>/compare.json` (+ overlay / side-by-side images, gitignored) |
+| Noise test | `noise.py` | a garment | `out/noise/<id>/noise.json` (spread of every metric over 10-micrometre body jitter) |
 
 ## Inputs (`inputs/`, at the repo root)
 
@@ -86,7 +89,9 @@ Missing inputs fall back to clearly labelled placeholders in `fitsim/placeholder
 ## Solver notes
 
 - Pose: the drape happens in MakeHuman's A-pose (arms 41 deg out), then the arms lower to a natural stance (12 deg from
-  vertical, the default) while the cloth keeps simulating (`pose.py`). Each arm turns about its shoulder joint by its
+  vertical, the default; per-arm directions and an elbow bend from a photo, `pose_from_photo.py`) while the cloth keeps
+  simulating (`pose.py`). An arm hangs at least `2 x distance_min + 2 x fabric thickness + 1.5 mm` clear of the torso,
+  or the cloth between them is pushed into the body. Each arm turns about its shoulder joint by its
   skin weight times the angle, faded out on the neck side of the joint (otherwise the trapezius rose 6-7 mm and lifted
   the shirt). `{"pose": null}` keeps the A-pose.
 - Blender cloth is isotropic: stretch uses the crosswise (course) test because chest fit depends on it. The wale
@@ -96,8 +101,11 @@ Missing inputs fall back to clearly labelled placeholders in `fitsim/placeholder
   static strain at lambda 1 and 100.
 - Blender's `tension = 1` is a 2-D stretch modulus of about 1.1e5 N/m at 1.2 cm edges: calibrate, never guess.
 - Blender cloth friction acts like drag, so it can't be calibrated to a friction coefficient; the maximum (80) is used.
-- Collision: quality 20, collision quality 8, 4 cm inner shell on the body. Weaker settings let a tight sleeve creep
+- Collision: quality 30, collision quality 12, 3 mm margins, 4 cm inner shell on the body. Weaker settings let a tight sleeve creep
   into the arm while settling (`stress.py`: 86 cm chest, 153 vertices inside the body at quality 10; none now).
+- Noise: loose fabric settles into one of many nearly equal fold patterns, so chest strain, chest ease and the side at
+  the waist vary between runs that differ only in arithmetic (`noise.py`); the hem doesn't. Compare runs against that
+  spread.
 - Seams: Blender's sewing springs are only as stiff as the fabric (seams gaped 9-13 mm), so the garment is sewn
   unwelded around a shrunk body, then welded. The welded rest shape is a 3-D shape whose edge lengths match the
   pattern (residual reported per run); strain is always measured against the flat pattern.

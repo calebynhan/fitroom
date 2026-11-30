@@ -4,7 +4,10 @@
  "base_params": {},
  "members": {
   "baseline": "fitsim/out/sim/snowpeak_s",
-  "seed1": "fitsim/out/noise/snowpeak_s/seed1"
+  "seed1": "fitsim/out/noise/snowpeak_s/seed1",
+  "seed2": "fitsim/out/noise/snowpeak_s/seed2",
+  "seed3": "fitsim/out/noise/snowpeak_s/seed3",
+  "seed4": "fitsim/out/noise/snowpeak_s/seed4"
  },
  "perturbation": "every body vertex moved by N(0, 10 micrometres), seeded (simulate.py noise_seed)",
  "values": {
@@ -39,106 +42,154 @@
    "half_width_l_1.00_cm": 17.181122,
    "half_width_r_0.90_cm": 18.808563,
    "half_width_l_0.90_cm": 17.914963
+  },
+  "seed2": {
+   "hem_m": 0.846755,
+   "hem_vs_crotch_cm": 0.548823,
+   "chest_strain_pct": 1.4423,
+   "chest_ease_cm": 9.055207,
+   "waist_ease_cm": 26.520062,
+   "hips_ease_cm": 13.662002,
+   "strain_p99_pct": 89.923,
+   "inside_body": 3,
+   "half_width_r_1.10_cm": 16.438526,
+   "half_width_l_1.10_cm": 17.483954,
+   "half_width_r_1.00_cm": 17.840776,
+   "half_width_l_1.00_cm": 18.105975,
+   "half_width_r_0.90_cm": 18.797438,
+   "half_width_l_0.90_cm": 18.586044
+  },
+  "seed3": {
+   "hem_m": 0.853255,
+   "hem_vs_crotch_cm": 1.198798,
+   "chest_strain_pct": 1.9829,
+   "chest_ease_cm": 7.868492,
+   "waist_ease_cm": 23.999315,
+   "hips_ease_cm": 13.338771,
+   "strain_p99_pct": 82.6452,
+   "inside_body": 4,
+   "half_width_r_1.10_cm": 15.759562,
+   "half_width_l_1.10_cm": 17.547114,
+   "half_width_r_1.00_cm": 17.210563,
+   "half_width_l_1.00_cm": 18.735899,
+   "half_width_r_0.90_cm": 18.635604,
+   "half_width_l_0.90_cm": 20.022577
+  },
+  "seed4": {
+   "hem_m": 0.844487,
+   "hem_vs_crotch_cm": 0.321997,
+   "chest_strain_pct": 0.7253,
+   "chest_ease_cm": 8.113893,
+   "waist_ease_cm": 26.329341,
+   "hips_ease_cm": 13.137494,
+   "strain_p99_pct": 35.7848,
+   "inside_body": 0,
+   "half_width_r_1.10_cm": 15.938643,
+   "half_width_l_1.10_cm": 15.752831,
+   "half_width_r_1.00_cm": 17.816012,
+   "half_width_l_1.00_cm": 17.552255,
+   "half_width_r_0.90_cm": 18.721385,
+   "half_width_l_0.90_cm": 18.56378
   }
  },
  "summary": {
   "hem_m": {
-   "mean": 0.844299,
-   "sd": 6.4e-05,
+   "mean": 0.846619,
+   "sd": 0.003852,
    "min": 0.844254,
-   "max": 0.844345,
-   "range": 9.1e-05
+   "max": 0.853255,
+   "range": 0.009001
   },
   "hem_vs_crotch_cm": {
-   "mean": 0.303262,
-   "sd": 0.006478,
+   "mean": 0.535229,
+   "sd": 0.385239,
    "min": 0.298682,
-   "max": 0.307843,
-   "range": 0.009161
+   "max": 1.198798,
+   "range": 0.900116
   },
   "chest_strain_pct": {
-   "mean": 1.28245,
-   "sd": 0.103308,
-   "min": 1.2094,
-   "max": 1.3555,
-   "range": 0.1461
+   "mean": 1.34308,
+   "sd": 0.452463,
+   "min": 0.7253,
+   "max": 1.9829,
+   "range": 1.2576
   },
   "chest_ease_cm": {
-   "mean": 8.910642,
-   "sd": 0.423949,
-   "min": 8.610864,
+   "mean": 8.571775,
+   "sd": 0.58038,
+   "min": 7.868492,
    "max": 9.210419,
-   "range": 0.599555
+   "range": 1.341927
   },
   "waist_ease_cm": {
-   "mean": 26.147822,
-   "sd": 0.331234,
-   "min": 25.913604,
-   "max": 26.38204,
-   "range": 0.468436
+   "mean": 25.828872,
+   "sd": 1.047457,
+   "min": 23.999315,
+   "max": 26.520062,
+   "range": 2.520747
   },
   "hips_ease_cm": {
-   "mean": 13.356082,
-   "sd": 0.32578,
+   "mean": 13.370086,
+   "sd": 0.248405,
    "min": 13.125721,
-   "max": 13.586444,
-   "range": 0.460723
+   "max": 13.662002,
+   "range": 0.536281
   },
   "strain_p99_pct": {
-   "mean": 53.2683,
-   "sd": 8.628824,
-   "min": 47.1668,
-   "max": 59.3698,
-   "range": 12.203
+   "mean": 62.97792,
+   "sd": 22.996277,
+   "min": 35.7848,
+   "max": 89.923,
+   "range": 54.1382
   },
   "inside_body": {
-   "mean": 0.0,
-   "sd": 0.0,
+   "mean": 1.4,
+   "sd": 1.949359,
    "min": 0.0,
-   "max": 0.0,
-   "range": 0.0
+   "max": 4.0,
+   "range": 4.0
   },
   "half_width_r_1.10_cm": {
-   "mean": 15.987674,
-   "sd": 1.431356,
+   "mean": 16.022416,
+   "sd": 0.758362,
    "min": 14.975552,
    "max": 16.999796,
    "range": 2.024244
   },
   "half_width_l_1.10_cm": {
-   "mean": 16.182507,
-   "sd": 1.007049,
+   "mean": 16.629783,
+   "sd": 0.968815,
    "min": 15.470415,
-   "max": 16.894598,
-   "range": 1.424183
+   "max": 17.547114,
+   "range": 2.076699
   },
   "half_width_r_1.00_cm": {
-   "mean": 17.659555,
-   "sd": 0.451607,
-   "min": 17.340221,
+   "mean": 17.637292,
+   "sd": 0.339258,
+   "min": 17.210563,
    "max": 17.978889,
-   "range": 0.638668
+   "range": 0.768326
   },
   "half_width_l_1.00_cm": {
-   "mean": 17.342542,
-   "sd": 0.228282,
+   "mean": 17.815843,
+   "sd": 0.612433,
    "min": 17.181122,
-   "max": 17.503962,
-   "range": 0.32284
+   "max": 18.735899,
+   "range": 1.554777
   },
   "half_width_r_0.90_cm": {
-   "mean": 18.802124,
-   "sd": 0.009107,
-   "min": 18.795684,
+   "mean": 18.751735,
+   "sd": 0.073582,
+   "min": 18.635604,
    "max": 18.808563,
-   "range": 0.012879
+   "range": 0.172959
   },
   "half_width_l_0.90_cm": {
-   "mean": 18.100552,
-   "sd": 0.262463,
+   "mean": 18.674701,
+   "sd": 0.800799,
    "min": 17.914963,
-   "max": 18.286142,
-   "range": 0.371179
+   "max": 20.022577,
+   "range": 2.107614
   }
  },
  "note": "A difference between two single runs is meaningful only when clearly larger than sd here."

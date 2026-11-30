@@ -1,4 +1,4 @@
-# Physics fit pipeline: results (2026-11-30, updated the same day: rounds 2 and 3)
+# Physics fit pipeline: results (2026-11-30, updated the same day: rounds 2, 3 and 4)
 
 Every number below is read from the stage outputs in `fitsim/out/` (`fitsim/summary.py` prints them).
 **No input in `inputs/` existed**, so every result runs on labelled placeholders (list at the end). The pipeline is
@@ -10,13 +10,106 @@ built and verified as machinery; whether it matches reality is unknown until rea
 |---|---|---|
 | 1 Body | **PASS** | Every circumference within 0.05 cm of `body.json` (threshold 1 cm); your taped shoulder breadth 45 cm reached within 0.07 cm. Chest, waist, hips, inseam are still CLAUDE.md's numbers, not re-taped. |
 | 2 Garment spec | **BUILT; tracing NOT VERIFIED** | No panel photos, so the panels are drafted from UNIQLO's chart. The tracer passes its self-test on synthetic photos. Panels image sent for review. |
-| 3 Simulation | **PASS** | Blender cloth: stitched, draped in the A-pose, then arms lowered to a natural stance (round 2); welded seams, per-vertex strain map. Stayed on Blender (see "Warp"). |
+| 3 Simulation | **PASS, one known defect** | Blender cloth: stitched, draped in the A-pose, then arms lowered to a natural stance (round 2); welded seams, per-vertex strain map. Stayed on Blender (see "Warp"). Round 4: lowering the arm makes the posed body pass through itself at the armpit, and 2 of 5 noise runs trapped cloth there (hem lifted up to 0.9 cm). Fix next. |
 | 4 Sizes | **PASS** | All 8 sizes graded to the chart (worst error 0.0001 cm) and simulated. |
 | 5 Checks | **PASS** | Two runs bitwise identical. XXS: chest strain 4.90 % vs 0.86 % for S; hem 5.5 cm higher. |
-| 6 Validation | **BUILT; NOT RUN (no usable photos)** | Self-test on pseudo-photos passes: IoU 0.995 identity, hem error within 0.25 cm of truth. Your Snow Peak photo allows only a scale-free check: proportions agree within 3 %. |
+| 6 Validation | **BUILT; NOT RUN (no protocol photos)** | Self-test on pseudo-photos passes: IoU 0.995 identity, hem error within 0.25 cm of truth. Round 4: your family photo, placed by your body landmarks: neckline 0.95 cm, right sleeve end 1.2 cm and right side 0.1 cm off; hem 2.3–2.9 cm lower than yours. |
 | 7 Tuning | **CANNOT EVALUATE: STOP** | Needs photos of two sizes. The self-test recovers a known fabric exactly, but that test is circular by design. |
 | 8 Shortcut | **RAN; shortcut unusable for this item** | UNIQLO's flat-lay is styled (sides folded under): chest reads 22.7 cm narrow, length 9.7 cm long. |
 | 9 Integration | **NOT STARTED** | Gated on step 7 passing and on your go-ahead. |
+
+## Round 4: pose from your photo (photo plan, step 1), and what it uncovered
+
+**Step 1 built and run.** Only the family photo shows you standing in a T-shirt (the others are seated, selfies or in
+jackets), so it's the one used.
+- `pose_from_photo.py`: two MediaPipe pose models (Google's large one, pinned by hash, and the small one the app ships).
+  An arm is used only when both put its elbow in the same place (within 5 % of your torso length). The outward angle is
+  measured in the image; the forward angle comes from the models' 3-D guesses, which a front photo can't pin down.
+  - Right arm: the two models' elbows are 2.0 % apart. Upper arm 10.2 deg out (models 8.5 / 12.0), forward 9.9 deg
+    (models 4.4 / 15.4).
+  - Left arm: 17.9 % apart (it's behind your mother): not used, default stance.
+  - Forearms: wrists not trusted on either side: relaxed 15 deg elbow bend.
+  - The torso is turned 1 deg and leans 9.5 deg toward the camera (camera height, step 2's business).
+- `pose.py` now takes per-arm directions and an elbow bend. **Found on the way:** MakeHuman's starting pose has the
+  elbows bent 46 deg, so every earlier "natural stance" had the hands ~27 cm in front of the hips. With 15 deg they hang
+  beside the thighs, 7 cm clear. The old stance still reproduces bit for bit.
+- `photo_compare.py`: the simulation is placed on the photo using your body only: both shoulders and the midpoint
+  between the hips (0.22 cm residual). Hip width isn't used, because MediaPipe's hips sit ~30 % closer together than
+  the rig's hip joints. The same lines are then measured on the photo and on a render. Colours are converted from the
+  photo's Display P3 profile. Shirt pixels are judged against the shirt's own colour, so the blue cast of sky shade on
+  your white tee still counts as shirt, and the boy's white tee beside you doesn't.
+- The render's skin tone is taken from your cheeks, brightened by how much darker your shirt photographs than its real
+  colour. Your face is in shade. A full colour correction from the shirt turned the skin orange (phones process faces
+  separately), so only brightness is corrected.
+
+**Your arms and the shirt.** The photo's right arm (10 deg out, 10 deg forward) left only 4.8 mm between arm and
+torso, too little for the cloth (below), so the uncertain forward tilt was dropped. The arm ends 12.2 deg out with no
+forward tilt: in this photo your stance is essentially the default 12 deg.
+
+**Simulation vs photo**, Snow Peak S (sim minus photo; the mean and spread are over the five clean runs: default
+stance, two noise seeds, 15 deg elbows, photo pose):
+
+| measure | sim − photo | spread (sd) |
+|---|---|---|
+| neckline at the centre | 0.95 cm lower | 0.05 |
+| right sleeve end, along the arm | 1.2 cm lower | 0.1 |
+| right side just below the sleeve | −0.1 cm | 0.2 |
+| right side at the waist | −0.4 cm | 1.1 (it flips between −1.2 and +0.9 with the folds) |
+| hem at the centre | 2.3 cm lower | 0.3 |
+| hem 8 cm to your right | 2.9 cm lower | 0.1 |
+| your left side | not measured: your mother stands in front of it | |
+
+Near the shoulders the simulation matches the photo to about 1 cm. The hem is 2.3–2.9 cm lower, repeatably and
+evenly across the width, so it isn't your raised left arm (that would lift one side). Candidate causes this one photo
+can't tell apart:
+- the fabric (placeholder numbers, not your shirt's);
+- your torso proportions (chest, waist and inseam are estimates; the inseam row below moves the hem 1-2 cm);
+- where the shirt rides on your shoulders.
+
+The second photo protocol (front, side, back, taped camera) separates them.
+
+**What the noise runs showed.** A change that can't touch the shirt changed the drape: forearms bent 15 deg, never
+closer than 12 mm to the cloth. Chest strain went 1.36 % -> 0.66 % and the side at waist height moved 1.9 cm, while
+the hem moved 0.6 mm. `noise.py` repeats a run with every body vertex moved by 10 micrometres (seeded). Loose fabric
+has many nearly equal ways to fold, and the arithmetic picks one, as a real shirt settles differently each time it's
+put on. Five runs of the same Snow Peak S, same stance:
+
+| run | hem m | chest strain % | chest ease cm | right side at 1.10 m cm | cloth inside the body |
+|---|---|---|---|---|---|
+| baseline | 0.844 | 1.36 | 8.6 | 15.0 | 0 |
+| seed 1 | 0.844 | 1.21 | 9.2 | 17.0 | 0 |
+| seed 2 | 0.847 | 1.44 | 9.1 | 16.4 | 3 (8.3 mm, left armpit) |
+| seed 3 | 0.853 | 1.98 | 7.9 | 15.8 | 4 (8.8 mm, left armpit) |
+| seed 4 | 0.844 | 0.73 | 8.1 | 15.9 | 0 |
+
+- **Hem:** identical in every clean run. Chest strain (0.7-1.4 %), chest ease (8.1-9.2 cm) and the side at the waist
+  (2 cm) depend on where folds land. One run is enough for the hem; not for those.
+- **A defect: 2 runs in 5 trapped cloth in the left armpit**, and that lifted the hem 0.3 and 0.9 cm. Cause: lowering
+  the arm makes the skin at the back of the armpit pass through the skin of the back. 21 body vertices end up inside
+  the body, up to ~2 cm. There are 13-14 crossing triangle pairs at 12, 14 and 16 deg alike, none in the starting pose.
+  Cloth that lands in that pocket can't get out. Widening the stance doesn't fix it; the posed body has to be repaired
+  (next).
+- The arm-to-torso gap matters too. Sensitivity runs put the cloth 14 mm into the armpit where the gap at 12 deg was
+  5.0 mm (chest +3.2 cm) and 6.9 mm (inseam +3 cm). Arms now hang at least 8.6 mm clear of the torso:
+  `2 x distance_min + 2 x fabric thickness + 1.5 mm`, the slack set by runs (8.19 mm let one point through). Your
+  baseline (8.66 mm) is unchanged.
+
+**How much do your estimated measurements matter?** One measurement changed at a time on the Snow Peak S. Chest
+±3.2 cm is the error of guessing chest from height and weight. Read the strain column against the noise above
+(0.7-1.4 %):
+
+| change | hem vs crotch | chest strain | chest ease | arms |
+|---|---|---|---|---|
+| chest −3.2 cm | +0.2 cm | −1.28 pts (beyond the noise) | +3.5 cm | 12 deg |
+| chest +3.2 cm | +0.1 cm | +0.04 pts (noise) | −0.8 cm | 14.25 deg (clearance) |
+| inseam −3 cm | +0.8 cm | −0.68 pts (noise) | +0.1 cm | 12 deg |
+| inseam +3 cm | −1.9 cm | −0.58 pts (noise) | +0.9 cm | 13 deg (clearance) |
+
+Taping both matters:
+- **Inseam** decides where the hem lands on you (±1-2 cm for ±3 cm).
+- **Chest** decides how much room the chest has (up to 3.5 cm of ease).
+
+None of these runs had cloth inside the body. The two "+" rows ran with the 8.1 mm version of the clearance rule.
 
 ## Round 3: your shoulder breadth, armhole and sleeve
 
@@ -410,12 +503,16 @@ and `run.py status` shows what's still a placeholder.
 
 ## Next, in order of what limits accuracy most
 
-1. **Body tape measurements** with the protocol: chest, waist, hips, inseam. They're CLAUDE.md's numbers today, and
-   chest drives the fit.
-2. **Snow Peak details** still drafted from conventions: hem width, neck width (neck seam to neck seam), front neck
-   drop. Smaller effects than the armhole and sleeve were.
-3. **Validation photos** in the Snow Peak (`inputs/photos/snowpeak_s/`): front, left side and back, natural stance
+1. **Repair the posed body at the armpit** (round 4): flatten the arm's flesh against the torso where they meet, so
+   the posed body never passes through itself. Then rerun the noise test: 0 of 5 runs may trap cloth before the size
+   table is rerun with it.
+2. **Body tape measurements** with the protocol, inseam and chest first: inseam moves where the hem lands by 1-2 cm,
+   chest moves the chest ease by up to 3.5 cm (round 4). Waist and hips are estimates too.
+3. **Snow Peak details** still drafted from conventions: hem width, neck width, front neck drop. The neckline already
+   lands within 1 cm of the photo, so these are small.
+4. **Validation photos** in the Snow Peak (`inputs/photos/snowpeak_s/`): front, left side and back, natural stance
    (`out/body/body_pose.png`), head to feet, plain wall, taken by someone else about 3 m away at about 1.2 m height,
-   both distances taped, original files. Then the same for a second shirt you own, measured flat the same way, as the
-   held-out garment.
-4. With those, step 7 runs for real. Getting it into the live app comes after it passes, and needs your go-ahead.
+   both distances taped, original files. They answer what the family photo can't: why the hem sits 2-3 cm lower in
+   the simulation. Then the same for a second shirt you own, measured flat the same way, as the held-out garment.
+5. Fabric tests (`fitsim/README.md`): the fabric is still a placeholder and may be part of the hem gap.
+6. With 4, step 7 runs for real. Getting it into the live app comes after it passes, and needs your go-ahead.

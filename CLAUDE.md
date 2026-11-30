@@ -611,7 +611,13 @@ UNIQLO's flat-lay product photos are styled with the sides folded under (chest r
 give widths. Round 2 (same day): natural stance by default (drape in the A-pose, then lower the arms to 12 deg with
 the MPFB rig, fitsim/pose.py; the rotation fades out on the neck side of the shoulder or the trapezius rises and lifts
 the shirt); the owner's Snow Peak S measured flat is the first real input (inputs/garments/, fitsim/measured.py);
-photos of people are never committed (inputs/photos/ is gitignored).
+photos of people are never committed (inputs/photos/ is gitignored). Round 4: pose from a photo (pose_from_photo.py:
+MediaPipe heavy + lite, an arm only when both agree on the elbow; outward angle from the image, forward is a guess) and
+photo_compare.py (placed by shoulders + hip midpoint, never the shirt; images derived from photos gitignored). Learned:
+MakeHuman's rest pose bends the elbows 46 deg (use elbow_bend_deg 15); an arm needs >= 8.6 mm to the torso or the cloth
+is pushed into the body; lowering the arm makes the body pass through itself at the armpit (2 of 5 noise runs trapped
+cloth there; fix pending); fold-dependent metrics (chest strain, side at the waist) vary run to run, the hem doesn't
+(noise.py).
 
     .venv/bin/python fitsim/run.py status     # which inputs are real
     .venv/bin/python fitsim/run.py all        # every stage (~45 min on 4 CPUs)
