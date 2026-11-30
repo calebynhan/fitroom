@@ -615,8 +615,9 @@ photos of people are never committed (inputs/photos/ is gitignored). Round 4: po
 MediaPipe heavy + lite, an arm only when both agree on the elbow; outward angle from the image, forward is a guess) and
 photo_compare.py (placed by shoulders + hip midpoint, never the shirt; images derived from photos gitignored). Learned:
 MakeHuman's rest pose bends the elbows 46 deg (use elbow_bend_deg 15); an arm needs >= 8.6 mm to the torso or the cloth
-is pushed into the body; lowering the arm makes the body pass through itself at the armpit (2 of 5 noise runs trapped
-cloth there; fix pending); fold-dependent metrics (chest strain, side at the waist) vary run to run, the hem doesn't
+is pushed into the body; lowering the arm swept the inner arm into the chest at the armpit (2 of 5 noise runs trapped
+cloth there): pose.armpit_contact pushes only vertices of faces that cross the chest wall out of the faces they cross
+(nearest-face pushes and moving both skins diverged), and simulate.py retries a run with cloth inside the body; fold-dependent metrics (chest strain, side at the waist) vary run to run, the hem doesn't
 (noise.py).
 
     .venv/bin/python fitsim/run.py status     # which inputs are real

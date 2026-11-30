@@ -26,9 +26,10 @@ the flat pattern (a shape key), so spring rest lengths and bending rest angles c
 wrapped start. Self-collision is off (a T-shirt in a standing pose barely folds onto itself; it made the start state
 fight itself).
 Every run is checked for cloth inside the body (more than 1 mm, as analyze.py counts it); one that has any is repeated
-with noise_seed 1, 2, 3 ("retries"), and sim.json lists the attempts. Lowering an arm folds the armpit's skin into
-itself (pose.armpit_crossings), and cloth that lands in the fold is trapped: 2 of 5 noise runs of the Snow Peak S, which
-lifted the hem 0.3 and 0.9 cm. Clean runs agree on the hem, so the first clean one is kept.
+with noise_seed 1, 2, 3 ("retries"), and sim.json lists the attempts. This was the first answer to cloth trapped in
+the armpit (2 of 5 noise runs of the Snow Peak S, hem lifted 0.3 and 0.9 cm): lowering an arm swept the inner arm into
+the side of the chest. pose.armpit_contact now makes the arm rest against the torso instead; the check and retry stay
+as a safety net. Clean runs agree on the hem, so the first clean one is kept.
 Writes sim.npz (positions per vertex, frames, settings) and sim.json; fitsim/analyze.py turns that into
 draped.glb, the strain map and the fit metrics.
 """

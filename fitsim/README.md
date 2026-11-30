@@ -91,7 +91,13 @@ Missing inputs fall back to clearly labelled placeholders in `fitsim/placeholder
 - Pose: the drape happens in MakeHuman's A-pose (arms 41 deg out), then the arms lower to a natural stance (12 deg from
   vertical, the default; per-arm directions and an elbow bend from a photo, `pose_from_photo.py`) while the cloth keeps
   simulating (`pose.py`). An arm hangs at least `2 x distance_min + 2 x fabric thickness + 1.5 mm` clear of the torso,
-  or the cloth between them is pushed into the body. Each arm turns about its shoulder joint by its
+  or the cloth between them is pushed into the body. Elbows bend 15 deg (MakeHuman's rest pose bends them 46 deg, hands
+  in front of the hips).
+- Armpit: points below the shoulder joint swing toward the body as the arm comes down, so blended skinning sweeps the
+  inner arm into the side of the chest and leaves a pocket that traps cloth. `pose.armpit_contact` pushes the arm skin
+  back onto the chest wall (only vertices of faces that cross it, out of the faces they cross; at most ~6 mm), so the
+  posed body never passes through itself. Every simulation is still checked for cloth inside the body and retried with
+  the next noise seed if it has any (`sim.json` "attempts"). Each arm turns about its shoulder joint by its
   skin weight times the angle, faded out on the neck side of the joint (otherwise the trapezius rose 6-7 mm and lifted
   the shirt). `{"pose": null}` keeps the A-pose.
 - Blender cloth is isotropic: stretch uses the crosswise (course) test because chest fit depends on it. The wale
