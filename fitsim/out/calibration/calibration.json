@@ -1,0 +1,65 @@
+{
+ "stage": "calibrate",
+ "h_cm": 1.2,
+ "inputs": {
+  "fabric.json": {
+   "file": "fitsim/placeholders/fabric.json",
+   "placeholder": true,
+   "source": "NOT a measurement: typical values for a 100% cotton single jersey T-shirt fabric (order of magnitude from textile literature, not this fabric). inputs/fabric.json was missing. Replace with the home tests described in fitsim/README.md.",
+   "missing": "inputs/fabric.json"
+  }
+ },
+ "solver": "blender cloth (bpy 5.3.0), ANGULAR bending, triangle mesh",
+ "lambda": 1000.0,
+ "real_units": {
+  "tension": 0.003275,
+  "compression": 0.003275,
+  "shear": 0.003275,
+  "bending": 0.002598,
+  "friction": 80.0,
+  "mass_kg_per_m2": 0.165,
+  "note": "Blender parameters for the fabric's real mass; solver runs use mass, tension, compression, shear and bending all times lambda (friction unchanged)"
+ },
+ "blender_at_lambda": {
+  "tension": 3.275437,
+  "compression": 3.275437,
+  "shear": 3.275437,
+  "bending": 2.597633,
+  "friction": 80.0,
+  "mass_kg_per_m2": 165.0
+ },
+ "tests": {
+  "stretch_course": {
+   "target_strain": 0.25,
+   "sim_strain": 0.25,
+   "load_n": 5.0,
+   "width_cm": 5.0
+  },
+  "stretch_wale_NOT_MODELLED": {
+   "measured_strain": 0.08,
+   "sim_strain_isotropic": 0.25,
+   "note": "Blender cloth is isotropic; lengthwise stretch uses the course value"
+  },
+  "bending": {
+   "c_course_cm": 1.2,
+   "c_wale_cm": 1.6,
+   "c_used_cm": 1.385641,
+   "overhang_cm": 5.542563,
+   "target_chord_deg": 77.172901,
+   "sim_chord_deg": 75.813165,
+   "effective_c_cm": 1.455517,
+   "c_error_pct": 5.042858,
+   "elastica_check_lc2_deg": 41.474312,
+   "astm_lc2_deg": 41.5,
+   "note": "at 1.2 cm edges the overhang has ~5 rows and the strip snaps between shapes around the target; the closer side is kept and its effective bending length reported"
+  },
+  "friction_NOT_CALIBRATED": {
+   "mu": 0.35,
+   "incline_deg": 19.290046,
+   "blender_friction_used": 80.0,
+   "creep_mm_in_4s_at_mu_angle": 35.856273,
+   "creep_mm_in_4s_at_10deg": 15.195169,
+   "note": "Blender cloth friction is drag-like; no value holds a patch still"
+  }
+ }
+}

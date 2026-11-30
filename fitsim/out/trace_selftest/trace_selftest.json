@@ -1,0 +1,104 @@
+{
+ "stage": "trace_selftest",
+ "pass": true,
+ "criterion": "scale within 0.5 %, mean outline error < 0.2 cm, every corner < 1 cm, chart measurements within 0.5 cm",
+ "what_this_tests": "the tracer on SYNTHETIC photos rendered from a known pattern (rotation, blur, noise, JPEG). It does not show the tracer works on real photos: none were provided.",
+ "panels": [
+  {
+   "panel": "front",
+   "true_px_per_cm": 42.0,
+   "traced_px_per_cm": 41.999918,
+   "scale_error_pct": -0.000195,
+   "rotation_deg": 7.0,
+   "outline_mean_err_cm": 0.062516,
+   "outline_max_err_cm": 0.126575,
+   "corner_err_cm": {
+    "hem_r": 0.069123,
+    "hem_l": 0.023639,
+    "underarm_l": 0.101676,
+    "sp_l": 0.074028,
+    "hps_l": 0.078234,
+    "hps_r": 0.056735,
+    "sp_r": 0.040062,
+    "underarm_r": 0.079395
+   },
+   "max_corner_err_cm": 0.101676
+  },
+  {
+   "panel": "back",
+   "true_px_per_cm": 44.3,
+   "traced_px_per_cm": 44.300591,
+   "scale_error_pct": 0.001334,
+   "rotation_deg": 2.5,
+   "outline_mean_err_cm": 0.06221,
+   "outline_max_err_cm": 0.126828,
+   "corner_err_cm": {
+    "hem_l": 0.036922,
+    "hem_r": 0.112193,
+    "underarm_r": 0.025155,
+    "sp_r": 0.053265,
+    "hps_r": 0.057834,
+    "hps_l": 0.039927,
+    "sp_l": 0.143188,
+    "underarm_l": 0.093214
+   },
+   "max_corner_err_cm": 0.143188
+  },
+  {
+   "panel": "sleeve_l",
+   "true_px_per_cm": 46.6,
+   "traced_px_per_cm": 46.599087,
+   "scale_error_pct": -0.001959,
+   "rotation_deg": -2.0,
+   "outline_mean_err_cm": 0.061203,
+   "outline_max_err_cm": 0.125031,
+   "corner_err_cm": {
+    "cuff_b": 0.039844,
+    "cuff_a": 0.043227,
+    "underarm_a": 0.113511,
+    "top": 0.484644,
+    "underarm_b": 0.07906
+   },
+   "max_corner_err_cm": 0.484644
+  },
+  {
+   "panel": "sleeve_r",
+   "true_px_per_cm": 48.9,
+   "traced_px_per_cm": 48.900922,
+   "scale_error_pct": 0.001884,
+   "rotation_deg": -6.5,
+   "outline_mean_err_cm": 0.061699,
+   "outline_max_err_cm": 0.125669,
+   "corner_err_cm": {
+    "cuff_b": 0.091284,
+    "cuff_a": 0.048551,
+    "underarm_a": 0.115489,
+    "top": 0.544212,
+    "underarm_b": 0.133452
+   },
+   "max_corner_err_cm": 0.544212
+  }
+ ],
+ "garment_measurements": {
+  "chestCm": {
+   "truth": 106.0,
+   "traced": 105.889078,
+   "error_cm": -0.110922
+  },
+  "lengthCm": {
+   "truth": 69.000114,
+   "traced": 69.013448,
+   "error_cm": 0.013334
+  },
+  "shoulderCm": {
+   "truth": 46.5,
+   "traced": 46.382499,
+   "error_cm": -0.117501
+  },
+  "sleeveCm": {
+   "truth": 45.0,
+   "traced": 44.960264,
+   "error_cm": -0.039736
+  }
+ }
+}

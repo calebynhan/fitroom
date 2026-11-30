@@ -1,0 +1,89 @@
+# fitsim: deterministic, physics-based fit for one garment on one body
+
+The fit comes from geometry and cloth simulation (Blender's cloth solver), never from an image model, so the
+same inputs give the same mesh on every run (checked bitwise; see `out/check/check.json`). Results and pass/fail
+per step: [REPORT.md](REPORT.md).
+
+## Setup (free, open source only)
+
+```bash
+python3 -m venv .venv
+```
+
+```bash
+.venv/bin/pip install bpy==5.3.0 numpy scipy pillow opencv-python-headless
+```
+
+```bash
+.venv/bin/python fitsim/fetch_assets.py
+```
+
+`bpy` is Blender 5.3 as a Python module (same cloth solver as the `blender` binary). The Blender stages
+(`calibrate.py`, `simulate.py`) only need numpy, so they also run as `blender -b -P fitsim/simulate.py -- --garment ...`.
+`fetch_assets.py` downloads the MakeHuman / MPFB2 base mesh, targets and rig (CC0) into `assets/mpfb/` and checks
+every file against `assets.lock.json`.
+
+## Stages
+
+Each stage reads files and writes files under `fitsim/out/`, so any stage can be rerun on its own.
+`.venv/bin/python fitsim/run.py all` runs them in order; `run.py status` shows which inputs are real.
+Unit tests: `.venv/bin/python -m pytest fitsim/tests -q`. Numbers for the report: `fitsim/summary.py`.
+
+| Step | Script | Reads | Writes |
+|---|---|---|---|
+| 1 Body | `body.py` | `body.json` | `out/body/body.glb`, `body.npz` (mesh, landmarks, MPFB bones + skin weights), `body_report.json`, `body.png` |
+| Fabric to solver units | `calibrate.py` (Blender) | `fabric.json` | `out/calibration/calibration.json` |
+| 2 Garment spec | `garment.py` (+ `trace.py`, `pattern.py`) | `panels/` or the size chart, `fabric.json`, `fabric.jpg`, calibration | `out/garment/garment_<size>.json`, `_mesh.npz`, `_panels.png`, `fabric_texture.png` |
+| 2 Tracer self-test | `trace.py --selftest` | (synthetic photos) | `out/trace_selftest/` |
+| 3 Simulation | `simulate.py` (Blender), then `analyze.py` | `body.npz`, `garment_<size>.json` | `out/sim/<size>/sim.npz`, `draped.glb`, `draped_strain.glb`, `draped.npz` (per-vertex strain), `strain_map.png`, `drape.png`, `analysis.json` |
+| 4 Sizes | `grade.py`, then simulate + analyze each | base garment + size chart | `out/garment/garment_<size>.json` for every size, `grading_report.json`, `grade_nest.png` |
+| 5 Checks | `check.py` | everything above + a second run of your size | `out/check/check.json` |
+| 6 Validation | `validate.py --size S` (`--selftest` without photos) | `photos/` | `out/validate/<size>/overlay_*.png`, `validation.json` |
+| 7 Tuning | `tune.py --size S --heldout M` (`--selftest` without photos) | `photos/` | `out/tune/tune_report.json` |
+| Tight-fit stress test | `stress.py` | base garment | `out/stress/` (hypothetical 86 cm chest) |
+| 8 Shortcut | `shortcut.py` | UNIQLO product photo, size chart, composition | `out/shortcut/` (estimate, pattern, sim, `shortcut_vs_main.json`) |
+
+## Inputs (`inputs/`, at the repo root)
+
+Missing inputs fall back to clearly labelled placeholders in `fitsim/placeholders/` (every report records which).
+
+- **body.json**: `{"heightCm", "weightKg", "chestCm", "waistCm", "hipsCm", "inseamCm"}`, optional `neckCm`,
+  `upperArmCm`, `thighCm`. Tape-measured: chest at nipple level under the arms, natural waist (narrowest), hips at
+  the fullest point of the seat, inseam = crotch to floor barefoot.
+- **size_chart.json**: `{"garment", "units": "cm", "mySize": "S", "sizes": {"S": {"chestCm", "lengthCm",
+  "shoulderCm", "sleeveCm"}, ...}}`: garment measurements (chest = full circumference, length = centre back neck to
+  hem, shoulder along the shoulder seams and across the back neck, sleeve from centre back neck to the sleeve hem).
+- **fabric.json**: results of four home tests:
+  - `massGsm`: weigh a 10 x 10 cm square; grams x 100.
+  - `stretch.course` / `stretch.wale`: a 5 cm wide strip with 20 cm between two marks; hang `loadN`
+    (0.51 kg = 5 N) and measure `elongationPct`.
+  - `bendingLengthCm.course` / `.wale`: ASTM D1388 cantilever, half the overhang at which the tip touches a
+    41.5 degree incline.
+  - `frictionCoefficient.value`: tan of the incline angle at which a fabric-covered block starts to slide on skin.
+  - `textureWidthCm`: the real width shown in `fabric.jpg`.
+- **fabric.jpg**: the fabric face, flat, evenly lit, filling the frame (a ruler in the shot lets you fill in
+  `textureWidthCm`).
+- **panels/**: `front.jpg`, `back.jpg`, `sleeve.jpg` (or `sleeve_l.jpg` + `sleeve_r.jpg`): each panel flat, right side
+  up, on a plain contrasting background, a millimetre ruler flat beside it (ticks at least 4 px apart; a phone photo
+  framing a 70 cm panel gives ~45 px/cm), camera straight overhead. Optional `scale.json`
+  `{"front": {"px_per_cm": 44.1}}` overrides the ruler. Check `out/garment/garment_<size>_panels.png` after tracing.
+- **photos/**: `<size>/front.jpg`, `side.jpg` (your left side), `back.jpg` wearing that size, in the body's pose
+  (`out/body/body.png`: arms ~40 degrees from vertical, palms in, feet hip-width), plain background; at least your size
+  and one more size (held out for step 7). `camera.json`: `{"views": {"front": {"distance_m": 3.0, "height_m": 1.2,
+  "focal_mm_35": 26}, ...}}`, tape-measured (lens to the body's centre line on the floor, lens height), camera level.
+  Optional `<size>/<view>_mask.png` (white = garment) and `<view>_person.png` (white = you) make validation robust.
+
+## Solver notes
+
+- Blender cloth is isotropic: stretch uses the crosswise (course) test because chest fit depends on it. The wale
+  test is reported, not modelled.
+- All solver runs scale mass and stiffness together by lambda = 1000 (static drape depends only on their ratio;
+  Blender's damping does not scale with mass, so real per-vertex masses settle very slowly). Checked: identical
+  static strain at lambda 1 and 100.
+- Blender's `tension = 1` is a 2-D stretch modulus of about 1.1e5 N/m at 1.2 cm edges: calibrate, never guess.
+- Blender cloth friction acts like drag, so it can't be calibrated to a friction coefficient; the maximum (80) is used.
+- Collision: quality 20, collision quality 8, 4 cm inner shell on the body. Weaker settings let a tight sleeve creep
+  into the arm while settling (`stress.py`: 86 cm chest, 153 vertices inside the body at quality 10; none now).
+- Seams: Blender's sewing springs are only as stiff as the fabric (seams gaped 9-13 mm), so the garment is sewn
+  unwelded around a shrunk body, then welded. The welded rest shape is a 3-D shape whose edge lengths match the
+  pattern (residual reported per run); strain is always measured against the flat pattern.

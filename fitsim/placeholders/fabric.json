@@ -1,0 +1,31 @@
+{
+ "_placeholder": true,
+ "_source": "NOT a measurement: typical values for a 100% cotton single jersey T-shirt fabric (order of magnitude from textile literature, not this fabric). inputs/fabric.json was missing. Replace with the home tests described in fitsim/README.md.",
+ "composition": "100% cotton",
+ "construction": "single jersey",
+ "massGsm": 165,
+ "thicknessMm": 0.55,
+ "stretch": {
+  "_test": "5 cm wide strip, 20 cm gauge length, hang loadN, measure elongation",
+  "course": {
+   "loadN": 5.0,
+   "stripWidthCm": 5.0,
+   "elongationPct": 25.0
+  },
+  "wale": {
+   "loadN": 5.0,
+   "stripWidthCm": 5.0,
+   "elongationPct": 8.0
+  }
+ },
+ "bendingLengthCm": {
+  "_test": "ASTM D1388 cantilever: overhang at which the tip touches a 41.5 deg incline, divided by 2",
+  "course": 1.2,
+  "wale": 1.6
+ },
+ "frictionCoefficient": {
+  "_test": "incline angle at which a fabric-covered block slides on skin-like silicone: tan(angle)",
+  "value": 0.35
+ },
+ "textureWidthCm": null
+}

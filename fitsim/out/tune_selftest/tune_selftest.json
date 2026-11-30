@@ -1,0 +1,230 @@
+{
+ "tuned_on": "S",
+ "heldout": "M",
+ "axes": [
+  "stretch",
+  "bending"
+ ],
+ "x_log2": [
+  -1.0,
+  1.0
+ ],
+ "multipliers": {
+  "stretch": 0.5,
+  "bending": 2.0
+ },
+ "solver": {
+  "tension": 1.6375,
+  "compression": 1.6375,
+  "shear": 1.6375,
+  "bending": 5.196
+ },
+ "my_size": {
+  "mean_iou": 0.99423,
+  "hem_error_cm": 0.0,
+  "sim": "fitsim/out/tune_selftest/candidates/S_6e7fa195eaf9",
+  "views": {
+   "front": {
+    "iou": 0.99706,
+    "registration": null,
+    "hem_row_render": 648.0,
+    "hem_row_photo": 648.0,
+    "cm_per_px": 0.2736,
+    "hem_error_cm": 0.0,
+    "garment_mask": "colour segmentation (#42444f)"
+   },
+   "side": {
+    "iou": 0.988601,
+    "registration": null,
+    "hem_row_render": 652.0,
+    "hem_row_photo": 651.0,
+    "cm_per_px": 0.269548,
+    "hem_error_cm": -0.269548,
+    "garment_mask": "colour segmentation (#42444f)"
+   },
+   "back": {
+    "iou": 0.997028,
+    "registration": null,
+    "hem_row_render": 649.0,
+    "hem_row_photo": 649.0,
+    "cm_per_px": 0.278241,
+    "hem_error_cm": 0.0,
+    "garment_mask": "colour segmentation (#42444f)"
+   }
+  }
+ },
+ "heldout_size": {
+  "mean_iou": 0.994908,
+  "hem_error_cm": 0.0,
+  "sim": "fitsim/out/tune_selftest/candidates/M_b5eeb2617bc2",
+  "views": {
+   "front": {
+    "iou": 0.997404,
+    "registration": null,
+    "hem_row_render": 659.0,
+    "hem_row_photo": 659.0,
+    "cm_per_px": 0.272535,
+    "hem_error_cm": 0.0,
+    "garment_mask": "colour segmentation (#42444f)"
+   },
+   "side": {
+    "iou": 0.989718,
+    "registration": null,
+    "hem_row_render": 664.0,
+    "hem_row_photo": 663.0,
+    "cm_per_px": 0.268431,
+    "hem_error_cm": -0.268431,
+    "garment_mask": "colour segmentation (#42444f)"
+   },
+   "back": {
+    "iou": 0.997601,
+    "registration": null,
+    "hem_row_render": 661.0,
+    "hem_row_photo": 661.0,
+    "cm_per_px": 0.277932,
+    "hem_error_cm": 0.0,
+    "garment_mask": "colour segmentation (#42444f)"
+   }
+  }
+ },
+ "pass": true,
+ "criterion": "|held-out hem error| <= 2.0 cm",
+ "trajectory": [
+  {
+   "x": [
+    0.0,
+    0.0
+   ],
+   "mean_iou": 0.962581,
+   "hem_error_cm": 0.552224,
+   "accepted": true
+  },
+  {
+   "x": [
+    -1.0,
+    0.0
+   ],
+   "mean_iou": 0.974308,
+   "hem_error_cm": 0.136786,
+   "accepted": true,
+   "round": 0
+  },
+  {
+   "x": [
+    1.0,
+    0.0
+   ],
+   "mean_iou": 0.896515,
+   "hem_error_cm": 1.806305,
+   "accepted": false,
+   "round": 0
+  },
+  {
+   "x": [
+    0.0,
+    -1.0
+   ],
+   "mean_iou": 0.931206,
+   "hem_error_cm": 0.969597,
+   "accepted": false,
+   "round": 0
+  },
+  {
+   "x": [
+    0.0,
+    1.0
+   ],
+   "mean_iou": 0.968315,
+   "hem_error_cm": 0.552021,
+   "accepted": false,
+   "round": 0
+  },
+  {
+   "x": [
+    -2.0,
+    0.0
+   ],
+   "mean_iou": 0.964684,
+   "hem_error_cm": -0.551844,
+   "accepted": false,
+   "round": 1
+  },
+  {
+   "x": [
+    0.0,
+    0.0
+   ],
+   "mean_iou": 0.962581,
+   "hem_error_cm": 0.552224,
+   "accepted": false,
+   "round": 1
+  },
+  {
+   "x": [
+    -1.0,
+    -1.0
+   ],
+   "mean_iou": 0.97074,
+   "hem_error_cm": 0.136932,
+   "accepted": false,
+   "round": 1
+  },
+  {
+   "x": [
+    -1.0,
+    1.0
+   ],
+   "mean_iou": 0.99423,
+   "hem_error_cm": 0.0,
+   "accepted": true,
+   "round": 1
+  },
+  {
+   "x": [
+    -2.0,
+    1.0
+   ],
+   "mean_iou": 0.959699,
+   "hem_error_cm": -0.965981,
+   "accepted": false,
+   "round": 2
+  },
+  {
+   "x": [
+    0.0,
+    1.0
+   ],
+   "mean_iou": 0.968315,
+   "hem_error_cm": 0.552021,
+   "accepted": false,
+   "round": 2
+  },
+  {
+   "x": [
+    -1.0,
+    0.0
+   ],
+   "mean_iou": 0.974308,
+   "hem_error_cm": 0.136786,
+   "accepted": false,
+   "round": 2
+  },
+  {
+   "x": [
+    -1.0,
+    2.0
+   ],
+   "mean_iou": 0.96421,
+   "hem_error_cm": -0.414855,
+   "accepted": false,
+   "round": 2
+  }
+ ],
+ "simulations_run": 11,
+ "stage": "tune_selftest",
+ "truth_x_log2": [
+  -1.0,
+  1.0
+ ],
+ "what_this_tests": "the tuning loop on pseudo-photos rendered from a simulation whose fabric is known (stretch x0.5, bending x2). Circular by design: it checks the machinery and whether silhouettes can identify the fabric, not that the simulation matches reality."
+}

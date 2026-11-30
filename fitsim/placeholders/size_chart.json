@@ -1,0 +1,66 @@
+{
+ "_placeholder": true,
+ "_source": "NOT a measurement of your tee: UNIQLO's published garment chart for Crew Neck T-Shirt E422992-000 (web/public/catalog.json, generated 2026-11-09T00:27:58.244Z). inputs/size_chart.json was missing.",
+ "garment": "Crew Neck T-Shirt",
+ "productId": "E422992-000",
+ "url": "https://www.uniqlo.com/us/en/products/E422992-000/00",
+ "units": "cm",
+ "conventions": {
+  "chestCm": "full garment circumference at the underarm (2 x pit-to-pit flat)",
+  "lengthCm": "body length, centre back neck seam to hem (assumed: UNIQLO does not say on the chart)",
+  "shoulderCm": "shoulder point to shoulder point across the back",
+  "sleeveCm": "centre back neck to sleeve hem, over the shoulder (UNIQLO's convention; see CLAUDE.md)"
+ },
+ "mySize": "S",
+ "_mySize_source": "CLAUDE.md 'Default body (Caleb)': recommended Crew Neck T-Shirt S",
+ "sizes": {
+  "XXS": {
+   "chestCm": 94,
+   "lengthCm": 64,
+   "shoulderCm": 43.5,
+   "sleeveCm": 42
+  },
+  "XS": {
+   "chestCm": 100,
+   "lengthCm": 66,
+   "shoulderCm": 45,
+   "sleeveCm": 43
+  },
+  "S": {
+   "chestCm": 106,
+   "lengthCm": 69,
+   "shoulderCm": 46.5,
+   "sleeveCm": 45
+  },
+  "M": {
+   "chestCm": 112,
+   "lengthCm": 72,
+   "shoulderCm": 48,
+   "sleeveCm": 47
+  },
+  "L": {
+   "chestCm": 120,
+   "lengthCm": 75,
+   "shoulderCm": 50,
+   "sleeveCm": 49
+  },
+  "XL": {
+   "chestCm": 128,
+   "lengthCm": 77,
+   "shoulderCm": 52,
+   "sleeveCm": 50
+  },
+  "XXL": {
+   "chestCm": 136,
+   "lengthCm": 77,
+   "shoulderCm": 54,
+   "sleeveCm": 51
+  },
+  "3XL": {
+   "chestCm": 144,
+   "lengthCm": 77.5,
+   "shoulderCm": 56,
+   "sleeveCm": 52.5
+  }
+ }
+}

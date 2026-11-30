@@ -11,3 +11,6 @@ web/public/models
 web/public/garments
 # Tests are not functions (Vercel turns every file in api/ into one; Hobby allows 12 per deployment).
 api/**/*.test.ts
+# Physics fit pipeline (Python + Blender), not part of the web app
+fitsim
+inputs

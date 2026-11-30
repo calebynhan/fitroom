@@ -1,0 +1,59 @@
+{
+ "stage": "shortcut_compare",
+ "size": "S",
+ "main": "main (PLACEHOLDER: drafted from the size chart; no hand-digitised panels exist)",
+ "fabric_same_as_main": true,
+ "photo_scale_disagreement": {
+  "chestCm": 0.092496,
+  "lengthCm": 0.063935,
+  "shoulderCm": 0.075002,
+  "sleeveCm": 0.062877
+ },
+ "pattern_vs_chart_cm": {
+  "chestCm": {
+   "main": 106.0,
+   "shortcut": 83.280116,
+   "chart": 106
+  },
+  "lengthCm": {
+   "main": 69.000114,
+   "shortcut": 78.700322,
+   "chart": 69
+  },
+  "shoulderCm": {
+   "main": 46.5,
+   "shortcut": 45.05003,
+   "chart": 46.5
+  },
+  "sleeveCm": {
+   "main": 45.0,
+   "shortcut": 52.006687,
+   "chart": 45
+  }
+ },
+ "drape": {
+  "hem_mean_m": {
+   "main": 0.855244,
+   "shortcut": 0.879014
+  },
+  "chest_course_strain_pct": {
+   "main": 0.0255,
+   "shortcut": 2.1328
+  },
+  "chest_ease_cm": {
+   "main": 10.931044,
+   "shortcut": 21.429452
+  },
+  "penetrating_vertices": {
+   "main": 0,
+   "shortcut": 1
+  }
+ },
+ "silhouette_iou_main_vs_shortcut": {
+  "front": 0.770638,
+  "side": 0.746921,
+  "back": 0.80876
+ },
+ "hem_difference_cm": 2.377,
+ "validation_against_photos": "not available: inputs/photos missing"
+}

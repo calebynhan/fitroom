@@ -1,0 +1,36 @@
+{
+ "size": "S",
+ "sim": "fitsim/out/sim/S",
+ "photos": "fitsim/out/validate_selftest/as_my_size/XXS",
+ "views": {
+  "front": {
+   "iou": 0.806346,
+   "registration": null,
+   "hem_row_render": 647.0,
+   "hem_row_photo": 627.0,
+   "cm_per_px": 0.273966,
+   "hem_error_cm": -5.479324,
+   "garment_mask": "colour segmentation (#42444f)"
+  },
+  "side": {
+   "iou": 0.800525,
+   "registration": null,
+   "hem_row_render": 649.0,
+   "hem_row_photo": 628.0,
+   "cm_per_px": 0.270101,
+   "hem_error_cm": -5.672128,
+   "garment_mask": "colour segmentation (#42444f)"
+  },
+  "back": {
+   "iou": 0.812194,
+   "registration": null,
+   "hem_row_render": 646.0,
+   "hem_row_photo": 627.0,
+   "cm_per_px": 0.278098,
+   "hem_error_cm": -5.283859,
+   "garment_mask": "colour segmentation (#42444f)"
+  }
+ },
+ "mean_iou": 0.806355,
+ "hem_error_cm": -5.381592
+}

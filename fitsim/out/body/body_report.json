@@ -1,0 +1,97 @@
+{
+ "stage": "body",
+ "pass": true,
+ "criterion": "every circumference within 1.0 cm of body.json",
+ "inputs": {
+  "body.json": {
+   "file": "fitsim/placeholders/body.json",
+   "placeholder": true,
+   "source": "NOT a new measurement: copied from CLAUDE.md 'Default body (Caleb)' (5'10\", 143 lb, chest 92, waist 75, hips 90, inseam 84 cm). inputs/body.json was missing. Replace with a tape-measured inputs/body.json.",
+   "missing": "inputs/body.json"
+  }
+ },
+ "rows": [
+  {
+   "measurement": "chestCm",
+   "target_cm": 92.0,
+   "achieved_cm": 92.007761,
+   "error_cm": 0.007761,
+   "kind": "circumference",
+   "pass": true
+  },
+  {
+   "measurement": "waistCm",
+   "target_cm": 75.0,
+   "achieved_cm": 75.006591,
+   "error_cm": 0.006591,
+   "kind": "circumference",
+   "pass": true
+  },
+  {
+   "measurement": "hipsCm",
+   "target_cm": 90.0,
+   "achieved_cm": 90.019573,
+   "error_cm": 0.019573,
+   "kind": "circumference",
+   "pass": true
+  },
+  {
+   "measurement": "inseamCm",
+   "target_cm": 84.0,
+   "achieved_cm": 84.081519,
+   "error_cm": 0.081519,
+   "kind": "length",
+   "pass": null
+  },
+  {
+   "measurement": "heightCm",
+   "target_cm": 178,
+   "achieved_cm": 178.0,
+   "error_cm": 0.0,
+   "kind": "length",
+   "pass": null
+  }
+ ],
+ "measurement_definitions": "fitsim/measure.py docstring (ISO 8559-1 levels found on the mesh)",
+ "parameters": {
+  "height_macro": 0.534297,
+  "muscle_macro": 0.5,
+  "weight_macro": 0.431479,
+  "measure:bust": -0.335151,
+  "measure:waist": -0.192054,
+  "measure:hips": -0.522692,
+  "measure:upperleg": -0.528167
+ },
+ "landmarks_m_above_floor": {
+  "crotch": 0.840815,
+  "armpit": 1.335553,
+  "height": 1.78,
+  "chest": 1.285571,
+  "hips": 0.915649,
+  "waist": 1.096893,
+  "neck": 1.537456,
+  "thigh": 0.828815
+ },
+ "not_fitted": {
+  "weightKg": 65,
+  "mesh_volume_l": 66.721207,
+  "implied_mass_kg_at_1.01kg_per_l": 67.388419,
+  "note": "Weight is not a fit target (MakeHuman's weight macro is not calibrated in kg); the mesh volume is reported as a sanity check only (eye sockets left open)."
+ },
+ "optimizer": {
+  "evaluations": 58,
+  "status": 3,
+  "message": "`xtol` termination condition is satisfied."
+ },
+ "mesh": {
+  "vertices": 13380,
+  "triangles": 26756,
+  "sha256": "72a6a6bcdeff5285555c1f9b0526f1d0cd0815d6aa32f6fb37ccb2828c661b3b"
+ },
+ "outputs": [
+  "fitsim/out/body/body.glb",
+  "fitsim/out/body/body.npz",
+  "fitsim/out/body/body_report.json",
+  "fitsim/out/body/body.png"
+ ]
+}

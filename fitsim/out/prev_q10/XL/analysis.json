@@ -1,0 +1,64 @@
+{
+ "stage": "analyze",
+ "sim": "fitsim/out/sim/XL",
+ "size": "XL",
+ "garment": "fitsim/out/garment/garment_XL.json",
+ "hem": {
+  "front_mean_m": 0.777054,
+  "back_mean_m": 0.771102,
+  "mean_m": 0.774078,
+  "lowest_m": 0.768735,
+  "highest_m": 0.778503,
+  "crotch_m": 0.840815,
+  "below_crotch_cm": 6.673757
+ },
+ "chest": {
+  "band_height_m": 1.285571,
+  "course_strain_mean": 0.00102,
+  "max_principal_strain_mean": 0.007268
+ },
+ "girths": {
+  "chest": {
+   "height_m": 1.285571,
+   "garment_cm": 122.240826,
+   "body_cm": 92.007761,
+   "ease_cm": 30.233065
+  },
+  "waist": {
+   "height_m": 1.096893,
+   "garment_cm": 124.185264,
+   "body_cm": 75.007162,
+   "ease_cm": 49.178102
+  },
+  "hips": {
+   "height_m": 0.915649,
+   "garment_cm": 126.018765,
+   "body_cm": 90.019573,
+   "ease_cm": 35.999192
+  }
+ },
+ "strain": {
+  "course_p05": -0.003323,
+  "course_p95": 0.033801,
+  "max_p95": 0.065354,
+  "max_p99": 0.140843
+ },
+ "distance_to_body_cm": {
+  "median": 2.893216,
+  "p95": 7.80541
+ },
+ "seams": {
+  "gap_max_mm": 0.0,
+  "gap_mean_mm": 0.0,
+  "gap_p95_mm": 0.0
+ },
+ "penetration": {
+  "vertices_inside_body": 0,
+  "fraction": 0.0,
+  "max_depth_mm": 0.0
+ },
+ "mesh": {
+  "welded_vertices": 9355,
+  "triangles": 18496
+ }
+}

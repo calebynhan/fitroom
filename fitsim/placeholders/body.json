@@ -1,0 +1,10 @@
+{
+ "_placeholder": true,
+ "_source": "NOT a new measurement: copied from CLAUDE.md 'Default body (Caleb)' (5'10\", 143 lb, chest 92, waist 75, hips 90, inseam 84 cm). inputs/body.json was missing. Replace with a tape-measured inputs/body.json.",
+ "heightCm": 178,
+ "weightKg": 65,
+ "chestCm": 92,
+ "waistCm": 75,
+ "hipsCm": 90,
+ "inseamCm": 84
+}

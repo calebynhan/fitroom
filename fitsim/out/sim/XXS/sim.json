@@ -1,0 +1,50 @@
+{
+ "stage": "simulate",
+ "garment": "fitsim/out/garment/garment_XXS.json",
+ "body": "fitsim/out/body/body.npz",
+ "size": "XXS",
+ "engine": "blender 5.3.0 cloth (implicit), Linux",
+ "settings": {
+  "quality": 20,
+  "collision_quality": 8,
+  "air": 2.0,
+  "distance_min": 0.0025,
+  "body_thickness": 0.002,
+  "sewing_force": 0.0,
+  "shrink": 0.6,
+  "frames": [
+   40,
+   80,
+   200
+  ],
+  "relax_iters": 400,
+  "body_thickness_inner": 0.04,
+  "compression_ratio": 1.0
+ },
+ "fabric_solver": {
+  "engine": "blender_cloth",
+  "calibration": "fitsim/out/calibration/calibration.json",
+  "lambda": 1000.0,
+  "mass_per_vertex": 0.020099,
+  "tension": 3.275,
+  "compression": 3.275,
+  "shear": 3.275,
+  "bending": 2.598,
+  "friction": 80.0,
+  "units_note": "Blender cloth units at mass x lambda (static drape depends only on stiffness / mass). Tension/compression/shear from the course stretch test, bending from the cantilever, both calibrated at h = 1.20 cm. Friction is not calibrated (see calibration.json)."
+ },
+ "placement": {
+  "z_hps_body": 1.514799,
+  "ellipse_a": 0.176298,
+  "ellipse_b": 0.12026,
+  "ellipse_perimeter": 0.94,
+  "chest_y_centre": -0.03458,
+  "sew_gap_max_mm": 1.112063,
+  "sew_gap_mean_mm": 0.091342,
+  "welded_vertices": 5490,
+  "rest_shape_length_error_mean_pct": 0.074282,
+  "rest_shape_length_error_max_pct": 2.26895
+ },
+ "seconds": 504.578927,
+ "final_sha256": "fb0cdd26fce9cc2016339f455d022ac6b400b2f0a38a3a04394c2b9ed1f1a203"
+}

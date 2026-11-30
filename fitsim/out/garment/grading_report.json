@@ -1,0 +1,254 @@
+{
+ "stage": "grade",
+ "base_size": "S",
+ "sizes": [
+  "XXS",
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL",
+  "XXL",
+  "3XL"
+ ],
+ "size_chart": {
+  "file": "fitsim/placeholders/size_chart.json",
+  "placeholder": true,
+  "source": "NOT a measurement of your tee: UNIQLO's published garment chart for Crew Neck T-Shirt E422992-000 (web/public/catalog.json, generated 2026-11-09T00:27:58.244Z). inputs/size_chart.json was missing.",
+  "missing": "inputs/size_chart.json"
+ },
+ "rows": [
+  {
+   "size": "XXS",
+   "measurement": "chestCm",
+   "chart": 94,
+   "pattern": 94.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "XXS",
+   "measurement": "lengthCm",
+   "chart": 64,
+   "pattern": 64.000114,
+   "diff_cm": 0.000114
+  },
+  {
+   "size": "XXS",
+   "measurement": "shoulderCm",
+   "chart": 43.5,
+   "pattern": 43.5,
+   "diff_cm": -0.0
+  },
+  {
+   "size": "XXS",
+   "measurement": "sleeveCm",
+   "chart": 42,
+   "pattern": 42.0,
+   "diff_cm": -0.0
+  },
+  {
+   "size": "XXS",
+   "measurement": "max seam length mismatch (cap ease excluded)",
+   "diff_cm": 0.0
+  },
+  {
+   "size": "XS",
+   "measurement": "chestCm",
+   "chart": 100,
+   "pattern": 100.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "XS",
+   "measurement": "lengthCm",
+   "chart": 66,
+   "pattern": 66.000114,
+   "diff_cm": 0.000114
+  },
+  {
+   "size": "XS",
+   "measurement": "shoulderCm",
+   "chart": 45,
+   "pattern": 45.0,
+   "diff_cm": -0.0
+  },
+  {
+   "size": "XS",
+   "measurement": "sleeveCm",
+   "chart": 43,
+   "pattern": 43.0,
+   "diff_cm": -0.0
+  },
+  {
+   "size": "XS",
+   "measurement": "max seam length mismatch (cap ease excluded)",
+   "diff_cm": 0.0
+  },
+  {
+   "size": "M",
+   "measurement": "chestCm",
+   "chart": 112,
+   "pattern": 112.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "M",
+   "measurement": "lengthCm",
+   "chart": 72,
+   "pattern": 72.000114,
+   "diff_cm": 0.000114
+  },
+  {
+   "size": "M",
+   "measurement": "shoulderCm",
+   "chart": 48,
+   "pattern": 48.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "M",
+   "measurement": "sleeveCm",
+   "chart": 47,
+   "pattern": 47.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "M",
+   "measurement": "max seam length mismatch (cap ease excluded)",
+   "diff_cm": 0.0
+  },
+  {
+   "size": "L",
+   "measurement": "chestCm",
+   "chart": 120,
+   "pattern": 120.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "L",
+   "measurement": "lengthCm",
+   "chart": 75,
+   "pattern": 75.000114,
+   "diff_cm": 0.000114
+  },
+  {
+   "size": "L",
+   "measurement": "shoulderCm",
+   "chart": 50,
+   "pattern": 50.0,
+   "diff_cm": -0.0
+  },
+  {
+   "size": "L",
+   "measurement": "sleeveCm",
+   "chart": 49,
+   "pattern": 49.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "L",
+   "measurement": "max seam length mismatch (cap ease excluded)",
+   "diff_cm": 0.0
+  },
+  {
+   "size": "XL",
+   "measurement": "chestCm",
+   "chart": 128,
+   "pattern": 128.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "XL",
+   "measurement": "lengthCm",
+   "chart": 77,
+   "pattern": 77.000114,
+   "diff_cm": 0.000114
+  },
+  {
+   "size": "XL",
+   "measurement": "shoulderCm",
+   "chart": 52,
+   "pattern": 52.0,
+   "diff_cm": -0.0
+  },
+  {
+   "size": "XL",
+   "measurement": "sleeveCm",
+   "chart": 50,
+   "pattern": 50.0,
+   "diff_cm": -0.0
+  },
+  {
+   "size": "XL",
+   "measurement": "max seam length mismatch (cap ease excluded)",
+   "diff_cm": 0.0
+  },
+  {
+   "size": "XXL",
+   "measurement": "chestCm",
+   "chart": 136,
+   "pattern": 136.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "XXL",
+   "measurement": "lengthCm",
+   "chart": 77,
+   "pattern": 77.000114,
+   "diff_cm": 0.000114
+  },
+  {
+   "size": "XXL",
+   "measurement": "shoulderCm",
+   "chart": 54,
+   "pattern": 54.0,
+   "diff_cm": -0.0
+  },
+  {
+   "size": "XXL",
+   "measurement": "sleeveCm",
+   "chart": 51,
+   "pattern": 51.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "XXL",
+   "measurement": "max seam length mismatch (cap ease excluded)",
+   "diff_cm": 0.0
+  },
+  {
+   "size": "3XL",
+   "measurement": "chestCm",
+   "chart": 144,
+   "pattern": 144.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "3XL",
+   "measurement": "lengthCm",
+   "chart": 77.5,
+   "pattern": 77.500114,
+   "diff_cm": 0.000114
+  },
+  {
+   "size": "3XL",
+   "measurement": "shoulderCm",
+   "chart": 56,
+   "pattern": 56.0,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "3XL",
+   "measurement": "sleeveCm",
+   "chart": 52.5,
+   "pattern": 52.5,
+   "diff_cm": 0.0
+  },
+  {
+   "size": "3XL",
+   "measurement": "max seam length mismatch (cap ease excluded)",
+   "diff_cm": 0.0
+  }
+ ],
+ "worst_abs_diff_cm": 0.000114
+}

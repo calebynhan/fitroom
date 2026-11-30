@@ -1,0 +1,148 @@
+{
+ "photo": {
+  "file": "assets/uniqlo/goods_09_422992_3x4.jpg",
+  "url": "https://image.uniqlo.com/UQ/ST3/WesternCommon/imagesgoods/422992/item/goods_09_422992_3x4.jpg",
+  "sha256": "73e8937e6a2546ab0309b557888e608a745f2e8aebb4abc0d53f1bddbba5728e",
+  "method": "estimated from the product photo"
+ },
+ "measurements_px": {
+  "top_px": 456,
+  "hem_px": 1567,
+  "armpit_y_px": 1016,
+  "centre_x_px": 753.0,
+  "chest_flat_px": 573.0,
+  "hem_flat_px": 592.0,
+  "hps_l": [
+   633,
+   456
+  ],
+  "hps_r": [
+   885,
+   457
+  ],
+  "sp_l": [
+   466,
+   552
+  ],
+  "sp_r": [
+   1040,
+   539
+  ],
+  "length_hps_px": 1110.5,
+  "neck_width_px": 252.0,
+  "shoulder_px": 619.982494,
+  "shoulder_drop_px": 89.0,
+  "armhole_depth_px": 559.5,
+  "sleeve": {
+   "length_px": 405.691026,
+   "bicep_flat_px": 232.023604,
+   "cuff_flat_px": 216.968001
+  },
+  "sleeves": {
+   "l": {
+    "length_px": 399.069398,
+    "bicep_flat_px": 237.204833,
+    "cuff_flat_px": 221.731639,
+    "axis": [
+     -0.542919,
+     0.839785
+    ],
+    "widths_along_axis_px": [
+     72.157427,
+     82.47289,
+     92.788353,
+     103.103816,
+     113.419279,
+     123.734741,
+     134.050204,
+     144.365667,
+     154.68113,
+     164.996593,
+     175.312056,
+     185.627519,
+     195.942981,
+     206.258444,
+     216.573907,
+     226.88937,
+     237.204833
+    ]
+   },
+   "r": {
+    "length_px": 412.312654,
+    "bicep_flat_px": 226.842375,
+    "cuff_flat_px": 212.204364,
+    "axis": [
+     0.513614,
+     0.858021
+    ],
+    "widths_along_axis_px": [
+     69.162748,
+     78.921422,
+     88.680096,
+     98.43877,
+     108.711058,
+     118.469732,
+     128.228406,
+     137.98708,
+     147.745754,
+     158.018043,
+     167.776717,
+     177.535391,
+     187.294065,
+     197.566353,
+     207.325027,
+     217.083701,
+     226.842375
+    ]
+   }
+  }
+ },
+ "scale_cm_per_px": 0.07267,
+ "implied_scale_cm_per_px": {
+  "chestCm": 0.092496,
+  "lengthCm": 0.063935,
+  "shoulderCm": 0.075002,
+  "sleeveCm": 0.062877
+ },
+ "photo_estimate_vs_chart_cm": {
+  "chestCm": {
+   "photo": 83.280116,
+   "chart": 106,
+   "diff_cm": -22.719884
+  },
+  "lengthCm": {
+   "photo": 78.700322,
+   "chart": 69,
+   "diff_cm": 9.700322
+  },
+  "shoulderCm": {
+   "photo": 45.054288,
+   "chart": 46.5,
+   "diff_cm": -1.445712
+  },
+  "sleeveCm": {
+   "photo": 52.008816,
+   "chart": 45,
+   "diff_cm": 7.008816
+  }
+ },
+ "rules_from_photo": {
+  "half_chest": 20.820029,
+  "length_cb": 78.700322,
+  "neck_half_width": 9.156453,
+  "shoulder_half": 20.856364,
+  "shoulder_drop": 6.467653,
+  "armhole_depth": 40.659009,
+  "sleeve_from_sp": 29.481672,
+  "bicep": 33.72243,
+  "cuff_taper": 1.094095
+ },
+ "not_from_photo": [
+  "front_neck_drop",
+  "back_neck_drop",
+  "cap shape (matched to the armhole)",
+  "cap_ease"
+ ],
+ "fabric_same_as_main": true,
+ "size": "S"
+}

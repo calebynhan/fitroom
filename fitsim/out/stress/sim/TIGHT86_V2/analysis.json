@@ -1,0 +1,58 @@
+{
+ "stage": "analyze",
+ "sim": "fitsim/out/stress/sim/TIGHT86_V2",
+ "size": "TIGHT86",
+ "garment": "fitsim/out/stress/garment_TIGHT86.json",
+ "hem": {
+  "front_mean_m": 0.932424,
+  "back_mean_m": 0.943784,
+  "mean_m": 0.938104,
+  "lowest_m": 0.928152,
+  "highest_m": 0.946374,
+  "crotch_m": 0.840815,
+  "below_crotch_cm": -9.728874
+ },
+ "chest": {
+  "band_height_m": 1.285571,
+  "course_strain_mean": 0.11079,
+  "max_principal_strain_mean": 0.129
+ },
+ "girths": {
+  "chest": {
+   "height_m": 1.285571,
+   "garment_cm": 95.330815,
+   "body_cm": 92.007761,
+   "ease_cm": 3.323054
+  },
+  "waist": {
+   "height_m": 1.096893,
+   "garment_cm": 84.088007,
+   "body_cm": 75.007162,
+   "ease_cm": 9.080846
+  }
+ },
+ "strain": {
+  "course_p05": 0.000636,
+  "course_p95": 0.32569,
+  "max_p95": 0.411857,
+  "max_p99": 0.66165
+ },
+ "distance_to_body_cm": {
+  "median": 1.113271,
+  "p95": 1.868663
+ },
+ "seams": {
+  "gap_max_mm": 0.0,
+  "gap_mean_mm": 0.0,
+  "gap_p95_mm": 0.0
+ },
+ "penetration": {
+  "vertices_inside_body": 0,
+  "fraction": 0.0,
+  "max_depth_mm": 0.0
+ },
+ "mesh": {
+  "welded_vertices": 4808,
+  "triangles": 9465
+ }
+}

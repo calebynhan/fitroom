@@ -596,6 +596,23 @@ distribution plan and drafts.
 - Never commit .env*, .venv, node_modules, assets/, or user photos. Never print API keys.
 - UNIQLO content is used for a non-commercial demo; link back to uniqlo.com on every item.
 
+## Physics fit pipeline (fitsim/, 2026-11-30; not wired into the app)
+Deterministic fit from geometry + cloth simulation, never an image model: one tee (UNIQLO Crew Neck T, E422992-000)
+on one body (the owner's). Python + Blender 5.3 as a module (`bpy` from PyPI; download.blender.org is blocked from
+cloud sessions) + MakeHuman/MPFB2 assets (CC0, raw.githubusercontent.com, hash-locked in fitsim/assets.lock.json).
+Stages, inputs and protocols: fitsim/README.md; results and pass/fail per step: fitsim/REPORT.md. Inputs go in
+`inputs/` (repo root); every missing input falls back to a labelled placeholder (fitsim/placeholders/) and every
+report records which. Step 9 (serving meshes to a viewer) waits on step 7 passing against real photos and the
+owner's go-ahead. Learned: Blender `tension = 1` is ~1.1e5 N/m at 1.2 cm edges (calibrate by simulating the fabric
+tests, fitsim/calibrate.py); statics depend only on stiffness/mass, so runs scale both by 1000 (Blender's damping
+doesn't scale with mass); sewing springs are only as stiff as the fabric (seams gaped 9-13 mm), so panels are sewn
+around a shrunk body and then welded; Blender cloth friction is drag-like (can't hold a patch on a 10 deg incline);
+UNIQLO's flat-lay product photos are styled with the sides folded under (chest reads 24 cm narrow), so they can't
+give widths.
+
+    .venv/bin/python fitsim/run.py status     # which inputs are real
+    .venv/bin/python fitsim/run.py all        # every stage (~45 min on 4 CPUs)
+
 ## Legacy: 3D pipeline (unused by the app since 2026-11-09)
 The web app no longer loads any of this; it is kept until the photo flow is proven on the live URL, then can be
 deleted (pipeline/, web/public/models, web/public/garments, web/public/hdri; .vercelignore already keeps the last

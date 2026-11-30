@@ -1,0 +1,27 @@
+{
+ "_placeholder": true,
+ "_source": "preset for 100% cotton jersey (fitsim/shortcut.py FABRIC_PRESETS); composition assumed: UNIQLO's API is unreachable here",
+ "composition": "100% cotton",
+ "construction": "jersey",
+ "massGsm": 165,
+ "thicknessMm": 0.55,
+ "stretch": {
+  "course": {
+   "loadN": 5.0,
+   "stripWidthCm": 5.0,
+   "elongationPct": 25.0
+  },
+  "wale": {
+   "loadN": 5.0,
+   "stripWidthCm": 5.0,
+   "elongationPct": 8.0
+  }
+ },
+ "bendingLengthCm": {
+  "course": 1.2,
+  "wale": 1.6
+ },
+ "frictionCoefficient": {
+  "value": 0.35
+ }
+}
