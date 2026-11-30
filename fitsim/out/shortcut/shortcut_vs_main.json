@@ -33,27 +33,27 @@
  },
  "drape": {
   "hem_mean_m": {
-   "main": 0.854455,
-   "shortcut": 0.940212
+   "main": 0.853227,
+   "shortcut": 0.883943
   },
   "chest_course_strain_pct": {
-   "main": 1.1049,
-   "shortcut": 1.8429
+   "main": 0.8606,
+   "shortcut": 2.8264
   },
   "chest_ease_cm": {
-   "main": 8.235136,
-   "shortcut": 9.12301
+   "main": 8.208937,
+   "shortcut": 8.789819
   },
   "penetrating_vertices": {
    "main": 0,
-   "shortcut": 2
+   "shortcut": 0
   }
  },
  "silhouette_iou_main_vs_shortcut": {
-  "front": 0.783981,
-  "side": 0.639358,
-  "back": 0.754188
+  "front": 0.83545,
+  "side": 0.776919,
+  "back": 0.858363
  },
- "hem_difference_cm": 8.5757,
+ "hem_difference_cm": 3.0716,
  "validation_against_photos": "not available: inputs/photos missing"
 }

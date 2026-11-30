@@ -5,11 +5,11 @@
  "size": "S",
  "engine": "blender 5.3.0 cloth (implicit), Linux",
  "settings": {
-  "quality": 20,
-  "collision_quality": 8,
+  "quality": 30,
+  "collision_quality": 12,
   "air": 2.0,
-  "distance_min": 0.0025,
-  "body_thickness": 0.002,
+  "distance_min": 0.003,
+  "body_thickness": 0.003,
   "sewing_force": 0.0,
   "shrink": 0.6,
   "frames": [
@@ -68,12 +68,12 @@
     }
    }
   },
-  "sew_gap_max_mm": 0.942005,
-  "sew_gap_mean_mm": 0.191064,
+  "sew_gap_max_mm": 0.804136,
+  "sew_gap_mean_mm": 0.185341,
   "welded_vertices": 5994,
-  "rest_shape_length_error_mean_pct": 0.197293,
-  "rest_shape_length_error_max_pct": 8.126649
+  "rest_shape_length_error_mean_pct": 0.226776,
+  "rest_shape_length_error_max_pct": 10.950358
  },
- "seconds": 536.796468,
- "final_sha256": "765e771f84cb361f91c03d10e0fcc860a58906074cf2496cde760644f3e7ce85"
+ "seconds": 2064.859006,
+ "final_sha256": "a1550cf774cc3761b688c6fb0a2ed8801bf21d301205fc7ad4c74ce8ae92ea21"
 }

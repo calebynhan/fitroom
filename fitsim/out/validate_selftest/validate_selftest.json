@@ -7,20 +7,20 @@
   {
    "simulation": "S",
    "pseudo_photo_of": "S",
-   "mean_iou": 0.994727,
+   "mean_iou": 0.994117,
    "views": {
     "front": {
-     "iou": 0.99636,
-     "hem_error_cm": 0.0,
+     "iou": 0.994702,
+     "hem_error_cm": -0.272687,
      "true_3d_hem_difference_cm": 0.0
     },
     "side": {
-     "iou": 0.990689,
-     "hem_error_cm": 0.0,
+     "iou": 0.990869,
+     "hem_error_cm": -0.27126,
      "true_3d_hem_difference_cm": null
     },
     "back": {
-     "iou": 0.997132,
+     "iou": 0.996779,
      "hem_error_cm": 0.0,
      "true_3d_hem_difference_cm": 0.0
     }
@@ -29,44 +29,44 @@
   {
    "simulation": "S",
    "pseudo_photo_of": "XXS",
-   "mean_iou": 0.84677,
+   "mean_iou": 0.834226,
    "views": {
     "front": {
-     "iou": 0.845253,
-     "hem_error_cm": -4.91024,
-     "true_3d_hem_difference_cm": -4.7071
+     "iou": 0.848789,
+     "hem_error_cm": -5.18106,
+     "true_3d_hem_difference_cm": -5.2331
     },
     "side": {
-     "iou": 0.821731,
-     "hem_error_cm": -5.143697,
+     "iou": 0.80394,
+     "hem_error_cm": -6.238975,
      "true_3d_hem_difference_cm": null
     },
     "back": {
-     "iou": 0.873327,
-     "hem_error_cm": -4.990473,
-     "true_3d_hem_difference_cm": -4.7628
+     "iou": 0.849948,
+     "hem_error_cm": -5.817934,
+     "true_3d_hem_difference_cm": -5.8014
     }
    }
   },
   {
    "simulation": "S",
    "pseudo_photo_of": "M",
-   "mean_iou": 0.905353,
+   "mean_iou": 0.904395,
    "views": {
     "front": {
-     "iou": 0.914408,
-     "hem_error_cm": 2.45512,
-     "true_3d_hem_difference_cm": 2.4424
+     "iou": 0.903906,
+     "hem_error_cm": 2.999561,
+     "true_3d_hem_difference_cm": 3.1002
     },
     "side": {
-     "iou": 0.886712,
-     "hem_error_cm": 2.97793,
+     "iou": 0.891082,
+     "hem_error_cm": 2.983858,
      "true_3d_hem_difference_cm": null
     },
     "back": {
-     "iou": 0.914939,
-     "hem_error_cm": 3.60423,
-     "true_3d_hem_difference_cm": 3.5295
+     "iou": 0.918196,
+     "hem_error_cm": 2.4934,
+     "true_3d_hem_difference_cm": 2.7388
     }
    }
   }
