@@ -1,0 +1,155 @@
+{
+ "stage": "simulate",
+ "garment": "fitsim/out/garment/garment_snowpeak_s.json",
+ "body": "fitsim/out/body/body.npz",
+ "size": "snowpeak_s",
+ "engine": "blender 5.3.0 cloth (implicit), Linux",
+ "settings": {
+  "quality": 30,
+  "collision_quality": 12,
+  "air": 2.0,
+  "distance_min": 0.003,
+  "body_thickness": 0.003,
+  "sewing_force": 0.0,
+  "shrink": 0.6,
+  "frames": [
+   40,
+   80,
+   320
+  ],
+  "relax_iters": 400,
+  "body_thickness_inner": 0.04,
+  "pose": {
+   "arm_from_vertical_deg": 12.0,
+   "elbow_bend_deg": 15.0,
+   "arms": {
+    "l": {
+     "upper_dir": null,
+     "fore_dir": null,
+     "forward_uncertain": true
+    },
+    "r": {
+     "upper_dir": [
+      -0.17468,
+      -0.16852,
+      -0.9701
+     ],
+     "fore_dir": null,
+     "forward_uncertain": true
+    }
+   },
+   "min_clearance_m": 0.0086
+  },
+  "pose_window": [
+   120,
+   240
+  ],
+  "friction": null,
+  "compression_ratio": 1.0,
+  "noise_seed": null
+ },
+ "fabric_solver": {
+  "engine": "blender_cloth",
+  "calibration": "fitsim/out/calibration/calibration.json",
+  "lambda": 1000.0,
+  "mass_per_vertex": 0.020176,
+  "tension": 3.275,
+  "compression": 3.275,
+  "shear": 3.275,
+  "bending": 2.598,
+  "friction": 80.0,
+  "units_note": "Blender cloth units at mass x lambda (static drape depends only on stiffness / mass). Tension/compression/shear from the course stretch test, bending from the cantilever, both calibrated at h = 1.20 cm. Friction is not calibrated (see calibration.json)."
+ },
+ "placement": {
+  "z_hps_body": 1.506832,
+  "ellipse_a": 0.183614,
+  "ellipse_b": 0.146377,
+  "ellipse_perimeter": 1.04,
+  "chest_y_centre": -0.032688,
+  "pose": {
+   "arm_from_vertical_deg": 12.0,
+   "elbow_bend_deg": 15.0,
+   "arms": {
+    "l": {
+     "upper_dir": null,
+     "fore_dir": null,
+     "forward_uncertain": true
+    },
+    "r": {
+     "upper_dir": [
+      -0.17468,
+      -0.16852,
+      -0.9701
+     ],
+     "fore_dir": null,
+     "forward_uncertain": true
+    }
+   },
+   "min_clearance_m": 0.0086,
+   "frames": [
+    120,
+    240
+   ],
+   "result": {
+    "l": {
+     "from_deg": 41.111966,
+     "to_deg": 12.0,
+     "rotated_deg": 29.111966,
+     "vertices_moved": 2248,
+     "upper_from": "default",
+     "shoulder_m": [
+      0.164614,
+      -0.018588,
+      1.414566
+     ],
+     "elbow_m": [
+      0.220159,
+      -0.018184,
+      1.153244
+     ],
+     "elbow_rest_bend_deg": 46.392231,
+     "elbow_bend_deg": 15.0,
+     "fore_from": "elbow_bend_deg",
+     "clearance_mm": 8.66,
+     "min_clearance_mm": 8.6,
+     "raised_for_clearance_deg": 0.0
+    },
+    "r": {
+     "from_deg": 41.111966,
+     "to_deg": 12.207521,
+     "rotated_deg": 28.904881,
+     "vertices_moved": 2248,
+     "upper_from": "photo",
+     "shoulder_m": [
+      -0.164614,
+      -0.018588,
+      1.414566
+     ],
+     "elbow_m": [
+      -0.221106,
+      -0.018588,
+      1.153447
+     ],
+     "elbow_rest_bend_deg": 46.392231,
+     "elbow_bend_deg": 15.0,
+     "fore_from": "elbow_bend_deg",
+     "clearance_mm": 8.98,
+     "min_clearance_mm": 8.6,
+     "raised_for_clearance_deg": 2.0,
+     "outward_deg": 12.21,
+     "forward_deg": 0.0,
+     "forward_reduced_deg": 9.85474,
+     "requested_outward_deg": 10.21,
+     "requested_forward_deg": 9.85
+    }
+   }
+  },
+  "sew_gap_max_mm": 0.199801,
+  "sew_gap_mean_mm": 0.029935,
+  "welded_vertices": 6317,
+  "rest_shape_length_error_mean_pct": 0.049255,
+  "rest_shape_length_error_max_pct": 1.442959
+ },
+ "seconds": 1195.5661,
+ "final_sha256": "86da4f28a7736f07e4780462be3f8a6969bf347c7a2b9874b6212fcdd29dbcd1"
+}
