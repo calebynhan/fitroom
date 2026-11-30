@@ -50,15 +50,16 @@ from common import OUT, ROOT, cli_args, write_json, array_hash, rel   # noqa: E4
 SHRINK = 0.6
 SEW, GROW, END = 40, 80, 200
 # Collision settings from the tight-fit stress test (fitsim/stress.py, a tee with 6 cm negative ease at the chest):
-# quality 10 / collision quality 4 / 1 cm inner shell let a tight sleeve creep into the arm while settling (153
-# vertices up to 5 cm deep); quality 20 / collision quality 8 / 4 cm inner shell: none. ~2x slower.
+# quality 10 / collision quality 4 let a tight sleeve creep into the arm while settling (153 vertices up to 5 cm deep);
+# quality 20 / collision quality 8: none. ~2x slower. (The collider's inner thickness was raised from 1 to 4 cm at the
+# same time, but Blender uses it only for soft bodies: changing it leaves a cloth run bit-for-bit identical.)
 # Round 3 (narrower shoulders, natural stance, measured-style sleeves): at quality 20 / collision quality 8 / 2.5 mm, tight
 # fits crept into the upper back again (XXS 7 vertices up to 5.1 mm, the 86 cm stress tee 23 up to 5.5 mm) and the
 # failing contact inflated chest strain (XXS 8.2 % vs 4-5 %). Quality 30 / collision quality 12 / 3 mm margins: XXS
 # none, stress tee 1 vertex 1.2 mm. ~2.7x slower.
 DEFAULTS = {"quality": 30, "collision_quality": 12, "air": 2.0, "distance_min": 0.003, "body_thickness": 0.003,
             "sewing_force": 0.0, "shrink": SHRINK, "frames": [SEW, GROW, END], "relax_iters": 400,
-            "body_thickness_inner": 0.04,
+            "body_thickness_inner": 0.04,  # no effect on cloth (Blender uses it for soft bodies only); kept for old runs
             # natural stance by default: shoppers and validation photos stand with arms down, not in MakeHuman's
             # A-pose (arms 41 deg out, elbows bent 46 deg with the hands in front of the hips). 12 deg leaves 8.7 mm
             # between arm and torso on the owner's body; elbows bent 15 deg put the hands beside the thighs (7 cm

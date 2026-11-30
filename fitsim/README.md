@@ -107,7 +107,8 @@ Missing inputs fall back to clearly labelled placeholders in `fitsim/placeholder
   static strain at lambda 1 and 100.
 - Blender's `tension = 1` is a 2-D stretch modulus of about 1.1e5 N/m at 1.2 cm edges: calibrate, never guess.
 - Blender cloth friction acts like drag, so it can't be calibrated to a friction coefficient; the maximum (80) is used.
-- Collision: quality 30, collision quality 12, 3 mm margins, 4 cm inner shell on the body. Weaker settings let a tight sleeve creep
+- Collision: quality 30, collision quality 12, 3 mm margins. (The collider's "inner thickness" does nothing for cloth:
+  Blender uses it for soft bodies only; a run with 1 cm instead of 4 cm is bit-for-bit identical.) Weaker settings let a tight sleeve creep
   into the arm while settling (`stress.py`: 86 cm chest, 153 vertices inside the body at quality 10; none now).
 - Noise: loose fabric settles into one of many nearly equal fold patterns, so chest strain, chest ease and the side at
   the waist vary between runs that differ only in arithmetic (`noise.py`); the hem doesn't. Compare runs against that

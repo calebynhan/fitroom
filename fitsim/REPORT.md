@@ -349,7 +349,7 @@ Your rule was to switch to NVIDIA Warp if tight fits caused collision failures. 
 | Settings | Vertices inside the body | Max depth |
 |---|---|---|
 | Blender at my first settings (quality 10, collision quality 4, 1 cm inner shell) | 153 | 5.2 cm |
-| Thicker inner shell (4 cm) + collision quality 8 | 2 | — |
+| Collision quality 8 (and a 4 cm inner shell, which turned out to do nothing for cloth, round 5) | 2 | — |
 | Same, plus quality 20 | **0** (chest strain 11.1 %) | — |
 | Same, natural stance (arms lowered after the drape) | 1 (chest strain 9.4 %) | 2.4 mm |
 
