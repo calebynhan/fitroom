@@ -14,15 +14,17 @@ camera.json for this photo).
 
 Measured the same way on the photo and on the render of the simulation (cm, through the fitted scale):
   * hem at the centre: along the torso's long axis, the first dark (trousers) pixel below the hips in the photo, the last
-    garment pixel in the render; the front neckline at the centre the same way upward (shirt -> neck), and the two
+    garment pixel in the render (also 8 cm to each side of the axis); the front neckline at the centre the same way upward (shirt -> neck), and the two
     together as the shirt's front length on the body (independent of where the alignment puts the body vertically);
   * right sleeve end: along that arm's upper-arm line (photo: the pose models' shoulder -> elbow; render: the posed rig's
     shoulder joint -> elbow), where the shirt gives way to skin;
   * the shirt's outer edges at two heights (half way and 62% of the way from the shoulder line to the hip line), from
     the torso axis outward, on each side not hidden in the photo (--skip-edges);
+  every scan stops at the first run of pixels that are not shirt (a neck in the chin's shadow is not "skin");
   * a sleeve only when the photo's pose trusts that arm.
-Photo classes (CIELAB): shirt = L > 45 and a*b* within 12 of the shirt's own colour sampled on the torso axis (shade on
-a white tee turns it blue, b* -22, so a fixed chroma limit cut the shirt short), skin = chroma > 18 and a > 8,
+Photo classes (CIELAB), relative to the shirt's own colour sampled on the torso axis: shirt = L > 45, a* within 7, b*
+from 10 bluer to 18 yellower (a white tee runs from b* -22 in sky shade to -1 in sun on the family photo; a fixed chroma
+limit cut it short; the boy's white tee beside it, b* -32 in shade, stays out), skin = chroma > 18 and a > 8,
 trousers / dark = L < 30. Edges lower down than the waist are often covered by a neighbour's arm: check overlay.png. Outputs: fitsim/out/photo/<name>/compare.json (numbers only, committed) and
 overlay.png / side_by_side.png (derived from the photo: gitignored, never committed).
 """
@@ -139,7 +141,9 @@ def main(argv=None) -> int:
     ap.add_argument("--crop", default=None, help="x0,y0,x1,y1 region to render and show")
     ap.add_argument("--edge-levels", default=None, help="name=fraction from the shoulder line to the hip line, ...")
     ap.add_argument("--skip-edges", default="", help="sides whose torso edge is hidden in the photo: l, r or lr")
-    ap.add_argument("--shirt-ab", type=float, default=12.0, help="max a*b* distance from the sampled shirt colour")
+    ap.add_argument("--shirt-a", type=float, default=7.0, help="max |a*| difference from the sampled shirt colour")
+    ap.add_argument("--shirt-b-shade", type=float, default=10.0, help="how much bluer (b*) than the sample still counts")
+    ap.add_argument("--shirt-b-sun", type=float, default=18.0, help="how much yellower (b*) than the sample still counts")
     a = ap.parse_args(argv)
     from PIL import Image, ImageDraw, ImageOps
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -190,7 +194,9 @@ def main(argv=None) -> int:
     cx, cy = (sh_mid + 0.55 * (hip_mid - sh_mid)).round().astype(int)
     ref = np.array([np.median(A[cy - 15:cy + 16, cx - 15:cx + 16]), np.median(B[cy - 15:cy + 16, cx - 15:cx + 16])])
     cls = np.zeros(L.shape, int)
-    cls[(L > 45) & (np.hypot(A - ref[0], B - ref[1]) < a.shirt_ab)] = 1
+    # a light garment's colour slides along b* between sunlight (yellower) and sky shade (bluer): wide along b*,
+    # narrow along a* (skin, even in shadow, has a* > 5)
+    cls[(L > 45) & (np.abs(A - ref[0]) < a.shirt_a) & (B - ref[1] > -a.shirt_b_shade) & (B - ref[1] < a.shirt_b_sun)] = 1
     cls[(np.hypot(A, B) > 18) & (A > 8)] = 2
     cls[L < 30] = 3
 
@@ -208,25 +214,33 @@ def main(argv=None) -> int:
     down = (hip_mid - sh_mid) / np.linalg.norm(hip_mid - sh_mid)
     res = {}
 
-    # hem at the centre, along the torso axis below the hips (photo) / render
-    far = hip_mid + down * (40 / cm)                    # 40 cm below the hip line
-    n = int(np.linalg.norm(far - hip_mid))
-    ph = sample_line(cls, hip_mid, far, n)
-    sm = sample_line(scls, hip_mid, far, n)
-    i_ph = first_run(ph, [3], 0, 5)
-    i_sm = first_run(sm, [0, 2], 0, 3)
-    if i_ph is not None and i_sm is not None:
-        res["hem_centre"] = {"photo_cm_below_hip_line": round(i_ph * cm, 2), "sim_cm_below_hip_line": round(i_sm * cm, 2),
-                             "sim_minus_photo_cm": round((i_sm - i_ph) * cm, 2),
-                             "photo_px": (hip_mid + down * i_ph).round(1).tolist(),
-                             "sim_px": (hip_mid + down * i_sm).round(1).tolist()}
+    # hem along lines parallel to the torso axis below the hips: at the centre and 8 cm to each side
+    across = (lm["r_shoulder"] - lm["l_shoulder"]) / np.linalg.norm(lm["r_shoulder"] - lm["l_shoulder"])
+    across = across - (across @ down) * down
+    across /= np.linalg.norm(across)                    # toward the wearer's right (image left)
+    for key, off_cm in (("hem_centre", 0.0), ("hem_r8", 8.0), ("hem_l8", -8.0)):
+        if key == "hem_l8" and "l" in a.skip_edges:
+            res[key] = {"skipped": "hidden in the photo (--skip-edges)"}
+            continue
+        start = hip_mid + across * (off_cm / cm)
+        far = start + down * (40 / cm)                  # 40 cm below the hip line
+        n = int(np.linalg.norm(far - start))
+        ph = sample_line(cls, start, far, n)
+        sm = sample_line(scls, start, far, n)
+        i_ph = first_run(ph, [3], 0, 5)
+        i_sm = first_run(sm, [0, 2], 0, 3)
+        if i_ph is not None and i_sm is not None:
+            res[key] = {"photo_cm_below_hip_line": round(i_ph * cm, 2), "sim_cm_below_hip_line": round(i_sm * cm, 2),
+                        "sim_minus_photo_cm": round((i_sm - i_ph) * cm, 2),
+                        "photo_px": (start + down * i_ph).round(1).tolist(),
+                        "sim_px": (start + down * i_sm).round(1).tolist()}
 
     # front neckline at the centre: from the shoulder line up the torso axis, where the shirt gives way to the neck
     top = sh_mid - down * (15 / cm)
     n = int(np.linalg.norm(top - sh_mid))
     ph = sample_line(cls, sh_mid, top, n)
     sm = sample_line(scls, sh_mid, top, n)
-    i_ph = first_run(ph, [2], 0, 5)
+    i_ph = first_run(ph, [0, 2, 3], 0, 5)              # the neck above a collar is often in the chin's shadow
     i_sm = first_run(sm, [2, 0], 0, 3)
     if i_ph is not None and i_sm is not None:
         res["collar_centre"] = {"photo_cm_above_shoulder_line": round(i_ph * cm, 2),
@@ -251,7 +265,7 @@ def main(argv=None) -> int:
         p0, p1 = lm[f"{s_}_shoulder"], lm[f"{s_}_elbow"]
         n = int(np.linalg.norm(p1 - p0))
         ph = sample_line(cls, p0, p1, n)
-        i_ph = first_run(ph, [2], int(0.3 * n), 5)
+        i_ph = first_run(ph, [0, 2, 3], int(0.3 * n), 5)
         q0, q1 = view.px(np.array([pinfo[s_]["shoulder_m"], pinfo[s_]["elbow_m"]]))
         m = int(np.linalg.norm(q1 - q0))
         sm = sample_line(scls, q0, q1, m)
@@ -265,10 +279,7 @@ def main(argv=None) -> int:
                 "sim_px": (q0 + (q1 - q0) * i_sm / m).round(1).tolist(),
                 "upper_arm_px": {"photo": round(float(n), 1), "sim": round(float(m), 1)}}
 
-    # outer edge of the shirt on the wearer's right (image left), from the torso axis outward
-    across = (lm["r_shoulder"] - lm["l_shoulder"]) / np.linalg.norm(lm["r_shoulder"] - lm["l_shoulder"])
-    across = across - (across @ down) * down
-    across /= np.linalg.norm(across)
+    # outer edges of the shirt, from the torso axis outward
     levels = {"below_sleeve": 0.5, "waist": 0.62}
     if a.edge_levels:
         levels = {k: float(v) for k, v in (x.split("=") for x in a.edge_levels.split(","))}
@@ -298,8 +309,9 @@ def main(argv=None) -> int:
                                                                      for k, r in zip(keys, resid)},
                                             "rms_residual_cm": round(float(np.sqrt((resid ** 2).sum(1).mean())) * cm, 2),
                                             "hip_width_not_fitted": hip_w},
-           "measures": res, "photo_classes": {"shirt": f"L > 45 and a*b* within {a.shirt_ab} of "
-                                                       f"{[round(float(c), 1) for c in ref]} (sampled on the torso)",
+           "measures": res, "photo_classes": {"shirt": f"L > 45, a* within {a.shirt_a} and b* from -{a.shirt_b_shade} to "
+                                                       f"+{a.shirt_b_sun} of {[round(float(c), 1) for c in ref]} "
+                                                       "(sampled on the torso)",
                                               "skin": "chroma > 18 and a > 8", "trousers": "L < 30"},
            "note": "Orthographic, no camera.json: about +-1 cm. The photo is not stored; images derived from it "
                    "(overlay.png, side_by_side.png) are gitignored."}
@@ -336,7 +348,7 @@ def main(argv=None) -> int:
     for k, r in res.items():
         if "sim_minus_photo_cm" in r:
             print(f"  {k:<20} sim - photo {r['sim_minus_photo_cm']:+.1f} cm"
-                  + ("  (+ = sim lower)" if k in ("hem_centre", "collar_centre") else ""))
+                  + ("  (+ = sim lower)" if k.startswith(("hem", "collar")) else ""))
         else:
             print(f"  {k:<20} {r}")
     print(f"  -> {rel(out / 'compare.json')} (+ overlay.png, side_by_side.png: local only)")

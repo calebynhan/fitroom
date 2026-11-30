@@ -12,7 +12,7 @@ built and verified as machinery; whether it matches reality is unknown until rea
 | 2 Garment spec | **BUILT; tracing NOT VERIFIED** | No panel photos, so the panels are drafted from UNIQLO's chart. The tracer passes its self-test on synthetic photos. Panels image sent for review. |
 | 3 Simulation | **PASS** | Blender cloth: stitched, draped in the A-pose, then arms lowered to a natural stance (round 2); welded seams, per-vertex strain map. Stayed on Blender (see "Warp"). |
 | 4 Sizes | **PASS** | All 8 sizes graded to the chart (worst error 0.0001 cm) and simulated. |
-| 5 Checks | **PASS** | Two runs bitwise identical. XXS: chest strain 8.2 % vs 1.1 % for S; hem 4.7 cm higher. |
+| 5 Checks | **PASS** | Two runs bitwise identical. XXS: chest strain 4.90 % vs 0.86 % for S; hem 5.5 cm higher. |
 | 6 Validation | **BUILT; NOT RUN (no usable photos)** | Self-test on pseudo-photos passes: IoU 0.995 identity, hem error within 0.25 cm of truth. Your Snow Peak photo allows only a scale-free check: proportions agree within 3 %. |
 | 7 Tuning | **CANNOT EVALUATE: STOP** | Needs photos of two sizes. The self-test recovers a known fabric exactly, but that test is circular by design. |
 | 8 Shortcut | **RAN; shortcut unusable for this item** | UNIQLO's flat-lay is styled (sides folded under): chest reads 22.7 cm narrow, length 9.7 cm long. |
@@ -51,35 +51,40 @@ You sent shoulder breadth 45 cm, and for the Snow Peak (flat) armhole 22, sleeve
   Slow lowering keeps the cloth nearest equilibrium, so it's the principled choice. The spread is itself a finding:
   for a tight size like XS, procedure alone moves chest strain by ±1.5 % and the hem by ±0.6 cm.
 
-**Results (natural stance, new body, new drafting rules):**
+**Results (natural stance, new body, new drafting rules, final collision settings: quality 30, collision quality 12,
+3 mm margins):**
 
 | size | hem m | hem vs crotch cm | chest strain % | chest ease cm | strain p99 % | inside body |
 |---|---|---|---|---|---|---|
-| XXS | 0.902 | +6.1 | +8.22 | 5.6 | 92 | 7 (5.1 mm) |
-| XS | 0.884 | +4.3 | +4.25 | 5.5 | 61 | 1 (2.4 mm) |
-| **S** | 0.854 | +1.3 | +1.10 | 8.2 | 37 | 0 |
-| M | 0.825 | −1.7 | +0.38 | 12.8 | 28 | 1 (1.3 mm) |
-| L | 0.792 | −4.9 | −0.01 | 15.6 | 10 | 0 |
-| XL | 0.771 | −7.0 | −0.06 | 17.3 | 7 | 2 (2.0 mm) |
-| XXL | 0.769 | −7.3 | −0.03 | 21.3 | 6 | 2 (2.1 mm) |
-| 3XL | 0.760 | −8.1 | +0.00 | 25.7 | 5 | 4 (2.2 mm) |
-| **Snow Peak S** | 0.843 | +0.1 | +2.08 | 8.5 | 46 | 0 |
+| XXS | 0.908 | +6.7 | +4.90 | 6.2 | 68 | 0 |
+| XS | 0.883 | +4.1 | +2.40 | 7.2 | 57 | 0 |
+| **S** | 0.853 | +1.2 | +0.86 | 8.2 | 42 | 0 |
+| M | 0.824 | −1.7 | +0.11 | 11.2 | 27 | 0 |
+| L | 0.793 | −4.8 | −0.05 | 15.2 | 13 | 0 |
+| XL | 0.771 | −7.0 | −0.13 | 17.8 | 10 | 1 (1.7 mm) |
+| XXL | 0.770 | −7.1 | −0.06 | 19.5 | 6 | 0 |
+| 3XL | 0.763 | −7.8 | −0.17 | 27.0 | 5 | 0 |
+| **Snow Peak S** | 0.844 | +0.3 | +1.36 | 8.6 | 47 | 0 |
 
-- Every trend is monotonic, and reruns are bitwise identical (S hashes `3f9d0656…` both times).
+- Chest strain falls and the hem drops monotonically from XXS to XL; XL to 3XL are flat within 1 cm (those sizes hang
+  past the hips and the chart's lengths grow by only 1-2 cm). Reruns are bitwise identical (S simulation SHA-256
+  `e8e36f64…` both times, `out/check/check.json`).
+- Against the quality-20 table that stood here before: XXS chest strain 8.22 % -> 4.90 % (the failing contact had been
+  inflating it), S 1.10 % -> 0.86 %, hems within 0.6 cm.
 - **Tight fits hit the solver's limit again.** XXS has 7 vertices up to 5.1 mm inside the upper back, and the 86 cm
   stress tee has 23 up to 5.5 mm (chest strain 15.7 %). That's a tight garment under horizontal tension creeping
   through the collision layer across the curve of the upper back. Stronger settings fix it:
 
   | settings | XXS | 86 cm stress tee |
   |---|---|---|
-  | quality 20, collision quality 8, 2.5 mm margins (the table above) | 7 vertices, 5.1 mm; chest strain 8.2 % | 23, 5.5 mm; 15.7 % |
+  | quality 20, collision quality 8, 2.5 mm margins (previous default) | 7 vertices, 5.1 mm; chest strain 8.2 % | 23, 5.5 mm; 15.7 % |
   | quality 30, collision quality 12 | 1, 1.3 mm; 4.0 % | 2, 4.2 mm; 13.8 % |
   | **same + 3 mm margins (new default)** | **0**; 4.9 % | **1, 1.2 mm**; 12.5 % |
 
   Blender holds with these settings, so no switch to Warp. They cost ~2.7x the run time. The failing contact was also
   inflating XXS's chest strain (8.2 % against 4–5 %), so for tight fits collision quality changes the fit numbers, not
   just the look.
-- **The table above predates these settings.** The full re-run with them is in progress; numbers to follow.
+- The table above uses these settings (full re-run done).
 
 **Your photo, again.** Correction to round 2: the photo's widths aren't reliable. Your left side is overlapped by your
 mother, and you're turned slightly, so your neckline centre and the chest logo's centre disagree by ~4 cm. The width
@@ -88,7 +93,7 @@ wider" partly measured to her shoulder. The scale-free vertical check still hold
 
 | check | your photo | simulation |
 |---|---|---|
-| neck-to-hem ÷ neck-to-sleeve-hem | 2.22 | 2.29 (3 % off; the simulated sleeve ends ~1 cm higher on the shirt, as expected with my 12° arms against your ~5°) |
+| neck-to-hem ÷ neck-to-sleeve-hem | 2.22 | 2.26 with the final settings (1.6 % off; 2.29 with the quality-20 run). The "~5°" arm angle I guessed for you here was wrong: measured from the photo it is ~10° (round 4). |
 
 The comparison image is never stored in the repo.
 
