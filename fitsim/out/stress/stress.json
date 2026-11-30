@@ -10,25 +10,25 @@
  "body_chest_cm": 91.996796,
  "negative_ease_cm": -5.996796,
  "penetration": {
-  "vertices_inside_body": 23,
-  "fraction": 0.004903,
-  "max_depth_mm": 5.490094
+  "vertices_inside_body": 1,
+  "fraction": 0.000213,
+  "max_depth_mm": 1.206359
  },
- "chest_course_strain_pct": 15.67828,
+ "chest_course_strain_pct": 12.537718,
  "strain": {
-  "course_p05": -0.000319,
-  "course_p95": 0.520139,
-  "max_p95": 0.723435,
-  "max_p99": 1.367928
+  "course_p05": 0.000298,
+  "course_p95": 0.332797,
+  "max_p95": 0.467875,
+  "max_p99": 0.930442
  },
  "hem": {
-  "front_mean_m": 0.940171,
-  "back_mean_m": 0.950583,
-  "mean_m": 0.945377,
-  "lowest_m": 0.934202,
-  "highest_m": 0.952539,
+  "front_mean_m": 0.935268,
+  "back_mean_m": 0.941554,
+  "mean_m": 0.938411,
+  "lowest_m": 0.930342,
+  "highest_m": 0.943905,
   "crotch_m": 0.841267,
-  "below_crotch_cm": -10.411031
+  "below_crotch_cm": -9.714424
  },
  "collision_failure": true
 }
