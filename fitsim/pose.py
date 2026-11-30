@@ -131,7 +131,7 @@ def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
     (1 deg at a time; forward tilt brings the arm against the curve of the chest), keeping the measured outward angle. The cloth
     keeps distance_min from every body surface and self-collision is off, so the sleeve and the torso side need about
     two distance_min plus two fabric thicknesses between arm and torso; with less, the solver pushes a layer into the
-    body (sensitivity runs: 14 mm into the armpit at gaps of 5.0 and 6.9 mm; none at 8.7 mm). A real arm rests on a
+    body (sensitivity runs: 14 mm into the armpit at gaps of 5.0 and 6.9 mm, 3.4 mm at 8.2 mm; none at 8.4-8.7 mm). A real arm rests on a
     wider torso through the shirt; in the simulation it hangs just clear of it."""
     v = np.asarray(body["v"], float)
     out = v.copy()

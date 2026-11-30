@@ -30,18 +30,18 @@
   {
    "shift": "chestCm +3.2 cm",
    "metrics": {
-    "hem_m": 0.851895,
-    "hem_vs_crotch_cm": 1.089121,
-    "chest_strain_pct": 2.0653,
-    "chest_ease_cm": 7.283829,
-    "inside_body": 10
+    "hem_m": 0.844893,
+    "hem_vs_crotch_cm": 0.388933,
+    "chest_strain_pct": 1.3922,
+    "chest_ease_cm": 7.812816,
+    "inside_body": 0
    },
    "change": {
-    "hem_m": 0.007641,
-    "hem_vs_crotch_cm": 0.790439,
-    "chest_strain_pct": 0.7098,
-    "chest_ease_cm": -1.327035,
-    "inside_body": 10
+    "hem_m": 0.000639,
+    "hem_vs_crotch_cm": 0.090251,
+    "chest_strain_pct": 0.0367,
+    "chest_ease_cm": -0.798048,
+    "inside_body": 0
    },
    "body_fit_pass": true
   },
@@ -66,18 +66,18 @@
   {
    "shift": "inseamCm +3 cm",
    "metrics": {
-    "hem_m": 0.859827,
-    "hem_vs_crotch_cm": -1.026077,
-    "chest_strain_pct": 1.492,
-    "chest_ease_cm": 9.31156,
-    "inside_body": 4
+    "hem_m": 0.854228,
+    "hem_vs_crotch_cm": -1.585978,
+    "chest_strain_pct": 0.7799,
+    "chest_ease_cm": 9.499221,
+    "inside_body": 0
    },
    "change": {
-    "hem_m": 0.015573,
-    "hem_vs_crotch_cm": -1.324759,
-    "chest_strain_pct": 0.1365,
-    "chest_ease_cm": 0.700696,
-    "inside_body": 4
+    "hem_m": 0.009974,
+    "hem_vs_crotch_cm": -1.88466,
+    "chest_strain_pct": -0.5756,
+    "chest_ease_cm": 0.888357,
+    "inside_body": 0
    },
    "body_fit_pass": true
   }

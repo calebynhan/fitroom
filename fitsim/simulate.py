@@ -15,7 +15,7 @@ Schedule (frames at 24 fps):
   SEW .. GROW    phase 2, welded: the body grows back to its real shape inside the garment; gravity ramps in.
   GROW .. END    settle under gravity with the full body.
   pose (default {"pose": {"arm_from_vertical_deg": 12}}; min_clearance_m = 2 x distance_min + 2 x the fabric's
-                 thickness + 1 mm is added, so an arm that would leave the sleeve and the torso side no room hangs a
+                 thickness + 1.5 mm is added, so an arm that would leave the sleeve and the torso side no room hangs a
                  little further out, see pose.py): after GROW the arms lower from the A-pose to a natural
                  stance over "pose_window" while the cloth keeps simulating (fitsim/pose.py), then the garment settles
                  again (the schedule runs to frame 320). Draping straight into a natural pose would start the
@@ -176,7 +176,9 @@ def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
     if p.get("pose") and "min_clearance_m" not in p["pose"]:
         # room between a hanging arm and the torso for the sleeve and the torso side (fitsim/pose.py)
         th = ((garment.get("fabric") or {}).get("measured") or {}).get("thicknessMm", 0.5) / 1000.0
-        p["pose"] = dict(p["pose"], min_clearance_m=round(2 * p["distance_min"] + 2 * th + 0.001, 6))
+        # + 1.5 mm slack, set by runs: 8.19 mm left the underarm corner 3.4 mm inside the body (photo pose), 8.42-8.66 mm
+        # held (three runs)
+        p["pose"] = dict(p["pose"], min_clearance_m=round(2 * p["distance_min"] + 2 * th + 0.0015, 6))
     if p.get("pose") and "frames" not in params:
         p["frames"] = [SEW, GROW, max(POSED_FRAMES[2], p["pose_window"][1] + 80)]
     SEW_, GROW_, END_ = p["frames"]
