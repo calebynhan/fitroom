@@ -155,7 +155,9 @@ def main(argv=None) -> int:
     preview(v, bm.f, final["_landmarks_m"], a.out / "body.png")
     from pose import pose_body
     from simulate import DEFAULTS as SIM
-    rig = {"v": v, "bone_names": np.array(bone_names), "bone_heads": heads, "bone_tails": tails, "skin_weights": weights}
+    rig = {"v": v, "bone_names": np.array(bone_names), "bone_heads": heads, "bone_tails": tails, "skin_weights": weights,
+           "f": bm.f, "landmark_names": np.array(list(final["_landmarks_m"])),
+           "landmarks_m": np.array(list(final["_landmarks_m"].values()))}
     preview(pose_body(rig, SIM["pose"] or {})[0], bm.f, final["_landmarks_m"], a.out / "body_pose.png")
     for r in rows:
         tag = "" if r["pass"] is None else ("PASS" if r["pass"] else "FAIL")

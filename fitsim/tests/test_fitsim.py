@@ -155,6 +155,20 @@ def test_arm_clearance_rule():
     assert r["forward_reduced_deg"] > 0 and (r["forward_deg"] < 1e-6 or r["raised_for_clearance_deg"] == 0)
 
 
+def test_armpit_contact_leaves_no_crossings():
+    from pose import pose_body
+    b = _body()
+    _, raw = pose_body(b, {"arm_from_vertical_deg": 12, "armpit_contact": False})
+    v, info = pose_body(b, {"arm_from_vertical_deg": 12})
+    v_raw, _ = pose_body(b, {"arm_from_vertical_deg": 12, "armpit_contact": False})
+    for s in ("l", "r"):
+        assert raw[s]["armpit_skin_crossings"] > 0                  # the plain blend folds into the torso
+        assert info[s]["armpit_skin_crossings"] == 0 and info[s]["armpit_contact"]["crossings_after"] == 0
+    d = np.linalg.norm(v - v_raw, axis=1)
+    sh_z = b["bone_heads"][list(b["bone_names"]).index("upperarm_l")][2]
+    assert d.max() < 0.01 and d[v_raw[:, 2] > sh_z].max() < 1e-4    # under 1 cm; above the shoulder joint < 0.1 mm
+
+
 def test_photo_alignment_and_arm_angles():
     from photo_compare import similarity, View
     from pose_from_photo import direction, angles

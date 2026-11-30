@@ -66,7 +66,7 @@ def _from_out_fwd(out_deg: float, fwd_deg: float, side: str) -> np.ndarray:
     return _unit([sgn * np.tan(np.radians(out_deg)), -np.tan(np.radians(fwd_deg)), -1.0])
 
 
-def _pose_side(body, v, out, side, target, want, fore_want, bend):
+def _pose_side(body, v, out, side, target, want, fore_want, bend, contact=True):
     """One arm posed on top of `out` (a copy is returned). target: degrees from vertical in the arm's own vertical plane
     (used when want is None); want: upper-arm direction."""
     names = list(body["bone_names"])
@@ -120,6 +120,8 @@ def _pose_side(body, v, out, side, target, want, fore_want, bend):
         side_info.update({"elbow_rest_bend_deg": rest_bend,
                           "elbow_bend_deg": float(np.degrees(np.arccos(np.clip(u_new @ tf, -1, 1)))),
                           "fore_from": "photo" if fore_want is not None else "elbow_bend_deg"})
+    if contact and "f" in body and "landmark_names" in body:
+        out, side_info["armpit_contact"] = armpit_contact(out, body, side)
     return out, side_info
 
 
@@ -149,6 +151,83 @@ def _crossings(v: np.ndarray, F1: np.ndarray, F2: np.ndarray) -> np.ndarray:
         hit |= segs(B[:, k], B[:, (k + 1) % 3], A).T
     share = (F1[:, None, :, None] == F2[None, :, None, :]).any(axis=(2, 3))
     return hit & ~share
+
+
+def armpit_contact(v: np.ndarray, body: dict, side: str, gap: float = 0.001, radius: float = 0.12,
+                   iters: int = 40, smooth: int = 15) -> tuple[np.ndarray, dict]:
+    """Make a lowered arm rest against the torso instead of passing into it.
+
+    Every point below the shoulder joint swings toward the body as the arm comes down, so the inner arm just below the
+    armpit sweeps into the side of the chest (front-on slices show the arm's skin crossing the torso's for a few cm
+    below the armpit at 12-16 deg; 46 crossing triangle pairs over both armpits at 12 deg on the owner's body), and
+    cloth that lands in that pocket is trapped inside the body. A real arm presses its inner skin flat against the
+    chest wall there. So, per side, within `radius` of the armpit and below the shoulder joint:
+      * the wall = torso skin plus the blend band between arm and torso (faces not wholly arm-weighted) stays put;
+      * each round finds the arm faces that actually cross a wall face; their arm-side vertices lying behind the face
+        they cross (or closer than `gap`) move out along its normal, at most 4 mm a round;
+      * the move is spread over the surrounding arm skin (`smooth` Laplacian passes; the zone's edge fixed).
+    It stops when no arm face crosses the wall: 1-3 rounds at 10-25 deg, at most ~6 mm of movement, under 0.7 mm from
+    6 cm below the armpit down (where a sleeve sits), micrometres above the shoulder joint. Pushing only vertices of proven
+    crossings, against the faces they cross, is what converges: moving both skins, or pushing by nearest-face distance,
+    oscillated or diverged (35 -> 15 crossings, moves up to 13 cm)."""
+    from scipy.sparse import coo_matrix, diags
+    f = np.asarray(body["f"])
+    names = list(body["bone_names"])
+    W = np.asarray(body["skin_weights"], float)
+    heads = np.asarray(body["bone_heads"], float)
+    armpit_z = float(dict(zip(body["landmark_names"], body["landmarks_m"]))["armpit"])
+    cols = [i for i, n in enumerate(names) if n.endswith(f"_{side}") and n.split("_")[0] in ARM_BONES]
+    aw = W[:, cols].sum(axis=1)
+    sh = heads[names.index(f"upperarm_{side}")]
+    c = np.array([sh[0], 0.0, armpit_z])
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    e = np.concatenate([e, e[:, ::-1]])
+    A = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(v), len(v))).tocsr()
+    A.data[:] = 1.0
+    L = diags(1.0 / np.maximum(np.asarray(A.sum(axis=1)).ravel(), 1)) @ A
+    cen = v[f].mean(axis=1)
+    region = np.where((np.linalg.norm(cen - c, axis=1) < radius) & (cen[:, 2] < sh[2]))[0]
+    fa = aw[f[region]]
+    armF, wallF = region[(fa > 0.5).all(1)], region[~(fa > 0.5).all(1)]
+    wall_v = np.unique(f[wallF])
+    wall_set = set(wall_v.tolist())
+    zone = np.unique(f[region])
+    edge = zone[np.linalg.norm(v[zone] - c, axis=1) > radius * 0.85]
+    v = v.copy()
+    total = np.zeros_like(v)
+    before = int(_crossings(v, f[armF], f[wallF]).sum())
+    rounds = 0
+    for rounds in range(1, iters + 1):
+        hit = _crossings(v, f[armF], f[wallF])
+        if not hit.any():
+            rounds -= 1
+            break
+        I, J = np.where(hit)
+        T = v[f[wallF[J]]]
+        nrm = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+        nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-12)
+        disp = np.zeros_like(v)
+        cnt = np.zeros(len(v))
+        for fi, tri, nn in zip(armF[I], T, nrm):
+            for vi in f[fi]:
+                if vi in wall_set:
+                    continue
+                sd = (v[vi] - tri[0]) @ nn
+                if sd < gap:
+                    disp[vi] += nn * min(gap - sd, 0.004)
+                    cnt[vi] += 1
+        moved = cnt > 0
+        disp[moved] /= cnt[moved][:, None]
+        free = np.setdiff1d(zone, np.concatenate([np.where(moved)[0], edge, wall_v]))
+        free = free[aw[free] > 0.5]
+        for _ in range(smooth):
+            disp[free] = (L @ disp)[free]
+        v = v + disp
+        total += disp
+    mv = np.linalg.norm(total, axis=1)
+    return v, {"crossings_before": before, "crossings_after": int(_crossings(v, f[armF], f[wallF]).sum()),
+               "rounds": rounds, "vertices_moved": int((mv > 1e-5).sum()),
+               "max_move_mm": round(float(mv.max()) * 1000, 2)}
 
 
 def armpit_crossings(v: np.ndarray, body: dict, radius: float = 0.10) -> dict:
@@ -191,12 +270,13 @@ def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
     arms = pose.get("arms") or {}
     bend = pose.get("elbow_bend_deg")
     min_c = pose.get("min_clearance_m")
+    contact = pose.get("armpit_contact", True)
     if target is None and not arms:
         return out, info
     for side in ("l", "r"):
         want = (arms.get(side) or {}).get("upper_dir")
         fore_want = (arms.get(side) or {}).get("fore_dir")
-        cand, si = _pose_side(body, v, out, side, target, want, fore_want, bend)
+        cand, si = _pose_side(body, v, out, side, target, want, fore_want, bend, contact)
         if min_c is not None:
             c = self_clearance(cand, body, side)
             raised = 0.0
@@ -207,7 +287,7 @@ def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
             while c < min_c and si["to_deg"] < si["from_deg"] - 0.25:
                 if want is None:
                     raised += 0.25
-                    cand, si = _pose_side(body, v, out, side, target + raised, None, fore_want, bend)
+                    cand, si = _pose_side(body, v, out, side, target + raised, None, fore_want, bend, contact)
                 else:
                     # a photo's forward angle is the uncertain part: bring it back toward 0 before going further out
                     if fwd_first and abs(fwd0) - fwd_cut > 1e-9:
@@ -216,7 +296,7 @@ def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
                         raised += 0.25
                     fwd = np.sign(fwd0) * (abs(fwd0) - fwd_cut)
                     cand, si = _pose_side(body, v, out, side, target, _from_out_fwd(out0 + raised, fwd, side).tolist(),
-                                          fore_want, bend)
+                                          fore_want, bend, contact)
                 c = self_clearance(cand, body, side)
             si.update({"clearance_mm": round(c * 1000, 2), "min_clearance_mm": round(min_c * 1000, 2),
                        "raised_for_clearance_deg": raised})
