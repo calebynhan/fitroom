@@ -1,0 +1,34 @@
+{
+ "stage": "stress",
+ "size": "TIGHT86",
+ "chart_row": {
+  "chestCm": 86.0,
+  "lengthCm": 61.333333,
+  "shoulderCm": 41.5,
+  "sleeveCm": 40.666667
+ },
+ "body_chest_cm": 91.996796,
+ "negative_ease_cm": -5.996796,
+ "penetration": {
+  "vertices_inside_body": 23,
+  "fraction": 0.004903,
+  "max_depth_mm": 5.490094
+ },
+ "chest_course_strain_pct": 15.67828,
+ "strain": {
+  "course_p05": -0.000319,
+  "course_p95": 0.520139,
+  "max_p95": 0.723435,
+  "max_p99": 1.367928
+ },
+ "hem": {
+  "front_mean_m": 0.940171,
+  "back_mean_m": 0.950583,
+  "mean_m": 0.945377,
+  "lowest_m": 0.934202,
+  "highest_m": 0.952539,
+  "crotch_m": 0.841267,
+  "below_crotch_cm": -10.411031
+ },
+ "collision_failure": true
+}
