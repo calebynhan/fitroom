@@ -137,6 +137,24 @@ def test_pose_per_arm_targets_and_elbow_bend():
     assert info["r"]["fore_from"] == "photo" and "fore_from" not in info["l"]
 
 
+def test_arm_clearance_rule():
+    from pose import pose_body, self_clearance
+    b = _body()
+    v0, _ = pose_body(b, {"arm_from_vertical_deg": 12})
+    c0 = self_clearance(v0, b, "l")
+    v1, i1 = pose_body(b, {"arm_from_vertical_deg": 12, "min_clearance_m": c0 - 1e-4})
+    assert np.array_equal(v0, v1) and i1["l"]["raised_for_clearance_deg"] == 0      # already clear: untouched
+    v2, i2 = pose_body(b, {"arm_from_vertical_deg": 12, "min_clearance_m": c0 + 0.003})
+    for s in ("l", "r"):
+        assert i2[s]["raised_for_clearance_deg"] > 0 and self_clearance(v2, b, s) >= c0 + 0.003 - 1e-9
+    # a photo arm with an uncertain forward tilt gives up the tilt before it goes further out
+    d = [-math.tan(math.radians(9)), -math.tan(math.radians(10)), -1.0]
+    _, i3 = pose_body(b, {"arm_from_vertical_deg": 12, "min_clearance_m": c0,
+                          "arms": {"r": {"upper_dir": d, "forward_uncertain": True}}})
+    r = i3["r"]
+    assert r["forward_reduced_deg"] > 0 and (r["forward_deg"] < 1e-6 or r["raised_for_clearance_deg"] == 0)
+
+
 def test_photo_alignment_and_arm_angles():
     from photo_compare import similarity, View
     from pose_from_photo import direction, angles

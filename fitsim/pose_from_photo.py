@@ -169,7 +169,8 @@ def arm_pose(models: list[dict]) -> dict:
                 u = direction(float(np.mean(outs)), float(np.mean(fwds)), s)
                 seg.update({"used": angles(u, s), "dir": [round(float(c), 5) for c in u]})
             segs[key] = seg
-        arms[s] = {"upper_dir": segs["upper"].get("dir"), "fore_dir": segs["fore"].get("dir")}
+        arms[s] = {"upper_dir": segs["upper"].get("dir"), "fore_dir": segs["fore"].get("dir"),
+                   "forward_uncertain": True}
         report[s] = {"elbow": e_rep, "wrist": w_rep, "upper_arm": segs["upper"], "forearm": segs["fore"],
                      "upper_arm_source": "photo" if e_ok else f"default {DEFAULT_ARM_DEG:g} deg (elbow not trusted)",
                      "forearm_source": "photo" if w_ok else f"relaxed {DEFAULT_ELBOW_DEG:g} deg bend (wrist not trusted)"}

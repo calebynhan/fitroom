@@ -54,70 +54,128 @@ def _shortest(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, float]:
     return ax / n, float(np.arctan2(n, a @ b))
 
 
-def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
-    """Returns (posed body vertices, per-side info). body: body.npz contents."""
-    v = np.asarray(body["v"], float)
+def _out_fwd(t: np.ndarray, side: str) -> tuple[float, float]:
+    """Outward and forward angles (deg from vertical, in the frontal and the sagittal plane) of a downward direction."""
+    sgn = 1.0 if side == "l" else -1.0
+    down = max(-t[2], 1e-6)
+    return float(np.degrees(np.arctan2(sgn * t[0], down))), float(np.degrees(np.arctan2(-t[1], down)))
+
+
+def _from_out_fwd(out_deg: float, fwd_deg: float, side: str) -> np.ndarray:
+    sgn = 1.0 if side == "l" else -1.0
+    return _unit([sgn * np.tan(np.radians(out_deg)), -np.tan(np.radians(fwd_deg)), -1.0])
+
+
+def _pose_side(body, v, out, side, target, want, fore_want, bend):
+    """One arm posed on top of `out` (a copy is returned). target: degrees from vertical in the arm's own vertical plane
+    (used when want is None); want: upper-arm direction."""
     names = list(body["bone_names"])
     W = np.asarray(body["skin_weights"], float)
+    heads, tails = np.asarray(body["bone_heads"], float), np.asarray(body["bone_tails"], float)
+    out = out.copy()
+    cols = [i for i, n in enumerate(names) if n.endswith(f"_{side}") and n.split("_")[0] in ARM_BONES]
+    a = W[:, cols].sum(axis=1)
+    j = names.index(f"upperarm_{side}")
+    p = heads[j]
+    d = tails[j] - p
+    d /= np.linalg.norm(d)
+    now = arm_angle_from_vertical(body, side)
+    if want is None:
+        axis = np.cross(d, [0.0, 0.0, -1.0])       # rotating about it turns the arm toward vertical
+        ang = np.radians(now - target)
+        to_deg = float(target)
+    else:
+        t = _unit(want)
+        axis, ang = _shortest(d, t)
+        to_deg = float(np.degrees(np.arccos(np.clip(-t[2], -1, 1))))
+    along = (v - p) @ d                              # + down the arm, - toward the neck
+    fade = np.clip((along + 0.03) / 0.04, 0.0, 1.0)
+    fade = fade * fade * (3 - 2 * fade)              # smoothstep
+    a = a * fade
+    sel = a > 1e-4
+    R = _rot(axis, a[sel] * ang)
+    out[sel] = np.einsum("nij,nj->ni", R, v[sel] - p) + p
+    k = names.index(f"lowerarm_{side}")
+    Ru = _rot(axis, np.array([ang]))[0]
+    elbow = Ru @ (heads[k] - p) + p
+    side_info = {"from_deg": now, "to_deg": to_deg, "rotated_deg": float(np.degrees(ang)),
+                 "vertices_moved": int(sel.sum()), "upper_from": "photo" if want is not None else "default",
+                 "shoulder_m": p.tolist(), "elbow_m": elbow.tolist()}
+    # forearm about the moved elbow
+    if fore_want is not None or bend is not None:
+        u_new = Ru @ d
+        f_new = Ru @ _unit(tails[k] - heads[k])
+        rest_bend = float(np.degrees(np.arccos(np.clip(d @ _unit(tails[k] - heads[k]), -1, 1))))
+        if fore_want is not None:
+            tf = _unit(fore_want)
+        else:
+            flex, _ = _shortest(u_new, f_new)        # the rest bend's plane
+            tf = _rot(flex, np.array([np.radians(bend)]))[0] @ u_new
+        fax, fang = _shortest(f_new, tf)
+        fcols = [i for i, n in enumerate(names) if n.endswith(f"_{side}") and n.split("_")[0] in ARM_BONES[1:]]
+        b = W[:, fcols].sum(axis=1)
+        fs = b > 1e-4
+        Rf = _rot(fax, b[fs] * fang)
+        out[fs] = np.einsum("nij,nj->ni", Rf, out[fs] - elbow) + elbow
+        side_info.update({"elbow_rest_bend_deg": rest_bend,
+                          "elbow_bend_deg": float(np.degrees(np.arccos(np.clip(u_new @ tf, -1, 1)))),
+                          "fore_from": "photo" if fore_want is not None else "elbow_bend_deg"})
+    return out, side_info
+
+
+def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
+    """Returns (posed body vertices, per-side info). body: body.npz contents.
+    pose["min_clearance_m"] (simulate.py sets it): an arm whose gap to the torso (self_clearance) would be smaller is
+    turned further out (its outward angle, 0.25 deg at a time) until it clears; info says by how much. An arm marked
+    "forward_uncertain" (a photo, whose forward/back angle is a guess) first has its forward angle brought back toward 0
+    (1 deg at a time; forward tilt brings the arm against the curve of the chest), keeping the measured outward angle. The cloth
+    keeps distance_min from every body surface and self-collision is off, so the sleeve and the torso side need about
+    two distance_min plus two fabric thicknesses between arm and torso; with less, the solver pushes a layer into the
+    body (sensitivity runs: 14 mm into the armpit at gaps of 5.0 and 6.9 mm; none at 8.7 mm). A real arm rests on a
+    wider torso through the shirt; in the simulation it hangs just clear of it."""
+    v = np.asarray(body["v"], float)
     out = v.copy()
     info = {}
     target = pose.get("arm_from_vertical_deg")
     arms = pose.get("arms") or {}
     bend = pose.get("elbow_bend_deg")
+    min_c = pose.get("min_clearance_m")
     if target is None and not arms:
         return out, info
-    heads, tails = np.asarray(body["bone_heads"], float), np.asarray(body["bone_tails"], float)
     for side in ("l", "r"):
-        cols = [i for i, n in enumerate(names) if n.endswith(f"_{side}") and n.split("_")[0] in ARM_BONES]
-        a = W[:, cols].sum(axis=1)
-        j = names.index(f"upperarm_{side}")
-        p = heads[j]
-        d = tails[j] - p
-        d /= np.linalg.norm(d)
-        now = arm_angle_from_vertical(body, side)
         want = (arms.get(side) or {}).get("upper_dir")
-        if want is None:
-            axis = np.cross(d, [0.0, 0.0, -1.0])       # rotating about it turns the arm toward vertical
-            ang = np.radians(now - target)
-            to_deg = float(target)
-        else:
-            t = _unit(want)
-            axis, ang = _shortest(d, t)
-            to_deg = float(np.degrees(np.arccos(np.clip(-t[2], -1, 1))))
-        along = (v - p) @ d                              # + down the arm, - toward the neck
-        fade = np.clip((along + 0.03) / 0.04, 0.0, 1.0)
-        fade = fade * fade * (3 - 2 * fade)              # smoothstep
-        a = a * fade
-        sel = a > 1e-4
-        R = _rot(axis, a[sel] * ang)
-        out[sel] = np.einsum("nij,nj->ni", R, v[sel] - p) + p
-        k = names.index(f"lowerarm_{side}")
-        Ru = _rot(axis, np.array([ang]))[0]
-        elbow = Ru @ (heads[k] - p) + p
-        side_info = {"from_deg": now, "to_deg": to_deg, "rotated_deg": float(np.degrees(ang)),
-                     "vertices_moved": int(sel.sum()), "upper_from": "photo" if want is not None else "default",
-                     "shoulder_m": p.tolist(), "elbow_m": elbow.tolist()}
-        # forearm about the moved elbow
         fore_want = (arms.get(side) or {}).get("fore_dir")
-        if fore_want is not None or bend is not None:
-            u_new = Ru @ d
-            f_new = Ru @ _unit(tails[k] - heads[k])
-            rest_bend = float(np.degrees(np.arccos(np.clip(d @ _unit(tails[k] - heads[k]), -1, 1))))
-            if fore_want is not None:
-                tf = _unit(fore_want)
-            else:
-                flex, _ = _shortest(u_new, f_new)        # the rest bend's plane
-                tf = _rot(flex, np.array([np.radians(bend)]))[0] @ u_new
-            fax, fang = _shortest(f_new, tf)
-            fcols = [i for i, n in enumerate(names) if n.endswith(f"_{side}") and n.split("_")[0] in ARM_BONES[1:]]
-            b = W[:, fcols].sum(axis=1)
-            fs = b > 1e-4
-            Rf = _rot(fax, b[fs] * fang)
-            out[fs] = np.einsum("nij,nj->ni", Rf, out[fs] - elbow) + elbow
-            side_info.update({"elbow_rest_bend_deg": rest_bend,
-                              "elbow_bend_deg": float(np.degrees(np.arccos(np.clip(u_new @ tf, -1, 1)))),
-                              "fore_from": "photo" if fore_want is not None else "elbow_bend_deg"})
-        info[side] = side_info
+        cand, si = _pose_side(body, v, out, side, target, want, fore_want, bend)
+        if min_c is not None:
+            c = self_clearance(cand, body, side)
+            raised = 0.0
+            fwd_cut = 0.0
+            if want is not None:
+                out0, fwd0 = _out_fwd(_unit(want), side)
+                fwd_first = bool((arms.get(side) or {}).get("forward_uncertain"))
+            while c < min_c and si["to_deg"] < si["from_deg"] - 0.25:
+                if want is None:
+                    raised += 0.25
+                    cand, si = _pose_side(body, v, out, side, target + raised, None, fore_want, bend)
+                else:
+                    # a photo's forward angle is the uncertain part: bring it back toward 0 before going further out
+                    if fwd_first and abs(fwd0) - fwd_cut > 1e-9:
+                        fwd_cut = min(abs(fwd0), fwd_cut + 1.0)
+                    else:
+                        raised += 0.25
+                    fwd = np.sign(fwd0) * (abs(fwd0) - fwd_cut)
+                    cand, si = _pose_side(body, v, out, side, target, _from_out_fwd(out0 + raised, fwd, side).tolist(),
+                                          fore_want, bend)
+                c = self_clearance(cand, body, side)
+            si.update({"clearance_mm": round(c * 1000, 2), "min_clearance_mm": round(min_c * 1000, 2),
+                       "raised_for_clearance_deg": raised})
+            if want is not None:
+                o, f = _out_fwd(_unit(want) if not (raised or fwd_cut) else
+                                _from_out_fwd(out0 + raised, np.sign(fwd0) * (abs(fwd0) - fwd_cut), side), side)
+                si.update({"outward_deg": round(o, 2), "forward_deg": round(f, 2), "forward_reduced_deg": fwd_cut,
+                           "requested_outward_deg": round(out0, 2), "requested_forward_deg": round(fwd0, 2)})
+        out = cand
+        info[side] = si
     return out, info
 
 

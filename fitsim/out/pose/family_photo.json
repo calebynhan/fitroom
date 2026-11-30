@@ -22,7 +22,8 @@
   "arms": {
    "l": {
     "upper_dir": null,
-    "fore_dir": null
+    "fore_dir": null,
+    "forward_uncertain": true
    },
    "r": {
     "upper_dir": [
@@ -30,7 +31,8 @@
      -0.16852,
      -0.9701
     ],
-    "fore_dir": null
+    "fore_dir": null,
+    "forward_uncertain": true
    }
   }
  },
