@@ -63,7 +63,8 @@ DEFAULTS = {"quality": 30, "collision_quality": 12, "air": 2.0, "distance_min": 
             # body, strain p99 90 %); 120 frames: 1 vertex 2.4 mm, p99 61 %. Low friction made it worse.
             "pose_window": [120, 240],
             "friction": None,             # body collision friction; None = the fabric's (calibration: Blender max)
-            "compression_ratio": 1.0}     # compression stiffness / tension stiffness
+            "compression_ratio": 1.0,     # compression stiffness / tension stiffness
+            "noise_seed": None}           # None = the body as given; an int = the 10-micrometre noise test
 
 
 # ---------------------------------------------------------------------------------------------- geometry
@@ -179,6 +180,12 @@ def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
     if p.get("pose") and "frames" not in params:
         p["frames"] = [SEW, GROW, max(POSED_FRAMES[2], p["pose_window"][1] + 80)]
     SEW_, GROW_, END_ = p["frames"]
+    if p.get("noise_seed") is not None:
+        # numerical-noise test: every body vertex moved by N(0, 10 micrometres), seeded. Physically nothing (the body
+        # mesh is good to millimetres), but it changes the solver's arithmetic, so an ensemble of seeds shows how much
+        # of a result is where the folds happened to settle.
+        rng = np.random.default_rng(int(p["noise_seed"]))
+        body = dict(body, v=np.asarray(body["v"], float) + rng.normal(0.0, 1e-5, np.shape(body["v"])))
     start, info = place(garment, mesh, body)
     bl.reset_scene()
     sc = bpy.context.scene

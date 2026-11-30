@@ -1,0 +1,114 @@
+{
+ "stage": "analyze",
+ "sim": "fitsim/out/sim/snowpeak_s_elbow15",
+ "size": "snowpeak_s",
+ "garment": "fitsim/out/garment/garment_snowpeak_s.json",
+ "hem": {
+  "front_mean_m": 0.848937,
+  "back_mean_m": 0.838441,
+  "mean_m": 0.843689,
+  "lowest_m": 0.834946,
+  "highest_m": 0.851119,
+  "crotch_m": 0.841267,
+  "below_crotch_cm": -0.242205
+ },
+ "chest": {
+  "band_height_m": 1.283812,
+  "course_strain_mean": 0.006563,
+  "max_principal_strain_mean": 0.01548
+ },
+ "girths": {
+  "chest": {
+   "height_m": 1.283812,
+   "garment_cm": 99.899287,
+   "body_cm": 90.890848,
+   "ease_cm": 9.008438
+  },
+  "waist": {
+   "height_m": 1.082227,
+   "garment_cm": 101.587235,
+   "body_cm": 75.002553,
+   "ease_cm": 26.584682
+  },
+  "hips": {
+   "height_m": 0.918458,
+   "garment_cm": 103.342032,
+   "body_cm": 90.046324,
+   "ease_cm": 13.295707
+  }
+ },
+ "strain": {
+  "course_p05": -0.003484,
+  "course_p95": 0.097666,
+  "max_p95": 0.160941,
+  "max_p99": 0.506216
+ },
+ "distance_to_body_cm": {
+  "median": 1.55693,
+  "p95": 4.419502
+ },
+ "seams": {
+  "gap_max_mm": 0.0,
+  "gap_mean_mm": 0.0,
+  "gap_p95_mm": 0.0
+ },
+ "penetration": {
+  "vertices_inside_body": 0,
+  "fraction": 0.0,
+  "max_depth_mm": 0.0
+ },
+ "mesh": {
+  "welded_vertices": 6317,
+  "triangles": 12458
+ },
+ "pose": {
+  "arm_from_vertical_deg": 12,
+  "elbow_bend_deg": 15,
+  "frames": [
+   120,
+   240
+  ],
+  "result": {
+   "l": {
+    "from_deg": 41.111966,
+    "to_deg": 12.0,
+    "rotated_deg": 29.111966,
+    "vertices_moved": 2248,
+    "upper_from": "default",
+    "shoulder_m": [
+     0.164614,
+     -0.018588,
+     1.414566
+    ],
+    "elbow_m": [
+     0.220159,
+     -0.018184,
+     1.153244
+    ],
+    "elbow_rest_bend_deg": 46.392231,
+    "elbow_bend_deg": 15.0,
+    "fore_from": "elbow_bend_deg"
+   },
+   "r": {
+    "from_deg": 41.111966,
+    "to_deg": 12.0,
+    "rotated_deg": 29.111966,
+    "vertices_moved": 2248,
+    "upper_from": "default",
+    "shoulder_m": [
+     -0.164614,
+     -0.018588,
+     1.414566
+    ],
+    "elbow_m": [
+     -0.220159,
+     -0.018184,
+     1.153244
+    ],
+    "elbow_rest_bend_deg": 46.392231,
+    "elbow_bend_deg": 15.0,
+    "fore_from": "elbow_bend_deg"
+   }
+  }
+ }
+}

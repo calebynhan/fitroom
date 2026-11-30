@@ -33,3 +33,5 @@ fitsim/out/photo/**/*.png
 inputs/panels/
 # sensitivity: per-variant bodies and simulations are regenerable; only the summary is kept
 fitsim/out/sensitivity/*/
+# noise ensemble: per-seed runs are regenerable; only noise.json is kept
+fitsim/out/noise/*/seed*/
