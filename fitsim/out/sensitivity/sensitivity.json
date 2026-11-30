@@ -1,0 +1,86 @@
+{
+ "stage": "sensitivity",
+ "garment": "fitsim/out/garment/garment_snowpeak_s.json",
+ "baseline": {
+  "hem_m": 0.844254,
+  "hem_vs_crotch_cm": 0.298682,
+  "chest_strain_pct": 1.3555,
+  "chest_ease_cm": 8.610864,
+  "inside_body": 0
+ },
+ "rows": [
+  {
+   "shift": "chestCm -3.2 cm",
+   "metrics": {
+    "hem_m": 0.845999,
+    "hem_vs_crotch_cm": 0.471767,
+    "chest_strain_pct": 0.0712,
+    "chest_ease_cm": 12.155519,
+    "inside_body": 0
+   },
+   "change": {
+    "hem_m": 0.001745,
+    "hem_vs_crotch_cm": 0.173085,
+    "chest_strain_pct": -1.2843,
+    "chest_ease_cm": 3.544655,
+    "inside_body": 0
+   },
+   "body_fit_pass": true
+  },
+  {
+   "shift": "chestCm +3.2 cm",
+   "metrics": {
+    "hem_m": 0.851895,
+    "hem_vs_crotch_cm": 1.089121,
+    "chest_strain_pct": 2.0653,
+    "chest_ease_cm": 7.283829,
+    "inside_body": 10
+   },
+   "change": {
+    "hem_m": 0.007641,
+    "hem_vs_crotch_cm": 0.790439,
+    "chest_strain_pct": 0.7098,
+    "chest_ease_cm": -1.327035,
+    "inside_body": 10
+   },
+   "body_fit_pass": true
+  },
+  {
+   "shift": "inseamCm -3 cm",
+   "metrics": {
+    "hem_m": 0.840349,
+    "hem_vs_crotch_cm": 1.05421,
+    "chest_strain_pct": 0.6738,
+    "chest_ease_cm": 8.695207,
+    "inside_body": 0
+   },
+   "change": {
+    "hem_m": -0.003905,
+    "hem_vs_crotch_cm": 0.755528,
+    "chest_strain_pct": -0.6817,
+    "chest_ease_cm": 0.084343,
+    "inside_body": 0
+   },
+   "body_fit_pass": true
+  },
+  {
+   "shift": "inseamCm +3 cm",
+   "metrics": {
+    "hem_m": 0.859827,
+    "hem_vs_crotch_cm": -1.026077,
+    "chest_strain_pct": 1.492,
+    "chest_ease_cm": 9.31156,
+    "inside_body": 4
+   },
+   "change": {
+    "hem_m": 0.015573,
+    "hem_vs_crotch_cm": -1.324759,
+    "chest_strain_pct": 0.1365,
+    "chest_ease_cm": 0.700696,
+    "inside_body": 4
+   },
+   "body_fit_pass": true
+  }
+ ],
+ "note": "Each row changes one body measurement and nothing else; 'change' is that row minus the baseline."
+}
