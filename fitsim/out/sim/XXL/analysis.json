@@ -4,48 +4,48 @@
  "size": "XXL",
  "garment": "fitsim/out/garment/garment_XXL.json",
  "hem": {
-  "front_mean_m": 0.776674,
-  "back_mean_m": 0.772122,
-  "mean_m": 0.774398,
-  "lowest_m": 0.770194,
-  "highest_m": 0.778897,
-  "crotch_m": 0.840815,
-  "below_crotch_cm": 6.641689
+  "front_mean_m": 0.772379,
+  "back_mean_m": 0.764715,
+  "mean_m": 0.768547,
+  "lowest_m": 0.757693,
+  "highest_m": 0.787855,
+  "crotch_m": 0.841267,
+  "below_crotch_cm": 7.271985
  },
  "chest": {
-  "band_height_m": 1.285571,
-  "course_strain_mean": 0.002143,
-  "max_principal_strain_mean": 0.010236
+  "band_height_m": 1.283812,
+  "course_strain_mean": -0.000293,
+  "max_principal_strain_mean": 0.007623
  },
  "girths": {
   "chest": {
-   "height_m": 1.285571,
-   "garment_cm": 122.545242,
-   "body_cm": 90.498368,
-   "ease_cm": 32.046875
+   "height_m": 1.283812,
+   "garment_cm": 112.193042,
+   "body_cm": 90.890848,
+   "ease_cm": 21.302193
   },
   "waist": {
-   "height_m": 1.096893,
-   "garment_cm": 127.134893,
-   "body_cm": 75.007162,
-   "ease_cm": 52.127731
+   "height_m": 1.082227,
+   "garment_cm": 118.602882,
+   "body_cm": 75.002553,
+   "ease_cm": 43.600329
   },
   "hips": {
-   "height_m": 0.915649,
-   "garment_cm": 130.030966,
-   "body_cm": 90.019573,
-   "ease_cm": 40.011393
+   "height_m": 0.918458,
+   "garment_cm": 125.696584,
+   "body_cm": 90.046324,
+   "ease_cm": 35.650259
   }
  },
  "strain": {
-  "course_p05": -0.003623,
-  "course_p95": 0.034236,
-  "max_p95": 0.058357,
-  "max_p99": 0.111674
+  "course_p05": -0.005101,
+  "course_p95": 0.00944,
+  "max_p95": 0.02569,
+  "max_p99": 0.056661
  },
  "distance_to_body_cm": {
-  "median": 2.411669,
-  "p95": 7.616203
+  "median": 2.400631,
+  "p95": 7.372104
  },
  "seams": {
   "gap_max_mm": 0.0,
@@ -54,31 +54,31 @@
  },
  "penetration": {
   "vertices_inside_body": 2,
-  "fraction": 0.000201,
-  "max_depth_mm": 1.479232
+  "fraction": 0.000223,
+  "max_depth_mm": 2.105265
  },
  "mesh": {
-  "welded_vertices": 9936,
-  "triangles": 19644
+  "welded_vertices": 8965,
+  "triangles": 17712
  },
  "pose": {
   "arm_from_vertical_deg": 12,
   "frames": [
    120,
-   180
+   240
   ],
   "arms": {
    "l": {
-    "from_deg": 41.121418,
+    "from_deg": 41.111966,
     "to_deg": 12,
-    "rotated_deg": 29.121418,
-    "vertices_moved": 2235
+    "rotated_deg": 29.111966,
+    "vertices_moved": 2248
    },
    "r": {
-    "from_deg": 41.121418,
+    "from_deg": 41.111966,
     "to_deg": 12,
-    "rotated_deg": 29.121418,
-    "vertices_moved": 2235
+    "rotated_deg": 29.111966,
+    "vertices_moved": 2248
    }
   }
  }

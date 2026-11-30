@@ -7,8 +7,8 @@ to the draped one; course strain = |F x_hat| - 1 (stretch along the pattern's ho
 the body on the torso panels, around the arm on the sleeves); max principal strain = sqrt(max eig(F^T F)) - 1.
 Per-vertex values are area-weighted means of the adjacent triangles (seam vertices welded).
 Metrics: hem height (front / back / side hem vertices above the floor), chest band course strain (torso triangles
-within 3 cm of the body's chest height), garment girth at chest / waist / hips (convex hull of a slice) and its ease
-over the body girth, garment-to-body distance, seam gaps, and garment vertices inside the body (nearest body vertex
+within 3 cm of the body's chest height, middle 70 % of the panel width), garment girth at chest / waist / hips (convex
+hull of a slice through the torso panels only) and its ease over the body girth, garment-to-body distance, seam gaps, and garment vertices inside the body (nearest body vertex
 normal test, > 1 mm deep).
 """
 from __future__ import annotations
@@ -115,22 +115,34 @@ def analyze(sim_dir: Path, garment_path: Path | None = None, body_path: Path = O
     # chest band strain (torso panels)
     cen = v[faces].mean(axis=1)
     torso = np.isin(pid[faces[:, 0]], [pnames.index("front"), pnames.index("back")])
-    chest_band = torso & (np.abs(cen[:, 2] - lm["chest"]) < 0.03)
+    # chest band: torso triangles within 3 cm of the body's chest height AND in the middle 70 % of the panel's width
+    # (away from the armholes and side seams, which a deep armhole brings down to chest height)
+    half_w = {}
+    for p_ in garment["pattern"]["panels"]:
+        if p_["name"] in ("front", "back"):
+            o_ = np.asarray(p_["outline"])
+            half_w[pnames.index(p_["name"])] = 0.5 * abs(o_[p_["corners"]["underarm_l"]][0] - o_[p_["corners"]["underarm_r"]][0])
+    rest_cx = rest[faces].mean(axis=1)[:, 0]
+    central = np.array([torso[k] and abs(rest_cx[k]) < 0.7 * half_w.get(int(pid[faces[k, 0]]), 1e9)
+                        for k in range(len(faces))])
+    chest_band = central & (np.abs(cen[:, 2] - lm["chest"]) < 0.03)
     w = st["area"][chest_band]
     chest_course = float((st["course"][chest_band] * w).sum() / w.sum())
     chest_max = float((st["max"][chest_band] * w).sum() / w.sum())
     # girths of the garment vs body
-    gm, bm = Mesh(fw, nw), Mesh(bf, len(bv))
+    # garment girth: slice the torso panels only (sleeves excluded) and take the hull of every piece, which bridges an
+    # armhole that reaches down to that height the way a tape would
+    tf = fw[torso]
+    gm, bm = Mesh(tf, nw), Mesh(bf, len(bv))
     girths = {}
     for k in ("chest", "waist", "hips"):
         z = lm[k]
         if z < min(hem_front.min(), hem_back.min()) + 0.005:
             continue
         gl = slice_loops(vw, gm, np.array([0, 0, z]), np.array([0, 0, 1.0]))
-        gl = [l for l in gl if abs(l[:, 0].mean()) < 0.05]
         bl_ = _centre_loop(slice_loops(bv, bm, np.array([0, 0, z]), np.array([0, 0, 1.0])))
         if gl and bl_ is not None:
-            g = girth(max(gl, key=len)) * 100
+            g = girth(np.concatenate(gl)) * 100
             b = girth(bl_) * 100
             girths[k] = {"height_m": float(z), "garment_cm": g, "body_cm": b, "ease_cm": g - b}
     res = {

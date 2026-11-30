@@ -64,14 +64,18 @@ def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
 
 
 def self_clearance(v: np.ndarray, body: dict, side: str) -> float:
-    """Smallest distance (m) from that arm's vertices (weight > 0.9) to torso vertices (arm weight < 0.05)."""
+    """Smallest distance (m) from that side's hanging arm (upper arm and forearm, weight > 0.6, more than 3 cm below
+    the armpit) to the torso (spine / pelvis / clavicle weight > 0.5): the gap the shirt's side and sleeve share.
+    The armpit crease itself is excluded: there the two skins meet whatever the pose."""
     from scipy.spatial import cKDTree
     names = list(body["bone_names"])
     W = np.asarray(body["skin_weights"], float)
-    cols = [i for i, n in enumerate(names) if n.endswith(f"_{side}") and n.split("_")[0] in ARM_BONES]
-    a = W[:, cols].sum(axis=1)
-    other = [i for i, n in enumerate(names) if n.split("_")[0] in ARM_BONES]
-    allarm = W[:, other].sum(axis=1)
-    arm, torso = v[a > 0.9], v[allarm < 0.05]
-    d, _ = cKDTree(torso).query(arm)
+
+    def grp(prefixes, s=None):
+        cols = [i for i, n in enumerate(names) if n.split("_")[0] in prefixes and (s is None or n.endswith("_" + s))]
+        return W[:, cols].sum(axis=1)
+    armpit = dict(zip(body["landmark_names"], body["landmarks_m"]))["armpit"]
+    arm = (grp(("upperarm", "lowerarm"), side) > 0.6) & (v[:, 2] < armpit - 0.03)
+    torso = grp(("spine", "pelvis", "clavicle")) > 0.5
+    d, _ = cKDTree(v[torso]).query(v[arm])
     return float(d.min())

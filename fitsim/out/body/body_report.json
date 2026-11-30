@@ -4,42 +4,53 @@
  "criterion": "every circumference within 1.0 cm of body.json",
  "inputs": {
   "body.json": {
-   "file": "fitsim/placeholders/body.json",
-   "placeholder": true,
-   "source": "NOT a new measurement: copied from CLAUDE.md 'Default body (Caleb)' (5'10\", 143 lb, chest 92, waist 75, hips 90, inseam 84 cm). inputs/body.json was missing. Replace with a tape-measured inputs/body.json.",
-   "missing": "inputs/body.json"
+   "file": "inputs/body.json",
+   "placeholder": false,
+   "source": "user input",
+   "field_sources": {
+    "shoulderBreadthCm": "taped by the owner, 2026-11-30 (books against the upper arms, arms relaxed)",
+    "heightCm, weightKg, chestCm, waistCm, hipsCm, inseamCm": "CLAUDE.md 'Default body (Caleb)': the owner's numbers, not re-measured with the fitsim protocol"
+   }
   }
  },
  "rows": [
   {
    "measurement": "chestCm",
    "target_cm": 92.0,
-   "achieved_cm": 92.007761,
-   "error_cm": 0.007761,
+   "achieved_cm": 91.996796,
+   "error_cm": -0.003204,
    "kind": "circumference",
    "pass": true
   },
   {
    "measurement": "waistCm",
    "target_cm": 75.0,
-   "achieved_cm": 75.006591,
-   "error_cm": 0.006591,
+   "achieved_cm": 74.996392,
+   "error_cm": -0.003608,
    "kind": "circumference",
    "pass": true
   },
   {
    "measurement": "hipsCm",
    "target_cm": 90.0,
-   "achieved_cm": 90.019573,
-   "error_cm": 0.019573,
+   "achieved_cm": 90.046324,
+   "error_cm": 0.046324,
    "kind": "circumference",
    "pass": true
   },
   {
    "measurement": "inseamCm",
    "target_cm": 84.0,
-   "achieved_cm": 84.081519,
-   "error_cm": 0.081519,
+   "achieved_cm": 84.126678,
+   "error_cm": 0.126678,
+   "kind": "length",
+   "pass": null
+  },
+  {
+   "measurement": "shoulderBreadthCm",
+   "target_cm": 45.0,
+   "achieved_cm": 45.068504,
+   "error_cm": 0.068504,
    "kind": "length",
    "pass": null
   },
@@ -56,43 +67,44 @@
  "parameters": {
   "height_macro": 0.534297,
   "muscle_macro": 0.5,
-  "weight_macro": 0.431479,
-  "measure:bust": -0.335151,
-  "measure:waist": -0.192054,
-  "measure:hips": -0.522692,
-  "measure:upperleg": -0.528167
+  "weight_macro": 0.380038,
+  "measure:bust": 0.120149,
+  "measure:waist": 0.394201,
+  "measure:hips": -0.453044,
+  "measure:upperleg": -0.509115,
+  "measure:shoulder": -0.572484,
+  "measure:torsowidth": -0.628498
  },
  "landmarks_m_above_floor": {
-  "crotch": 0.840815,
-  "armpit": 1.335553,
+  "crotch": 0.841267,
+  "armpit": 1.334244,
   "height": 1.78,
-  "chest": 1.285571,
-  "hips": 0.915649,
-  "waist": 1.096893,
-  "neck": 1.537456,
-  "thigh": 0.828815
+  "chest": 1.283812,
+  "hips": 0.918458,
+  "waist": 1.082227,
+  "neck": 1.536724,
+  "thigh": 0.829267
  },
  "measured_on_mesh_not_fitted": {
-  "neckCm": 39.468319,
-  "thighCm": 56.186638,
-  "upperArmCm": 31.428917,
-  "shoulderBreadthCm": 51.173504
+  "neckCm": 37.894821,
+  "thighCm": 55.880796,
+  "upperArmCm": 30.585491
  },
  "not_fitted": {
   "weightKg": 65,
-  "mesh_volume_l": 66.721207,
-  "implied_mass_kg_at_1.01kg_per_l": 67.388419,
+  "mesh_volume_l": 66.235411,
+  "implied_mass_kg_at_1.01kg_per_l": 66.897765,
   "note": "Weight is not a fit target (MakeHuman's weight macro is not calibrated in kg); the mesh volume is reported as a sanity check only (eye sockets left open)."
  },
  "optimizer": {
-  "evaluations": 58,
+  "evaluations": 132,
   "status": 3,
   "message": "`xtol` termination condition is satisfied."
  },
  "mesh": {
   "vertices": 13380,
   "triangles": 26756,
-  "sha256": "72a6a6bcdeff5285555c1f9b0526f1d0cd0815d6aa32f6fb37ccb2828c661b3b"
+  "sha256": "d806741f98995af02c6ae6754a9005b31a374cc2f3f66cd0ecb7cf5e8f4cf306"
  },
  "outputs": [
   "fitsim/out/body/body.glb",

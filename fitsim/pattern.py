@@ -84,21 +84,36 @@ def edge_ref(pattern: dict, ref: str) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------------- drafting
+# Drafting conventions anchored to one measured T-shirt (the owner's Snow Peak S, chest 104, measured flat
+# 2026-11-30): straight armhole 22 cm (end of shoulder seam to armpit seam), sleeve 36 cm round at the underarm and
+# 32 cm at the opening. The first conventions (armhole depth C/8 + 9.5, bicep 0.37 C) gave a ~4 cm sleeve cap, flatter
+# than real T-shirts; with arms lowered it pulled hard over the shoulder.
+ARMHOLE_STRAIGHT_AT_104 = 22.0
+BICEP_AT_104 = 36.0
+BICEP_GRADE = 0.25        # cm of bicep per cm of chest: ~1.5 cm a size, a typical industry grade (proportional
+                          # scaling shrank the small sizes' sleeves twice as fast: XXS 32.5 cm)
+CUFF_TAPER = 2.0
+
+
 def draft_rules(m: dict) -> dict:
     """Derived construction measurements (cm) for a T-shirt from a size-chart row. These are drafting
-    conventions, not data: they stand in for a traced pattern until inputs/panels/ exists."""
+    conventions, not data: they stand in for a traced pattern until inputs/panels/ exists (see the constants above)."""
     C, L, S, SL = m["chestCm"], m["lengthCm"], m["shoulderCm"], m["sleeveCm"]
+    nw = 9.0 + (C - 106) / 48
+    drop = 4.0
+    # S is measured along the shoulder seams and across the back neck: seam = S/2 - neck half width
+    Ws = nw + math.sqrt((S / 2 - nw) ** 2 - drop ** 2)
+    arm = ARMHOLE_STRAIGHT_AT_104 + (C - 104) / 8          # straight armhole, grows ~0.75 cm per size
     return {
         "half_chest": C / 4,                 # per panel half (front and back each C/2 wide)
         "length_cb": L,                      # centre back neck seam to hem
         "back_neck_drop": 2.0, "front_neck_drop": 9.0,
-        "neck_half_width": 9.0 + (C - 106) / 48,
-        "shoulder_drop": 4.0,
-        # S is measured along the shoulder seams and across the back neck: seam = S/2 - neck half width
-        "shoulder_half": 9.0 + (C - 106) / 48 + math.sqrt((S / 2 - 9.0 - (C - 106) / 48) ** 2 - 4.0 ** 2),
-        "armhole_depth": C / 8 + 9.5,        # HPS level down to the underarm
+        "neck_half_width": nw,
+        "shoulder_drop": drop,
+        "shoulder_half": Ws,
+        "armhole_depth": drop + math.sqrt(max(arm ** 2 - (C / 4 - Ws) ** 2, 1.0)),   # HPS level down to the underarm
         "sleeve_from_sp": SL - S / 2,        # UNIQLO measures the sleeve from centre back
-        "bicep": 0.37 * C, "cuff_taper": 2.5, "cap_ease": 0.5,
+        "bicep": BICEP_AT_104 + BICEP_GRADE * (C - 104), "cuff_taper": CUFF_TAPER, "cap_ease": 0.5,
     }
 
 

@@ -105,7 +105,7 @@ def test_pose_reaches_angle_and_keeps_shoulder_line():
         assert abs(info[side]["to_deg"] - 12) < 1e-9 and info[side]["rotated_deg"] > 20
     near_neck = (np.abs(v0[:, 0]) > 0.08) & (np.abs(v0[:, 0]) < 0.18) & (v0[:, 2] > 1.4)
     assert abs(v1[near_neck, 2].max() - v0[near_neck, 2].max()) < 0.001     # the shoulder line doesn't rise
-    assert self_clearance(v1, b, "l") > 0.015                                # room for two layers of fabric
+    assert self_clearance(v1, b, "l") > 0.005          # room for two layers of fabric at 2.5 mm collision margin each
     v_same, _ = pose_body(b, {})
     assert np.array_equal(v_same, v0)
 

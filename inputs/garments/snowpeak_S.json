@@ -1,18 +1,24 @@
 {
  "name": "Snow Peak logo T-shirt",
  "size": "S",
- "source": "measured flat by the owner, 2026-11-30",
+ "source": "measured flat by the owner, 2026-11-30 (two sessions)",
  "measuredFlat": {
   "chestCm": 52,
   "lengthCm": 70,
   "shoulderCm": 46,
-  "sleeveFromShoulderSeamCm": 21
+  "sleeveFromShoulderSeamCm": 21,
+  "armholeFlatCm": 22,
+  "bicepFlatCm": 18,
+  "sleeveOpeningFlatCm": 16
  },
  "conventions": {
   "chestCm": "straight across, 2.5 cm below the armpits (x 2 = circumference)",
   "lengthCm": "back neck seam straight down to the hem",
   "shoulderCm": "shoulder seam to shoulder seam across the back",
-  "sleeveFromShoulderSeamCm": "shoulder seam to the sleeve hem"
+  "sleeveFromShoulderSeamCm": "shoulder seam to the sleeve hem",
+  "armholeFlatCm": "end of the shoulder seam straight to the armpit seam point, laid flat",
+  "bicepFlatCm": "sleeve width at the underarm, laid flat",
+  "sleeveOpeningFlatCm": "sleeve hem, laid flat"
  },
  "colorHex": "#F2F0E8",
  "photos": "inputs/photos/snowpeak_S/ (none yet)"

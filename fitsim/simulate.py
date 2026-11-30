@@ -14,9 +14,9 @@ Schedule (frames at 24 fps):
                  (position-based relaxation from the sewn state; its residual is reported).
   SEW .. GROW    phase 2, welded: the body grows back to its real shape inside the garment; gravity ramps in.
   GROW .. END    settle under gravity with the full body.
-  pose (optional, {"pose": {"arm_from_vertical_deg": 12}}): after GROW the arms lower from the A-pose to a natural
-                 stance over POSE_FRAMES while the cloth keeps simulating (fitsim/pose.py), then the garment settles
-                 again; the frame schedule becomes POSED_FRAMES. Draping straight into a natural pose would start the
+  pose (default {"pose": {"arm_from_vertical_deg": 12}}): after GROW the arms lower from the A-pose to a natural
+                 stance over "pose_window" while the cloth keeps simulating (fitsim/pose.py), then the garment settles
+                 again (the schedule runs to frame 320). Draping straight into a natural pose would start the
                  sleeves pinched between arm and torso.
 Placement: front/back panels wrapped (isometrically) on an elliptical cylinder whose perimeter is the pattern's chest
 width, so the side seams start touching; sleeves wrapped on cylinders around the upper-arm bones. The rest shape is
@@ -45,13 +45,22 @@ SEW, GROW, END = 40, 80, 200
 # Collision settings from the tight-fit stress test (fitsim/stress.py, a tee with 6 cm negative ease at the chest):
 # quality 10 / collision quality 4 / 1 cm inner shell let a tight sleeve creep into the arm while settling (153
 # vertices up to 5 cm deep); quality 20 / collision quality 8 / 4 cm inner shell: none. ~2x slower.
-DEFAULTS = {"quality": 20, "collision_quality": 8, "air": 2.0, "distance_min": 0.0025, "body_thickness": 0.002,
+# Round 3 (narrower shoulders, natural stance, measured-style sleeves): at quality 20 / collision quality 8 / 2.5 mm, tight
+# fits crept into the upper back again (XXS 7 vertices up to 5.1 mm, the 86 cm stress tee 23 up to 5.5 mm) and the
+# failing contact inflated chest strain (XXS 8.2 % vs 4-5 %). Quality 30 / collision quality 12 / 3 mm margins: XXS
+# none, stress tee 1 vertex 1.2 mm. ~2.7x slower.
+DEFAULTS = {"quality": 30, "collision_quality": 12, "air": 2.0, "distance_min": 0.003, "body_thickness": 0.003,
             "sewing_force": 0.0, "shrink": SHRINK, "frames": [SEW, GROW, END], "relax_iters": 400,
             "body_thickness_inner": 0.04,
             # natural stance by default: shoppers and validation photos stand with arms down, not in MakeHuman's
             # A-pose (arms 41 deg out); 12 deg leaves ~26 mm between arm and torso for two layers of fabric.
             # {"pose": null} drapes in the A-pose.
             "pose": {"arm_from_vertical_deg": 12},
+            # frames over which the arms lower: slow enough to stay near equilibrium. Lowering in 60 frames let the arms
+            # drag trapped underarm fabric across the back on a narrow-shouldered body (XS: 4 vertices 4.7 mm inside the
+            # body, strain p99 90 %); 120 frames: 1 vertex 2.4 mm, p99 61 %. Low friction made it worse.
+            "pose_window": [120, 240],
+            "friction": None,             # body collision friction; None = the fabric's (calibration: Blender max)
             "compression_ratio": 1.0}     # compression stiffness / tension stiffness
 
 
@@ -154,8 +163,7 @@ def place(garment: dict, mesh: dict, body: dict) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------------- Blender
-POSED_FRAMES = [SEW, GROW, 260]
-POSE_FRAMES = (120, 180)
+POSED_FRAMES = [SEW, GROW, 320]
 
 
 def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
@@ -163,7 +171,7 @@ def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
     import bl
     p = dict(DEFAULTS, **params)
     if p.get("pose") and "frames" not in params:
-        p["frames"] = POSED_FRAMES
+        p["frames"] = [SEW, GROW, max(POSED_FRAMES[2], p["pose_window"][1] + 80)]
     SEW_, GROW_, END_ = p["frames"]
     start, info = place(garment, mesh, body)
     bl.reset_scene()
@@ -181,7 +189,7 @@ def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
         sk.value = val
         sk.keyframe_insert("value", frame=fr)
     bl.collider(bob, thickness_outer=p["body_thickness"], thickness_inner=p["body_thickness_inner"],
-                friction=garment["fabric"]["solver"]["friction"])
+                friction=p["friction"] if p.get("friction") is not None else garment["fabric"]["solver"]["friction"])
 
     # ---- phase 1: unwelded panels + loose sewing edges; rest shape = flat pattern
     rest = mesh["rest_cm"] / 100.0
@@ -249,10 +257,11 @@ def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
         body_final, pinfo = pose_body(body, p["pose"])
         pk = bob.shape_key_add(name="posed", from_mix=False)
         pk.data.foreach_set("co", body_final.astype(np.float32).reshape(-1))
-        for fr, val in ((1, 0.0), (POSE_FRAMES[0] - SEW_ + 1, 0.0), (POSE_FRAMES[1] - SEW_ + 1, 1.0)):
+        pw = p["pose_window"]
+        for fr, val in ((1, 0.0), (pw[0] - SEW_ + 1, 0.0), (pw[1] - SEW_ + 1, 1.0)):
             pk.value = val
             pk.keyframe_insert("value", frame=fr)
-        info["pose"] = dict(p["pose"], frames=list(POSE_FRAMES), arms=pinfo)
+        info["pose"] = dict(p["pose"], frames=list(pw), arms=pinfo)
     sc.frame_start, sc.frame_end = 1, n2
     for fr in range(1, n2 + 1):
         sc.frame_set(fr)

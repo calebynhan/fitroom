@@ -1,0 +1,13 @@
+{
+ "heightCm": 178,
+ "weightKg": 65,
+ "chestCm": 92,
+ "waistCm": 75,
+ "hipsCm": 90,
+ "inseamCm": 84,
+ "shoulderBreadthCm": 45,
+ "_fieldSources": {
+  "shoulderBreadthCm": "taped by the owner, 2026-11-30 (books against the upper arms, arms relaxed)",
+  "heightCm, weightKg, chestCm, waistCm, hipsCm, inseamCm": "CLAUDE.md 'Default body (Caleb)': the owner's numbers, not re-measured with the fitsim protocol"
+ }
+}

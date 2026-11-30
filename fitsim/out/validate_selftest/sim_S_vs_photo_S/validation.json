@@ -4,33 +4,33 @@
  "photos": "fitsim/out/validate_selftest/as_my_size/S",
  "views": {
   "front": {
-   "iou": 0.996449,
+   "iou": 0.99636,
    "registration": null,
-   "hem_row_render": 645.0,
-   "hem_row_photo": 645.0,
-   "cm_per_px": 0.273876,
+   "hem_row_render": 648.0,
+   "hem_row_photo": 648.0,
+   "cm_per_px": 0.272791,
    "hem_error_cm": 0.0,
    "garment_mask": "colour segmentation (#42444f)"
   },
   "side": {
-   "iou": 0.988959,
+   "iou": 0.990689,
    "registration": null,
-   "hem_row_render": 647.0,
-   "hem_row_photo": 647.0,
-   "cm_per_px": 0.269313,
+   "hem_row_render": 648.0,
+   "hem_row_photo": 648.0,
+   "cm_per_px": 0.270721,
    "hem_error_cm": 0.0,
    "garment_mask": "colour segmentation (#42444f)"
   },
   "back": {
-   "iou": 0.995683,
+   "iou": 0.997132,
    "registration": null,
-   "hem_row_render": 645.0,
-   "hem_row_photo": 645.0,
-   "cm_per_px": 0.278373,
+   "hem_row_render": 647.0,
+   "hem_row_photo": 647.0,
+   "cm_per_px": 0.277248,
    "hem_error_cm": 0.0,
    "garment_mask": "colour segmentation (#42444f)"
   }
  },
- "mean_iou": 0.993697,
+ "mean_iou": 0.994727,
  "hem_error_cm": 0.0
 }

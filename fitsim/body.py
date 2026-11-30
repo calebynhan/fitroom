@@ -134,7 +134,7 @@ def main(argv=None) -> int:
     write_glb(a.out / "body.glb", [{"name": "body", "v": v, "f": bm.f, "base_color": (0.78, 0.62, 0.52, 1.0)}])
     report = {
         "stage": "body", "pass": bool(ok), "criterion": f"every circumference within {TOL_CM} cm of body.json",
-        "inputs": {"body.json": prov},
+        "inputs": {"body.json": dict(prov, field_sources=body.get("_fieldSources"))},
         "rows": rows,
         "measurement_definitions": "fitsim/measure.py docstring (ISO 8559-1 levels found on the mesh)",
         "parameters": {"height_macro": h, "muscle_macro": 0.5, "weight_macro": float(x[0]),

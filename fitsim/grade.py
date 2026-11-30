@@ -8,7 +8,7 @@ differences in chest, length, shoulder and sleeve (cm) from the base size:
   front/back: hem corners x +-dC/4; underarm x +-dC/4, y +(dL - dC/8) (armhole depth grows dC/8);
               shoulder point and HPS y +dL; HPS x +-dC/48 (neck width); shoulder point x solved so the pattern's
               shoulder measures the chart value; the neck curve rides with the HPS.
-  sleeve:     cuff and underarm x +-0.37 dC/2 (bicep); top y +(dSl - dS/2); cap height solved so the cap still
+  sleeve:     cuff and underarm x +-0.25 dC/2 (bicep, pattern.BICEP_GRADE); top y +(dSl - dS/2); cap height solved so the cap still
               matches the graded armhole with the base pattern's ease.
 Curve points between two landmarks move by the arc-length interpolation of the landmarks' moves.
 """
@@ -87,7 +87,7 @@ def grade(base: dict, base_row: dict, row: dict, size: str) -> dict:
     for s in base["seams"]:
         if ".cap_" in s["a"]:
             base_ease[s["a"]] = P.polylen(P.edge_ref(base, s["a"])) - P.polylen(P.edge_ref(base, s["b"]))
-    dBW = 0.37 * dC
+    dBW = P.BICEP_GRADE * dC
     dTop = dSl - dS / 2
     for side in ("l", "r"):
         name = f"sleeve_{side}"
