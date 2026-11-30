@@ -43,6 +43,29 @@ from common import OUT, rel, write_json   # noqa: E402
 SKIN_RGB = (0.80, 0.64, 0.52)
 
 
+def load_srgb(path: Path) -> np.ndarray:
+    """Photo as sRGB uint8, converted from its embedded colour profile (phones save Display P3)."""
+    import io
+    from PIL import Image, ImageCms, ImageOps
+    im = Image.open(path)
+    icc = im.info.get("icc_profile")
+    im = ImageOps.exif_transpose(im).convert("RGB")
+    if icc:
+        src = ImageCms.ImageCmsProfile(io.BytesIO(icc))
+        im = ImageCms.profileToProfile(im, src, ImageCms.createProfile("sRGB"), outputMode="RGB")
+    return np.asarray(im)
+
+
+def to_linear(c):
+    c = np.asarray(c, float)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def to_srgb(c):
+    c = np.clip(np.asarray(c, float), 0, 1)
+    return np.where(c <= 0.0031308, 12.92 * c, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
 def rot_x(a):
     c, s = np.cos(a), np.sin(a)
     return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
@@ -141,6 +164,7 @@ def main(argv=None) -> int:
     ap.add_argument("--crop", default=None, help="x0,y0,x1,y1 region to render and show")
     ap.add_argument("--edge-levels", default=None, help="name=fraction from the shoulder line to the hip line, ...")
     ap.add_argument("--skip-edges", default="", help="sides whose torso edge is hidden in the photo: l, r or lr")
+    ap.add_argument("--shirt-hex", default=None, help="the shirt's real colour (white reference for the skin tone)")
     ap.add_argument("--shirt-a", type=float, default=7.0, help="max |a*| difference from the sampled shirt colour")
     ap.add_argument("--shirt-b-shade", type=float, default=10.0, help="how much bluer (b*) than the sample still counts")
     ap.add_argument("--shirt-b-sun", type=float, default=18.0, help="how much yellower (b*) than the sample still counts")
@@ -153,7 +177,7 @@ def main(argv=None) -> int:
     name = a.name or P["name"]
     out = OUT / "photo" / name
     out.mkdir(parents=True, exist_ok=True)
-    img = np.asarray(ImageOps.exif_transpose(Image.open(a.photo)).convert("RGB"))
+    img = load_srgb(a.photo)
     body = dict(np.load(a.body, allow_pickle=True))
     sim = json.loads((a.sim / "sim.json").read_text())
     pose = (sim.get("settings") or {}).get("pose") or sim.get("pose") or P["pose"]
@@ -200,11 +224,54 @@ def main(argv=None) -> int:
     cls[(np.hypot(A, B) > 18) & (A > 8)] = 2
     cls[L < 30] = 3
 
+    # skin colour for the render: the cheeks (usually the best-lit skin in a photo: between each eye and the mouth
+    # corner below it), else lit skin on a trusted upper arm below the sleeve, else the default
+    skin_rgb, skin_src = SKIN_RGB, "default"
+    cheek = []
+    if all(k in lm for k in ("l_eye", "r_eye", "mouth_l", "mouth_r")):
+        r_ = max(6, int(0.18 * np.linalg.norm(lm["l_eye"] - lm["r_eye"])))
+        for e, m_ in (("l_eye", "mouth_l"), ("r_eye", "mouth_r")):
+            out_ = lm[e] - (lm["l_eye"] + lm["r_eye"]) / 2
+            c = (0.45 * lm[e] + 0.55 * lm[m_] + 0.35 * out_).round().astype(int)
+            patch = img[c[1] - r_:c[1] + r_ + 1, c[0] - r_:c[0] + r_ + 1].reshape(-1, 3)
+            keep = cls[c[1] - r_:c[1] + r_ + 1, c[0] - r_:c[0] + r_ + 1].reshape(-1) == 2
+            cheek.append(patch[keep])
+        cheek = np.concatenate(cheek)
+        if len(cheek) >= 50:
+            skin_rgb = tuple(float(c) / 255 for c in np.median(cheek, axis=0))
+            skin_src = f"photo (cheeks, {len(cheek)} px)"
+    # brightness against the shirt, whose real colour is known: a face in shade is darker than the person's skin. Only
+    # the luminance is corrected (one neutral gain in linear RGB = shirt's real luminance / as photographed); the hue
+    # stays as the phone rendered the face. A full per-channel white balance from the shirt turned the family photo's
+    # skin orange (R/G 1.68): phones process skin separately from the rest of the picture, so the shirt's blue sky
+    # shade (0.57, 0.68, 0.79) says little about the face's colour.
+    wb = None
+    if a.shirt_hex and skin_src != "default":
+        Y = np.array([0.2126, 0.7152, 0.0722])
+        shirt_obs = np.median(img[cy - 15:cy + 16, cx - 15:cx + 16].reshape(-1, 3), axis=0) / 255
+        true = np.array([int(a.shirt_hex.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]) / 255
+        gain = float(to_linear(true) @ Y / max(float(to_linear(shirt_obs) @ Y), 1e-4))
+        raw = skin_rgb
+        skin_rgb = tuple(float(c) for c in to_srgb(to_linear(raw) * gain))
+        wb = {"shirt_hex": a.shirt_hex, "shirt_as_photographed": [round(float(c), 3) for c in shirt_obs],
+              "luminance_gain": round(gain, 3), "skin_as_photographed": [round(c, 3) for c in raw],
+              "method": "neutral luminance gain only; hue as photographed"}
+    for s_ in (("r", "l") if skin_src == "default" else ()):
+        if P["pose"]["arms"][s_]["upper_dir"] is None:
+            continue
+        p0, p1 = lm[f"{s_}_shoulder"], lm[f"{s_}_elbow"]
+        pts = [(p0 + (p1 - p0) * t_).round().astype(int) for t_ in np.linspace(0.8, 1.0, 40)]
+        px = np.array([img[y, x] for x, y in pts if cls[y, x] == 2])
+        if len(px) >= 10:
+            skin_rgb = tuple(float(c) / 255 for c in np.median(px, axis=0))
+            skin_src = f"photo ({'right' if s_ == 'r' else 'left'} upper arm, {len(px)} px)"
+            break
+
     # render the simulation over the photo's frame
     H, W = img.shape[:2]
     box = tuple(int(v) for v in a.crop.split(",")) if a.crop else (0, 0, W, H)
-    rgb, ids = render_scene(view, [{"v": bv, "f": body["f"], "color": SKIN_RGB, "id": 0},
-                                   {"v": gv, "f": gf, "color": (0.94, 0.93, 0.89), "id": 1}], box)
+    rgb, ids = render_scene(view, [{"v": bv, "f": body["f"], "color": skin_rgb, "id": 0, "smooth": True},
+                                   {"v": gv, "f": gf, "color": (0.94, 0.93, 0.89), "id": 1, "smooth": True}], box)
     gmask = np.zeros((H, W), bool)
     gmask[box[1]:box[3], box[0]:box[2]] = ids == 1
     scls = np.zeros((H, W), int)
@@ -309,7 +376,9 @@ def main(argv=None) -> int:
                                                                      for k, r in zip(keys, resid)},
                                             "rms_residual_cm": round(float(np.sqrt((resid ** 2).sum(1).mean())) * cm, 2),
                                             "hip_width_not_fitted": hip_w},
-           "measures": res, "photo_classes": {"shirt": f"L > 45, a* within {a.shirt_a} and b* from -{a.shirt_b_shade} to "
+           "measures": res, "render_skin": {"rgb": [round(c, 3) for c in skin_rgb], "source": skin_src,
+                                                 "white_balance": wb},
+           "photo_classes": {"shirt": f"L > 45, a* within {a.shirt_a} and b* from -{a.shirt_b_shade} to "
                                                        f"+{a.shirt_b_sun} of {[round(float(c), 1) for c in ref]} "
                                                        "(sampled on the torso)",
                                               "skin": "chroma > 18 and a > 8", "trousers": "L < 30"},

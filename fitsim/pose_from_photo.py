@@ -46,7 +46,7 @@ AGREE = 0.05
 VISIBLE = 0.8
 DEFAULT_ARM_DEG = 12.0
 DEFAULT_ELBOW_DEG = 15.0
-LM = {"nose": 0, "l_shoulder": 11, "r_shoulder": 12, "l_elbow": 13, "r_elbow": 14, "l_wrist": 15, "r_wrist": 16,
+LM = {"nose": 0, "l_eye": 2, "r_eye": 5, "mouth_l": 9, "mouth_r": 10, "l_shoulder": 11, "r_shoulder": 12, "l_elbow": 13, "r_elbow": 14, "l_wrist": 15, "r_wrist": 16,
       "l_hip": 23, "r_hip": 24}
 
 
