@@ -5,11 +5,11 @@
  "size": "3XL",
  "engine": "blender 5.3.0 cloth (implicit), Linux",
  "settings": {
-  "quality": 20,
-  "collision_quality": 8,
+  "quality": 30,
+  "collision_quality": 12,
   "air": 2.0,
-  "distance_min": 0.0025,
-  "body_thickness": 0.002,
+  "distance_min": 0.003,
+  "body_thickness": 0.003,
   "sewing_force": 0.0,
   "shrink": 0.6,
   "frames": [
@@ -68,12 +68,12 @@
     }
    }
   },
-  "sew_gap_max_mm": 0.16356,
-  "sew_gap_mean_mm": 0.025639,
+  "sew_gap_max_mm": 0.144371,
+  "sew_gap_mean_mm": 0.02629,
   "welded_vertices": 9489,
-  "rest_shape_length_error_mean_pct": 0.055774,
-  "rest_shape_length_error_max_pct": 1.349803
+  "rest_shape_length_error_mean_pct": 0.052739,
+  "rest_shape_length_error_max_pct": 1.700148
  },
- "seconds": 693.419238,
- "final_sha256": "ce9a9fbb503b518dfc603be1fc25a59eb06443bd075eea80375f79c3f813f23e"
+ "seconds": 1346.552834,
+ "final_sha256": "fffa1373e6a5fca76f8183a5ecc4ce251b5c966a0c6e7c1b8875a439f1fe7236"
 }
