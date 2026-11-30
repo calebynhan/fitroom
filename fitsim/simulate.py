@@ -14,7 +14,7 @@ Schedule (frames at 24 fps):
                  (position-based relaxation from the sewn state; its residual is reported).
   SEW .. GROW    phase 2, welded: the body grows back to its real shape inside the garment; gravity ramps in.
   GROW .. END    settle under gravity with the full body.
-  pose (default {"pose": {"arm_from_vertical_deg": 12}}; min_clearance_m = 2 x distance_min + 2 x the fabric's
+  pose (default {"pose": {"arm_from_vertical_deg": 12, "elbow_bend_deg": 15}}; min_clearance_m = 2 x distance_min + 2 x the fabric's
                  thickness + 1.5 mm is added, so an arm that would leave the sleeve and the torso side no room hangs a
                  little further out, see pose.py): after GROW the arms lower from the A-pose to a natural
                  stance over "pose_window" while the cloth keeps simulating (fitsim/pose.py), then the garment settles
@@ -25,6 +25,10 @@ width, so the side seams start touching; sleeves wrapped on cylinders around the
 the flat pattern (a shape key), so spring rest lengths and bending rest angles come from the pattern, not from the
 wrapped start. Self-collision is off (a T-shirt in a standing pose barely folds onto itself; it made the start state
 fight itself).
+Every run is checked for cloth inside the body (more than 1 mm, as analyze.py counts it); one that has any is repeated
+with noise_seed 1, 2, 3 ("retries"), and sim.json lists the attempts. Lowering an arm folds the armpit's skin into
+itself (pose.armpit_crossings), and cloth that lands in the fold is trapped: 2 of 5 noise runs of the Snow Peak S, which
+lifted the hem 0.3 and 0.9 cm. Clean runs agree on the hem, so the first clean one is kept.
 Writes sim.npz (positions per vertex, frames, settings) and sim.json; fitsim/analyze.py turns that into
 draped.glb, the strain map and the fit metrics.
 """
@@ -55,16 +59,18 @@ DEFAULTS = {"quality": 30, "collision_quality": 12, "air": 2.0, "distance_min": 
             "sewing_force": 0.0, "shrink": SHRINK, "frames": [SEW, GROW, END], "relax_iters": 400,
             "body_thickness_inner": 0.04,
             # natural stance by default: shoppers and validation photos stand with arms down, not in MakeHuman's
-            # A-pose (arms 41 deg out); 12 deg leaves ~26 mm between arm and torso for two layers of fabric.
-            # {"pose": null} drapes in the A-pose.
-            "pose": {"arm_from_vertical_deg": 12},
+            # A-pose (arms 41 deg out, elbows bent 46 deg with the hands in front of the hips). 12 deg leaves 8.7 mm
+            # between arm and torso on the owner's body; elbows bent 15 deg put the hands beside the thighs (7 cm
+            # clear, never within 12 mm of the cloth). {"pose": null} drapes in the A-pose.
+            "pose": {"arm_from_vertical_deg": 12, "elbow_bend_deg": 15},
             # frames over which the arms lower: slow enough to stay near equilibrium. Lowering in 60 frames let the arms
             # drag trapped underarm fabric across the back on a narrow-shouldered body (XS: 4 vertices 4.7 mm inside the
             # body, strain p99 90 %); 120 frames: 1 vertex 2.4 mm, p99 61 %. Low friction made it worse.
             "pose_window": [120, 240],
             "friction": None,             # body collision friction; None = the fabric's (calibration: Blender max)
             "compression_ratio": 1.0,     # compression stiffness / tension stiffness
-            "noise_seed": None}           # None = the body as given; an int = the 10-micrometre noise test
+            "noise_seed": None,           # None = the body as given; an int = the 10-micrometre noise test
+            "retries": 3}                 # reruns (noise seeds 1..n) when cloth ends up inside the body
 
 
 # ---------------------------------------------------------------------------------------------- geometry
@@ -340,6 +346,17 @@ def relax_to_lengths(v, edges, L, iters):
     return x, cur / L - 1.0
 
 
+def cloth_inside(g: np.ndarray, body_v: np.ndarray, body_f: np.ndarray, tol: float = 0.001) -> tuple[int, float]:
+    """Garment vertices more than tol inside the body (nearest body vertex, its normal; the same test as analyze.py)."""
+    from scipy.spatial import cKDTree
+    from common import vertex_normals
+    n = vertex_normals(body_v, body_f)
+    _, idx = cKDTree(body_v).query(g)
+    sd = np.einsum("ij,ij->i", g - body_v[idx], n[idx])
+    bad = sd < -tol
+    return int(bad.sum()), float(-sd[bad].min() * 1000) if bad.any() else 0.0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--garment", type=Path, required=True)
@@ -358,7 +375,24 @@ def main(argv=None) -> int:
     out = a.out or OUT / "sim" / garment["size"]
     out.mkdir(parents=True, exist_ok=True)
     print(f"simulating {rel(a.garment)}: {len(mesh['rest_cm'])} verts, {len(mesh['seam_pairs'])} seam pairs")
-    final, start, snaps, info, p, secs = simulate(garment, mesh, body, over)
+    # every run is checked for cloth inside the body; a run that has any is repeated with the next noise seed
+    # (cloth trapped in the armpit fold, see pose.armpit_crossings), up to `retries` times. Deterministic: the same
+    # inputs give the same sequence. Clean runs agree on the hem (noise.py), so the first clean one is kept.
+    retries = int(over.pop("retries", DEFAULTS["retries"]))
+    seeds = [over.get("noise_seed")] if "noise_seed" in over else [None] + list(range(1, retries + 1))
+    attempts, secs_total = [], 0.0
+    for seed in seeds:
+        params = dict(over, noise_seed=seed) if seed is not None else dict(over)
+        final, start, snaps, info, p, secs = simulate(garment, mesh, body, params)
+        secs_total += secs
+        n_in, depth = cloth_inside(final, info["_body_final"], body["f"])
+        attempts.append({"noise_seed": seed, "cloth_vertices_inside_body": n_in, "max_depth_mm": round(depth, 2),
+                         "seconds": round(secs, 1)})
+        print(f"  attempt {len(attempts)} (noise_seed {seed}): {n_in} cloth vertices inside the body"
+              + (f", deepest {depth:.1f} mm" if n_in else ""))
+        if n_in == 0:
+            break
+    secs = secs_total
     body_v = info.pop("_body_final")
     np.savez(out / "sim.npz", final=final, start=start, frames=np.array(sorted(snaps)),
              snaps=np.stack([snaps[k] for k in sorted(snaps)]), body_v=body_v)
@@ -367,6 +401,7 @@ def main(argv=None) -> int:
         "stage": "simulate", "garment": rel(a.garment), "body": rel(a.body), "size": garment["size"],
         "engine": f"blender {bpy.app.version_string} cloth (implicit), {bpy.app.build_platform.decode()}",
         "settings": p, "fabric_solver": garment["fabric"]["solver"], "placement": info,
+        "attempts": attempts, "clean": attempts[-1]["cloth_vertices_inside_body"] == 0,
         "seconds": secs, "final_sha256": array_hash(final.astype(np.float32)),
     })
     print(f"done in {secs:.0f}s -> {rel(out / 'sim.npz')}  sha256 {array_hash(final.astype(np.float32))[:16]}")

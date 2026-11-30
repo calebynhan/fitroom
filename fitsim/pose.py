@@ -123,6 +123,57 @@ def _pose_side(body, v, out, side, target, want, fore_want, bend):
     return out, side_info
 
 
+def _crossings(v: np.ndarray, F1: np.ndarray, F2: np.ndarray) -> np.ndarray:
+    """(len F1, len F2) True where the two triangles cross (edges through faces; shared vertices ignored)."""
+    if len(F1) == 0 or len(F2) == 0:
+        return np.zeros((len(F1), len(F2)), bool)
+    A, B = v[F1], v[F2]
+
+    def segs(S0, S1, T):
+        v0 = T[:, 0]
+        e1, e2 = T[:, 1] - v0, T[:, 2] - v0
+        d = (S1 - S0)[:, None, :]
+        p = np.cross(d, e2[None])
+        det = (e1[None] * p).sum(2)
+        ok = np.abs(det) > 1e-14
+        inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+        s_ = S0[:, None, :] - v0[None]
+        u = (s_ * p).sum(2) * inv
+        q = np.cross(s_, e1[None])
+        w = (d * q).sum(2) * inv
+        t = (e2[None] * q).sum(2) * inv
+        return ok & (u >= 0) & (w >= 0) & (u + w <= 1) & (t > 1e-9) & (t < 1 - 1e-9)
+    hit = np.zeros((len(F1), len(F2)), bool)
+    for k in range(3):
+        hit |= segs(A[:, k], A[:, (k + 1) % 3], B)
+        hit |= segs(B[:, k], B[:, (k + 1) % 3], A).T
+    share = (F1[:, None, :, None] == F2[None, :, None, :]).any(axis=(2, 3))
+    return hit & ~share
+
+
+def armpit_crossings(v: np.ndarray, body: dict, radius: float = 0.10) -> dict:
+    """Diagnostic: per side, crossing triangle pairs between arm skin (arm weight > 0.5) and torso skin within `radius`
+    of the armpit, below the shoulder joint. Lowering an arm folds the crease into itself (12 per side at 12 deg on the
+    owner's body, none in the A-pose); cloth that lands in that pocket ends up inside the body, which is why
+    simulate.py checks every run and retries (see there)."""
+    f = np.asarray(body["f"])
+    names = list(body["bone_names"])
+    W = np.asarray(body["skin_weights"], float)
+    heads = np.asarray(body["bone_heads"], float)
+    armpit_z = float(dict(zip(body["landmark_names"], body["landmarks_m"]))["armpit"])
+    out = {}
+    for side in ("l", "r"):
+        cols = [i for i, n in enumerate(names) if n.endswith(f"_{side}") and n.split("_")[0] in ARM_BONES]
+        aw = W[:, cols].sum(axis=1)
+        sh = heads[names.index(f"upperarm_{side}")]
+        c = np.array([sh[0], 0.0, armpit_z])
+        cen = v[f].mean(axis=1)
+        zf = np.where((np.linalg.norm(cen - c, axis=1) < radius) & (cen[:, 2] < sh[2] - 0.02))[0]
+        fa = aw[f[zf]]
+        out[side] = int(_crossings(v, f[zf[(fa > 0.5).all(1)]], f[zf[(fa <= 0.5).all(1)]]).sum())
+    return out
+
+
 def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
     """Returns (posed body vertices, per-side info). body: body.npz contents.
     pose["min_clearance_m"] (simulate.py sets it): an arm whose gap to the torso (self_clearance) would be smaller is
@@ -176,6 +227,10 @@ def pose_body(body: dict, pose: dict) -> tuple[np.ndarray, dict]:
                            "requested_outward_deg": round(out0, 2), "requested_forward_deg": round(fwd0, 2)})
         out = cand
         info[side] = si
+    if "f" in body and "landmark_names" in body:
+        cr = armpit_crossings(out, body)
+        for side in ("l", "r"):
+            info[side]["armpit_skin_crossings"] = cr[side]
     return out, info
 
 

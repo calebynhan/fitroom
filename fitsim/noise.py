@@ -30,7 +30,7 @@ PY = sys.executable
 def run(garment: Path, seed: int, base: dict, out: Path) -> Path:
     d = out / f"seed{seed}"
     if not (d / "analysis.json").exists():
-        params = json.dumps(dict(base, noise_seed=seed))
+        params = json.dumps(dict(base, noise_seed=seed, retries=0))     # the raw outcome, no clean-run retry
         subprocess.run([PY, str(ROOT / "fitsim/simulate.py"), "--garment", str(garment), "--out", str(d),
                         "--params", params], check=True, capture_output=True)
         subprocess.run([PY, str(ROOT / "fitsim/analyze.py"), "--sim", str(d), "--garment", str(garment),
