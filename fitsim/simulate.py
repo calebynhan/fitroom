@@ -18,7 +18,7 @@ Schedule (frames at 24 fps):
                  thickness + 1.5 mm is added, so an arm that would leave the sleeve and the torso side no room hangs a
                  little further out, see pose.py): after GROW the arms lower from the A-pose to a natural
                  stance over "pose_window" while the cloth keeps simulating (fitsim/pose.py), then the garment settles
-                 again (the schedule runs to frame 320). Draping straight into a natural pose would start the
+                 again (the schedule runs 80 frames past the window: to frame 440 by default). Draping straight into a natural pose would start the
                  sleeves pinched between arm and torso.
 Placement: front/back panels wrapped (isometrically) on an elliptical cylinder whose perimeter is the pattern's chest
 width, so the side seams start touching; sleeves wrapped on cylinders around the upper-arm bones. The rest shape is
@@ -67,8 +67,11 @@ DEFAULTS = {"quality": 30, "collision_quality": 12, "air": 2.0, "distance_min": 
             "pose": {"arm_from_vertical_deg": 12, "elbow_bend_deg": 15},
             # frames over which the arms lower: slow enough to stay near equilibrium. Lowering in 60 frames let the arms
             # drag trapped underarm fabric across the back on a narrow-shouldered body (XS: 4 vertices 4.7 mm inside the
-            # body, strain p99 90 %); 120 frames: 1 vertex 2.4 mm, p99 61 %. Low friction made it worse.
-            "pose_window": [120, 240],
+            # body, strain p99 90 %); 120 frames: 1 vertex 2.4 mm, p99 61 %. Low friction made it worse (again in round
+            # 5: friction 5 put 11 vertices 29 mm into the armpit). Round 5, Snow Peak S with the armpit contact: 120
+            # frames trapped cloth at the back of the armpit in 1 of 5 noise runs (hem lifted 1 cm); 240 frames: 0 of 5,
+            # hem within 1.2 mm across the five, chest strain 0.80-1.14 %. ~1.4x the run time.
+            "pose_window": [120, 360],
             "friction": None,             # body collision friction; None = the fabric's (calibration: Blender max)
             "compression_ratio": 1.0,     # compression stiffness / tension stiffness
             "noise_seed": None,           # None = the body as given; an int = the 10-micrometre noise test

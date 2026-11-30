@@ -617,7 +617,9 @@ photo_compare.py (placed by shoulders + hip midpoint, never the shirt; images de
 MakeHuman's rest pose bends the elbows 46 deg (use elbow_bend_deg 15); an arm needs >= 8.6 mm to the torso or the cloth
 is pushed into the body; lowering the arm swept the inner arm into the chest at the armpit (2 of 5 noise runs trapped
 cloth there): pose.armpit_contact pushes only vertices of faces that cross the chest wall out of the faces they cross
-(nearest-face pushes and moving both skins diverged), and simulate.py retries a run with cloth inside the body; fold-dependent metrics (chest strain, side at the waist) vary run to run, the hem doesn't
+(nearest-face pushes and moving both skins diverged); the arms lower over 240 frames (120 still trapped cloth in 1 of 5;
+low friction is worse); simulate.py retries a run with cloth inside the body; the collider's inner thickness does
+nothing for cloth (soft bodies only); fold-dependent metrics (chest strain, side at the waist) vary run to run, the hem doesn't
 (noise.py).
 
     .venv/bin/python fitsim/run.py status     # which inputs are real
