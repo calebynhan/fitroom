@@ -29,8 +29,8 @@ def status(inputs: Path) -> list[dict]:
         present = p.exists() and (kind != "dir" or any(p.iterdir()))
         if present:
             src = json.loads(p.read_text()).get("_fieldSources", {}) if p.suffix == ".json" else {}
-            partly = any("CLAUDE.md" in str(v) or "placeholder" in str(v).lower() for v in src.values())
-            rows.append({"input": rel(p), "status": "present" + (" (some fields not re-measured: see _fieldSources)"
+            partly = any(w in str(v).lower() for v in src.values() for w in ("claude.md", "placeholder", "estimate"))
+            rows.append({"input": rel(p), "status": "present" + (" (some fields are estimates: see _fieldSources)"
                                                                 if partly else "")})
         elif kind == "json" and (PLACEHOLDERS / name).exists():
             src = json.loads((PLACEHOLDERS / name).read_text()).get("_source", "")

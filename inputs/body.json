@@ -8,6 +8,7 @@
  "shoulderBreadthCm": 45,
  "_fieldSources": {
   "shoulderBreadthCm": "taped by the owner, 2026-11-30 (books against the upper arms, arms relaxed)",
-  "heightCm, weightKg, chestCm, waistCm, hipsCm, inseamCm": "CLAUDE.md 'Default body (Caleb)': the owner's numbers, not re-measured with the fitsim protocol"
+  "chestCm, waistCm, hipsCm, inseamCm": "the owner's ESTIMATES, not tape-measured (confirmed 2026-11-30); same values as CLAUDE.md 'Default body'",
+  "heightCm, weightKg": "CLAUDE.md 'Default body (Caleb)', the owner's numbers"
  }
 }

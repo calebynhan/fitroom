@@ -215,8 +215,9 @@ def main(argv=None) -> int:
     ap.add_argument("--sim", type=Path, required=True)
     ap.add_argument("--garment", type=Path, default=None)
     ap.add_argument("--no-images", action="store_true")
+    ap.add_argument("--body", type=Path, default=OUT / "body" / "body.npz")
     a = ap.parse_args(argv)
-    r = analyze(a.sim, a.garment, images=not a.no_images)
+    r = analyze(a.sim, a.garment, body_path=a.body, images=not a.no_images)
     print(json.dumps({k: r[k] for k in ("hem", "chest", "girths", "seams", "penetration", "strain")}, indent=1))
     return 0
 
