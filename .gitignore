@@ -30,3 +30,5 @@ fitsim/out/shortcut/photo_measurements.png
 # photos of people never go in git (CLAUDE.md conventions)
 inputs/photos/
 inputs/panels/
+# sensitivity: per-variant bodies and simulations are regenerable; only the summary is kept
+fitsim/out/sensitivity/*/
