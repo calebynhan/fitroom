@@ -261,7 +261,7 @@ def simulate(garment: dict, mesh: dict, body: dict, params: dict, log=print):
         for fr, val in ((1, 0.0), (pw[0] - SEW_ + 1, 0.0), (pw[1] - SEW_ + 1, 1.0)):
             pk.value = val
             pk.keyframe_insert("value", frame=fr)
-        info["pose"] = dict(p["pose"], frames=list(pw), arms=pinfo)
+        info["pose"] = dict(p["pose"], frames=list(pw), result=pinfo)
     sc.frame_start, sc.frame_end = 1, n2
     for fr in range(1, n2 + 1):
         sc.frame_set(fr)

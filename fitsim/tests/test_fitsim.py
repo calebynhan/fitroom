@@ -110,6 +110,50 @@ def test_pose_reaches_angle_and_keeps_shoulder_line():
     assert np.array_equal(v_same, v0)
 
 
+def test_pose_per_arm_targets_and_elbow_bend():
+    from pose import pose_body
+    b = _body()
+    names = list(b["bone_names"])
+    v_scalar, _ = pose_body(b, {"arm_from_vertical_deg": 12})
+    arms = {}
+    for s in ("l", "r"):
+        j = names.index(f"upperarm_{s}")
+        d = b["bone_tails"][j] - b["bone_heads"][j]
+        h = np.array([d[0], d[1], 0.0]) / np.hypot(d[0], d[1])
+        arms[s] = {"upper_dir": (math.sin(math.radians(12)) * h - [0, 0, math.cos(math.radians(12))]).tolist()}
+    v_dir, info = pose_body(b, {"arms": arms})
+    assert np.abs(v_dir - v_scalar).max() < 1e-9          # a target in the arm's own vertical plane = the old stance
+    assert info["l"]["upper_from"] == "photo"
+    v_b, info = pose_body(b, {"arm_from_vertical_deg": 12, "elbow_bend_deg": 15})
+    for s in ("l", "r"):
+        assert abs(info[s]["elbow_bend_deg"] - 15) < 1e-6 and info[s]["elbow_rest_bend_deg"] > 40
+    W = np.asarray(b["skin_weights"])
+    fore = [i for i, n in enumerate(names) if n.split("_")[0] in ("lowerarm", "hand", "thumb", "index", "middle",
+                                                                    "ring", "pinky")]
+    still = W[:, fore].sum(axis=1) <= 1e-4
+    assert np.abs(v_b[still] - v_scalar[still]).max() < 1e-12   # the bend moves only skin weighted to the forearm
+    fw = np.array([0.2, -0.3, -0.93])
+    _, info = pose_body(b, {"arm_from_vertical_deg": 12, "arms": {"r": {"upper_dir": None, "fore_dir": fw.tolist()}}})
+    assert info["r"]["fore_from"] == "photo" and "fore_from" not in info["l"]
+
+
+def test_photo_alignment_and_arm_angles():
+    from photo_compare import similarity, View
+    from pose_from_photo import direction, angles
+    rng = np.random.default_rng(0)
+    src = rng.normal(size=(4, 2))
+    th, s, t = 0.3, 2.5, np.array([10.0, -4.0])
+    R = np.array([[math.cos(th), -math.sin(th)], [math.sin(th), math.cos(th)]])
+    s2, R2, t2 = similarity(src, src @ (s * R).T + t)
+    assert abs(s2 - s) < 1e-9 and np.allclose(R2, R) and np.allclose(t2, t)
+    for side in ("l", "r"):
+        a = angles(direction(10.0, 5.0, side), side)
+        assert abs(a["outward_deg"] - 10) < 1e-9 and abs(a["forward_deg"] - 5) < 1e-9
+    assert direction(10, 0, "l")[0] > 0 > direction(10, 0, "r")[0]       # outward = away from the body on each side
+    v = View(0.0, 0.0, np.zeros(3), 100.0, np.eye(2), np.array([500.0, 1000.0]))
+    assert np.allclose(v.px(np.array([[0.1, 0.0, 0.2]])), [[510.0, 980.0]])   # wearer's left -> image right, up -> up
+
+
 def test_measured_garment_conversion():
     from measured import chart_row, rules
     g = {"name": "x", "size": "S", "measuredFlat": {"chestCm": 52, "lengthCm": 70, "shoulderCm": 46,
