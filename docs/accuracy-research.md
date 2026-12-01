@@ -214,7 +214,12 @@ for a size; the strip below (the top of the trousers) is stretched or compressed
 (research/accuracy/shapelock.py). On the real try-on, locked to S / M / L (moves of -2.4, +0.6, +3.6 cm), the
 re-measured hem landed 1.3 / 0.7 / 0.5 cm from target, about the checker's own noise, and by eye the three read as
 naturally shorter and longer tees with no seam and the hands untouched. One pass, every size: the comparison size
-costs no GPU. Not covered: sleeve length (same remap along the arm, not built), chest width (a horizontal remap would
+costs no GPU. Sleeves: the same remap along the upper arm (shapelock.lock_sleeve) moved the tee's sleeve ends +4.2 /
++4.5 cm for the chart's S -> L +4 cm, and -1.9 / -2.5 for XS's -2; the hem lock under-reads shortening on a dark tee by
+up to 1.4 cm only because the darkened strip under a hem passes the colour test (0.3 cm at a tighter tolerance). A
+second garment: the navy Milano Ribbed Sweater came out at an L length on a body whose chart size is S (5.3 cm
+longer than an S, by the calibrated predictor of G2); locked to S / M / L it lands within 0.12 / 0.44 / 0.03 cm, the
+rib hem band intact. Not covered: sleeve length (same remap along the arm, not built), chest width (a horizontal remap would
 squeeze arms hanging next to the body), and trousers (an invented turn-up can't be remapped away).
 
 What this means for the product: lock the top's hem to the chart (removes the leakage and makes sizes differ by their
