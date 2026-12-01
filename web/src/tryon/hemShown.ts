@@ -1,0 +1,147 @@
+// The try-on photo as the shopper sees it: the top's hem moved to where the size they'd buy ends on them (hemLock.ts).
+// Done when the photo is shown, not in the GPU pass: the size isn't part of the look (changing it keeps the photo), so
+// a different size is a new remap in a fraction of a second and costs no GPU time. The hem is read on the photo
+// wearing only the top (shoot.ts keeps it as `top`) and moved on the finished one. Front photos only (the calibration
+// is front-on); anything the lock can't read safely stays as the model drew it. VITE_HEM_LOCK=0 turns it off.
+import { useEffect, useMemo, useState } from 'react';
+import type { View } from '@api/look';
+import { fitPrefs, sizingBody, type Profile } from '../body/profile';
+import type { CatalogItem, Selection } from '../catalog/types';
+import { preferredSize } from '../fit/sizing';
+import { trackHemLock } from '../analytics';
+import { bodyOf, type Body } from '../photos/body';
+import type { Look, ViewState } from '../state/looks';
+import { useApp } from '../state/store';
+import { lockTopHem, type SkipReason } from './hemLock';
+
+export const HEM_LOCK = import.meta.env.VITE_HEM_LOCK !== '0';
+
+export interface HemRequest {
+  /** The finished photo, the photo wearing only the top, and the shopper's own photo they were made from. */
+  image: string;
+  top: string;
+  photo: string;
+  statureCm: number;
+  /** Body length of the top in `size`, from UNIQLO's chart. */
+  lengthCm: number;
+  size: string;
+}
+
+export type HemResult = { image: string; size: string; movedCm: number } | { skipped: SkipReason | 'error' };
+
+/**
+ * What to lock for `view` of `look`, or null when there's nothing to lock: not the front photo, no top in it, no height
+ * and weight, no length for the size. The size is the one the shopper would buy now: their hand-picked size, else the
+ * recommended one (as the size panel shows), for the top in the photo.
+ */
+export function hemRequest(look: Look, view: View, state: ViewState, catalog: CatalogItem[], profile: Profile, outfitTop: Selection | null | undefined): HemRequest | null {
+  if (!HEM_LOCK || view !== 'front' || state.kind !== 'done' || !state.top || !state.before) return null;
+  const shot = look.outfit?.top;
+  if (!shot) return null;
+  // the same top still on screen: its current size (a size change keeps the photo); else the one it was shot with
+  const selection = outfitTop && outfitTop.itemId === shot.itemId ? outfitTop : shot;
+  const item = catalog.find((i) => i.id === selection.itemId);
+  const body = sizingBody(profile);
+  if (!item?.sizeChart || !body) return null;
+  const size = selection.size ?? preferredSize(item, body, fitPrefs(profile).top);
+  const spec = size ? item.sizeChart[size] : undefined;
+  const lengthCm = spec?.garment?.lengthCm ?? spec?.lengthCm;
+  if (!size || !lengthCm) return null;
+  return { image: state.image, top: state.top, photo: state.before, statureCm: body.heightCm, lengthCm, size };
+}
+
+/** Results per finished photo (by a small id: the photos are long data URLs), per length and height. */
+const ids = new Map<string, number>();
+let nextId = 0;
+const results = new Map<string, HemResult>();
+const running = new Map<string, Promise<HemResult>>();
+const MAX_PHOTOS = 12;
+
+function keyOf(req: HemRequest): string {
+  let id = ids.get(req.image);
+  if (id === undefined) {
+    id = nextId++;
+    ids.set(req.image, id);
+    while (ids.size > MAX_PHOTOS) {
+      const [oldImage, oldId] = ids.entries().next().value!;
+      ids.delete(oldImage);
+      for (const k of results.keys()) if (k.startsWith(`${oldId}|`)) results.delete(k);
+    }
+  }
+  return `${id}|${req.lengthCm}|${req.statureCm}`;
+}
+
+/** The result already worked out for `req`, if any (synchronous: the photo shows locked from its first frame). */
+export function hemResultNow(req: HemRequest): HemResult | undefined {
+  return results.get(keyOf(req));
+}
+
+/** Works out the lock for `req` once (concurrent callers share it). `body`: the photo's landmarks, if already known. */
+export function hemLockFor(req: HemRequest, body?: Body | null): Promise<HemResult> {
+  const key = keyOf(req);
+  const known = results.get(key);
+  if (known) return Promise.resolve(known);
+  let job = running.get(key);
+  if (!job) {
+    job = (async (): Promise<HemResult> => {
+      try {
+        const landmarks = body === undefined ? await bodyOf(req.photo) : body;
+        if (!landmarks) return { skipped: 'no landmarks' };
+        const lock = await lockTopHem(req.image, req.photo, landmarks, req.statureCm, req.lengthCm, req.top);
+        return 'skipped' in lock ? lock : { image: lock.image, size: req.size, movedCm: lock.movedCm };
+      } catch (err: unknown) {
+        console.warn('[hem] left as drawn', err);
+        return { skipped: 'error' };
+      }
+    })().then((result) => {
+      running.delete(key);
+      // landmarks missing only for now (not found in time): don't remember it, the next look tries again
+      if (!('skipped' in result && result.skipped === 'no landmarks' && body === null)) results.set(key, result);
+      trackHemLock('image' in result ? 'moved' : 'skipped', 'skipped' in result ? result.skipped : undefined, 'movedCm' in result ? result.movedCm : undefined);
+      return result;
+    });
+    running.set(key, job);
+  }
+  return job;
+}
+
+/** Waits up to `ms` for the lock (shoot.ts, before showing a new photo, so its hem doesn't jump). Never rejects. */
+export function warmHemLock(req: HemRequest | null, body: Body | null, ms = 4000): Promise<void> {
+  if (!req) return Promise.resolve();
+  return Promise.race([hemLockFor(req, body).then(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, ms))]);
+}
+
+export interface Shown {
+  image: string;
+  /** The size whose length the hem shows, when it was moved. */
+  hemSize?: string;
+}
+
+/** The photo to show for a finished view right now: locked when the result is ready, else as the model drew it. */
+export function shownNow(look: Look, view: View, state: ViewState): Shown | null {
+  if (state.kind !== 'done') return null;
+  const { catalog, profile, outfit } = useApp.getState();
+  const req = hemRequest(look, view, state, catalog, profile, outfit.top);
+  const result = req ? hemResultNow(req) : undefined;
+  return result && 'image' in result ? { image: result.image, hemSize: result.size } : { image: state.image };
+}
+
+/** shownNow as a hook: works the lock out when it isn't known yet and shows it when it is. */
+export function useShown(look: Look, view: View, state: ViewState | undefined = look.views[view]): Shown | null {
+  const catalog = useApp((s) => s.catalog);
+  const profile = useApp((s) => s.profile);
+  const outfitTop = useApp((s) => s.outfit.top);
+  const req = useMemo(() => (state ? hemRequest(look, view, state, catalog, profile, outfitTop) : null), [look, view, state, catalog, profile, outfitTop]);
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    if (!req || hemResultNow(req)) return;
+    let live = true;
+    void hemLockFor(req).then(() => live && setVersion((v) => v + 1));
+    return () => {
+      live = false;
+    };
+  }, [req]);
+  if (!state || state.kind !== 'done') return null;
+  const result = req ? hemResultNow(req) : undefined;
+  return result && 'image' in result ? { image: result.image, hemSize: result.size } : { image: state.image };
+}

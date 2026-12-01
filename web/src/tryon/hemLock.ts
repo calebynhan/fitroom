@@ -199,16 +199,17 @@ async function pixelsOf(src: string, w: number, h: number): Promise<Uint8Clamped
 }
 
 /**
- * `image` (the finished try-on of a top, the photo's own size) with its hem where a top of `lengthCm` ends on this body.
- * `photo` = the photo the try-on started from, `body` = its landmarks.
+ * `image` (the finished try-on, the photo's own size) with the top's hem where a top of `lengthCm` ends on this body.
+ * `photo` = the photo the try-on started from, `body` = its landmarks. `measureOn` = where to read the hem the model
+ * drew: the photo wearing only the top (the finished one may have trousers in the top's colour under it); same size.
  */
-export async function lockTopHem(image: string, photo: string, body: Body, statureCm: number, lengthCm: number): Promise<HemLock> {
+export async function lockTopHem(image: string, photo: string, body: Body, statureCm: number, lengthCm: number, measureOn = image): Promise<HemLock> {
   const bmp = await createImageBitmap(await (await fetch(image)).blob());
   const [W, H] = [bmp.width, bmp.height];
   bmp.close();
   const k = Math.min(1, MEASURE_W / W);
   const [w, h] = [Math.round(W * k), Math.round(H * k)];
-  const [before, after] = await Promise.all([pixelsOf(photo, w, h), pixelsOf(image, w, h)]);
+  const [before, after] = await Promise.all([pixelsOf(photo, w, h), pixelsOf(measureOn, w, h)]);
   const hem = measureHem(before, after, w, h, body);
   const target = predictHemRow(body, w, h, statureCm, lengthCm);
   const cmPx = cmPerPx(body, w, h, statureCm);

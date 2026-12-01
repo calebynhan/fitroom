@@ -7,6 +7,7 @@ import { formatSize, sizeAdvice, sizePair } from '../fit/sizing';
 import { cancelShots, engineViews, retryShot, TRY_ON, useShotInput, type ShotInput } from '../look/engine';
 import { canCompare, shootCompare } from '../look/shoot';
 import { useLookInput } from '../look/useLookInput';
+import { HEM_LOCK, shownNow, useShown } from '../tryon/hemShown';
 import { SPACE_PAGE } from '../tryon/space';
 import { useAccount } from '../account/store';
 import { doneCount, useLooks, type Look, type ViewState } from '../state/looks';
@@ -21,6 +22,7 @@ import { LooksStrip } from './LooksStrip';
 
 function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: boolean; onOpen: () => void }) {
   const state = look.views[view];
+  const shown = useShown(look, view, state); // try-on: the top's hem where the size they'd buy ends on them
   const busy = useLooks((s) => s.busy !== null);
   const now = useNow(state.kind === 'working');
   const frontDone = look.views.front.kind === 'done';
@@ -31,7 +33,7 @@ function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: b
       body = (
         <>
           <button type="button" className="frame-photo" onClick={onOpen} aria-label={`Open the ${VIEW_LABEL[view].toLowerCase()} photo`}>
-            <img src={state.image} alt={`You, ${VIEW_LABEL[view].toLowerCase()} view`} width={1024} height={1536} />
+            <img src={shown?.image ?? state.image} alt={`You, ${VIEW_LABEL[view].toLowerCase()} view`} width={1024} height={1536} />
           </button>
           {state.note && (
             <p className="frame-note" role="status">
@@ -87,9 +89,12 @@ function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: b
     <figure className={`frame frame-${state.kind}`}>
       <div className="frame-media">{body}</div>
       <figcaption>
-        <span className="eyebrow">{VIEW_LABEL[view]}</span>
+        <span className="eyebrow">
+          {VIEW_LABEL[view]}
+          {shown?.hemSize && <span className="frame-hem"> · hem at size {formatSize(shown.hemSize)}</span>}
+        </span>
         {state.kind === 'done' && (
-          <a className="frame-dl" href={state.image} download={downloadName(view, state.image)}>
+          <a className="frame-dl" href={shown?.image ?? state.image} download={downloadName(view, shown?.image ?? state.image)}>
             Download
           </a>
         )}
@@ -236,7 +241,10 @@ function TryOnSize({ slot }: { slot: Slot }) {
   );
 }
 
-/** Under try-on photos: the size story the photo can't tell (the model draws the garment as photographed, in any size). */
+/**
+ * Under try-on photos: the size story the photo can't tell. The model draws the garment as photographed, in any size; the
+ * hem lock (tryon/hemShown.ts) moves the top's hem to the size, but width and sleeves stay as drawn.
+ */
 function TryOnSizes() {
   const outfit = useApp((s) => s.outfit);
   const slots = (['top', 'bottom'] as const).filter((slot) => outfit[slot]);
@@ -248,8 +256,10 @@ function TryOnSizes() {
           Your size
         </h2>
         <p className="note">
-          The photo shows the look and colour, drawn from UNIQLO's photo; it looks the same in every size. How your size fits is
-          in the numbers below. Bags and other accessories may disappear from the photo.
+          {HEM_LOCK
+            ? "The photo shows the look and colour, drawn from UNIQLO's photo. The top's hem is moved to where your size ends on you, from your height (give or take 3 cm; the caption says when); its width and sleeves are as drawn, the same in every size."
+            : "The photo shows the look and colour, drawn from UNIQLO's photo; it looks the same in every size."}{' '}
+          How your size fits is in the numbers below. Bags and other accessories may disappear from the photo.
         </p>
       </div>
       {slots.map((slot) => (
@@ -283,12 +293,12 @@ function ComparePanel({ look }: { look: Look }) {
 
 function downloadAll(look: Look) {
   look.order.forEach((view, i) => {
-    const state = look.views[view];
-    if (state.kind !== 'done') return;
+    const shown = shownNow(look, view, look.views[view]);
+    if (!shown) return;
     window.setTimeout(() => {
       const a = document.createElement('a');
-      a.href = state.image;
-      a.download = downloadName(view, state.image);
+      a.href = shown.image;
+      a.download = downloadName(view, shown.image);
       a.click();
     }, i * 300); // browsers drop rapid-fire downloads
   });

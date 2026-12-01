@@ -122,7 +122,11 @@ describe('makeTryOnLook', () => {
     for (const view of look.order) {
       const state = look.views[view];
       expect(state.kind).toBe('done');
-      if (state.kind === 'done') expect(decode(state.image)).toBe('me+tops+bottoms');
+      if (state.kind === 'done') {
+        expect(decode(state.image)).toBe('me+tops+bottoms');
+        // the photo wearing only the top, where the hem lock reads the hem the model drew
+        expect(decode(state.top!)).toBe('me+tops');
+      }
     }
     expect(useLooks.getState().busy).toBeNull();
   });
@@ -139,6 +143,7 @@ describe('makeTryOnLook', () => {
     expect(front.kind).toBe('done');
     if (front.kind === 'done') {
       expect(decode(front.image)).toBe('me+tops');
+      expect(front.top).toBe(front.image);
       expect(front.note).toBe('Without the Ultra Stretch Pants: quota gone');
     }
   });
@@ -195,6 +200,16 @@ describe('reusing finished passes', () => {
     expect(space.passes.map((p) => `${p.person}:${p.category}`)).toEqual(['me:tops', 'me+tops:bottoms', 'me+tops:bottoms']);
     const front = useLooks.getState().looks[useLooks.getState().latest!].views.front;
     expect(front.kind === 'done' && decode(front.image)).toBe('me+tops+bottoms');
+    expect(front.kind === 'done' && decode(front.top!)).toBe('me+tops'); // the reused top pass
+  });
+
+  it('keeps no top-only photo for bottoms alone', async () => {
+    useApp.setState({ outfit: { top: null, bottom: { itemId: 'E475598-000', colorCode: '09' } } });
+    const space = fakeSpace();
+    await makeTryOnLook(space.run);
+    const front = useLooks.getState().looks[useLooks.getState().latest!].views.front;
+    expect(front.kind === 'done' && decode(front.image)).toBe('me+bottoms');
+    expect(front.kind === 'done' && front.top).toBeUndefined();
   });
 
   it('trying the same outfit again costs nothing', async () => {

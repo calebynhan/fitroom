@@ -47,8 +47,9 @@ the last step for every item is the same check on the live URL, on desktop and a
       measurements, honest about estimates (borderline sizes).
 - [x] Fit confidence: a fit card per item (the chosen size vs one other, in numbers: chest/hip room, where the hem lands,
       shoulders/thigh, sleeve/inseam) and fit preferences (Close / Regular / Relaxed per slot, or a top / pants of their
-      own measured flat) that drive the pick. The photo can't show size (the model draws the garment as photographed), so
-      size lives in numbers, said under the photo.
+      own measured flat) that drive the pick. The model draws the garment as photographed, so the photo's top hem is
+      moved to the size's length on the shopper (hem lock, 2026-12-01, below); width and sleeves stay as drawn, so the
+      rest of size lives in numbers, said under the photo.
 
 **Catalog**
 - [x] UNIQLO men's tees, sweaters and pants (34 items), with real names, prices, colors, swatches, product photos and
@@ -64,7 +65,8 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] Error handling on every API call and Space call (deadlines, Cancel, shopper-facing messages); loading states.
 - [x] OG image + metadata (web/index.html, web/public/og.png 1200x630, favicon.svg), Vercel Analytics (web/src/analytics.ts:
       page views without cookies, URLs stripped of query/hash; a `tryon` event per photo { outcome ok|partial|quota|busy|
-      timeout|unreachable|cancelled|photo|error, reason, view, garments, reused, seconds } (custom events need Vercel
+      timeout|unreachable|cancelled|photo|error, reason, view, garments, reused, seconds } and a `hemlock` event per hem lock
+      worked out { outcome moved|skipped, reason (tucked, hands, no hem, too far, no landmarks, error), cm } (custom events need Vercel
       Pro; on Hobby only page views count); Web Analytics must be enabled in the Vercel project), About / how-it-works
       (ui/AboutSection).
 - [x] Installable web app (PWA): web/public/manifest.webmanifest (standalone, white) + icons rendered from favicon.svg by
@@ -149,9 +151,13 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
       tryon/composite.ts  sharper results: the model's output only where the clothes changed (solid per-row region,
                           feathered, sharpened by how much it is enlarged), put back into its crop box (fading to the
                           photo at inner edges), the photo everywhere else (compositePass)
-      tryon/hemLock.ts    the hem lock (dev eval page only so far, docs/accuracy-research.md N2): where a size's hem ends on
-                          this body (TAU, EPS from UNIQLO's model photos), where the try-on drew it, the remap between;
-                          fail-safe (tucked, hands in front, no hem, > 8 cm) = the photo as drawn
+      tryon/hemLock.ts    the hem lock (docs/accuracy-research.md N2): where a size's hem ends on this body (TAU, EPS from
+                          UNIQLO's model photos), where the try-on drew it, the remap between; fail-safe (tucked, hands in
+                          front, no hem, > 8 cm) = the photo as drawn
+      tryon/hemShown.ts   the photo as shown: front try-on photos with the top's hem at the size the shopper would buy
+                          (hand-picked or recommended) and their height; worked out when shown (cached per photo, length
+                          and height; warmed in shoot.ts before a new photo appears), so a size change re-locks in ~0.2 s
+                          with no GPU; frame, lightbox, Download and Download all use it; VITE_HEM_LOCK=0 turns it off
       tryon/shoot.ts      the front: top, then bottoms on that result (side photo on request); each pass starts from
                           the previous composite; finished passes (composites) reused; partial photo kept; quota stops
                           the rest
@@ -193,7 +199,7 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
     pipeline/  LEGACY (unused by the app): Python + bpy 3D mannequin and garments. See Legacy below.
 
 Env (Vercel + .env.local): VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
-FASHN's), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
+FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
 below), OPENAI_API_KEY (only for the openai engine), OPENAI_IMAGE_MODEL (default gpt-image-1.5),
 OPENAI_IMAGE_QUALITY (default medium), PHOTOREAL_DAILY_CAP (photos per warm instance per day, default 200),
 PHOTOREAL_DISABLED=1 (kill switch).
@@ -236,15 +242,17 @@ then bottoms (a bottoms-first order would make the same outfit depend on the pat
 garment as photographed, not in their size, so size lives in the fit card (no size-comparison photo). Its length also
 follows what the shopper is wearing (2026-12-01, docs/accuracy-research.md I1: their own tee 12 cm shorter/longer moved
 the product's hem 5.7 cm; over rolled khakis the trousers stopped high and got an invented turn-up), hence the photo
-tip "trousers full length with cuffs down, a top that isn't cropped". A 2D hem lock on the result (research/accuracy/
-shapelock.py: move the hem to the chart's row for a size, stretching only the strip below) fixes it for tops within
-0.5-1.3 cm and gives every size from one pass; in the browser as tryon/hemLock.ts, used by the dev eval page only
-(turning it on for shoppers is next step N2). Where the chart's hem lands is
+tip "trousers full length with cuffs down, a top that isn't cropped". The hem lock fixes it for tops (on for shoppers
+since 2026-12-01): the hem the model drew is read on the photo wearing only the top (shoot.ts keeps it as the done
+state's `top`) and moved to where the top's size ends on the shopper (tryon/hemLock.ts, hemShown.ts), stretching or
+compressing only the strip below it; 0.1-1.3 cm from target on the test photos, every size from one pass. Front photos
+only; tucked hems, hands in front, no readable hem or a move > 8 cm leave the photo as drawn; the frame and lightbox
+caption say "hem at size S" when it moved. Width and sleeves stay as drawn (the sleeve remap exists in research code). Where the chart's hem lands is
 calibrated on UNIQLO's catalogue photos, which print "Height:6'/183cm Size:L" in the image (research/accuracy/
 ocr_captions.py, calibrate_models.py): from pose landmarks and stature, cm per px = 0.304 x stature / shoulder-to-hip
 landmark distance, and a top's body length starts 0.062 x stature above the shoulder landmarks (24 photos, hem MAE
 2.8 cm). Sizes are not in
-the look key: changing a size keeps the photo.
+the look key: changing a size keeps the photo and only moves the hem.
 Limits: the Space runs one job at a time for everyone (queue max 30). ZeroGPU daily quota (docs, 2026-11-10):
 unauthenticated 2 GPU-minutes, free account 5, PRO 40; it resets 24 h after the first use. Anonymous visitors get a few
 passes a day, then "You have exceeded your ZeroGPU runs limit". tryon/allowance.ts estimates it (3 passes a day from the
