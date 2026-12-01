@@ -230,7 +230,12 @@ view, garments so far), last 16: the same
 photo in the same top is reused when only the bottoms change, Try On Again costs nothing (the seed is fixed, so it
 would be the same photo anyway), and a retry after a partial photo starts from the part that worked. Order stays top
 then bottoms (a bottoms-first order would make the same outfit depend on the path taken). The photo keeps their face, body, pose and background; it shows the
-garment as photographed, not in their size, so size lives in the fit card (no size-comparison photo). Sizes are not in
+garment as photographed, not in their size, so size lives in the fit card (no size-comparison photo). Its length also
+follows what the shopper is wearing (2026-12-01, docs/accuracy-research.md I1: their own tee 12 cm shorter/longer moved
+the product's hem 5.7 cm; over rolled khakis the trousers stopped high and got an invented turn-up), hence the photo
+tip "trousers full length with cuffs down, a top that isn't cropped". A 2D hem lock on the result (research/accuracy/
+shapelock.py: move the hem to the chart's row for a size, stretching only the strip below) fixes it for tops within
+0.5-1.3 cm and gives every size from one pass; not in the app yet (next step N2). Sizes are not in
 the look key: changing a size keeps the photo.
 Limits: the Space runs one job at a time for everyone (queue max 30). ZeroGPU daily quota (docs, 2026-11-10):
 unauthenticated 2 GPU-minutes, free account 5, PRO 40; it resets 24 h after the first use. Anonymous visitors get a few
@@ -562,6 +567,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Try-on copied the product photo's undershirt / tuck / jacket | the catalogue photo is worn by a model with styling | garment-only goods_* shot when it exists (tryon/garment.ts) |
 | Knit, waffle, denim come out smooth or wrong | the model works at 576x864 (12 px patches): a full-length photo left the chest ~150 px wide; the bottoms pass redrew the top from a 486 px lossy WebP | crop to the part being dressed + crop the garment photo (tryon/frame.ts); each pass starts from the full-resolution composite (tryon/pass.ts) |
 | Try-on tests from a cloud session stop with "exceeded your ZeroGPU runs limit" | the session's IP has the anonymous ZeroGPU allowance (~9 passes at 30 steps on 2026-11-14) | test compositing with saved Space results and a fake runner (`makeTryOnLook(run)`); run the Space again the next day |
+| Try-on trousers stop mid-shin with a plaid turn-up | shape leakage: FASHN copies the length and rolled cuffs of the trousers in the photo | photo tip (cuffs down, full length); trousers can't be hem-locked (the turn-up is invented fabric) |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
 | Every deploy uploads 57 MB of unused 3D assets | web/public is copied into dist | .vercelignore excludes web/public/{hdri,models,garments} |

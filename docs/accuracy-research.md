@@ -1,7 +1,7 @@
 # Making FitRoom accurate: research log, 2026-12-01
 
-Status: body, size and garment-geometry stages tested; the sizing fix from S2 shipped. Image stage: methods built and
-tested offline; the runs on the try-on Space are recorded in I1-I3 below.
+Status: all four stages tested; the sizing fix from S2 and a photo tip from I1 shipped. The hem lock (I3) works in
+research code; building it into the app is next step N2.
 
 This log tests the system design "Accurate Virtual Try-On" (Nov 30, 2026): physics decides the garment's shape, the
 image model only fills in pixels; calibrate garments against brand model photos; derive every size from the size chart;
@@ -31,7 +31,12 @@ any was reachable from a cloud session. What could not be run here is said, with
    is about one size step in length (UNIQLO tees step 2-3 cm). The differences between sizes come straight from the
    chart and are exact. So the image can honestly show "the L ends 3 cm lower than the M", but not "the M ends exactly
    here" without a calibration (next step N1).
-5. **Novelty.** Calibrating garments against "model is 185 cm, wearing M" captions: no prior work found. Locking a
+5. **The try-on copies the length of what you're wearing.** Same product, same photo, only the shopper's own tee
+   edited 6 cm shorter or longer: the product's hem moved 5.7 cm over those 12 cm. Trousers copied his rolled cuffs
+   as an invented turn-up. A longer product photo barely moves it (0.18). A 2D hem lock on the result (move the hem to
+   where the chart puts each size, stretching only the strip below) lands within 0.5-1.3 cm and looks natural: every
+   size from one GPU pass.
+6. **Novelty.** Calibrating garments against "model is 185 cm, wearing M" captions: no prior work found. Locking a
    try-on model to a predicted silhouette: partly known (SiCo grows an inpainting mask by the size gap; FitVTON,
    Size-Variable VTON and SV-VTON train a model). Doing it training-free on a mask-free model like FASHN v1.5 by
    remapping the result: not found.
@@ -147,16 +152,46 @@ line in the shopper's own photo) can replace the stature ratio for the torso; no
 ## Image stage (FASHN VTON v1.5 Space)
 
 The Space takes a person photo, a garment photo and sampler settings: no mask, no shape. So any shape control has to go
-through the garment photo (I2) or the result (I3).
+through the garment photo (I2) or the result (I3). Runs (2026-12-01): FASHN's Space had its queue full (30) for hours,
+so they went to a byte-identical copy (`hmajid2301/fashn-vton-1.5`: same app.py, same model; 30 steps, seed 42,
+segmentation-free, as the app) with the owner's Hugging Face token. Person: FASHN's demo photo person2 (full length, a
+blue tee and rolled khakis; height unknown, 178 cm assumed, so absolute cm are approximate and differences are what
+count). Garment: Crew Neck T black (garment-only shot) and Ultra Stretch Pants black. 8 passes. Measured with
+`geom.measure_top` (garment = pixels the try-on changed, in the result's own garment colour on the torso).
 
-**I1. Baseline.** *Pending (see the end of this section).*
+**I1. Baseline: what sets the length the model draws?** The black tee's hem landed 79.0 cm above the floor, between
+the chart's S and M for 178 cm (2.4 / -0.6 cm off), chest width 45.8 cm, sleeves ~20.5 cm from the shoulder point.
+The same for every size by construction (same inputs, fixed seed). The causal test: the same tee on the same photo
+with only his own tee edited 6 cm shorter or longer (shapelock.py on the input):
 
-**I2. Is the garment photo a size control?** *Pending.*
+| His own tee's hem | Try-on hem | Width |
+|---|---|---|
+| 86.3 cm (6 cm shorter) | 82.3 cm | 45.1 cm |
+| 80.3 cm (as photographed) | 79.0 cm | 45.8 cm |
+| 74.3 cm (6 cm longer) | 76.6 cm | 44.9 cm |
 
-**I3. 2D shape lock.** A smooth vertical remap of the torso band moves the hem to the predicted row; the strip
-below the hem (the top of the trousers) is stretched or compressed, nothing is invented (research/accuracy/
-shapelock.py). Offline on FASHN's example photo (person2's own tee), moving the hem +-3 cm (one size step) reads as a
-naturally shorter / longer tee, no seam, hands untouched. *Pending on real try-on results.*
+**Shape leakage:** the try-on follows the length of what the shopper is wearing at about half strength (12 cm of their
+own tee -> 5.7 cm of the product's). Trousers leak harder: over khakis rolled to ~12 cm above the floor, the navy Ultra
+Stretch Pants stopped at ~22 cm and the model invented a plaid turn-up down to exactly where his roll ended. The chart
+puts a size S leg (inseam 71) on him at ~10 cm, just over the shoe. So today's photo partly shows the shopper's own
+clothes' length, never the product's size.
+
+**I2. Is the garment photo a size control? No.** The tee photo with its body stretched 30% below the armpits (an
+~11 cm longer garment) gave a 2.0 cm longer hem (gain 0.18, a third of the leakage's) and side effects: 4 cm narrower,
+2 cm shorter sleeves (the model scales the garment to the shoulders). The tee at 75% of its frame changed nothing
+beyond noise (hem +1.0 cm, width -1.1 cm): absolute scale is ignored, and the app crops the garment photo anyway.
+
+**I3. 2D shape lock: works for the hem.** A smooth vertical remap of the torso band moves the hem to the chart's row
+for a size; the strip below (the top of the trousers) is stretched or compressed, nothing is invented
+(research/accuracy/shapelock.py). On the real try-on, locked to S / M / L (moves of -2.4, +0.6, +3.6 cm), the
+re-measured hem landed 1.3 / 0.7 / 0.5 cm from target, about the checker's own noise, and by eye the three read as
+naturally shorter and longer tees with no seam and the hands untouched. One pass, every size: the comparison size
+costs no GPU. Not covered: sleeve length (same remap along the arm, not built), chest width (a horizontal remap would
+squeeze arms hanging next to the body), and trousers (an invented turn-up can't be remapped away).
+
+What this means for the product: lock the top's hem to the chart (removes the leakage and makes sizes differ by their
+real 2-3 cm), and ask for full-length trousers with cuffs down in the photo (shipped as a photo tip). The absolute hem
+still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the owner's own photos, N2) pins down.
 
 ## Decisions
 
@@ -167,6 +202,9 @@ naturally shorter / longer tee, no seam, hands untouched. *Pending on real try-o
 | The borderline label is honest | 90-93% coverage, <5% silent misses | Keep |
 | Each size as a garment fixes sizing | Typed waist: 39% -> 1.7% size-ups | Shipped (S2) |
 | The chart predicts where a size sits on a body | +-2 cm absolute, exact between sizes | Use for size-vs-size display; calibrate (N1) |
+| The try-on shows the product's length | No: it follows the shopper's own clothes at 0.48 (trousers: copies turn-ups) | Photo tip shipped; hem lock (N2) |
+| The garment photo can steer size | Weak (0.18) with side effects | Rejected |
+| A 2D hem lock can show each size from one pass | Residual 0.5-1.3 cm, no visible seam | Build into the app after N2's check |
 
 ## Next steps, by value
 
@@ -175,9 +213,12 @@ naturally shorter / longer tee, no seam, hands untouched. *Pending on real try-o
   `includeModelSize=true`, per item, to research/accuracy/data/model-sizes.json. Then: pose + mask on each model photo,
   stature from the caption, measure hem / sleeve / width with `geom.measure_top`, fit the three constants of G1 (side
   neck point, shoulder breadth, width factor) per fabric. Gate: hem predicted within 1.5 cm on held-out model photos.
-- **N2. Show the size in the photo honestly.** Once I1-I3 run on the Space: hem lock for the size bought (when the
-  move is within one size step) plus the comparison size, checked by `geom.measure_top` (the design's checker).
-  Gate: the measured hem in the final photo within 1 cm of the target, no visible seam at 2x on 10 photos.
+- **N2. Show the size in the photo honestly.** Port the hem lock and checker to the browser (pose landmarks are
+  already there; scale from the stated height), lock the top's hem for the size bought and render the comparison size
+  from the same pass. First check the absolute hem on the owner's own photos: known height, and a tee of their own
+  whose body length they measure; predicted vs actual hem says whether the G1 constants hold. Gate: hem within 1.5 cm on
+  those photos, the locked hem within 1 cm of target and no visible seam at 2x on 10 photos. Then sleeves (the same
+  remap along the arm).
 - **N3. Photo measurement, properly.** Only with: training data we may use commercially (or our own consented
   captures), MediaPipe's own segmentation instead of BodyM's masks, a clothing check (fitted clothes or a tight-fit
   prompt), an A-pose prompt and a whole-body-in-frame check. Gate: beats height + weight on everyday photos with real

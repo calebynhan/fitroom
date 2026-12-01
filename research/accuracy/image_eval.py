@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
-from geom import pose, frame, predict_top, garment_mask, measure_top, mid
+from geom import pose, frame, predict_top, garment_mask, measure_top, mid, torso_box
 from shapelock import lock_hem
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,7 +29,7 @@ def main(person, stature, item_id, colour, out_dir, results):
         p = pose(res)
         f = frame(p, stature)
         body_in = src.resize(res.size, Image.LANCZOS)
-        m = garment_mask(res, body_in, hexcol)
+        m = garment_mask(res, body_in, hexcol, box=torso_box(p))
         meas = measure_top(m, p, f)
         s = f['s']
         pred = {size: predict_top(p, f, stature, 92.0, spec['garment']) for size, spec in item['sizeChart'].items() if spec.get('garment')}
@@ -57,7 +57,7 @@ def main(person, stature, item_id, colour, out_dir, results):
             for size in [z for z in ('S', 'M', 'L') if z in pred]:
                 target = pred[size]['hem_y']
                 locked = lock_hem(res, meas['hem_y'], target, x0, x1, int(sh[1] + 0.25 * (hp[1] - sh[1])))
-                again = measure_top(garment_mask(locked, body_in, hexcol), p, f)
+                again = measure_top(garment_mask(locked, body_in, hexcol, box=torso_box(p)), p, f)
                 resid = (again['hem_y'] - target) * s if again['hem_y'] is not None else None
                 print(json.dumps(dict(lock=size, move_cm=round((target - meas['hem_y']) * s, 1), residual_cm=round(resid, 2) if resid is not None else None)))
                 locked.save(out / f'locked_{size}.png')

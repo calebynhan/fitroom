@@ -8,12 +8,13 @@ import time
 import shutil
 from gradio_client import Client, handle_file
 
-URL = 'https://fashn-ai-fashn-vton-1-5.hf.space/'
+# FASHN's Space by default; SPACE_URL picks a byte-identical copy when FASHN's queue is full
+URL = os.environ.get('SPACE_URL', 'https://fashn-ai-fashn-vton-1-5.hf.space/')
 
 
 def main(person, garment, category, photo_type, out):
     t0 = time.time()
-    rec = dict(person=os.path.basename(person), garment=os.path.basename(garment), category=category, type=photo_type, out=os.path.basename(out))
+    rec = dict(space=URL, person=os.path.basename(person), garment=os.path.basename(garment), category=category, type=photo_type, out=os.path.basename(out))
     try:
         c = Client(URL, verbose=False)
         res = c.predict(handle_file(person), handle_file(garment), category, photo_type, 30, 1.5, 42, True, api_name='/try_on')

@@ -61,12 +61,21 @@ def predict_top(p, f, stature_cm, body_chest_cm, g):
     return dict(hem_y=hem_y, sleeve_cm=arm_from_acromion, width_cm=width, hps_y=hps_y)
 
 
-def garment_mask(out_img, in_img, hexcol, tol=40):
-    """Pixels the try-on changed whose colour is near the garment's (catalog hex)."""
+def garment_mask(out_img, in_img, hexcol=None, tol=40, box=None):
+    """Pixels the try-on changed whose colour is near the garment's. The colour comes from the result itself (median
+    of the changed pixels inside `box` = (x0, y0, x1, y1), e.g. the torso) when given: a catalogue hex is the product
+    under studio light, and a room can render it far darker (a black tee in a dim room missed by a 40-unit test)."""
     o = np.asarray(out_img.convert('RGB')).astype(float)
     i = np.asarray(in_img.convert('RGB').resize(out_img.size, Image.LANCZOS)).astype(float)
     changed = ndimage.uniform_filter(np.abs(o - i).max(2), 3) > 24
-    col = np.array([int(hexcol[k:k + 2], 16) for k in (1, 3, 5)], float)
+    if box is not None:
+        x0, y0, x1, y1 = [int(round(v)) for v in box]
+        sel = changed[y0:y1, x0:x1]
+        col = np.median(o[y0:y1, x0:x1][sel], 0) if sel.sum() > 50 else None
+    else:
+        col = None
+    if col is None:
+        col = np.array([int(hexcol[k:k + 2], 16) for k in (1, 3, 5)], float)
     near = np.sqrt(((o - col) ** 2).sum(2)) < tol
     m = ndimage.binary_opening(changed & near, iterations=1)
     m = ndimage.binary_closing(m, iterations=2)
@@ -74,6 +83,20 @@ def garment_mask(out_img, in_img, hexcol, tol=40):
     if n > 1:
         m = lab == 1 + int(np.argmax(ndimage.sum(m, lab, range(1, n + 1))))
     return ndimage.binary_fill_holes(m)  # prints and logos inside the garment
+
+
+def torso_box(p):
+    """Shoulders to hips, between the hip landmarks: where a top's own colour is."""
+    pts = p['pts']
+    xs = sorted([pts[23, 0], pts[24, 0]])
+    return (xs[0], (pts[11, 1] + pts[12, 1]) / 2 + 0.15 * abs(pts[23, 1] - pts[11, 1]), xs[1], (pts[23, 1] + pts[24, 1]) / 2)
+
+
+def legs_box(p):
+    """Knees to ankles, around both legs: where trousers' own colour is."""
+    pts = p['pts']
+    xs = sorted([pts[25, 0], pts[26, 0], pts[27, 0], pts[28, 0]])
+    return (xs[0] - 10, min(pts[25, 1], pts[26, 1]), xs[-1] + 10, max(pts[27, 1], pts[28, 1]) - 10)
 
 
 def measure_top(m, p, f):
