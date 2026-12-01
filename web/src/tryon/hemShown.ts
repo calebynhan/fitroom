@@ -3,7 +3,7 @@
 // a different size is a new remap in a fraction of a second and costs no GPU time. The hem is read on the photo
 // wearing only the top (shoot.ts keeps it as `top`) and moved on the finished one. Front photos only (the calibration
 // is front-on); anything the lock can't read safely stays as the model drew it. VITE_HEM_LOCK=0 turns it off.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { View } from '@api/look';
 import { fitPrefs, sizingBody, type Profile } from '../body/profile';
 import type { CatalogItem, Selection } from '../catalog/types';
@@ -56,6 +56,14 @@ let nextId = 0;
 const results = new Map<string, HemResult>();
 const running = new Map<string, Promise<HemResult>>();
 const MAX_PHOTOS = 12;
+/** Locked photos are ~0.5 MB each: keep the last few dozen (photos x sizes tried), oldest out first. */
+const MAX_RESULTS = 24;
+
+function remember(key: string, result: HemResult): void {
+  results.delete(key);
+  results.set(key, result);
+  while (results.size > MAX_RESULTS) results.delete(results.keys().next().value!);
+}
 
 function keyOf(req: HemRequest): string {
   let id = ids.get(req.image);
@@ -96,7 +104,7 @@ export function hemLockFor(req: HemRequest, body?: Body | null): Promise<HemResu
     })().then((result) => {
       running.delete(key);
       // landmarks missing only for now (not found in time): don't remember it, the next look tries again
-      if (!('skipped' in result && result.skipped === 'no landmarks' && body === null)) results.set(key, result);
+      if (!('skipped' in result && result.skipped === 'no landmarks' && body === null)) remember(key, result);
       trackHemLock('image' in result ? 'moved' : 'skipped', 'skipped' in result ? result.skipped : undefined, 'movedCm' in result ? result.movedCm : undefined);
       return result;
     });
@@ -126,7 +134,10 @@ export function shownNow(look: Look, view: View, state: ViewState): Shown | null
   return result && 'image' in result ? { image: result.image, hemSize: result.size } : { image: state.image };
 }
 
-/** shownNow as a hook: works the lock out when it isn't known yet and shows it when it is. */
+/**
+ * shownNow as a hook: works the lock out when it isn't known yet and shows it when it is. Meanwhile (a size or height
+ * change, ~0.2 s) the photo last shown for the same finished photo stays, so the hem doesn't flick back to the drawn one.
+ */
 export function useShown(look: Look, view: View, state: ViewState | undefined = look.views[view]): Shown | null {
   const catalog = useApp((s) => s.catalog);
   const profile = useApp((s) => s.profile);
@@ -141,7 +152,13 @@ export function useShown(look: Look, view: View, state: ViewState | undefined = 
       live = false;
     };
   }, [req]);
+  const last = useRef<{ base: string; shown: Shown } | null>(null);
   if (!state || state.kind !== 'done') return null;
   const result = req ? hemResultNow(req) : undefined;
-  return result && 'image' in result ? { image: result.image, hemSize: result.size } : { image: state.image };
+  let shown: Shown;
+  if (result) shown = 'image' in result ? { image: result.image, hemSize: result.size } : { image: state.image };
+  else if (req && last.current?.base === state.image) shown = last.current.shown; // still working the new one out
+  else shown = { image: state.image };
+  last.current = { base: state.image, shown };
+  return shown;
 }
