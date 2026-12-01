@@ -1,0 +1,110 @@
+{
+ "stage": "photo_selftest",
+ "name": "lean9.47",
+ "sim": "fitsim/out/sim/snowpeak_s",
+ "true_view": {
+  "turn_deg": 0.0,
+  "lean_deg": 9.47
+ },
+ "crop_below_hip_joints_cm": 28.0,
+ "skin_rgb": [
+  0.731,
+  0.522,
+  0.447
+ ],
+ "pose_models_read": {
+  "turn": -4.85,
+  "lean": 14.67,
+  "roll": -6.97
+ },
+ "anchor_offsets_vs_rig_joints": {
+  "l_shoulder": {
+   "down_cm": -0.34,
+   "out_cm": 0.61,
+   "heavy": {
+    "down_cm": -0.14,
+    "out_cm": 0.35
+   },
+   "lite": {
+    "down_cm": -0.53,
+    "out_cm": 0.87
+   }
+  },
+  "r_shoulder": {
+   "down_cm": -0.78,
+   "out_cm": 0.08,
+   "heavy": {
+    "down_cm": -0.96,
+    "out_cm": 0.29
+   },
+   "lite": {
+    "down_cm": -0.6,
+    "out_cm": -0.12
+   }
+  },
+  "hip_mid": {
+   "down_cm": 3.25,
+   "out_cm": -0.31,
+   "heavy": {
+    "down_cm": 4.51,
+    "out_cm": -0.35
+   },
+   "lite": {
+    "down_cm": 1.98,
+    "out_cm": -0.28
+   }
+  },
+  "l_hip": {
+   "down_cm": 3.2,
+   "out_cm": -1.91,
+   "heavy": {
+    "down_cm": 4.49,
+    "out_cm": -1.47
+   },
+   "lite": {
+    "down_cm": 1.92,
+    "out_cm": -2.34
+   }
+  },
+  "r_hip": {
+   "down_cm": 3.29,
+   "out_cm": -1.28,
+   "heavy": {
+    "down_cm": 4.53,
+    "out_cm": -0.78
+   },
+   "lite": {
+    "down_cm": 2.05,
+    "out_cm": -1.78
+   }
+  }
+ },
+ "comparison_bias_sim_minus_photo_cm": {
+  "hem_r8": 4.57,
+  "hem_l8": 4.52,
+  "collar_centre": 0.17,
+  "sleeve_r": 1.14,
+  "sleeve_l": 1.6,
+  "edge_r_below_sleeve": 1.54,
+  "edge_l_below_sleeve": 2.23,
+  "edge_r_waist": 1.77,
+  "edge_l_waist": 4.63
+ },
+ "comparison_alignment": {
+  "cm_per_px": 0.0572,
+  "roll_deg": 1.83,
+  "turn_deg": -4.85,
+  "lean_deg": 14.67,
+  "landmark_residual_cm": {
+   "l_shoulder": 1.02,
+   "r_shoulder": 1.0,
+   "hip_mid": 0.68
+  },
+  "rms_residual_cm": 0.91,
+  "hip_width_not_fitted": {
+   "photo_cm": 17.91,
+   "rig_joints_cm": 22.61
+  }
+ },
+ "note": "The synthetic photo is the simulation itself, so every comparison number should be 0; what is not 0 is the method's bias (pose models on this body + orthographic alignment)."
+}

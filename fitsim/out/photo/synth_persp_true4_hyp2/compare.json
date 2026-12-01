@@ -1,0 +1,192 @@
+{
+ "stage": "photo_compare",
+ "name": "synth_persp_true4_hyp2",
+ "sim": "fitsim/out/sim/snowpeak_s",
+ "pose_json": "fitsim/out/photo_selftest/p_h1.55_d4/pose.json",
+ "pose_used": {
+  "arm_from_vertical_deg": 12,
+  "elbow_bend_deg": 15,
+  "min_clearance_m": 0.0086
+ },
+ "alignment": {
+  "fit": [
+   "l_shoulder",
+   "r_shoulder"
+  ],
+  "anchors": "pose models on a render of the simulation (fitsim/out/photo_selftest/p_h1.55_d2)",
+  "view_source": "given (--lean/--turn); perspective camera 1.55 m high, 2 m away",
+  "cm_per_px": 0.0632,
+  "roll_deg": -0.43,
+  "turn_deg": 6.0,
+  "lean_deg": 0.0,
+  "landmark_residual_cm": {
+   "l_shoulder": 0.0,
+   "r_shoulder": 0.0
+  },
+  "rms_residual_cm": 0.0,
+  "hip_width_not_fitted": {
+   "photo_cm": 20.96,
+   "rig_joints_cm": 22.61
+  }
+ },
+ "measures": {
+  "hem_r8": {
+   "photo_cm_below_hip_line": 7.58,
+   "sim_cm_below_hip_line": 9.66,
+   "sim_minus_photo_cm": 2.08,
+   "photo_px": [
+    429.1,
+    1619.1
+   ],
+   "sim_px": [
+    428.8,
+    1652.1
+   ]
+  },
+  "hem_l8": {
+   "photo_cm_below_hip_line": 6.82,
+   "sim_cm_below_hip_line": 8.27,
+   "sim_minus_photo_cm": 1.45,
+   "photo_px": [
+    682.6,
+    1609.7
+   ],
+   "sim_px": [
+    682.4,
+    1632.7
+   ]
+  },
+  "collar_centre": {
+   "photo_cm_above_shoulder_line": 4.04,
+   "sim_cm_above_shoulder_line": 4.04,
+   "sim_minus_photo_cm": 0.0,
+   "photo_px": [
+    566.5,
+    577.6
+   ],
+   "sim_px": [
+    566.5,
+    577.6
+   ]
+  },
+  "sleeve_r": {
+   "photo_cm_from_shoulder": 21.85,
+   "sim_cm_from_shoulder": 21.35,
+   "sim_minus_photo_cm": -0.51,
+   "photo_fraction_of_upper_arm": 0.719,
+   "sim_fraction_of_upper_arm": 0.779,
+   "photo_px": [
+    230.9,
+    982.1
+   ],
+   "sim_px": [
+    227.8,
+    989.3
+   ],
+   "upper_arm_px": {
+    "photo": 481.0,
+    "sim": 434.0
+   }
+  },
+  "sleeve_l": {
+   "photo_cm_from_shoulder": 21.28,
+   "sim_cm_from_shoulder": 20.71,
+   "sim_minus_photo_cm": -0.57,
+   "photo_fraction_of_upper_arm": 0.729,
+   "sim_fraction_of_upper_arm": 0.777,
+   "photo_px": [
+    895.6,
+    972.9
+   ],
+   "sim_px": [
+    890.8,
+    971.3
+   ],
+   "upper_arm_px": {
+    "photo": 462.0,
+    "sim": 422.0
+   }
+  },
+  "edge_r_below_sleeve": {
+   "photo_cm_from_axis": 17.37,
+   "sim_cm_from_axis": 16.92,
+   "sim_minus_photo_cm": -0.44,
+   "photo_px": [
+    286.4,
+    1068.2
+   ],
+   "sim_px": [
+    293.4,
+    1068.3
+   ]
+  },
+  "edge_l_below_sleeve": {
+   "photo_cm_from_axis": 16.04,
+   "sim_cm_from_axis": 16.61,
+   "sim_minus_photo_cm": 0.57,
+   "photo_px": [
+    815.4,
+    1073.6
+   ],
+   "sim_px": [
+    824.4,
+    1073.7
+   ]
+  },
+  "edge_r_waist": {
+   "photo_cm_from_axis": 16.67,
+   "sim_cm_from_axis": 16.23,
+   "sim_minus_photo_cm": -0.44,
+   "photo_px": [
+    296.4,
+    1171.4
+   ],
+   "sim_px": [
+    303.4,
+    1171.4
+   ]
+  },
+  "edge_l_waist": {
+   "photo_cm_from_axis": 12.25,
+   "sim_cm_from_axis": 17.24,
+   "sim_minus_photo_cm": 4.99,
+   "photo_px": [
+    754.4,
+    1176.1
+   ],
+   "sim_px": [
+    833.4,
+    1176.9
+   ]
+  }
+ },
+ "render_skin": {
+  "rgb": [
+   0.849,
+   0.613,
+   0.525
+  ],
+  "source": "photo (cheeks, 2172 px)",
+  "white_balance": {
+   "shirt_hex": "F2F0E8",
+   "shirt_as_photographed": [
+    0.714,
+    0.706,
+    0.675
+   ],
+   "luminance_gain": 1.91,
+   "skin_as_photographed": [
+    0.635,
+    0.455,
+    0.388
+   ],
+   "method": "neutral luminance gain only; hue as photographed"
+  }
+ },
+ "photo_classes": {
+  "shirt": "L > 45, a* within 7.0 and b* from -10.0 to +18.0 of [-1.0, 4.0] (sampled on the torso)",
+  "skin": "chroma > 18 and a > 8",
+  "trousers": "L < 30"
+ },
+ "note": "Orthographic, no camera.json: about +-1 cm. The photo is not stored; images derived from it (overlay.png, side_by_side.png) are gitignored."
+}

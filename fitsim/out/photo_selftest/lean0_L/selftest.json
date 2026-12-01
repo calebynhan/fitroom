@@ -1,0 +1,110 @@
+{
+ "stage": "photo_selftest",
+ "name": "lean0_L",
+ "sim": "fitsim/out/sim/L",
+ "true_view": {
+  "turn_deg": 0.0,
+  "lean_deg": 0.0
+ },
+ "crop_below_hip_joints_cm": 28.0,
+ "skin_rgb": [
+  0.731,
+  0.522,
+  0.447
+ ],
+ "pose_models_read": {
+  "turn": -4.32,
+  "lean": 10.61,
+  "roll": -5.69
+ },
+ "anchor_offsets_vs_rig_joints": {
+  "l_shoulder": {
+   "down_cm": -1.02,
+   "out_cm": 0.85,
+   "heavy": {
+    "down_cm": -0.74,
+    "out_cm": 0.25
+   },
+   "lite": {
+    "down_cm": -1.29,
+    "out_cm": 1.44
+   }
+  },
+  "r_shoulder": {
+   "down_cm": -0.39,
+   "out_cm": 0.25,
+   "heavy": {
+    "down_cm": -0.66,
+    "out_cm": 0.29
+   },
+   "lite": {
+    "down_cm": -0.11,
+    "out_cm": 0.22
+   }
+  },
+  "hip_mid": {
+   "down_cm": 3.81,
+   "out_cm": 0.26,
+   "heavy": {
+    "down_cm": 4.18,
+    "out_cm": -0.02
+   },
+   "lite": {
+    "down_cm": 3.43,
+    "out_cm": 0.55
+   }
+  },
+  "l_hip": {
+   "down_cm": 3.93,
+   "out_cm": -0.3,
+   "heavy": {
+    "down_cm": 4.27,
+    "out_cm": -0.22
+   },
+   "lite": {
+    "down_cm": 3.59,
+    "out_cm": -0.37
+   }
+  },
+  "r_hip": {
+   "down_cm": 3.69,
+   "out_cm": -0.83,
+   "heavy": {
+    "down_cm": 4.09,
+    "out_cm": -0.18
+   },
+   "lite": {
+    "down_cm": 3.28,
+    "out_cm": -1.47
+   }
+  }
+ },
+ "comparison_bias_sim_minus_photo_cm": {
+  "hem_r8": 7.21,
+  "hem_l8": 7.38,
+  "collar_centre": 0.56,
+  "sleeve_r": 2.7,
+  "sleeve_l": 2.2,
+  "edge_r_below_sleeve": 7.95,
+  "edge_l_below_sleeve": 7.33,
+  "edge_r_waist": 1.63,
+  "edge_l_waist": 1.47
+ },
+ "comparison_alignment": {
+  "cm_per_px": 0.0564,
+  "roll_deg": 0.55,
+  "turn_deg": -4.32,
+  "lean_deg": 10.61,
+  "landmark_residual_cm": {
+   "l_shoulder": 1.12,
+   "r_shoulder": 1.11,
+   "hip_mid": 0.73
+  },
+  "rms_residual_cm": 1.0,
+  "hip_width_not_fitted": {
+   "photo_cm": 19.54,
+   "rig_joints_cm": 22.61
+  }
+ },
+ "note": "The synthetic photo is the simulation itself, so every comparison number should be 0; what is not 0 is the method's bias (pose models on this body + orthographic alignment)."
+}

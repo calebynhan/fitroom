@@ -1,0 +1,389 @@
+{
+ "stage": "pose_from_photo",
+ "name": "selftest_h_lean0",
+ "crop": null,
+ "people_detected": [
+  1,
+  1
+ ],
+ "models": {
+  "heavy": "pose_landmarker_heavy.task sha256 64437af838a6",
+  "lite": "web/public/pose/pose_landmarker_lite.task"
+ },
+ "rule": "joint trusted when the two models agree within 5% of the shoulder-hip length in the image, or either model's visibility >= 0.8",
+ "pose": {
+  "arm_from_vertical_deg": 12.0,
+  "elbow_bend_deg": 15.0,
+  "arms": {
+   "l": {
+    "upper_dir": [
+     0.19162,
+     -0.02689,
+     -0.9811
+    ],
+    "fore_dir": [
+     0.26303,
+     -0.32197,
+     -0.90948
+    ],
+    "forward_uncertain": true
+   },
+   "r": {
+    "upper_dir": [
+     -0.16808,
+     -0.19737,
+     -0.96581
+    ],
+    "fore_dir": [
+     -0.16938,
+     -0.47938,
+     -0.8611
+    ],
+    "forward_uncertain": true
+   }
+  }
+ },
+ "arms": {
+  "l": {
+   "elbow": {
+    "image_gap_frac": 0.0261,
+    "visibility": [
+     0.996,
+     0.988
+    ],
+    "xy": [
+     [
+      906.9,
+      1078.0
+     ],
+     [
+      887.5,
+      1069.2
+     ]
+    ],
+    "trusted": true
+   },
+   "wrist": {
+    "image_gap_frac": 0.027,
+    "visibility": [
+     0.996,
+     0.98
+    ],
+    "xy": [
+     [
+      1003.9,
+      1466.2
+     ],
+     [
+      1002.4,
+      1444.2
+     ]
+    ],
+    "trusted": true
+   },
+   "upper_arm": {
+    "outward_deg_image": [
+     12.23,
+     9.87
+    ],
+    "forward_deg_3d": [
+     -5.43,
+     8.57
+    ],
+    "image_length_over_torso": [
+     0.5532,
+     0.5509
+    ],
+    "used": {
+     "from_vertical_deg": 11.16,
+     "outward_deg": 11.05,
+     "forward_deg": 1.57
+    },
+    "dir": [
+     0.19162,
+     -0.02689,
+     -0.9811
+    ]
+   },
+   "forearm": {
+    "outward_deg_image": [
+     14.2,
+     18.06
+    ],
+    "forward_deg_3d": [
+     2.22,
+     36.77
+    ],
+    "image_length_over_torso": [
+     0.4898,
+     0.4802
+    ],
+    "used": {
+     "from_vertical_deg": 24.57,
+     "outward_deg": 16.13,
+     "forward_deg": 19.5
+    },
+    "dir": [
+     0.26303,
+     -0.32197,
+     -0.90948
+    ]
+   },
+   "upper_arm_source": "photo",
+   "forearm_source": "photo"
+  },
+  "r": {
+   "elbow": {
+    "image_gap_frac": 0.0037,
+    "visibility": [
+     0.997,
+     0.985
+    ],
+    "xy": [
+     [
+      196.4,
+      1092.0
+     ],
+     [
+      193.7,
+      1090.6
+     ]
+    ],
+    "trusted": true
+   },
+   "wrist": {
+    "image_gap_frac": 0.0188,
+    "visibility": [
+     0.998,
+     0.976
+    ],
+    "xy": [
+     [
+      111.5,
+      1504.2
+     ],
+     [
+      110.4,
+      1488.9
+     ]
+    ],
+    "trusted": true
+   },
+   "upper_arm": {
+    "outward_deg_image": [
+     9.74,
+     10.01
+    ],
+    "forward_deg_3d": [
+     12.16,
+     10.94
+    ],
+    "image_length_over_torso": [
+     0.5748,
+     0.5791
+    ],
+    "used": {
+     "from_vertical_deg": 15.03,
+     "outward_deg": 9.87,
+     "forward_deg": 11.55
+    },
+    "dir": [
+     -0.16808,
+     -0.19737,
+     -0.96581
+    ]
+   },
+   "forearm": {
+    "outward_deg_image": [
+     11.46,
+     10.8
+    ],
+    "forward_deg_3d": [
+     27.54,
+     30.67
+    ],
+    "image_length_over_torso": [
+     0.5152,
+     0.4981
+    ],
+    "used": {
+     "from_vertical_deg": 30.56,
+     "outward_deg": 11.13,
+     "forward_deg": 29.11
+    },
+    "dir": [
+     -0.16938,
+     -0.47938,
+     -0.8611
+    ]
+   },
+   "upper_arm_source": "photo",
+   "forearm_source": "photo"
+  }
+ },
+ "torso_vs_camera_deg": {
+  "turn": -2.26,
+  "lean": 13.71,
+  "roll": -6.76
+ },
+ "torso_px": 816.9,
+ "landmarks_px": {
+  "nose": {
+   "heavy": [
+    585.6,
+    308.7,
+    1.0
+   ],
+   "lite": [
+    564.5,
+    314.9,
+    0.999
+   ]
+  },
+  "l_eye": {
+   "heavy": [
+    620.8,
+    257.0,
+    1.0
+   ],
+   "lite": [
+    606.0,
+    251.6,
+    0.999
+   ]
+  },
+  "r_eye": {
+   "heavy": [
+    528.3,
+    253.4,
+    1.0
+   ],
+   "lite": [
+    509.8,
+    261.6,
+    0.999
+   ]
+  },
+  "mouth_l": {
+   "heavy": [
+    610.4,
+    356.7,
+    1.0
+   ],
+   "lite": [
+    597.4,
+    361.6,
+    0.999
+   ]
+  },
+  "mouth_r": {
+   "heavy": [
+    549.3,
+    361.8,
+    1.0
+   ],
+   "lite": [
+    524.5,
+    360.8,
+    0.999
+   ]
+  },
+  "l_shoulder": {
+   "heavy": [
+    812.5,
+    636.1,
+    1.0
+   ],
+   "lite": [
+    818.3,
+    624.5,
+    0.999
+   ]
+  },
+  "r_shoulder": {
+   "heavy": [
+    277.2,
+    629.5,
+    1.0
+   ],
+   "lite": [
+    284.3,
+    626.3,
+    0.999
+   ]
+  },
+  "l_elbow": {
+   "heavy": [
+    906.9,
+    1078.0,
+    0.996
+   ],
+   "lite": [
+    887.5,
+    1069.2,
+    0.988
+   ]
+  },
+  "r_elbow": {
+   "heavy": [
+    196.4,
+    1092.0,
+    0.997
+   ],
+   "lite": [
+    193.7,
+    1090.6,
+    0.985
+   ]
+  },
+  "l_wrist": {
+   "heavy": [
+    1003.9,
+    1466.2,
+    0.996
+   ],
+   "lite": [
+    1002.4,
+    1444.2,
+    0.98
+   ]
+  },
+  "r_wrist": {
+   "heavy": [
+    111.5,
+    1504.2,
+    0.998
+   ],
+   "lite": [
+    110.4,
+    1488.9,
+    0.976
+   ]
+  },
+  "l_hip": {
+   "heavy": [
+    711.4,
+    1462.2,
+    0.999
+   ],
+   "lite": [
+    690.0,
+    1429.3,
+    0.994
+   ]
+  },
+  "r_hip": {
+   "heavy": [
+    373.4,
+    1462.1,
+    0.999
+   ],
+   "lite": [
+    383.7,
+    1430.0,
+    0.992
+   ]
+  }
+ },
+ "note": "The photo is not stored. The torso's turn/lean/roll are camera matching, not applied to the pose."
+}

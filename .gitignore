@@ -35,3 +35,4 @@ inputs/panels/
 fitsim/out/sensitivity/*/
 # noise ensemble: per-seed runs are regenerable; only noise.json is kept
 fitsim/out/noise/*/seed*/
+fitsim/out/photo_selftest/*/synthetic.png

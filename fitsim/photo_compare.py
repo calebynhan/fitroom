@@ -88,15 +88,22 @@ def similarity(src: np.ndarray, dst: np.ndarray):
 
 
 class View:
-    """World (z up, x = wearer's left, y = back) -> photo pixels."""
+    """World (z up, x = wearer's left, y = back) -> photo pixels. Orthographic from the front by default; with cam_h and
+    dist, a level pinhole camera at that height (m above the floor) and that distance (m in front of the pivot), the
+    camera-plane coordinates being metres at the pivot's depth (so s stays pixels per metre there)."""
 
-    def __init__(self, turn_deg, lean_deg, pivot, s, R, t):
+    def __init__(self, turn_deg, lean_deg, pivot, s, R, t, cam_h=None, dist=None):
         self.M = rot_z(np.radians(turn_deg)) @ rot_x(np.radians(lean_deg))
         self.pivot, self.s, self.R, self.t = pivot, s, R, t
+        self.cam_h, self.dist = cam_h, dist
 
     def cam(self, v):
         w = (np.asarray(v, float) - self.pivot) @ self.M.T + self.pivot
-        return np.stack([w[:, 0], -w[:, 2]], 1), w[:, 1]
+        if self.dist is None:
+            return np.stack([w[:, 0], -w[:, 2]], 1), w[:, 1]
+        depth = w[:, 1] - (self.pivot[1] - self.dist)
+        k = self.dist / depth
+        return np.stack([(w[:, 0] - self.pivot[0]) * k, -(w[:, 2] - self.cam_h) * k], 1), depth - self.dist
 
     def px(self, v):
         p, _ = self.cam(v)
@@ -168,6 +175,17 @@ def main(argv=None) -> int:
     ap.add_argument("--shirt-a", type=float, default=7.0, help="max |a*| difference from the sampled shirt colour")
     ap.add_argument("--shirt-b-shade", type=float, default=10.0, help="how much bluer (b*) than the sample still counts")
     ap.add_argument("--shirt-b-sun", type=float, default=18.0, help="how much yellower (b*) than the sample still counts")
+    ap.add_argument("--lean", type=float, default=None, help="torso lean vs the camera, deg (default: the pose models' "
+                    "reading, which photo_selftest.py found nearly uninformative)")
+    ap.add_argument("--turn", type=float, default=None, help="torso turn vs the camera, deg (default: the models' reading)")
+    ap.add_argument("--cam-height", type=float, default=None, help="perspective: camera height above the floor, m")
+    ap.add_argument("--cam-dist", type=float, default=None, help="perspective: camera distance in front of the hips, m")
+    ap.add_argument("--fit", choices=["shoulders+hips", "shoulders"], default="shoulders+hips",
+                    help="anchors of the 2-D similarity: both shoulders and the hip midpoint, or the shoulders only "
+                         "(scale from shoulder width, which the body is fitted to by tape)")
+    ap.add_argument("--anchors-from", type=Path, default=None,
+                    help="a photo_selftest.py output (same sim, same --lean/--turn): use where the pose models put the "
+                         "landmarks on a render of the simulation instead of the rig's joints (like for like)")
     a = ap.parse_args(argv)
     from PIL import Image, ImageDraw, ImageOps
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -195,15 +213,40 @@ def main(argv=None) -> int:
     # rig's hip joints: 0.53-0.58 vs 0.69 on the family photo), so the hips enter the fit only as their midpoint
     joints["hip_mid"] = (joints["l_hip"] + joints["r_hip"]) / 2
     lm["hip_mid"] = (lm["l_hip"] + lm["r_hip"]) / 2
-    keys = ["l_shoulder", "r_shoulder", "hip_mid"]
+    keys = ["l_shoulder", "r_shoulder"] + (["hip_mid"] if a.fit == "shoulders+hips" else [])
     pivot = joints["hip_mid"]
-    tv = P["torso_vs_camera_deg"]
-    base = View(tv["turn"], tv["lean"], pivot, 1.0, np.eye(2), np.zeros(2))
-    src = base.cam(np.array([joints[k] for k in keys]))[0]
+    tv = dict(P["torso_vs_camera_deg"])
+    view_source = "pose models' reading"
+    if a.lean is not None or a.turn is not None:
+        tv["lean"] = tv["lean"] if a.lean is None else a.lean
+        tv["turn"] = tv["turn"] if a.turn is None else a.turn
+        view_source = "given (--lean/--turn)"
+    persp = {"cam_h": a.cam_height, "dist": a.cam_dist}
+    if (a.cam_height is None) != (a.cam_dist is None):
+        raise SystemExit("--cam-height and --cam-dist go together")
+    if a.cam_dist is not None:
+        view_source += f"; perspective camera {a.cam_height:g} m high, {a.cam_dist:g} m away"
+    base = View(tv["turn"], tv["lean"], pivot, 1.0, np.eye(2), np.zeros(2), **persp)
+    anchor_source = "rig joints (upperarm heads, thigh heads)"
+    if a.anchors_from:
+        st = json.loads((a.anchors_from / "selftest.json").read_text())
+        tvs = st["true_view"]
+        if (abs(tvs["lean_deg"] - tv["lean"]) > 1e-6 or abs(tvs["turn_deg"] - tv["turn"]) > 1e-6
+                or tvs.get("cam_height_m") != a.cam_height or tvs.get("cam_dist_m") != a.cam_dist):
+            raise SystemExit(f"{a.anchors_from}: rendered at {st['true_view']}, this comparison uses {tv}")
+        SP = json.loads((a.anchors_from / "pose.json").read_text())
+        slm = {k: np.mean([SP["landmarks_px"][k]["heavy"][:2], SP["landmarks_px"][k]["lite"][:2]], axis=0)
+               for k in SP["landmarks_px"]}
+        slm["hip_mid"] = (slm["l_hip"] + slm["r_hip"]) / 2
+        s0, t0 = st["view"]["s"], np.array(st["view"]["t"])
+        src = np.array([(slm[k] - t0) / s0 for k in keys])     # the render's landmarks in this view's camera plane
+        anchor_source = f"pose models on a render of the simulation ({rel(a.anchors_from)})"
+    else:
+        src = base.cam(np.array([joints[k] for k in keys]))[0]
     dst = np.array([lm[k] for k in keys])
     s, R, t = similarity(src, dst)
-    view = View(tv["turn"], tv["lean"], pivot, s, R, t)
-    resid = view.px(np.array([joints[k] for k in keys])) - dst
+    view = View(tv["turn"], tv["lean"], pivot, s, R, t, **persp)
+    resid = src @ (s * R).T + t - dst
     hip_w = {"photo_cm": round(float(np.linalg.norm(lm["l_hip"] - lm["r_hip"])) * 100.0 / s, 2),
              "rig_joints_cm": round(float(np.linalg.norm(joints["l_hip"] - joints["r_hip"])) * 100.0, 2)}
     cm = 100.0 / s                                      # cm per photo pixel
@@ -370,7 +413,8 @@ def main(argv=None) -> int:
                                             "sim_px": (c + sgn * across * i_sm).round(1).tolist()}
 
     doc = {"stage": "photo_compare", "name": name, "sim": rel(a.sim), "pose_json": rel(a.pose),
-           "pose_used": pose, "alignment": {"cm_per_px": round(cm, 4), "roll_deg": round(roll, 2),
+           "pose_used": pose, "alignment": {"fit": keys, "anchors": anchor_source, "view_source": view_source,
+                                            "cm_per_px": round(cm, 4), "roll_deg": round(roll, 2),
                                             "turn_deg": tv["turn"], "lean_deg": tv["lean"],
                                             "landmark_residual_cm": {k: round(float(np.linalg.norm(r)) * cm, 2)
                                                                      for k, r in zip(keys, resid)},

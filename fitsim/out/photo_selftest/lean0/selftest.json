@@ -1,0 +1,112 @@
+{
+ "stage": "photo_selftest",
+ "name": "lean0",
+ "sim": "fitsim/out/sim/snowpeak_s",
+ "true_view": {
+  "turn_deg": 0.0,
+  "lean_deg": 0.0
+ },
+ "crop_below_hip_joints_cm": 28.0,
+ "skin_rgb": [
+  0.731,
+  0.522,
+  0.447
+ ],
+ "pose_models_read": {
+  "turn": -4.69,
+  "lean": 10.44,
+  "roll": -7.77
+ },
+ "anchor_offsets_vs_rig_joints": {
+  "l_shoulder": {
+   "down_cm": -1.06,
+   "out_cm": 0.5,
+   "heavy": {
+    "down_cm": -0.75,
+    "out_cm": 0.25
+   },
+   "lite": {
+    "down_cm": -1.38,
+    "out_cm": 0.76
+   }
+  },
+  "r_shoulder": {
+   "down_cm": -1.23,
+   "out_cm": -0.5,
+   "heavy": {
+    "down_cm": -1.29,
+    "out_cm": -0.22
+   },
+   "lite": {
+    "down_cm": -1.18,
+    "out_cm": -0.78
+   }
+  },
+  "hip_mid": {
+   "down_cm": 2.21,
+   "out_cm": -0.34,
+   "heavy": {
+    "down_cm": 2.71,
+    "out_cm": -0.12
+   },
+   "lite": {
+    "down_cm": 1.71,
+    "out_cm": -0.57
+   }
+  },
+  "l_hip": {
+   "down_cm": 2.13,
+   "out_cm": -1.68,
+   "heavy": {
+    "down_cm": 2.48,
+    "out_cm": -1.38
+   },
+   "lite": {
+    "down_cm": 1.79,
+    "out_cm": -1.98
+   }
+  },
+  "r_hip": {
+   "down_cm": 2.28,
+   "out_cm": -0.99,
+   "heavy": {
+    "down_cm": 2.93,
+    "out_cm": -1.14
+   },
+   "lite": {
+    "down_cm": 1.63,
+    "out_cm": -0.84
+   }
+  }
+ },
+ "comparison_bias_sim_minus_photo_cm": {
+  "hem_centre": 4.91,
+  "hem_r8": 4.8,
+  "hem_l8": 4.68,
+  "collar_centre": 0.17,
+  "front_length_on_body": 4.74,
+  "sleeve_r": 0.98,
+  "sleeve_l": 1.33,
+  "edge_r_below_sleeve": 1.21,
+  "edge_l_below_sleeve": 1.96,
+  "edge_r_waist": 1.39,
+  "edge_l_waist": 4.51
+ },
+ "comparison_alignment": {
+  "cm_per_px": 0.0578,
+  "roll_deg": 1.63,
+  "turn_deg": -4.69,
+  "lean_deg": 10.44,
+  "landmark_residual_cm": {
+   "l_shoulder": 1.2,
+   "r_shoulder": 1.18,
+   "hip_mid": 0.78
+  },
+  "rms_residual_cm": 1.07,
+  "hip_width_not_fitted": {
+   "photo_cm": 18.59,
+   "rig_joints_cm": 22.61
+  }
+ },
+ "note": "The synthetic photo is the simulation itself, so every comparison number should be 0; what is not 0 is the method's bias (pose models on this body + orthographic alignment)."
+}

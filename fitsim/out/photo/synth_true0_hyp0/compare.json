@@ -1,0 +1,210 @@
+{
+ "stage": "photo_compare",
+ "name": "synth_true0_hyp0",
+ "sim": "fitsim/out/sim/snowpeak_s",
+ "pose_json": "fitsim/out/photo_selftest/h_lean0/pose.json",
+ "pose_used": {
+  "arm_from_vertical_deg": 12,
+  "elbow_bend_deg": 15,
+  "min_clearance_m": 0.0086
+ },
+ "alignment": {
+  "fit": [
+   "l_shoulder",
+   "r_shoulder"
+  ],
+  "anchors": "pose models on a render of the simulation (fitsim/out/photo_selftest/h_lean0)",
+  "view_source": "given (--lean/--turn)",
+  "cm_per_px": 0.062,
+  "roll_deg": -0.0,
+  "turn_deg": 6.0,
+  "lean_deg": 0.0,
+  "landmark_residual_cm": {
+   "l_shoulder": 0.0,
+   "r_shoulder": 0.0
+  },
+  "rms_residual_cm": 0.0,
+  "hip_width_not_fitted": {
+   "photo_cm": 19.97,
+   "rig_joints_cm": 22.61
+  }
+ },
+ "measures": {
+  "hem_centre": {
+   "photo_cm_below_hip_line": 6.94,
+   "sim_cm_below_hip_line": 6.94,
+   "sim_minus_photo_cm": 0.0,
+   "photo_px": [
+    538.5,
+    1557.9
+   ],
+   "sim_px": [
+    538.5,
+    1557.9
+   ]
+  },
+  "hem_r8": {
+   "photo_cm_below_hip_line": 7.13,
+   "sim_cm_below_hip_line": 7.13,
+   "sim_minus_photo_cm": 0.0,
+   "photo_px": [
+    409.4,
+    1559.6
+   ],
+   "sim_px": [
+    409.4,
+    1559.6
+   ]
+  },
+  "hem_l8": {
+   "photo_cm_below_hip_line": 7.13,
+   "sim_cm_below_hip_line": 7.13,
+   "sim_minus_photo_cm": 0.0,
+   "photo_px": [
+    667.5,
+    1562.2
+   ],
+   "sim_px": [
+    667.5,
+    1562.2
+   ]
+  },
+  "collar_centre": {
+   "photo_cm_above_shoulder_line": 3.84,
+   "sim_cm_above_shoulder_line": 3.84,
+   "sim_minus_photo_cm": 0.0,
+   "photo_px": [
+    548.7,
+    567.1
+   ],
+   "sim_px": [
+    548.7,
+    567.1
+   ]
+  },
+  "front_length_on_body": {
+   "photo_cm": 61.43,
+   "sim_cm": 61.43,
+   "sim_minus_photo_cm": 0.0
+  },
+  "sleeve_r": {
+   "photo_cm_from_shoulder": 20.96,
+   "sim_cm_from_shoulder": 19.53,
+   "sim_minus_photo_cm": -1.43,
+   "photo_fraction_of_upper_arm": 0.718,
+   "sim_fraction_of_upper_arm": 0.733,
+   "photo_px": [
+    219.2,
+    960.4
+   ],
+   "sim_px": [
+    210.3,
+    958.2
+   ],
+   "upper_arm_px": {
+    "photo": 471.0,
+    "sim": 430.0
+   }
+  },
+  "sleeve_l": {
+   "photo_cm_from_shoulder": 20.52,
+   "sim_cm_from_shoulder": 19.53,
+   "sim_minus_photo_cm": -0.99,
+   "photo_fraction_of_upper_arm": 0.736,
+   "sim_fraction_of_upper_arm": 0.733,
+   "photo_px": [
+    875.6,
+    956.4
+   ],
+   "sim_px": [
+    868.9,
+    958.2
+   ],
+   "upper_arm_px": {
+    "photo": 450.0,
+    "sim": 430.0
+   }
+  },
+  "edge_r_below_sleeve": {
+   "photo_cm_from_axis": 16.62,
+   "sim_cm_from_axis": 16.68,
+   "sim_minus_photo_cm": 0.06,
+   "photo_px": [
+    275.9,
+    1034.7
+   ],
+   "sim_px": [
+    274.9,
+    1034.7
+   ]
+  },
+  "edge_l_below_sleeve": {
+   "photo_cm_from_axis": 15.62,
+   "sim_cm_from_axis": 15.62,
+   "sim_minus_photo_cm": 0.0,
+   "photo_px": [
+    795.8,
+    1040.1
+   ],
+   "sim_px": [
+    795.8,
+    1040.1
+   ]
+  },
+  "edge_r_waist": {
+   "photo_cm_from_axis": 16.43,
+   "sim_cm_from_axis": 16.43,
+   "sim_minus_photo_cm": 0.0,
+   "photo_px": [
+    277.9,
+    1132.8
+   ],
+   "sim_px": [
+    277.9,
+    1132.8
+   ]
+  },
+  "edge_l_waist": {
+   "photo_cm_from_axis": 11.53,
+   "sim_cm_from_axis": 16.06,
+   "sim_minus_photo_cm": 4.53,
+   "photo_px": [
+    728.8,
+    1137.4
+   ],
+   "sim_px": [
+    801.8,
+    1138.2
+   ]
+  }
+ },
+ "render_skin": {
+  "rgb": [
+   0.884,
+   0.635,
+   0.547
+  ],
+  "source": "photo (cheeks, 1814 px)",
+  "white_balance": {
+   "shirt_hex": "F2F0E8",
+   "shirt_as_photographed": [
+    0.706,
+    0.698,
+    0.671
+   ],
+   "luminance_gain": 1.956,
+   "skin_as_photographed": [
+    0.655,
+    0.467,
+    0.4
+   ],
+   "method": "neutral luminance gain only; hue as photographed"
+  }
+ },
+ "photo_classes": {
+  "shirt": "L > 45, a* within 7.0 and b* from -10.0 to +18.0 of [-1.0, 4.0] (sampled on the torso)",
+  "skin": "chroma > 18 and a > 8",
+  "trousers": "L < 30"
+ },
+ "note": "Orthographic, no camera.json: about +-1 cm. The photo is not stored; images derived from it (overlay.png, side_by_side.png) are gitignored."
+}
