@@ -5,7 +5,7 @@ import catalog from '../../public/catalog.json';
 import { EMPTY_PROFILE, fitPrefs, sizingBody, type Profile } from '../body/profile';
 import { parseCatalog } from '../catalog/types';
 import { fitCard } from './fitCard';
-import { chartSizes, pickSize, sizeAdvice } from './sizing';
+import { chartSizes, pickSize, sizeAdvice, topWaistRoomCm, WAIST_MIN_ROOM_CM } from './sizing';
 
 const SD = { chestCm: 3.2, waistCm: 4.4 } as const;
 
@@ -97,5 +97,30 @@ describe('size pick across a population', () => {
     }
     expect(flips).toBeGreaterThan(0);
     expect(labelled).toBe(flips);
+  });
+
+  it("sizes a top up for a typed waist only as far as the garment needs (docs/accuracy-research.md, S2)", () => {
+    let raised = 0;
+    for (const item of items.filter((i) => i.slot === 'top')) {
+      const sizes = chartSizes(item);
+      for (const p of bodies) {
+        const est = sizingBody(p)!;
+        // the same body with every measurement typed in, waist 0-20 cm over the estimate (a belly the estimate missed)
+        for (const extra of [0, 10, 20]) {
+          const body = { ...est, waistCm: est.waistCm + extra, measured: { chestCm: true, waistCm: true, hipsCm: true, inseamCm: true } };
+          const chestOnly = pickSize(item, { ...body, measured: { ...body.measured, waistCm: false } })!;
+          const pick = pickSize(item, body)!;
+          if (!pick.fits) continue;
+          const i = sizes.indexOf(pick.size);
+          if (i > sizes.indexOf(chestOnly.size)) {
+            raised += 1;
+            // raised: the chosen size has room at the waist and the one below it doesn't
+            expect(topWaistRoomCm(item, item.sizeChart![pick.size], body)!, item.name).toBeGreaterThanOrEqual(WAIST_MIN_ROOM_CM);
+            expect(topWaistRoomCm(item, item.sizeChart![sizes[i - 1]], body)!, item.name).toBeLessThan(WAIST_MIN_ROOM_CM);
+          }
+        }
+      }
+    }
+    expect(raised).toBeGreaterThan(0);
   });
 });

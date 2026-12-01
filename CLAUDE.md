@@ -513,7 +513,11 @@ outfits: localStorage `fitroom.saved.v1`, newest first, max 20, `{ id, name, out
 native share sheet on touch devices, else the clipboard.
 
 **Size recommendation** (api/_lib/fit/sizing.ts, re-exported at web/src/fit/sizing.ts): the chart size is the smallest size whose body ranges cover the user's. Tops go by
-chest, plus waist only when the user typed one (an ANSUR estimate, SD 4.4 cm, must not push a size up); bottoms go
+chest, plus waist only when the user typed one (an ANSUR estimate, SD 4.4 cm, must not push a size up), and then judged
+against the garment, not the body chart's waist column (2026-12-01, docs/accuracy-research.md S2: that column assumes a
+20 cm chest-to-waist drop and sized 39% of typed waists up while the garment had a median 22 cm of room): room at the
+waist = garment chest - taper (regular 4, relaxed 0, slim 8) - body waist, and the size goes up only while that is
+< 6 cm (`topWaistRoomCm`, WAIST_MIN_ROOM_CM; the body range only for a top without garment numbers); bottoms go
 by waist (estimated if blank), plus hips only when typed. If no size covers the body, the largest is shown as "Runs
 small for you" and rendered tight. Ease of the chosen size: more than 4 cm over its body range = close; otherwise
 garment circumference - body (tops chest: <8 close, <16 regular, <25 relaxed, else oversized; bottoms hips: <6, <14,

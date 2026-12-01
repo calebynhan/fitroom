@@ -11,16 +11,43 @@ export function chartSizes(item: CatalogItem): string[] {
 }
 
 /**
+ * A top's waist, judged against the garment rather than UNIQLO's body chart. The chart's waist ranges assume a
+ * 20 cm chest-to-waist drop (Crew Neck T M: chest 96-104, waist 76-84); men average about 12 cm (BodyM), so the waist
+ * column alone sized a typed waist up in 39% of body x top cases while that garment still had a median 22 cm of room
+ * at the waist (docs/accuracy-research.md, S2). UNIQLO gives no waist or hem width for tops; their bodies run about
+ * straight from the chest down, so the room at the waist is the garment chest less a taper for the cut. A typed
+ * waist sizes a top up only when that room is under WAIST_MIN_ROOM_CM.
+ */
+export const WAIST_MIN_ROOM_CM = 6;
+const TOP_TAPER_CM: Record<CatalogItem['fit'], number> = { slim: 8, regular: 4, relaxed: 0 };
+
+/** Room at the waist (cm) a top's garment leaves on this body, or null without garment numbers. */
+export function topWaistRoomCm(item: CatalogItem, spec: SizeSpec, body: SizingBody): number | null {
+  const chest = spec.garment?.chestCm;
+  if (item.slot !== 'top' || typeof chest !== 'number') return null;
+  return chest - (TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular) - body.waistCm;
+}
+
+/**
  * How far the shopper is above what this size is made for (cm; <= 0 means it fits), or null when the chart has no
  * body measurement to compare. Tops go by chest, plus waist only when the shopper typed one in (an estimated waist,
- * SD 4.4 cm, should not push a size up); bottoms go by waist, plus hips only when typed in.
+ * SD 4.4 cm, should not push a size up) and then by the garment's room there (topWaistRoomCm; the body chart's waist
+ * range only when the garment has no numbers); bottoms go by waist, plus hips only when typed in.
  */
 export function overCm(item: CatalogItem, spec: SizeSpec, body: SizingBody): number | null {
   const typed = (k: 'waistCm' | 'hipsCm') => body.measured?.[k] !== false;
-  const pairs: [number | undefined, number][] =
-    item.slot === 'top'
-      ? [[spec.chestCm, body.chestCm], ...(typed('waistCm') ? [[spec.waistCm, body.waistCm] as [number | undefined, number]] : [])]
-      : [[spec.waistCm, body.waistCm], ...(typed('hipsCm') ? [[spec.hipsCm, body.hipsCm] as [number | undefined, number]] : [])];
+  const pairs: [number | undefined, number][] = [];
+  if (item.slot === 'top') {
+    pairs.push([spec.chestCm, body.chestCm]);
+    if (typed('waistCm')) {
+      const room = topWaistRoomCm(item, spec, body);
+      if (room !== null) pairs.push([room, WAIST_MIN_ROOM_CM]);
+      else pairs.push([spec.waistCm, body.waistCm]);
+    }
+  } else {
+    pairs.push([spec.waistCm, body.waistCm]);
+    if (typed('hipsCm')) pairs.push([spec.hipsCm, body.hipsCm]);
+  }
   const known = pairs.filter((p): p is [number, number] => typeof p[0] === 'number');
   if (known.length === 0) return null;
   return Math.max(...known.map(([max, mine]) => mine - max));
