@@ -29,7 +29,7 @@ def main(jobs_file):
             if 'ZeroGPU' in err or 'quota' in err.lower() or 'exceeded' in err.lower():
                 print('quota reached; stopping', flush=True)
                 return
-            time.sleep(90 if 'Queue is full' in err else 30)
+            time.sleep(30)
 
 
 if __name__ == '__main__':

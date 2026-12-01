@@ -73,7 +73,7 @@ def garment_mask(out_img, in_img, hexcol, tol=40):
     lab, n = ndimage.label(m)
     if n > 1:
         m = lab == 1 + int(np.argmax(ndimage.sum(m, lab, range(1, n + 1))))
-    return m
+    return ndimage.binary_fill_holes(m)  # prints and logos inside the garment
 
 
 def measure_top(m, p, f):
@@ -83,10 +83,10 @@ def measure_top(m, p, f):
     hp = mid(pts, 23, 24)
     cx = int(round((sh[0] + hp[0]) / 2))
     rows = np.flatnonzero(m.any(1))
-    # hem: lowest row where the garment spans the torso centre column band
-    band = slice(cx - 6, cx + 7)
-    torso_rows = np.flatnonzero(m[:, band].mean(1) > 0.5)
-    hem_y = torso_rows.max() if torso_rows.size else None
+    # hem: median bottom edge over the torso's middle (the hips' width, every 4 px); robust to a curved or ragged hem
+    half = max(4, int(0.35 * abs(pts[23, 0] - pts[24, 0])))
+    edges = [np.flatnonzero(m[:, x]).max() for x in range(cx - half, cx + half + 1, 4) if 0 <= x < m.shape[1] and m[:, x].any()]
+    hem_y = float(np.median(edges)) if edges else None
     # width at chest: 30% of the way from shoulders to hips; run through the centre
     y = int(round(sh[1] + 0.3 * (hp[1] - sh[1])))
     xs = np.flatnonzero(m[y])
@@ -110,3 +110,27 @@ def measure_top(m, p, f):
         d = sum(np.linalg.norm(path[i + 1] - path[i]) for i in range(last))
         sleeves.append(d * s)
     return dict(hem_y=hem_y, width_cm=width, sleeve_cm=sleeves, top=rows.min() if rows.size else None)
+
+
+LEG_RATIO = 0.453  # crotch height / stature (BodyM men: leg length 0.453, SD 0.012)
+SHOE_TOP_CM = 7.0  # where a full-length hem meets a low sneaker
+
+
+def predict_bottom(f, stature_cm, g, body_inseam_cm=None):
+    """g = UNIQLO pants garment row (inseamCm). Hem row in pixels; 'stacks' when the leg is longer than the gap to the shoe."""
+    s = f['s']
+    crotch = body_inseam_cm if body_inseam_cm else LEG_RATIO * stature_cm
+    hem_cm = crotch - g['inseamCm']
+    return dict(hem_y=f['floor'] - max(hem_cm, SHOE_TOP_CM) / s, hem_above_floor_cm=hem_cm, stacks=hem_cm < SHOE_TOP_CM)
+
+
+def measure_bottom(m, p, f):
+    """Lowest garment row near each ankle, as cm above the floor."""
+    pts, s = p['pts'], f['s']
+    out = []
+    for ankle in (27, 28):
+        x = int(round(pts[ankle, 0]))
+        half = max(6, int(0.03 * m.shape[1]))
+        cols = [np.flatnonzero(m[:, c]).max() for c in range(x - half, x + half + 1, 2) if 0 <= c < m.shape[1] and m[:, c].any()]
+        out.append(round((f['floor'] - float(np.median(cols))) * s, 1) if cols else None)
+    return dict(hem_above_floor_cm=out)

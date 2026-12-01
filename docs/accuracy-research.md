@@ -124,7 +124,9 @@ size had a median 21.9 cm of garment chest over the body waist (10th percentile 
 no waist or hem width for any of the 23 tops, and its tees and sweaters are cut about straight from the chest down.
 Change (api/_lib/fit/sizing.ts `topWaistRoomCm`): a typed waist counts against the garment, chest minus a taper
 (regular 4 cm, relaxed 0, slim 8), and moves the size up only when that leaves under 6 cm. Result: 1.7% of cases move
-up, each to the smallest size with 6 cm of room (a new population invariant). Pants are unaffected: UNIQLO's pants
+up, each to the smallest size with 6 cm of room (a new population invariant). The two constants are judgement calls,
+and the conclusion doesn't hang on them: with a minimum of 4-8 cm and a regular-cut taper of 2-6 cm, 0.4-5.0% of
+typed waists move a top up (39% before). Pants are unaffected: UNIQLO's pants
 charts carry no body hip ranges. Not checked against real fit reports yet: the plugin's `report_fit` tallies are the
 way to confirm (N4).
 
