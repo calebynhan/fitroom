@@ -59,6 +59,71 @@
   "hem_l8": {
    "skipped": "hidden in the photo (--skip-edges)"
   },
+  "hem_profile": {
+   "points": [
+    {
+     "right_of_axis_cm": -8,
+     "photo_cm_below_hip_line": 8.37,
+     "sim_cm_below_hip_line": 12.03
+    },
+    {
+     "right_of_axis_cm": -6,
+     "photo_cm_below_hip_line": 8.5,
+     "sim_cm_below_hip_line": 12.09
+    },
+    {
+     "right_of_axis_cm": -4,
+     "photo_cm_below_hip_line": 8.56,
+     "sim_cm_below_hip_line": 12.09
+    },
+    {
+     "right_of_axis_cm": -2,
+     "photo_cm_below_hip_line": 8.63,
+     "sim_cm_below_hip_line": 12.34
+    },
+    {
+     "right_of_axis_cm": 0,
+     "photo_cm_below_hip_line": 8.63,
+     "sim_cm_below_hip_line": 12.59
+    },
+    {
+     "right_of_axis_cm": 2,
+     "photo_cm_below_hip_line": 8.5,
+     "sim_cm_below_hip_line": 12.66
+    },
+    {
+     "right_of_axis_cm": 4,
+     "photo_cm_below_hip_line": 8.44,
+     "sim_cm_below_hip_line": 12.72
+    },
+    {
+     "right_of_axis_cm": 6,
+     "photo_cm_below_hip_line": 8.31,
+     "sim_cm_below_hip_line": 12.66
+    },
+    {
+     "right_of_axis_cm": 8,
+     "photo_cm_below_hip_line": 7.93,
+     "sim_cm_below_hip_line": 12.47
+    },
+    {
+     "right_of_axis_cm": 10,
+     "photo_cm_below_hip_line": 7.24,
+     "sim_cm_below_hip_line": 12.28
+    },
+    {
+     "right_of_axis_cm": 12,
+     "photo_cm_below_hip_line": 6.49,
+     "sim_cm_below_hip_line": 12.09
+    },
+    {
+     "right_of_axis_cm": 14,
+     "photo_cm_below_hip_line": 5.73,
+     "sim_cm_below_hip_line": 11.84
+    }
+   ],
+   "note": "not a single number; sim_minus_photo per point = sim - photo"
+  },
   "collar_centre": {
    "photo_cm_above_shoulder_line": 5.04,
    "sim_cm_above_shoulder_line": 4.03,

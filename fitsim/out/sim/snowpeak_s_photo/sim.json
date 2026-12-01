@@ -15,7 +15,7 @@
   "frames": [
    40,
    80,
-   320
+   440
   ],
   "relax_iters": 400,
   "body_thickness_inner": 0.04,
@@ -42,11 +42,12 @@
   },
   "pose_window": [
    120,
-   240
+   360
   ],
   "friction": null,
   "compression_ratio": 1.0,
-  "noise_seed": null
+  "noise_seed": 2,
+  "retries": 3
  },
  "fabric_solver": {
   "engine": "blender_cloth",
@@ -61,11 +62,11 @@
   "units_note": "Blender cloth units at mass x lambda (static drape depends only on stiffness / mass). Tension/compression/shear from the course stretch test, bending from the cantilever, both calibrated at h = 1.20 cm. Friction is not calibrated (see calibration.json)."
  },
  "placement": {
-  "z_hps_body": 1.506832,
-  "ellipse_a": 0.183614,
-  "ellipse_b": 0.146377,
+  "z_hps_body": 1.506826,
+  "ellipse_a": 0.183612,
+  "ellipse_b": 0.146379,
   "ellipse_perimeter": 1.04,
-  "chest_y_centre": -0.032688,
+  "chest_y_centre": -0.032692,
   "pose": {
    "arm_from_vertical_deg": 12.0,
    "elbow_bend_deg": 15.0,
@@ -88,7 +89,7 @@
    "min_clearance_m": 0.0086,
    "frames": [
     120,
-    240
+    360
    ],
    "result": {
     "l": {
@@ -110,14 +111,22 @@
      "elbow_rest_bend_deg": 46.392231,
      "elbow_bend_deg": 15.0,
      "fore_from": "elbow_bend_deg",
-     "clearance_mm": 8.66,
+     "armpit_contact": {
+      "crossings_before": 20,
+      "crossings_after": 0,
+      "rounds": 2,
+      "vertices_moved": 105,
+      "max_move_mm": 5.14
+     },
+     "clearance_mm": 9.51,
      "min_clearance_mm": 8.6,
-     "raised_for_clearance_deg": 0.0
+     "raised_for_clearance_deg": 0.0,
+     "armpit_skin_crossings": 0
     },
     "r": {
      "from_deg": 41.111966,
-     "to_deg": 12.207521,
-     "rotated_deg": 28.904881,
+     "to_deg": 11.457521,
+     "rotated_deg": 29.654845,
      "vertices_moved": 2248,
      "upper_from": "photo",
      "shoulder_m": [
@@ -126,30 +135,59 @@
       1.414566
      ],
      "elbow_m": [
-      -0.221106,
+      -0.217683,
       -0.018588,
-      1.153447
+      1.15273
      ],
      "elbow_rest_bend_deg": 46.392231,
      "elbow_bend_deg": 15.0,
      "fore_from": "elbow_bend_deg",
-     "clearance_mm": 8.98,
+     "armpit_contact": {
+      "crossings_before": 20,
+      "crossings_after": 0,
+      "rounds": 2,
+      "vertices_moved": 103,
+      "max_move_mm": 5.19
+     },
+     "clearance_mm": 8.63,
      "min_clearance_mm": 8.6,
-     "raised_for_clearance_deg": 2.0,
-     "outward_deg": 12.21,
+     "raised_for_clearance_deg": 1.25,
+     "outward_deg": 11.46,
      "forward_deg": 0.0,
      "forward_reduced_deg": 9.85474,
      "requested_outward_deg": 10.21,
-     "requested_forward_deg": 9.85
+     "requested_forward_deg": 9.85,
+     "armpit_skin_crossings": 0
     }
    }
   },
-  "sew_gap_max_mm": 0.199801,
-  "sew_gap_mean_mm": 0.029935,
+  "sew_gap_max_mm": 0.241744,
+  "sew_gap_mean_mm": 0.027214,
   "welded_vertices": 6317,
-  "rest_shape_length_error_mean_pct": 0.049255,
-  "rest_shape_length_error_max_pct": 1.442959
+  "rest_shape_length_error_mean_pct": 0.048415,
+  "rest_shape_length_error_max_pct": 1.3749
  },
- "seconds": 1195.5661,
- "final_sha256": "86da4f28a7736f07e4780462be3f8a6969bf347c7a2b9874b6212fcdd29dbcd1"
+ "attempts": [
+  {
+   "noise_seed": null,
+   "cloth_vertices_inside_body": 5,
+   "max_depth_mm": 12.96,
+   "seconds": 2022.8
+  },
+  {
+   "noise_seed": 1,
+   "cloth_vertices_inside_body": 4,
+   "max_depth_mm": 27.08,
+   "seconds": 2120.0
+  },
+  {
+   "noise_seed": 2,
+   "cloth_vertices_inside_body": 0,
+   "max_depth_mm": 0.0,
+   "seconds": 1638.4
+  }
+ ],
+ "clean": true,
+ "seconds": 5781.13726,
+ "final_sha256": "52b12e9dd30ba24ee5022a3928658a3c25810a1ee47634310e748bd28c602485"
 }

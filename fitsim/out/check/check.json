@@ -18,8 +18,8 @@
   "simulation": {
    "identical": true,
    "max_abs_diff": 0.0,
-   "sha256_a": "e8e36f64e2d6e047d43c23b724a6c01b3709a0fd5e555c6bfc2c23ad808283ff",
-   "sha256_b": "e8e36f64e2d6e047d43c23b724a6c01b3709a0fd5e555c6bfc2c23ad808283ff",
+   "sha256_a": "98a320f6a4bd5eab4fc0ca2bb2df0ee9921cc5369c724e3ab7884cadfc4b8ffa",
+   "sha256_b": "98a320f6a4bd5eab4fc0ca2bb2df0ee9921cc5369c724e3ab7884cadfc4b8ffa",
    "all_snapshots_identical": true,
    "runs": [
     "fitsim/out/sim/S",
@@ -30,88 +30,88 @@
  "physics": {
   "smallest_higher_chest_strain": {
    "pass": true,
-   "XXS": 4.8957,
-   "S": 0.8606,
+   "XXS": 4.5932,
+   "S": 0.883,
    "units": "% course strain, chest band"
   },
   "smallest_higher_hem": {
    "pass": true,
-   "XXS": 0.908399,
-   "S": 0.853227,
-   "difference_cm": 5.5172
+   "XXS": 0.908869,
+   "S": 0.852725,
+   "difference_cm": 5.6144
   }
  },
  "sizes": {
   "XXS": {
-   "hem_mean_m": 0.908399,
-   "hem_below_crotch_cm": -6.713263,
-   "chest_course_strain_pct": 4.8957,
-   "chest_max_strain_pct": 6.2167,
-   "chest_ease_cm": 6.228641,
-   "strain_max_p99_pct": 67.9992,
+   "hem_mean_m": 0.908869,
+   "hem_below_crotch_cm": -6.760237,
+   "chest_course_strain_pct": 4.5932,
+   "chest_max_strain_pct": 5.8852,
+   "chest_ease_cm": 6.013721,
+   "strain_max_p99_pct": 71.4028,
    "penetrating_vertices": 0
   },
   "XS": {
-   "hem_mean_m": 0.88267,
-   "hem_below_crotch_cm": -4.14029,
-   "chest_course_strain_pct": 2.405,
-   "chest_max_strain_pct": 3.2975,
-   "chest_ease_cm": 7.199187,
-   "strain_max_p99_pct": 57.2648,
+   "hem_mean_m": 0.882939,
+   "hem_below_crotch_cm": -4.167211,
+   "chest_course_strain_pct": 1.7433,
+   "chest_max_strain_pct": 2.7554,
+   "chest_ease_cm": 7.370558,
+   "strain_max_p99_pct": 61.4615,
    "penetrating_vertices": 0
   },
   "S": {
-   "hem_mean_m": 0.853227,
-   "hem_below_crotch_cm": -1.195979,
-   "chest_course_strain_pct": 0.8606,
-   "chest_max_strain_pct": 1.7606,
-   "chest_ease_cm": 8.208937,
-   "strain_max_p99_pct": 41.7287,
+   "hem_mean_m": 0.852725,
+   "hem_below_crotch_cm": -1.145857,
+   "chest_course_strain_pct": 0.883,
+   "chest_max_strain_pct": 1.8818,
+   "chest_ease_cm": 8.731407,
+   "strain_max_p99_pct": 41.5888,
    "penetrating_vertices": 0
   },
   "M": {
-   "hem_mean_m": 0.824032,
-   "hem_below_crotch_cm": 1.723489,
-   "chest_course_strain_pct": 0.1105,
-   "chest_max_strain_pct": 0.7678,
-   "chest_ease_cm": 11.237801,
-   "strain_max_p99_pct": 26.967,
+   "hem_mean_m": 0.82486,
+   "hem_below_crotch_cm": 1.64065,
+   "chest_course_strain_pct": 0.0544,
+   "chest_max_strain_pct": 0.7592,
+   "chest_ease_cm": 12.503341,
+   "strain_max_p99_pct": 24.1304,
    "penetrating_vertices": 0
   },
   "L": {
-   "hem_mean_m": 0.793307,
-   "hem_below_crotch_cm": 4.795954,
-   "chest_course_strain_pct": -0.0472,
-   "chest_max_strain_pct": 0.6117,
-   "chest_ease_cm": 15.16368,
-   "strain_max_p99_pct": 13.4459,
+   "hem_mean_m": 0.792879,
+   "hem_below_crotch_cm": 4.838763,
+   "chest_course_strain_pct": -0.0415,
+   "chest_max_strain_pct": 0.583,
+   "chest_ease_cm": 16.176651,
+   "strain_max_p99_pct": 14.418,
    "penetrating_vertices": 0
   },
   "XL": {
-   "hem_mean_m": 0.770929,
-   "hem_below_crotch_cm": 7.033804,
-   "chest_course_strain_pct": -0.1276,
-   "chest_max_strain_pct": 0.7154,
-   "chest_ease_cm": 17.813677,
-   "strain_max_p99_pct": 9.7531,
-   "penetrating_vertices": 1
+   "hem_mean_m": 0.771533,
+   "hem_below_crotch_cm": 6.973413,
+   "chest_course_strain_pct": -0.0731,
+   "chest_max_strain_pct": 0.6961,
+   "chest_ease_cm": 18.469845,
+   "strain_max_p99_pct": 9.426,
+   "penetrating_vertices": 0
   },
   "XXL": {
-   "hem_mean_m": 0.770381,
-   "hem_below_crotch_cm": 7.088538,
-   "chest_course_strain_pct": -0.0605,
-   "chest_max_strain_pct": 0.6076,
-   "chest_ease_cm": 19.477809,
-   "strain_max_p99_pct": 6.1676,
+   "hem_mean_m": 0.770312,
+   "hem_below_crotch_cm": 7.095462,
+   "chest_course_strain_pct": -0.0707,
+   "chest_max_strain_pct": 0.6096,
+   "chest_ease_cm": 19.44252,
+   "strain_max_p99_pct": 6.053,
    "penetrating_vertices": 0
   },
   "3XL": {
-   "hem_mean_m": 0.762988,
-   "hem_below_crotch_cm": 7.827865,
-   "chest_course_strain_pct": -0.1742,
-   "chest_max_strain_pct": 0.6311,
-   "chest_ease_cm": 26.99378,
-   "strain_max_p99_pct": 4.6199,
+   "hem_mean_m": 0.762877,
+   "hem_below_crotch_cm": 7.838962,
+   "chest_course_strain_pct": -0.1896,
+   "chest_max_strain_pct": 0.6307,
+   "chest_ease_cm": 26.719592,
+   "strain_max_p99_pct": 4.5325,
    "penetrating_vertices": 0
   }
  },

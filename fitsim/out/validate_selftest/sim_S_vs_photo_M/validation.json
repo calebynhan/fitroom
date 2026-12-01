@@ -4,33 +4,33 @@
  "photos": "fitsim/out/validate_selftest/as_my_size/M",
  "views": {
   "front": {
-   "iou": 0.903906,
+   "iou": 0.901953,
    "registration": null,
    "hem_row_render": 646.0,
-   "hem_row_photo": 657.0,
-   "cm_per_px": 0.272687,
-   "hem_error_cm": 2.999561,
+   "hem_row_photo": 658.0,
+   "cm_per_px": 0.272583,
+   "hem_error_cm": 3.271002,
    "garment_mask": "colour segmentation (#42444f)"
   },
   "side": {
-   "iou": 0.891082,
+   "iou": 0.902611,
    "registration": null,
-   "hem_row_render": 650.0,
+   "hem_row_render": 651.0,
    "hem_row_photo": 661.0,
-   "cm_per_px": 0.27126,
-   "hem_error_cm": 2.983858,
+   "cm_per_px": 0.271209,
+   "hem_error_cm": 2.712089,
    "garment_mask": "colour segmentation (#42444f)"
   },
   "back": {
-   "iou": 0.918196,
+   "iou": 0.911937,
    "registration": null,
-   "hem_row_render": 650.0,
-   "hem_row_photo": 659.0,
-   "cm_per_px": 0.277044,
-   "hem_error_cm": 2.4934,
+   "hem_row_render": 649.0,
+   "hem_row_photo": 658.0,
+   "cm_per_px": 0.277133,
+   "hem_error_cm": 2.494199,
    "garment_mask": "colour segmentation (#42444f)"
   }
  },
- "mean_iou": 0.904395,
- "hem_error_cm": 2.746481
+ "mean_iou": 0.9055,
+ "hem_error_cm": 2.882601
 }
