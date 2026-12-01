@@ -185,6 +185,8 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
     web/public/privacy.html, terms.html (+ legal.css), try-ons.html: privacy policy and terms (served as /privacy and
                           /terms too, cleanUrls; required for plugin submission), the informational page the plugin links to
     scripts/   Node/TS data scripts: catalog ingest, size-chart parsing -> web/public/catalog.json
+    research/  accuracy research tools (Python + Node, not deployed): BodyM body/size evals, garment geometry, shape lock,
+               Space runs (research/accuracy/README.md)
     pipeline/  LEGACY (unused by the app): Python + bpy 3D mannequin and garments. See Legacy below.
 
 Env (Vercel + .env.local): VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
@@ -579,10 +581,16 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     vercel logs <deployment-url>   # function errors
     npm run catalog                # rebuild web/public/catalog.json from UNIQLO (~20 s; --dry-run, --per-shape N)
     npm run icons                  # re-render the home-screen icons from web/public/favicon.svg (needs Playwright)
+    npm run model-sizes            # UNIQLO's model captions per catalog item -> research/accuracy/data (home connection)
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
 
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases.
+Accuracy: docs/accuracy-research.md (2026-12-01) tests the "physics decides the shape" design stage by stage against
+real data (BodyM: 2,505 people with scan measurements; the shipped sizing code; the Space): size right from height +
+weight 63% tops / 46% pants, 81% / 76% with one tape measurement; photo silhouettes not shipped (clothing-sensitive,
+CC BY-NC data); chart-predicted hem +-2 cm absolute, exact between sizes; next steps N1-N5 with gates. Tools in
+research/accuracy/ (not deployed).
 Distribution: docs/chatgpt-plugin.md (2026-11-11) covers FitRoom as a ChatGPT plugin: the rules (no selling credits or
 upsells inside ChatGPT), ChatGPT's own Try On, and a phased plan that leads with size and fit; the endpoint itself is
 /api/mcp (Contracts, "ChatGPT plugin"), live since 2026-11-11; first tried inside ChatGPT the same day
