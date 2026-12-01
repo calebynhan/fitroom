@@ -15,7 +15,7 @@
   "frames": [
    40,
    80,
-   320
+   440
   ],
   "relax_iters": 400,
   "body_thickness_inner": 0.04,
@@ -26,7 +26,7 @@
   },
   "pose_window": [
    120,
-   240
+   360
   ],
   "friction": null,
   "compression_ratio": 1.0,
@@ -57,7 +57,7 @@
    "min_clearance_m": 0.0086,
    "frames": [
     120,
-    240
+    360
    ],
    "result": {
     "l": {
@@ -135,10 +135,10 @@
    "noise_seed": null,
    "cloth_vertices_inside_body": 0,
    "max_depth_mm": 0.0,
-   "seconds": 2125.5
+   "seconds": 2338.9
   }
  ],
  "clean": true,
- "seconds": 2125.47018,
- "final_sha256": "306b389d97af56116e2ef68f1acb0e624374c7a559ec80aa351c39b30eee2280"
+ "seconds": 2338.878323,
+ "final_sha256": "028a2639cd7f029b3ee588b64f1a62b8fc3859583dcf8cd7dcedd48d62236bf4"
 }
