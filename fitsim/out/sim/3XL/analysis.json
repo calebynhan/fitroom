@@ -4,48 +4,48 @@
  "size": "3XL",
  "garment": "fitsim/out/garment/garment_3XL.json",
  "hem": {
-  "front_mean_m": 0.761151,
-  "back_mean_m": 0.764826,
-  "mean_m": 0.762988,
-  "lowest_m": 0.748253,
-  "highest_m": 0.774274,
+  "front_mean_m": 0.760801,
+  "back_mean_m": 0.764953,
+  "mean_m": 0.762877,
+  "lowest_m": 0.748424,
+  "highest_m": 0.774106,
   "crotch_m": 0.841267,
-  "below_crotch_cm": 7.827865
+  "below_crotch_cm": 7.838962
  },
  "chest": {
   "band_height_m": 1.283812,
-  "course_strain_mean": -0.001742,
-  "max_principal_strain_mean": 0.006311
+  "course_strain_mean": -0.001896,
+  "max_principal_strain_mean": 0.006307
  },
  "girths": {
   "chest": {
    "height_m": 1.283812,
-   "garment_cm": 117.884629,
+   "garment_cm": 117.610441,
    "body_cm": 90.890848,
-   "ease_cm": 26.99378
+   "ease_cm": 26.719592
   },
   "waist": {
    "height_m": 1.082227,
-   "garment_cm": 122.17907,
+   "garment_cm": 122.658258,
    "body_cm": 75.002553,
-   "ease_cm": 47.176518
+   "ease_cm": 47.655705
   },
   "hips": {
    "height_m": 0.918458,
-   "garment_cm": 131.264705,
+   "garment_cm": 131.454417,
    "body_cm": 90.046324,
-   "ease_cm": 41.218381
+   "ease_cm": 41.408092
   }
  },
  "strain": {
-  "course_p05": -0.005067,
-  "course_p95": 0.006428,
-  "max_p95": 0.021597,
-  "max_p99": 0.046199
+  "course_p05": -0.00465,
+  "course_p95": 0.006103,
+  "max_p95": 0.020643,
+  "max_p99": 0.045325
  },
  "distance_to_body_cm": {
-  "median": 2.702284,
-  "p95": 8.091659
+  "median": 2.674886,
+  "p95": 8.069671
  },
  "seams": {
   "gap_max_mm": 0.0,
@@ -63,22 +63,74 @@
  },
  "pose": {
   "arm_from_vertical_deg": 12,
+  "elbow_bend_deg": 15,
+  "min_clearance_m": 0.0086,
   "frames": [
    120,
-   240
+   360
   ],
-  "arms": {
+  "result": {
    "l": {
     "from_deg": 41.111966,
-    "to_deg": 12,
+    "to_deg": 12.0,
     "rotated_deg": 29.111966,
-    "vertices_moved": 2248
+    "vertices_moved": 2248,
+    "upper_from": "default",
+    "shoulder_m": [
+     0.164614,
+     -0.018588,
+     1.414566
+    ],
+    "elbow_m": [
+     0.220159,
+     -0.018184,
+     1.153244
+    ],
+    "elbow_rest_bend_deg": 46.392231,
+    "elbow_bend_deg": 15.0,
+    "fore_from": "elbow_bend_deg",
+    "armpit_contact": {
+     "crossings_before": 20,
+     "crossings_after": 0,
+     "rounds": 2,
+     "vertices_moved": 105,
+     "max_move_mm": 5.14
+    },
+    "clearance_mm": 9.53,
+    "min_clearance_mm": 8.6,
+    "raised_for_clearance_deg": 0.0,
+    "armpit_skin_crossings": 0
    },
    "r": {
     "from_deg": 41.111966,
-    "to_deg": 12,
+    "to_deg": 12.0,
     "rotated_deg": 29.111966,
-    "vertices_moved": 2248
+    "vertices_moved": 2248,
+    "upper_from": "default",
+    "shoulder_m": [
+     -0.164614,
+     -0.018588,
+     1.414566
+    ],
+    "elbow_m": [
+     -0.220159,
+     -0.018184,
+     1.153244
+    ],
+    "elbow_rest_bend_deg": 46.392231,
+    "elbow_bend_deg": 15.0,
+    "fore_from": "elbow_bend_deg",
+    "armpit_contact": {
+     "crossings_before": 20,
+     "crossings_after": 0,
+     "rounds": 2,
+     "vertices_moved": 105,
+     "max_move_mm": 5.14
+    },
+    "clearance_mm": 9.53,
+    "min_clearance_mm": 8.6,
+    "raised_for_clearance_deg": 0.0,
+    "armpit_skin_crossings": 0
    }
   }
  }

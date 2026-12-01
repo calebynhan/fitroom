@@ -15,19 +15,23 @@
   "frames": [
    40,
    80,
-   320
+   440
   ],
   "relax_iters": 400,
   "body_thickness_inner": 0.04,
   "pose": {
-   "arm_from_vertical_deg": 12
+   "arm_from_vertical_deg": 12,
+   "elbow_bend_deg": 15,
+   "min_clearance_m": 0.0086
   },
   "pose_window": [
    120,
-   240
+   360
   ],
   "friction": null,
-  "compression_ratio": 1.0
+  "compression_ratio": 1.0,
+  "noise_seed": null,
+  "retries": 3
  },
  "fabric_solver": {
   "engine": "blender_cloth",
@@ -49,22 +53,74 @@
   "chest_y_centre": -0.032688,
   "pose": {
    "arm_from_vertical_deg": 12,
+   "elbow_bend_deg": 15,
+   "min_clearance_m": 0.0086,
    "frames": [
     120,
-    240
+    360
    ],
-   "arms": {
+   "result": {
     "l": {
      "from_deg": 41.111966,
-     "to_deg": 12,
+     "to_deg": 12.0,
      "rotated_deg": 29.111966,
-     "vertices_moved": 2248
+     "vertices_moved": 2248,
+     "upper_from": "default",
+     "shoulder_m": [
+      0.164614,
+      -0.018588,
+      1.414566
+     ],
+     "elbow_m": [
+      0.220159,
+      -0.018184,
+      1.153244
+     ],
+     "elbow_rest_bend_deg": 46.392231,
+     "elbow_bend_deg": 15.0,
+     "fore_from": "elbow_bend_deg",
+     "armpit_contact": {
+      "crossings_before": 20,
+      "crossings_after": 0,
+      "rounds": 2,
+      "vertices_moved": 105,
+      "max_move_mm": 5.14
+     },
+     "clearance_mm": 9.53,
+     "min_clearance_mm": 8.6,
+     "raised_for_clearance_deg": 0.0,
+     "armpit_skin_crossings": 0
     },
     "r": {
      "from_deg": 41.111966,
-     "to_deg": 12,
+     "to_deg": 12.0,
      "rotated_deg": 29.111966,
-     "vertices_moved": 2248
+     "vertices_moved": 2248,
+     "upper_from": "default",
+     "shoulder_m": [
+      -0.164614,
+      -0.018588,
+      1.414566
+     ],
+     "elbow_m": [
+      -0.220159,
+      -0.018184,
+      1.153244
+     ],
+     "elbow_rest_bend_deg": 46.392231,
+     "elbow_bend_deg": 15.0,
+     "fore_from": "elbow_bend_deg",
+     "armpit_contact": {
+      "crossings_before": 20,
+      "crossings_after": 0,
+      "rounds": 2,
+      "vertices_moved": 105,
+      "max_move_mm": 5.14
+     },
+     "clearance_mm": 9.53,
+     "min_clearance_mm": 8.6,
+     "raised_for_clearance_deg": 0.0,
+     "armpit_skin_crossings": 0
     }
    }
   },
@@ -74,6 +130,15 @@
   "rest_shape_length_error_mean_pct": 0.048277,
   "rest_shape_length_error_max_pct": 1.244231
  },
- "seconds": 1364.10691,
- "final_sha256": "62ca81c7cadf4e2eb01594d16752b15007b682e749b0809460a07516d21eea98"
+ "attempts": [
+  {
+   "noise_seed": null,
+   "cloth_vertices_inside_body": 0,
+   "max_depth_mm": 0.0,
+   "seconds": 1607.0
+  }
+ ],
+ "clean": true,
+ "seconds": 1606.950874,
+ "final_sha256": "bf989bb493af90bc41ea040a64d9450a6b82380016e6616541a18deb6b8b26d5"
 }
