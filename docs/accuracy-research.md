@@ -1,8 +1,8 @@
 # Making FitRoom accurate: research log, 2026-12-01
 
 Status: all four stages tested; the sizing fix from S2 and a photo tip from I1 shipped. The garment geometry is
-calibrated against UNIQLO's own model photos (G2). The hem lock (I3) works in research code; building it into the app
-is next step N2.
+calibrated against UNIQLO's own model photos (G2). The hem lock (I3) is ported to the browser and on the dev eval
+page; turning it on for shoppers is the rest of N2.
 
 This log tests the system design "Accurate Virtual Try-On" (Nov 30, 2026): physics decides the garment's shape, the
 image model only fills in pixels; calibrate garments against brand model photos; derive every size from the size chart;
@@ -237,7 +237,7 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
 | The chart predicts where a size sits on a body | Calibrated on 24 UNIQLO model photos: hem MAE 2.8 cm; exact between sizes | Use for the hem lock (N2) |
 | The try-on shows the product's length | No: it follows the shopper's own clothes at 0.48 (trousers: copies turn-ups) | Photo tip shipped; hem lock (N2) |
 | The garment photo can steer size | Weak (0.18) with side effects | Rejected |
-| A 2D hem lock can show each size from one pass | Residual 0.5-1.3 cm, no visible seam | Build into the app after N2's check |
+| A 2D hem lock can show each size from one pass | Residual 0.5-1.3 cm (tee), 0.1-0.4 cm (sweater), no visible seam | Ported to the browser (eval page); in the app after N2's check |
 
 ## Next steps, by value
 
@@ -246,9 +246,14 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   `npm run model-sizes` from a home connection lists them and may carry the captions as data), front-on poses only,
   and per-fit constants (relaxed / oversized cuts hang differently). Width and sleeves need front-on, arms-down photos
   (the owner's own, N2).
-- **N2. Show the size in the photo honestly.** Port the hem lock and checker to the browser (pose landmarks are
-  already there; scale from the stated height), lock the top's hem for the size bought and render the comparison size
-  from the same pass. First check the absolute hem on the owner's own photos: known height, and a tee of their own
+- **N2. Show the size in the photo honestly.** *Browser port done (2026-12-01):* web/src/tryon/hemLock.ts (scale from
+  the shoulder-to-hip landmarks and the stated height, the calibrated hem, the checker with the calibration's
+  exclusions as fail-safes: tucked, hands in front, no hem, a move over 8 cm; the remap) with unit tests, and on the
+  dev eval page (eval.html: a height field; every top is shown locked to S, M and L). In Chromium on the saved Space
+  results it agrees with the Python within 0.4 cm when both read the photo's landmarks, ~0.1-0.2 s a size. Landmarks
+  read on a bulky sweater sit ~2 cm differently from the photo's own, so the app reads the photo's (the same for every
+  size). Still to do: lock the top's hem for the size bought in the app and render the comparison size from the same
+  pass. First check the absolute hem on the owner's own photos: known height, and a tee of their own
   whose body length they measure; predicted vs actual hem says whether the G1 constants hold. Gate: hem within 1.5 cm on
   those photos, the locked hem within 1 cm of target and no visible seam at 2x on 10 photos. Then sleeves (the same
   remap along the arm).

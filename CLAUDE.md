@@ -149,6 +149,9 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
       tryon/composite.ts  sharper results: the model's output only where the clothes changed (solid per-row region,
                           feathered, sharpened by how much it is enlarged), put back into its crop box (fading to the
                           photo at inner edges), the photo everywhere else (compositePass)
+      tryon/hemLock.ts    the hem lock (dev eval page only so far, docs/accuracy-research.md N2): where a size's hem ends on
+                          this body (TAU, EPS from UNIQLO's model photos), where the try-on drew it, the remap between;
+                          fail-safe (tucked, hands in front, no hem, > 8 cm) = the photo as drawn
       tryon/shoot.ts      the front: top, then bottoms on that result (side photo on request); each pass starts from
                           the previous composite; finished passes (composites) reused; partial photo kept; quota stops
                           the rest
@@ -235,7 +238,8 @@ follows what the shopper is wearing (2026-12-01, docs/accuracy-research.md I1: t
 the product's hem 5.7 cm; over rolled khakis the trousers stopped high and got an invented turn-up), hence the photo
 tip "trousers full length with cuffs down, a top that isn't cropped". A 2D hem lock on the result (research/accuracy/
 shapelock.py: move the hem to the chart's row for a size, stretching only the strip below) fixes it for tops within
-0.5-1.3 cm and gives every size from one pass; not in the app yet (next step N2). Where the chart's hem lands is
+0.5-1.3 cm and gives every size from one pass; in the browser as tryon/hemLock.ts, used by the dev eval page only
+(turning it on for shoppers is next step N2). Where the chart's hem lands is
 calibrated on UNIQLO's catalogue photos, which print "Height:6'/183cm Size:L" in the image (research/accuracy/
 ocr_captions.py, calibrate_models.py): from pose landmarks and stature, cm per px = 0.304 x stature / shoulder-to-hip
 landmark distance, and a top's body length starts 0.062 x stature above the shoulder landmarks (24 photos, hem MAE

@@ -7,6 +7,7 @@ import { bodyOf } from '../photos/body';
 import { preparePhoto } from '../photos/prepare';
 import { skinColouredHex } from '../tryon/composite';
 import { loadGarmentPhoto } from '../tryon/garment';
+import { lockTopHem } from '../tryon/hemLock';
 import { dressPass } from '../tryon/pass';
 import { garmentUrl, runSpace, SpaceError } from '../tryon/space';
 import { flags, scoreTryOn, type TryOnScores } from './metrics';
@@ -37,6 +38,8 @@ const results: {
   seconds?: number;
   scores?: TryOnScores;
   flags?: string[];
+  /** Hem lock per size: cm moved, or why it was left as drawn. */
+  locks?: Record<string, number | string>;
   error?: string;
 }[] = [];
 /** Scores are computed on the finished photo drawn at this width (the same for both framings, so detail compares). */
@@ -67,7 +70,7 @@ async function run(): Promise<void> {
   const table = document.createElement('table');
   table.style.cssText = 'border-collapse:collapse;font-size:12px';
   table.innerHTML =
-    '<tr><th>person</th><th>garment</th><th>result</th><th>changed</th><th>above garment</th><th>colour dE</th><th>lightness</th><th>detail</th><th>flags</th></tr>';
+    '<tr><th>person</th><th>garment</th><th>result</th><th>changed</th><th>above garment</th><th>colour dE</th><th>lightness</th><th>detail</th><th>flags</th><th>hem lock (S / M / L)</th></tr>';
   $('out').replaceChildren(table);
   const crop = $<HTMLSelectElement>('framing').value === 'crop';
   const framing = crop ? 'crop (app)' : 'whole photo';
@@ -107,6 +110,16 @@ async function run(): Promise<void> {
           fabric: FABRIC[item.slot],
         });
         row.flags = flags(row.scores);
+        // the hem lock: the same photo with the hem where each size ends on this body (tops only; needs landmarks)
+        const lockCells: string[] = [];
+        const stature = Number($<HTMLInputElement>('height').value);
+        if (item.slot === 'top' && body && stature >= 140 && stature <= 215 && item.sizeChart) {
+          for (const size of ['S', 'M', 'L'].filter((z) => item.sizeChart![z]?.garment?.lengthCm)) {
+            const lock = await lockTopHem(shown, person.dataUrl, body, stature, item.sizeChart[size].garment!.lengthCm!);
+            row.locks = { ...row.locks, [size]: 'skipped' in lock ? lock.skipped : lock.movedCm };
+            lockCells.push('skipped' in lock ? `${size}: left as drawn (${lock.skipped})` : `<img src="${lock.image}" height="180"><br>${size}: ${lock.movedCm > 0 ? '+' : ''}${lock.movedCm} cm`);
+          }
+        }
         const s = row.scores;
         const tr = document.createElement('tr');
         tr.append(
@@ -119,6 +132,7 @@ async function run(): Promise<void> {
           cell(s.lightnessD?.toFixed(1) ?? '-'),
           cell(s.detail?.toFixed(2) ?? '-'),
           cell(row.flags.join('<br>') || 'ok'),
+          cell(lockCells.join('<br>') || '-'),
         );
         table.append(tr);
       } catch (err: unknown) {
