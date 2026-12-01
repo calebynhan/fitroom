@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
-from geom import pose, frame, predict_top, garment_mask, measure_top, mid, torso_box
+from geom import pose, frame, predict_top, predict_top_hem_landmarks, garment_mask, measure_top, mid, torso_box
 from shapelock import lock_hem
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +33,9 @@ def main(person, stature, item_id, colour, out_dir, results):
         meas = measure_top(m, p, f)
         s = f['s']
         pred = {size: predict_top(p, f, stature, 92.0, spec['garment']) for size, spec in item['sizeChart'].items() if spec.get('garment')}
+        for size, spec in item['sizeChart'].items():  # hem rows from the calibrated landmark predictor (N1)
+            if size in pred and spec['garment'].get('lengthCm'):
+                pred[size]['hem_y'] = predict_top_hem_landmarks(p['pts'], stature, spec['garment']['lengthCm'])[0]
         hem_cm = (f['floor'] - meas['hem_y']) * s if meas['hem_y'] is not None else None
         row = dict(result=Path(path).name, cm_per_px=round(s, 3), hem_above_floor_cm=round(hem_cm, 1) if hem_cm else None,
                    width_cm=round(meas['width_cm'], 1) if meas['width_cm'] else None,

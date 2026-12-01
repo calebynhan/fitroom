@@ -157,3 +157,16 @@ def measure_bottom(m, p, f):
         cols = [np.flatnonzero(m[:, c]).max() for c in range(x - half, x + half + 1, 2) if 0 <= c < m.shape[1] and m[:, c].any()]
         out.append(round((f['floor'] - float(np.median(cols))) * s, 1) if cols else None)
     return dict(hem_above_floor_cm=out)
+
+
+# Calibrated on UNIQLO's catalogue photos (calibrate_models.py, 2026-12-01): 40 standing models for the scale, 24 tops
+# with a visible, untucked hem for where a top's body length starts. Leave-one-out hem error MAE 2.8 cm.
+TAU = 0.304  # shoulder-midpoint to hip-midpoint landmark distance / stature
+EPS = 0.062  # a top's body length starts this x stature above the shoulder landmarks' midpoint
+
+
+def predict_top_hem_landmarks(pts, stature_cm, length_cm):
+    """Hem row (pixels) from pose landmarks only: no floor or head needed (works on cropped photos)."""
+    sh, hp = mid(pts, 11, 12), mid(pts, 23, 24)
+    s = TAU * stature_cm / float(np.linalg.norm(hp - sh))  # cm per pixel
+    return sh[1] + (length_cm - EPS * stature_cm) / s, s

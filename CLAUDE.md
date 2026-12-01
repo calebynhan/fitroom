@@ -235,7 +235,11 @@ follows what the shopper is wearing (2026-12-01, docs/accuracy-research.md I1: t
 the product's hem 5.7 cm; over rolled khakis the trousers stopped high and got an invented turn-up), hence the photo
 tip "trousers full length with cuffs down, a top that isn't cropped". A 2D hem lock on the result (research/accuracy/
 shapelock.py: move the hem to the chart's row for a size, stretching only the strip below) fixes it for tops within
-0.5-1.3 cm and gives every size from one pass; not in the app yet (next step N2). Sizes are not in
+0.5-1.3 cm and gives every size from one pass; not in the app yet (next step N2). Where the chart's hem lands is
+calibrated on UNIQLO's catalogue photos, which print "Height:6'/183cm Size:L" in the image (research/accuracy/
+ocr_captions.py, calibrate_models.py): from pose landmarks and stature, cm per px = 0.304 x stature / shoulder-to-hip
+landmark distance, and a top's body length starts 0.062 x stature above the shoulder landmarks (24 photos, hem MAE
+2.8 cm). Sizes are not in
 the look key: changing a size keeps the photo.
 Limits: the Space runs one job at a time for everyone (queue max 30). ZeroGPU daily quota (docs, 2026-11-10):
 unauthenticated 2 GPU-minutes, free account 5, PRO 40; it resets 24 h after the first use. Anonymous visitors get a few
