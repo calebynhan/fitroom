@@ -186,6 +186,19 @@ def test_photo_alignment_and_arm_angles():
     assert np.allclose(v.px(np.array([[0.1, 0.0, 0.2]])), [[510.0, 980.0]])   # wearer's left -> image right, up -> up
 
 
+def test_perspective_view():
+    from photo_compare import View
+    pivot = np.array([0.0, 0.0, 0.93])
+    pts = np.array([[0.1, 0.0, 1.4], [-0.2, -0.15, 0.85], [0.0, 0.1, 1.1]])
+    ortho = View(6.0, 0.0, pivot, 1.0, np.eye(2), np.zeros(2)).cam(pts)[0]
+    far = View(6.0, 0.0, pivot, 1.0, np.eye(2), np.zeros(2), cam_h=1.55, dist=1e7).cam(pts)[0]
+    assert np.ptp(far - ortho, axis=0).max() < 1e-6          # far away = orthographic up to a shift
+    near = View(0.0, 0.0, pivot, 1.0, np.eye(2), np.zeros(2), cam_h=1.55, dist=3.0)
+    # in the pivot's plane the scale is exact; a hem 19 cm nearer the camera and 0.7 m below it looks lower and bigger
+    a, b = near.cam(np.array([[0.0, 0.0, 0.85], [0.0, -0.19, 0.85]]))[0]
+    assert abs(a[1] - 0.70) < 1e-12 and abs(b[1] - 0.70 * 3.0 / 2.81) < 1e-12
+
+
 def test_measured_garment_conversion():
     from measured import chart_row, rules
     g = {"name": "x", "size": "S", "measuredFlat": {"chestCm": 52, "lengthCm": 70, "shoulderCm": 46,

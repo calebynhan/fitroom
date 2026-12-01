@@ -45,6 +45,7 @@ Unit tests: `.venv/bin/python -m pytest fitsim/tests -q`. Numbers for the report
 | 8 Shortcut | `shortcut.py` | UNIQLO product photo, size chart, composition | `out/shortcut/` (estimate, pattern, sim, `shortcut_vs_main.json`) |
 | Pose from a photo | `pose_from_photo.py PHOTO --name <n>` | a photo of you (read, never stored) | `out/pose/<n>.json` (arm directions, trusted joints, landmark pixels) |
 | Photo comparison | `photo_compare.py PHOTO --pose ... --sim ...` | photo, pose.json, a simulation | `out/photo/<n>/compare.json` (+ overlay / side-by-side images, gitignored) |
+| Photo comparison self-test | `photo_selftest.py [--sim ...] [--lean/--cam-height --cam-dist]` | a simulation | `out/photo_selftest/<n>/selftest.json` (what the comparison reports on a render of the simulation itself, truth 0; the render's landmarks, for `photo_compare.py --anchors-from`) |
 | Noise test | `noise.py` | a garment | `out/noise/<id>/noise.json` (spread of every metric over 10-micrometre body jitter) |
 
 ## Inputs (`inputs/`, at the repo root)

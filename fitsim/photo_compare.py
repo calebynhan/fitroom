@@ -12,6 +12,14 @@ of the shoulder width vs the rig's 0.69 on the family photo), while shoulder wid
 within 0.5%. Residuals are reported; they include the orthographic approximation (a phone a few metres away; no
 camera.json for this photo).
 
+That default is BIASED (photo_selftest.py, 2026-12-01: on a render of the simulation itself, truth 0, it reports the
+hem 3.3-9.2 cm too low). The pose models' hips sit 1-7.5 cm below the rig's hip joints and follow the shirt's hem
+(~0.3 cm per cm), and their torso-lean reading barely depends on the true lean (reads 7-18 deg for true -8..18), while
+a front hem ~19 cm ahead of the hip joints moves 3 cm in the image between 0 and 9.5 deg. Better: --fit shoulders
+(scale from shoulder width, which the body is fitted to by tape), --anchors-from a photo_selftest.py output (the pose
+models' landmarks on a render of the same simulation, like for like) and a perspective camera (--cam-height,
+--cam-dist) placed from the photo's horizon; the hem then still depends on the camera distance (~1.2 cm per metre).
+
 Measured the same way on the photo and on the render of the simulation (cm, through the fitted scale):
   * hem at the centre: along the torso's long axis, the first dark (trousers) pixel below the hips in the photo, the last
     garment pixel in the render (also 8 cm to each side of the axis); the front neckline at the centre the same way upward (shirt -> neck), and the two
@@ -344,6 +352,23 @@ def main(argv=None) -> int:
                         "sim_minus_photo_cm": round((i_sm - i_ph) * cm, 2),
                         "photo_px": (start + down * i_ph).round(1).tolist(),
                         "sim_px": (start + down * i_sm).round(1).tolist()}
+
+    # hem profile across the shirt (every 2 cm from 14 cm right to 14 cm left of the axis): its curve shows how far the
+    # front stands off the body when the camera is above (a forward hem centre looks lower than the sides)
+    prof = []
+    for off_cm in range(-14, 15, 2):
+        side = "r" if off_cm > 0 else ("l" if off_cm < 0 else "c")
+        if side in a.skip_edges and abs(off_cm) > 8:
+            continue
+        start = hip_mid + across * (off_cm / cm)
+        far = start + down * (40 / cm)
+        n = int(np.linalg.norm(far - start))
+        i_ph = first_run(sample_line(cls, start, far, n), [3], 0, 5)
+        i_sm = first_run(sample_line(scls, start, far, n), [0, 2], 0, 3)
+        if i_ph is not None and i_sm is not None:
+            prof.append({"right_of_axis_cm": off_cm, "photo_cm_below_hip_line": round(i_ph * cm, 2),
+                         "sim_cm_below_hip_line": round(i_sm * cm, 2)})
+    res["hem_profile"] = {"points": prof, "note": "not a single number; sim_minus_photo per point = sim - photo"}
 
     # front neckline at the centre: from the shoulder line up the torso axis, where the shirt gives way to the neck
     top = sh_mid - down * (15 / cm)

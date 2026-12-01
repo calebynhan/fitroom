@@ -1,4 +1,4 @@
-# Physics fit pipeline: results (2026-11-30, updated the same day: rounds 2, 3 and 4)
+# Physics fit pipeline: results (2026-11-30, updated the same day: rounds 2, 3 and 4; round 5 on 2026-12-01)
 
 Every number below is read from the stage outputs in `fitsim/out/` (`fitsim/summary.py` prints them).
 **No input in `inputs/` existed**, so every result runs on labelled placeholders (list at the end). The pipeline is
@@ -13,10 +13,98 @@ built and verified as machinery; whether it matches reality is unknown until rea
 | 3 Simulation | **PASS, one known defect** | Blender cloth: stitched, draped in the A-pose, then arms lowered to a natural stance (round 2); welded seams, per-vertex strain map. Stayed on Blender (see "Warp"). Round 4: lowering the arm makes the posed body pass through itself at the armpit, and 2 of 5 noise runs trapped cloth there (hem lifted up to 0.9 cm). Fix next. |
 | 4 Sizes | **PASS** | All 8 sizes graded to the chart (worst error 0.0001 cm) and simulated. |
 | 5 Checks | **PASS** | Two runs bitwise identical. XXS: chest strain 4.90 % vs 0.86 % for S; hem 5.5 cm higher. |
-| 6 Validation | **BUILT; NOT RUN (no protocol photos)** | Self-test on pseudo-photos passes: IoU 0.995 identity, hem error within 0.25 cm of truth. Round 4: your family photo, placed by your body landmarks: neckline 0.95 cm, right sleeve end 1.2 cm and right side 0.1 cm off; hem 2.3–2.9 cm lower than yours. |
+| 6 Validation | **BUILT; NOT RUN (no protocol photos)** | Self-test on pseudo-photos passes: IoU 0.995 identity, hem error within 0.25 cm of truth. Round 5: round 4's comparison with your family photo was biased: on a render of the simulation itself (truth 0) it reports the hem 3.3–9.2 cm low. Corrected (shoulders, like-for-like landmarks, camera at least 1.5 m up from the horizon), the simulated front hem looks 4.0–6.5 cm lower than yours, ±2 cm for scale. The length definition and the lengthwise fabric stiffness each account for 1.4–2.5 cm. |
 | 7 Tuning | **CANNOT EVALUATE: STOP** | Needs photos of two sizes. The self-test recovers a known fabric exactly, but that test is circular by design. |
 | 8 Shortcut | **RAN; shortcut unusable for this item** | UNIQLO's flat-lay is styled (sides folded under): chest reads 22.7 cm narrow, length 9.7 cm long. |
 | 9 Integration | **NOT STARTED** | Gated on step 7 passing and on your go-ahead. |
+
+## Round 5 (2026-12-01): why the hem looked 2–3 cm low against your photo
+
+**Short answer.** The comparison itself was wrong, by more than the gap. Fixed, this photo still can't measure the hem
+to 2 cm: it has no scale and no record of where the camera was. Its best reading is that the simulated front hem
+looks 4–7 cm lower than yours, not 2–3 cm. Part of that has known causes in the simulation's inputs (below); a tape
+measure settles the rest.
+
+**1. The comparison was biased (new: `photo_selftest.py`).** It renders the simulation itself as a photo (whole body,
+dark trousers, your skin colour, a grass-green background, cropped like your photo) and runs the same pose models and
+the same comparison on it. The right answer is 0 everywhere. What the round-4 method reported instead:
+
+| synthetic photo | models' torso-lean reading | models' hips vs the true hip joints | hem reported (truth 0) |
+|---|---|---|---|
+| front, no tilt, cropped like yours | 10.4° | 2.2 cm low | +4.9 cm |
+| front, no tilt, whole body | 7.0° | 1.6 cm low | +3.5 cm |
+| tilted −8° / +9.5° / +18° | 10.8° / 14.7° / 17.8° | 0.8 / 3.3 / 3.3 cm low | +6.3 / +4.6 / +3.6 cm |
+| camera 1.55 m high, 2 / 3 / 4 m away | 9.5° / 9.2° / 10.8° | 7.5 / 4.9 / 4.1 cm low | +9.2 / +6.8 / +6.4 cm |
+| XXS / your S / L shirt (front, no tilt) | 11.6° / 10.4° / 10.6° | 1.8 / 2.2 / 3.8 cm low | +4.2 / +4.9 / +7.2 cm |
+
+- **The hips weren't a body reference.** MediaPipe puts them 1–7.5 cm below the hip joints, and they move with the
+  shirt: 0.2 cm (front view) to 0.3 cm (from above) for every centimetre the hem moves. Aligning on them builds part
+  of the answer into the alignment.
+- **The tilt reading means almost nothing.** It reads 7–18° whatever the true tilt (−8° to +18°), and your photo's
+  9.5° came from it. That matters here, because the simulated front hem hangs 19 cm in front of the hip joints, 8.6 cm
+  off your stomach. Between 0° and 9.5° of tilt it moves 3 cm in the image.
+
+**2. A comparison that holds up on the self-test.**
+- **Shoulders only.** Scale and position come from your two shoulders. The body is fitted to your taped 45 cm
+  shoulder breadth, and the models' shoulders sit 0–1.5 cm from the joints in every test.
+- **Like for like.** The simulation's landmarks are where the same models put them on a render of the simulation,
+  instead of the rig's joints. This cancels the models' own definitions.
+- **A real camera.** The horizon crosses you at about chin height, and the flower beds behind you line up with your
+  neck (about 1.50 m, a lower bound). So the phone was at least 1.5 m up, 70 cm above your hem, and the comparison
+  now uses a perspective camera at 1.55 m. The photo is a zoomed screenshot, so the distance is unknown: 2–4 m.
+
+On synthetic photos this method returns 0 when the camera is right. A camera distance off by 1 m moves the hem
+0.9–2.1 cm.
+
+**3. What it says about your photo** (sim minus photo, + = simulated hem lower):
+
+| camera | hem, centre | hem, 8 cm right | neckline | right side at the waist |
+|---|---|---|---|---|
+| perspective, 1.55 m high, 2 m away | +6.5 | +6.9 | +1.0 | +0.7 |
+| perspective, 1.55 m high, 3 m away | +5.2 | +5.7 | +1.1 | +1.1 |
+| perspective, 1.55 m high, 4 m away | +4.0 | +4.5 | +1.0 | +1.2 |
+| orthographic (far away), tilt −8° / 0° / +9.5° | −1.2 / +1.1 / +2.0 | −0.3 / +1.8 / +2.5 | +0.4 / +1.2 / +1.8 | +0.7 / +0.8 / +0.7 |
+
+- **The orthographic rows can't apply to this photo.** A camera at least 1.5 m up, a few metres away, sees your hem
+  from about 10–16° above. They're kept to show how much the camera decides.
+- **Adding the hips back** (like for like) gives −0.6 to −1.0 cm, but they don't fit: 1.3–1.8 cm residual. On the
+  render the models stretch the torso to 54 cm; on your photo it's 48 cm at the same shoulder scale. The render looks
+  realistic at the shoulders and face, but not at the hips (no real trousers, and a gap between the legs).
+- **Scale is the remaining uncertainty.** Your eye spacing, at an average 6.4 ± 0.35 cm, gives a scale 3.4 % smaller
+  than your shoulders do. That's 1.9 cm more gap, so shoulders and eyes agree within the eye spacing's own spread. The
+  torso, which follows the hem, is the outlier at 10 % larger. Allow ±2 cm on the hem for scale alone.
+- **Neckline.** It sits 1.0–1.1 cm below your collar's top edge. The simulation has no collar rib (about 1.5–2 cm
+  on a tee), so its neck seam is level with yours, or up to 1 cm higher: the shirt isn't hanging lower at the neck.
+- **Hem shape.** Across the middle 14 cm your hem is flat (0.3 cm variation). Toward your right side seam it rises
+  3 cm, where your arm reaches out to the boy. The simulated hem, seen from 1.55 m, dips 0.9–1.7 cm at the centre. So
+  your shirt's front probably stands off your stomach less than the simulated one does.
+
+**4. What in the simulation makes it hang longer:**
+
+| cause | effect on the front hem | how it was measured |
+|---|---|---|
+| You measured the length from the top of the shoulder, not the back neck seam (shirt 2 cm shorter than simulated) | hem 1.9 cm higher; photo gap 1.4–2.5 cm smaller | simulated (`out/sim/hem_len68`) |
+| Fabric too stretchy lengthwise. Blender's cloth takes one stiffness, so the placeholder's crosswise value (25 % stretch at 5 N) was used everywhere; lengthwise it is 8 % | front hem 0.6 cm higher, back 1.9 cm; the front stands 5.5 cm off your stomach instead of 8.3; photo gap 1.4–2.5 cm smaller | simulated with the lengthwise value everywhere (`out/sim/hem_wale`). An upper bound: crosswise gets stiffer too (chest strain 1.1 → 3.2 %) |
+| The front standing off your stomach (8.3 cm), seen from 1.55 m up | each 1 cm of standoff looks 0.2–0.35 cm lower (camera 4–2 m away) | geometry |
+| Your right arm as in the photo | 0.1 cm at the centre | simulated (`out/sim/snowpeak_s_photo`; clean on the third attempt) |
+| Trousers (the simulation has none) | not measured | – |
+| The photo's scale | ±2 cm | eye spacing vs shoulders |
+
+- **Each measured cause removes 1.4–2.5 cm** of the 4.0–6.5 cm gap. Together they could plausibly account for most of
+  it, which is as far as this photo can resolve.
+- **None of them is known yet.** They are the length definition and two placeholder fabric values. The measurements
+  below and the fabric tests in the README replace guesses with numbers.
+
+**5. What would settle it, in about five minutes with a tape:**
+1. Wearing the Snow Peak S untucked, standing relaxed with arms at your sides, shoes off: measure from the floor to
+   the hem at the front centre and at the right side seam. Simulation: 84.9 cm and about 84.6 cm.
+2. Your inseam: press a book up between your legs and measure from the floor to its top edge. Simulated body: 84.1 cm,
+   from your estimate of 84.
+3. The shirt laid flat: from the top of the shoulder where it meets the collar, straight down to the hem; and the
+   collar rib's width. The pattern assumes 72.0 cm (70 from the back neck seam + 2.0 cm back neck drop, a drafting
+   convention).
+
+None of these needs a camera.
 
 ## Round 4: pose from your photo (photo plan, step 1), and what it uncovered
 

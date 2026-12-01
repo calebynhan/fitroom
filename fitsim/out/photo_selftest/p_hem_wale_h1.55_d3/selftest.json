@@ -1,0 +1,131 @@
+{
+ "stage": "photo_selftest",
+ "name": "p_hem_wale_h1.55_d3",
+ "sim": "fitsim/out/sim/hem_wale",
+ "true_view": {
+  "turn_deg": 6.0,
+  "lean_deg": 0.0,
+  "cam_height_m": 1.55,
+  "cam_dist_m": 3.0
+ },
+ "crop_below_hip_joints_cm": 28.0,
+ "skin_rgb": [
+  0.731,
+  0.522,
+  0.447
+ ],
+ "pose_models_read": {
+  "turn": -1.41,
+  "lean": 12.57,
+  "roll": -5.77
+ },
+ "anchor_offsets_vs_rig_joints": {
+  "l_shoulder": {
+   "down_cm": -1.2,
+   "out_cm": 0.95,
+   "heavy": {
+    "down_cm": -0.59,
+    "out_cm": 0.8
+   },
+   "lite": {
+    "down_cm": -1.8,
+    "out_cm": 1.09
+   }
+  },
+  "r_shoulder": {
+   "down_cm": -1.08,
+   "out_cm": -0.15,
+   "heavy": {
+    "down_cm": -0.78,
+    "out_cm": -0.08
+   },
+   "lite": {
+    "down_cm": -1.39,
+    "out_cm": -0.21
+   }
+  },
+  "hip_mid": {
+   "down_cm": 3.97,
+   "out_cm": 0.62,
+   "heavy": {
+    "down_cm": 5.66,
+    "out_cm": 0.87
+   },
+   "lite": {
+    "down_cm": 2.29,
+    "out_cm": 0.36
+   }
+  },
+  "l_hip": {
+   "down_cm": 4.02,
+   "out_cm": -0.5,
+   "heavy": {
+    "down_cm": 5.76,
+    "out_cm": 0.22
+   },
+   "lite": {
+    "down_cm": 2.28,
+    "out_cm": -1.21
+   }
+  },
+  "r_hip": {
+   "down_cm": 3.92,
+   "out_cm": -1.82,
+   "heavy": {
+    "down_cm": 5.55,
+    "out_cm": -1.61
+   },
+   "lite": {
+    "down_cm": 2.29,
+    "out_cm": -2.02
+   }
+  }
+ },
+ "comparison_bias_sim_minus_photo_cm": {
+  "hem_r8": 5.26,
+  "hem_l8": 5.7,
+  "collar_centre": 0.89,
+  "sleeve_r": 2.01,
+  "sleeve_l": 2.46,
+  "edge_r_below_sleeve": 1.23,
+  "edge_l_below_sleeve": 4.03,
+  "edge_r_waist": 0.95,
+  "edge_l_waist": 2.01
+ },
+ "comparison_alignment": {
+  "fit": [
+   "l_shoulder",
+   "r_shoulder",
+   "hip_mid"
+  ],
+  "anchors": "rig joints (upperarm heads, thigh heads)",
+  "view_source": "pose models' reading; perspective camera 1.55 m high, 3 m away",
+  "cm_per_px": 0.0559,
+  "roll_deg": 0.24,
+  "turn_deg": -1.41,
+  "lean_deg": 12.57,
+  "landmark_residual_cm": {
+   "l_shoulder": 2.1,
+   "r_shoulder": 2.09,
+   "hip_mid": 1.47
+  },
+  "rms_residual_cm": 1.91,
+  "hip_width_not_fitted": {
+   "photo_cm": 18.2,
+   "rig_joints_cm": 22.61
+  }
+ },
+ "view": {
+  "s": 1612.903226,
+  "t": [
+   559.983666,
+   439.682188
+  ],
+  "pivot": [
+   0.0,
+   0.007736,
+   0.931675
+  ]
+ },
+ "note": "The synthetic photo is the simulation itself, so every comparison number should be 0; what is not 0 is the method's bias (pose models on this body + orthographic alignment)."
+}

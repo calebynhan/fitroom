@@ -620,7 +620,7 @@ cloth there): pose.armpit_contact pushes only vertices of faces that cross the c
 (nearest-face pushes and moving both skins diverged); the arms lower over 240 frames (120 still trapped cloth in 1 of 5;
 low friction is worse); simulate.py retries a run with cloth inside the body; the collider's inner thickness does
 nothing for cloth (soft bodies only); fold-dependent metrics (chest strain, side at the waist) vary run to run, the hem doesn't
-(noise.py).
+(noise.py). Round 5 (2026-12-01): photo_selftest.py runs the photo comparison on a render of the simulation (truth 0): aligning on MediaPipe's hips biased the hem 3.3-9.2 cm (its hips sit 1-7.5 cm below the joints and follow the hem ~0.3 cm/cm; its torso-lean reading is nearly uninformative); compare with --fit shoulders --anchors-from <selftest> and a perspective camera placed from the photo's horizon. On the family photo the simulated front hem then looks 4.0-6.5 cm low (+-2 cm scale); the length definition (back neck seam vs shoulder top) and Blender's single (crosswise) fabric stiffness each explain 1.4-2.5 cm (fitsim/REPORT.md round 5).
 
     .venv/bin/python fitsim/run.py status     # which inputs are real
     .venv/bin/python fitsim/run.py all        # every stage (~45 min on 4 CPUs)
