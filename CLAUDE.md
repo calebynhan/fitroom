@@ -255,7 +255,8 @@ tip "trousers full length with cuffs down, a top that isn't cropped". The hem lo
 since 2026-12-01): the hem the model drew is read on the photo wearing only the top (shoot.ts keeps it as the done
 state's `top`) and moved to where the top's size ends on the shopper (tryon/hemLock.ts, hemShown.ts), stretching or
 compressing only the strip below it; 0.1-1.3 cm from target on the test photos, every size from one pass. Front photos
-only; tucked hems, hands in front, no readable hem or a move > 8 cm leave the photo as drawn; the frame and lightbox
+only; tucked hems, hands in front, no readable hem (also: a top over trousers of its own colour in the shopper's photo)
+or a move > 8 cm leave the photo as drawn; the frame and lightbox
 caption say "hem at size S" when it moved. Width stays as drawn.
 Sleeve lock (2026-12-02, tryon/sleeveLock.ts, docs/accuracy-research.md G3): a tee's sleeve ends are moved the same way,
 along the upper arm, to (sleeve length from the centre back - 0.129 x stature) below the shoulder landmark (KAPPA: 31
@@ -288,15 +289,24 @@ trousers passed for tee) and moved every size from the wrong row under a caption
 (1) the trousers pass of a front photo keeps the top (tryon/keepTop.ts, `PassGarment.keepTop`, compositePass's `keep`):
 the photo wearing the top stays wherever the top is, i.e. above its hem (followed down the fabric per column, so not
 the shadow under it), across the hem's columns and out to the top's own edge or the dark strip beside an arm (never
-skin); tucked tops and unreadable hems keep nothing. The same saved Space output composited again: the finished hem is
-the top pass's (row 518 = 518) and XS-XL land within 0.1 cm. (2) `pickHem` is gone: the hem is read only on the photo
-wearing the top, and `sameHem` checks that the finished photo still has it (the 3 cm above the hem, at most 10%
-changed); if not, the photo stays as drawn (`redrawn`), which is what a finished photo made without (1) now gets.
-Same-colour trousers can't confuse the reading any more (it never looks at them; with the old rule the shipped code
-read 7.9 cm into dark trousers, the Python tool 27 cm). Not covered: a trousers pass that draws the top longer, one
-photo and one outfit only, light tops, sweaters, patterned tops (the fabric walk stops at a stripe and the band falls
-back to the single-colour run), the live URL. The trousers pass still redraws hands when the trousers are skin-coloured
-(beige: skin keeping is off for them).
+skin); a long sleeve hanging against the body (fabric that runs on 4 cm past the hem at either end of its columns) is
+left to the pass whole, not cut across at the hem; tucked tops and unreadable hems keep nothing, nor does a base that
+no longer has the photo's framing. The same saved Space output composited again: the finished hem is the top pass's
+(row 518 = 518) and XS-XL land within 0.1 cm. (2) `pickHem` is gone: the hem is read only on the photo wearing the
+top, and `sameHem` checks that the finished photo still has it: above the hem, the garment's own pixels in the 3 cm
+over it are at most 10% changed (the garment's, so a hem that isn't level doesn't count the new trousers beside it);
+below it, no new strip in the garment's colour (the top drawn longer), unless that colour goes on 8-11 cm below, which
+is trousers in the top's colour. If not, the photo stays as drawn (`redrawn`), which is what a finished photo made
+without (1) now gets. With the old rule the shipped code read 7.9 cm into dark trousers (the Python tool 27 cm).
+(3) No hem is read where what lies under it in the try-on is the garment's own colour and hue (`measureHem`, more than
+half of the 0.5-3 cm under it): over black or navy trousers in the shopper's photo, a black top's reading was where
+their own top ended, not where the new one does (review, 2026-12-02: 3 cm under the hem, and the kept area then left
+a 2.8 cm band of the old trousers under the tee). Those looks now show the photo as drawn (`no hem`), single-garment
+ones too; the shadow a dark top casts on khaki or beige trousers is warm and doesn't count. All saved try-on results
+(khaki trousers) read as before.
+Not covered: one photo and one outfit only, light tops, a real sweater or patterned top (the fabric walk stops at a
+stripe and the band falls back to the single-colour run), the live URL. The trousers pass still redraws hands when the
+trousers are skin-coloured (beige: skin keeping is off for them).
 Size comparison from the one pass (2026-12-02): under the photos, the top's size panel shows the same photo twice,
 cropped from under the chin to mid-thigh (`torsoCrop`), with the hem at the size on screen ("Size S · yours") and at
 the fit card's other size ("Size M · 3 cm longer"); no GPU; hidden when either hem was left as drawn or the two sizes
@@ -640,6 +650,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Hands beside the hem look stretched (hem up) or squashed (hem down) after the hem lock | the remap's band took its columns from every garment-coloured pixel in reach, and stray ones beside the arms put both hands inside it | the garment's own run through the centre, a 1% fade, and a stop at each wrist (hemLock.ts measureHem, handLimits) |
 | A strip at one side of the top stays behind when the hem moves (a step in the hem) | the band's columns came from one colour +-40 for the whole garment; a top lit from one side falls partly outside it | the band's ends follow the fabric pixel to pixel (hemLock.ts sameFabric) |
 | Top comes out ~3 cm shorter once trousers are added, and the hem lock is ~3 cm off | the trousers pass redraws the top's hem inside its crop; the top's shadow on light trousers then read as the hem | the trousers pass keeps the top (keepTop.ts); the hem is read only on the top-only photo, `redrawn` = as drawn (hemLock.ts sameHem) |
+| Hem lock off by the gap between the shopper's own top and the new one (dark top, dark trousers in the photo) | the reading is the lower edge of what changed in the top's colour: over trousers of that colour it is where their own top ended | no hem is read when what lies under it is the garment's own colour (hemLock.ts measureHem) |
 | Sleeve ends 1-2 cm off and slanted when the hem also moves | the hem's remap started above the sleeve ends and moved their inner halves | sleeves first, then the hem from under the sleeve ends (hemLock.ts applyTopLock) |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |

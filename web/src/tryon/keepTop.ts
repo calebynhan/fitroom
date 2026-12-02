@@ -14,7 +14,7 @@ export function bodyInBox(body: Body, box: { x: number; y: number; w: number; h:
 
 /** Pixels of something else bridged while following the fabric (a seam, a speck). */
 const GAP = 3;
-/** How far beside the hem's columns the top is followed to its own edge, as a share of the shoulder-to-hip length (~4 cm). */
+/** How far the top is followed beside the hem's columns (to its own edge) and under the hem (is this a sleeve?), as a share of the shoulder-to-hip length (~4 cm). */
 const SIDE_REACH = 0.08;
 
 function median(values: number[]): number {
@@ -29,10 +29,12 @@ function median(values: number[]): number {
  *
  * In the hem's columns: everything above the hem, which each column follows down the fabric itself (a pixel close to
  * the ones above it, in colour and above all in hue), so it stops at the hem and not in the shadow the top casts on
- * the trousers under it; a column that can't be read (a fold, a hand in front) takes its neighbours' median. Beside
- * those columns, each row is followed out to the top's own edge: fabric, or the fabric in shadow (the dark strip
- * between the body and an arm), never skin. The last row of the top is left to the pass: it is blended with the old
- * trousers' colour. Whatever is kept is the photo the pass started from, so a column read too high only keeps less.
+ * the trousers under it; a column that can't be read (a fold, a hand in front) takes its neighbours' median. Columns
+ * at either end where the fabric runs on past the hem are a long sleeve hanging against the body: they are left to the
+ * pass whole, rather than cut across at the hem's height. Beside the hem's columns (not beside a sleeve), each row is
+ * followed out to the top's own edge: fabric, or the fabric in shadow (the dark strip between the body and an arm),
+ * never skin. The last row of the top is left to the pass: it is blended with the old trousers' colour. Whatever is
+ * kept is the photo the pass started from, so a column read too high only keeps less.
  */
 export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w: number, h: number, body: Body): Float32Array | null {
   const hem = measureHem(photo, wearing, w, h, body);
@@ -45,38 +47,62 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
   const x0 = Math.max(0, Math.ceil(hem.x0));
   const x1 = Math.min(w - 1, Math.floor(hem.x1));
   const from = Math.max(1, Math.round(hem.row - 0.2 * len));
+  // a column's hem is looked for down to `limit`; fabric that goes on to `far` (4 cm under the hem) is not ending there
   const limit = Math.min(h - 1, Math.round(hem.row + 0.01 * h));
+  const far = Math.min(h - 1, Math.round(hem.row + SIDE_REACH * len));
   const edges: number[] = [];
+  const past: boolean[] = [];
   for (let x = x0; x <= x1; x += 1) {
     let y = from;
     while (y < from + 4 && !changed[y * w + x]) y += 1;
     if (!changed[y * w + x]) {
       edges.push(NaN);
+      past.push(false);
       continue;
     }
     const c = [0, 1, 2].map((k) => wearing[(y * w + x) * 4 + k]);
     let last = y;
-    for (let yy = y + 1; yy <= limit && yy - last <= GAP; yy += 1) {
+    for (let yy = y + 1; yy <= far && yy - last <= GAP; yy += 1) {
       const i = yy * w + x;
       if (changed[i] && followFabric(wearing, i * 4, c)) last = yy;
     }
-    edges.push(last);
+    edges.push(Math.min(last, limit));
+    past.push(far > limit && last >= far);
   }
-  const read = edges.filter((e) => !Number.isNaN(e));
-  if (read.length < 0.5 * edges.length) return null;
+  // a sleeve against the body: at the ends of the hem's columns, fabric that runs on far past the hem
+  const mostlyPast = (i: number, dir: 1 | -1) => {
+    let n = 0;
+    let m = 0;
+    for (let k = 0; k < 5 && i + dir * k >= 0 && i + dir * k < past.length; k += 1) {
+      m += 1;
+      if (past[i + dir * k]) n += 1;
+    }
+    return n * 2 > m;
+  };
+  let a = 0;
+  let b = edges.length - 1;
+  while (a <= b && mostlyPast(a, 1)) a += 1;
+  while (b >= a && mostlyPast(b, -1)) b -= 1;
+  if (b - a + 1 < 0.5 * edges.length) return null;
+  const sleeve = { left: a > 0, right: b < edges.length - 1 };
+  // elsewhere a column that runs past the hem can't be read (a shadow under the hem in the top's own colour)
+  const own = edges.slice(a, b + 1).map((e, i) => (past[a + i] ? NaN : e));
+  const read = own.filter((e) => !Number.isNaN(e));
+  if (read.length < 0.5 * own.length) return null;
   const overall = median(read);
   const half = Math.max(2, Math.round(0.03 * len));
   const keep = new Float32Array(w * h);
   const edgeAt: number[] = [];
-  for (let x = x0; x <= x1; x += 1) {
-    const near = edges.slice(Math.max(0, x - x0 - half), x - x0 + half + 1).filter((e) => !Number.isNaN(e));
+  for (let i = 0; i < own.length; i += 1) {
+    const near = own.slice(Math.max(0, i - half), i + half + 1).filter((e) => !Number.isNaN(e));
     const edge = Math.min(h, Math.round(near.length > 0 ? median(near) : overall));
     edgeAt.push(edge);
-    for (let y = 0; y < edge; y += 1) keep[y * w + x] = 1;
+    for (let y = 0; y < edge; y += 1) keep[y * w + x0 + a + i] = 1;
   }
   // beside the hem's columns, out to the top's own edge in each row
   const reach = Math.round(SIDE_REACH * len);
-  for (const [start, dir, edge] of [[x0, -1, edgeAt[0]], [x1, 1, edgeAt[edgeAt.length - 1]]] as const) {
+  for (const [start, dir, edge, beside] of [[x0 + a, -1, edgeAt[0], sleeve.left], [x0 + b, 1, edgeAt[edgeAt.length - 1], sleeve.right]] as const) {
+    if (beside) continue;
     const ends: number[] = [];
     for (let y = 0; y < edge; y += 1) {
       // from the top's last pixel in this row at that end (a row narrower than the hem's columns has none: nothing to follow)

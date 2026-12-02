@@ -31,7 +31,7 @@ const url = (f) => `data:${sniff(f)};base64,${fs.readFileSync(f).toString('base6
     const cm = hl.cmPerPx(body, w, h, 178);
     const hemTop = hl.measureHem(before, topPx, w, h, body);
     const hemFin = hl.measureHem(before, finPx, w, h, body);
-    const same = hemTop ? hl.sameHem(topPx, finPx, w, h, hemTop, cm) : null;
+    const same = hemTop ? hl.sameHem(before, topPx, finPx, w, h, body, hemTop, cm) : null;
     const r1 = (v) => Math.round(v * 10) / 10;
     const out = {
       size: [W, H], measuredAt: [w, h], cmPerPx: +cm.toFixed(4),

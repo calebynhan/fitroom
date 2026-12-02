@@ -257,16 +257,31 @@ hmajid2301/fashn-vton-1.5, 30 steps, seed 42; four passes). Hems read independen
   each arm, never skin), that photo stays (web/src/tryon/keepTop.ts). Compositing the Space's saved trousers output
   again without it reproduces the real run pixel for pixel; with it, the finished hem is the top pass's (518) and XS-XL
   land within 0.1 cm, hands untouched (largest difference 3 levels, the JPEG). (c) The hem is read only on the photo
-  wearing the top; `sameHem` checks the finished photo still has that hem (the 3 cm above it, at most 10% changed) and
-  otherwise the photo stays as drawn: the finished photo from the run before (b) is skipped at every size. Through the
+  wearing the top; `sameHem` checks the finished photo still has that hem (the garment's pixels in the 3 cm above it,
+  at most 10% changed) and otherwise the photo stays as drawn: the finished photo from the run before (b) is skipped at every size. Through the
   app's own UI with a stand-in Space returning the saved outputs: two passes, "hem and sleeves at size S", S and L
   within 0.3 cm.
 - *Correction:* the "27 cm into the trousers" quoted for the dark-trousers pair was the Python tool's reading; the
-  shipped code read 7.9 cm low. Either way the top-only reading stood, and now nothing else is read.
-- *Not covered:* one photo and one outfit; a light top over dark trousers; sweaters and patterned tops; a trousers pass
-  that draws the top *longer* (not seen; the photos alone can't tell it from trousers in the top's colour); the hands,
+  shipped code read 7.9 cm low. Either way the top-only reading stood.
+- *Independent review of the fix (the same evening), five findings, all acted on.* (1) Black or navy trousers in the
+  shopper's photo under a black tee, their own top 3 cm longer than the tee as drawn: the model paints trousers in the
+  gap, those count as "changed in the tee's colour", the hem read 3 cm low, and the kept area left a 2.8 cm band of the
+  old trousers under the tee (reproduced in Chromium). The reading over such trousers was never the new hem (it is
+  where their own top ended), so no hem is read when more than half of the 0.5-3 cm under it is the garment's colour
+  and hue: those looks stay as drawn, single-garment ones too. (2) A hem that isn't level (tilted 4 cm, or a
+  shirt-tail) read as redrawn, because the strip above its median row took in the new trousers beside it: only the
+  garment's own pixels count now. (3) A top drawn *longer* by the trousers pass went unnoticed: a new strip in the
+  garment's colour under the hem now reads as redrawn, unless the colour goes on 8-11 cm below (trousers in the top's
+  colour). (4) The kept area was worked out even when the base no longer had the photo's framing: now nothing is kept
+  then. (5) Long sleeves against the body were cut across at the hem's height: such columns are left to the pass. Each
+  scenario run through dressPass, compositePass and lockTopHem in Chromium on drawn photos: no band of old trousers and
+  "no hem" for (1), a move for the tilted hem and the shirt-tail, "redrawn" for the top drawn 3 cm longer and for
+  trousers drawn 3.4 cm up without the kept top. Every saved real result (five single-garment photos, the three
+  two-pass pairs) reads and locks as before the review's fixes.
+- *Not covered:* one photo and one outfit; a light top over dark trousers; a real sweater or patterned top; the hands,
   which the trousers pass still redraws when the trousers are skin-coloured (beige turns skin keeping off); the live
-  URL.
+  URL. Dark tops on photos with dark trousers now get no hem lock at all: reading that hem needs another cue than
+  colour.
 
 What this means for the product: lock the top's hem to the chart (removes the leakage and makes sizes differ by their
 real 2-3 cm), and ask for full-length trousers with cuffs down in the photo (shipped as a photo tip). The absolute hem

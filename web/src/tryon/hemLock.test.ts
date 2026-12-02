@@ -139,18 +139,75 @@ describe('hem lock', () => {
     const { before, after: top } = tryOn(260);
     const hem = measureHem(before, top, W, H, body())!;
     const cm = cmPerPx(body(), W, H, 178)!;
+    const same = (finished: Uint8ClampedArray) => sameHem(before, top, finished, W, H, body(), hem, cm);
+    const TROUSERS: [number, number, number] = [190, 176, 142];
     // trousers below the hem, the tee untouched: the same hem
     const kept = top.slice();
-    rect(kept, 60, 260, 140, H, [190, 176, 142]);
-    expect(sameHem(top, kept, W, H, hem, cm)).toBe(true);
+    rect(kept, 60, 260, 140, H, TROUSERS);
+    expect(same(kept)).toBe(true);
     // the trousers drawn 3.4 cm up over the tee (real run: beige trousers after a black tee): not the same hem
     const raised = top.slice();
-    rect(raised, 60, 260 - Math.round(3.4 / cm), 140, H, [190, 176, 142]);
-    expect(sameHem(top, raised, W, H, hem, cm)).toBe(false);
+    rect(raised, 60, 260 - Math.round(3.4 / cm), 140, H, TROUSERS);
+    expect(same(raised)).toBe(false);
     // a few redrawn pixels (a fold, compression) don't count
     const speck = kept.slice();
     rect(speck, 95, 252, 99, 256, [90, 90, 90]);
-    expect(sameHem(top, speck, W, H, hem, cm)).toBe(true);
+    expect(same(speck)).toBe(true);
+    // the tee drawn 3 cm longer by the trousers pass: the hem that was read is no longer where the top ends
+    const longer = kept.slice();
+    rect(longer, 70, 260, 130, 260 + Math.round(3 / cm), BLACK);
+    expect(same(longer)).toBe(false);
+    // trousers in the tee's own colour look the same just under the hem, but go on far below it: the reading stands
+    const black = top.slice();
+    rect(black, 60, 260, 140, H, [34, 34, 42]);
+    expect(same(black)).toBe(true);
+  });
+
+  it('does not take new trousers beside a hem that is not level for a redrawn hem', () => {
+    // the hem's centre 4 cm lower than its sides (a shirt-tail): beside the centre, above the hem row, are trousers
+    const cm = cmPerPx(body(), W, H, 178)!;
+    const drop = Math.round(4 / cm);
+    const before = image(BEIGE);
+    const top = image(BEIGE);
+    rect(top, 70, 90, 130, 262 - drop, BLACK);
+    rect(top, 84, 262 - drop, 116, 262, BLACK);
+    const hem = measureHem(before, top, W, H, body())!;
+    expect(Math.abs(hem.row - 261)).toBeLessThanOrEqual(1);
+    // the trousers pass leaves the tee alone and draws new trousers everywhere else below the sides
+    const finished = top.slice();
+    for (let y = 262 - drop; y < H; y += 1) {
+      for (let x = 60; x < 140; x += 1) {
+        const i = (y * W + x) * 4;
+        if (top[i] !== BLACK[0]) finished.set([120, 130, 160, 255], i);
+      }
+    }
+    expect(sameHem(before, top, finished, W, H, body(), hem, cm)).toBe(true);
+  });
+
+  it('reads no hem over trousers of the top\'s own colour in the shopper\'s photo', () => {
+    // the shopper wears a pale top to y 272 over black jeans; the try-on draws a black tee to y 260 and paints jeans
+    // under it. What changed in the tee's colour ends where their own top did, 3 cm under the tee's hem.
+    const JEANS: [number, number, number] = [28, 28, 34];
+    const before = image(BEIGE);
+    rect(before, 70, 90, 130, 272, [225, 228, 230]);
+    rect(before, 72, 272, 128, H, JEANS);
+    const after = before.slice();
+    rect(after, 70, 90, 130, 260, BLACK);
+    rect(after, 72, 260, 128, 272, JEANS);
+    expect(measureHem(before, after, W, H, body())).toBeNull();
+    // navy jeans too; mid-blue ones are another colour, and the hem reads
+    const navy = before.slice();
+    rect(navy, 72, 272, 128, H, [30, 35, 50]);
+    const navyAfter = navy.slice();
+    rect(navyAfter, 70, 90, 130, 260, BLACK);
+    rect(navyAfter, 72, 260, 128, 272, [30, 35, 50]);
+    expect(measureHem(navy, navyAfter, W, H, body())).toBeNull();
+    const blue = before.slice();
+    rect(blue, 72, 272, 128, H, [70, 95, 140]);
+    const blueAfter = blue.slice();
+    rect(blueAfter, 70, 90, 130, 260, BLACK);
+    rect(blueAfter, 72, 260, 128, 272, [70, 95, 140]);
+    expect(Math.abs(measureHem(blue, blueAfter, W, H, body())!.row - 259)).toBeLessThanOrEqual(1);
   });
 
   it('crops the comparison to the part that shows the length: under the chin to mid-thigh, about 3:4, inside the photo', () => {

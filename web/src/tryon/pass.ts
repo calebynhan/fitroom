@@ -48,6 +48,9 @@ export function topKeeper(photo: string, body: Body): KeepBase {
   return async (before, width, height, box, baseWidth, baseHeight) => {
     const bitmap = await createImageBitmap(await (await fetch(photo)).blob());
     try {
+      // `base` must still be the photo's own framing: after a pass that came back in another shape the landmarks,
+      // and the photo itself, no longer line up with it
+      if (!sameFraming({ width: bitmap.width, height: bitmap.height }, { width: baseWidth, height: baseHeight })) return null;
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;

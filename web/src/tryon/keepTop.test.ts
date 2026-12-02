@@ -107,6 +107,37 @@ describe('keeping the top through the trousers pass', () => {
     expect(keep[261 * W + 125]).toBe(0);
   });
 
+  it('leaves a long sleeve hanging against the body to the pass, whole', () => {
+    // a black sweater: sleeves in its own colour beside the body, down past the hem to the wrists
+    const a = photo();
+    rect(a, 60, 90, 140, 260, [30, 30, 40]);
+    rect(a, 60, 260, 70, 320, [30, 30, 40]);
+    rect(a, 130, 260, 140, 320, [30, 30, 40]);
+    const base = photo();
+    const keep = topKeep(base, a, W, H, body())!;
+    expect(keep).not.toBeNull();
+    // the body of the sweater is kept above its hem
+    for (const x of [75, 100, 125]) {
+      expect(keep[250 * W + x]).toBe(1);
+      expect(keep[262 * W + x]).toBe(0);
+    }
+    // the sleeves are not cut across at the hem's height: nothing of them is kept, above or below it
+    for (const x of [62, 66, 133, 138]) for (const y of [200, 250, 258, 262, 300]) expect(keep[y * W + x]).toBe(0);
+  });
+
+  it('keeps nothing over trousers of the top\'s own colour, where the hem can\'t be read', () => {
+    // black jeans in the photo, the shopper's own top 3 cm longer than the tee as drawn: the model paints jeans in
+    // between, and keeping "the top" down to where their own top ended would leave a band of the old jeans
+    const JEANS: [number, number, number] = [28, 28, 34];
+    const base = photo();
+    rect(base, 70, 240, 130, 272, BLUE);
+    rect(base, 72, 272, 128, H, JEANS);
+    const a = base.slice();
+    rect(a, 70, 90, 130, 260, [30, 30, 40]);
+    rect(a, 72, 260, 128, 272, JEANS);
+    expect(topKeep(base, a, W, H, body())).toBeNull();
+  });
+
   it('keeps nothing when the top is tucked in, or was not drawn', () => {
     // the hem well above the hips: tucked, the waistband decides where it ends
     expect(topKeep(photo(), wearing(180), W, H, body())).toBeNull();
