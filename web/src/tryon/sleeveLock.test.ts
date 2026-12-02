@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
-import { TAU } from './hemLock';
+import { applyTopLock, garmentOf, measureHem, TAU } from './hemLock';
 import { armOf, frontal, KAPPA, lockSleeve, MAX_SLEEVE_MOVE_CM, measureSleeve, predictSleeveEnd, sleeveSkip } from './sleeveLock';
 
 const W = 200;
@@ -123,5 +123,40 @@ describe('sleeve lock', () => {
     const noElbow = body();
     noElbow[13] = { ...noElbow[13], v: 0 };
     expect(sleeveSkip(noElbow, W, H, 'left', m, 33, CM_PX)).toBe('no landmarks');
+  });
+
+  it('sets the sleeves and the hem together: the hem move leaves the sleeve ends where they were put', () => {
+    // Arms hanging against the body, sleeves ending 24 cm down the arm as on a real tee: their inner halves are in the
+    // hem remap's columns. With the hem remapped first from 25% of the torso, the inner edge of each sleeve landed 2-4 px
+    // (1-2 cm) off and the sleeve hem slanted; both must be exactly where they were sent.
+    const b = body();
+    const before = new Uint8ClampedArray(W * H * 4);
+    rect(before, 0, 0, W, H, BEIGE);
+    for (const cx of [70, 130]) rect(before, cx - 8, 100, cx + 8, 240, SKIN);
+    const after = tryOn(145);
+    const hem = measureHem(before, after, W, H, b)!;
+    expect(Math.abs(hem.row - 259)).toBeLessThanOrEqual(1);
+    const garment = garmentOf(before, after, W, H, b)!;
+    const moves = (['left', 'right'] as const).map((side) => ({ side, measure: measureSleeve(garment, W, H, armOf(b, W, H, side)!, CM_PX, 100)! }));
+    const lastBlack = (data: Uint8ClampedArray, x: number, y0: number, y1: number) => {
+      let last = -1;
+      for (let y = y0; y < y1; y += 1) if (black(data)(x, y)) last = y;
+      return last;
+    };
+    for (const to of [36, 52]) {
+      for (const hemTo of [239, 259, 274, 284]) {
+        const locked = applyTopLock(after, W, H, b, hem, hemTo, 1, CM_PX, { moves, to });
+        expect(locked.sleeves).toBe(true);
+        // each sleeve ends `to` px below the shoulder, at its inner edge (in the hem's columns) and its outer edge alike
+        for (const x of [62, 70, 76, 123, 130, 138]) expect(Math.abs(lastBlack(locked.data, x, 95, 175) - (100 + to)), `sleeve to ${to}, hem to ${hemTo}, x ${x}`).toBeLessThanOrEqual(1);
+        // and the hem is where it was sent
+        expect(Math.abs(lastBlack(locked.data, 100, 200, 330) - hemTo)).toBeLessThanOrEqual(2);
+      }
+    }
+    // a cropped top: too little garment under the sleeves for the hem's remap, so the sleeves stay as drawn
+    const cropped = applyTopLock(after, W, H, b, { ...hem, row: 175 }, 165, 1, CM_PX, { moves, to: 36 });
+    expect(cropped.sleeves).toBe(false);
+    // without sleeves to set, the hem alone, as before
+    expect(applyTopLock(after, W, H, b, hem, 274, 1, CM_PX).sleeves).toBe(false);
   });
 });

@@ -13,6 +13,7 @@ import { bodyOf, type Body } from '../photos/body';
 import type { Look, ViewState } from '../state/looks';
 import { useApp } from '../state/store';
 import { lockTopHem, torsoCrop, type Crop, type SkipReason } from './hemLock';
+import { SHORT_SLEEVE_CM } from './sleeveLock';
 
 export const HEM_LOCK = import.meta.env.VITE_HEM_LOCK !== '0';
 /** Short sleeves at the size's length too (tryon/sleeveLock.ts); VITE_SLEEVE_LOCK=0 leaves sleeves as drawn. */
@@ -62,8 +63,10 @@ export function hemRequest(
   const spec = chosen ? item.sizeChart[chosen] : undefined;
   const lengthCm = spec?.garment?.lengthCm ?? spec?.lengthCm;
   if (!chosen || !lengthCm) return null;
+  // short sleeves only: a long sleeve in the request would only make a second cache entry for the same photo
   const sleeveCm = SLEEVE_LOCK && sleeves ? spec?.garment?.sleeveCm : undefined;
-  return { image: state.image, top: state.top, photo: state.before, statureCm: body.heightCm, lengthCm, ...(sleeveCm ? { sleeveCm } : {}), size: chosen };
+  const short = sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM;
+  return { image: state.image, top: state.top, photo: state.before, statureCm: body.heightCm, lengthCm, ...(short ? { sleeveCm } : {}), size: chosen };
 }
 
 /** Results per finished photo (by a small id: the photos are long data URLs), per length and height. */

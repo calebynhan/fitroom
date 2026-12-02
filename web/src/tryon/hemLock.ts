@@ -7,7 +7,7 @@
 // 2.8 cm). Research and numbers: docs/accuracy-research.md (G2, I1-I3); research/accuracy/shapelock.py is the original.
 import type { Body } from '../photos/body';
 import { changedMask } from './composite';
-import { armOf, lockSleeve, MAX_SIDE_GAP_CM, measureSleeve, predictSleeveEnd, SHORT_SLEEVE_CM, sleeveSkip } from './sleeveLock';
+import { armOf, lockSleeve, MAX_SIDE_GAP_CM, measureSleeve, predictSleeveEnd, SHORT_SLEEVE_CM, sleeveSkip, type Side, type SleeveMeasure } from './sleeveLock';
 
 /** Shoulder-midpoint to hip-midpoint landmark distance / stature (40 standing UNIQLO models, IQR +-1.5%). */
 export const TAU = 0.304;
@@ -18,6 +18,11 @@ export const MAX_MOVE_CM = 8;
 const VISIBLE = 0.5;
 /** Garment = changed and within this distance of the garment's colour as drawn (RGB). */
 const COLOUR_TOL = 40;
+/**
+ * How far past the garment's edge the hem remap fades out, as a share of the width. Narrow: hands hang right beside
+ * the hem, and at 4% (5 cm) the band reached into them and stretched or squashed the fingers with the hem.
+ */
+const HEM_FEATHER = 0.01;
 /** Gaps in a column of garment pixels bridged while walking down to the hem (px at the measuring width). */
 const GAP = 3;
 
@@ -121,18 +126,56 @@ export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, 
   if (tried === 0 || edges.length < 0.4 * tried) return null;
   const row = median(edges);
   if (row > t.hp.y + 1.3 * t.len) return null; // trousers of the same colour: no hem to find
-  let x0 = w;
-  let x1 = -1;
-  const reach = 1.6 * t.hipWidth;
+  // The garment's columns near its hem: its own run through the body's centre, row by row. Not every garment-coloured
+  // pixel in reach: a few stray ones beside the arms once widened the band over both hands, which then moved with the hem.
+  const gap = Math.max(GAP, Math.round(0.02 * w));
+  const lefts: number[] = [];
+  const rights: number[] = [];
   for (let y = Math.max(0, Math.round(row - 0.06 * h)); y <= Math.min(h - 1, Math.round(row)); y += 1) {
-    for (let x = Math.max(0, Math.round(cx - reach)); x <= Math.min(w - 1, Math.round(cx + reach)); x += 1) {
-      if (garment(x, y)) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-      }
+    let seed = -1;
+    for (let dx = 0; dx <= half && seed < 0; dx += 1) {
+      if (cx + dx < w && garment(cx + dx, y)) seed = cx + dx;
+      else if (cx - dx >= 0 && garment(cx - dx, y)) seed = cx - dx;
     }
+    if (seed < 0) continue;
+    let left = seed;
+    for (let x = seed - 1; x >= 0 && left - x <= gap; x -= 1) if (garment(x, y)) left = x;
+    let right = seed;
+    for (let x = seed + 1; x < w && x - right <= gap; x += 1) if (garment(x, y)) right = x;
+    lefts.push(left);
+    rights.push(right);
   }
+  if (lefts.length === 0) return null;
+  const x0 = median(lefts);
+  const x1 = median(rights);
   return x1 > x0 ? { row, x0, x1 } : null;
+}
+
+/**
+ * A hanging hand, either side of its wrist landmark (cm), and the clear space kept between it and the hem's remap. Seen
+ * from the front a hanging hand is about 6 cm wide; a wider allowance (4.5 + 1) left the garment's corner beside a hand
+ * on the hip unmoved: a notch when the hem went up, a sliver of trousers when it went down.
+ */
+const HAND_HALF_CM = 3;
+const HAND_CLEAR_CM = 0.5;
+
+/**
+ * The columns the hem's remap must stay inside so that it never touches a hand: hands hang right beside the hem (often
+ * against the hip), and anything in the band is stretched or squashed with it. `cmPx` = cm per pixel of this image.
+ */
+export function handLimits(body: Body, w: number, h: number, cmPx: number): { left: number; right: number } {
+  const t = torso(body, w, h);
+  const limits = { left: -Infinity, right: Infinity };
+  if (!t) return limits;
+  const cx = (t.sh.x + t.hp.x) / 2;
+  const half = (HAND_HALF_CM + HAND_CLEAR_CM) / cmPx;
+  for (const i of [15, 16]) {
+    if (body[i].v < VISIBLE || body[i].y * h < t.sh.y) continue; // a raised hand is nowhere near the hem
+    const x = body[i].x * w;
+    if (x < cx) limits.left = Math.max(limits.left, x + half);
+    else limits.right = Math.min(limits.right, x - half);
+  }
+  return limits;
 }
 
 /**
@@ -162,21 +205,38 @@ export function skipReason(body: Body, w: number, h: number, hem: HemMeasure | n
     if (body[i].v > VISIBLE && p.x > xs[0] && p.x < xs[1] && p.y > t.sh.y + 0.4 * t.len && p.y < hem.row + 0.08 * t.len) return 'hands';
   }
   if (Math.abs(target - hem.row) * cmPx > MAX_MOVE_CM) return 'too far';
+  // hands against the hips covering much of the hem: too little of it is left to move
+  const limits = handLimits(body, w, h, cmPx);
+  if (Math.min(hem.x1, limits.right) - Math.max(hem.x0, limits.left) < 0.6 * (hem.x1 - hem.x0)) return 'hands';
   return null;
 }
 
 /**
  * The image with its hem moved from row `from` to `to` inside columns [x0, x1] (RGBA, w x h). Rows above `top` stay;
  * below the hem a strip of the trousers is stretched or compressed to make room; the band fades into the untouched image
- * over a few columns each side.
+ * over a few columns each side. `limits`: columns it must stay inside (handLimits); there it fades out inside the band.
  */
-export function lockHem(data: Uint8ClampedArray, w: number, h: number, from: number, to: number, x0: number, x1: number, top: number): Uint8ClampedArray<ArrayBuffer> {
+export function lockHem(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  from: number,
+  to: number,
+  x0: number,
+  x1: number,
+  top: number,
+  limits: { left: number; right: number } = { left: -Infinity, right: Infinity },
+): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(data);
   const d = to - from;
   const below = Math.min(h - 1, Math.round(Math.max(from, to) + Math.max(3 * Math.abs(d), 0.06 * h)));
-  const feather = Math.max(4, Math.round(0.04 * w));
-  const xa = Math.max(0, Math.floor(x0 - feather));
-  const xb = Math.min(w - 1, Math.ceil(x1 + feather));
+  const feather = Math.max(3, Math.round(HEM_FEATHER * w));
+  // where the remap's weight reaches zero on each side: just past the garment's edge, or at a hand
+  const zeroLeft = Math.max(x0 - feather, limits.left);
+  const zeroRight = Math.min(x1 + feather, limits.right);
+  if (!(zeroRight - zeroLeft > 2 * feather)) return out;
+  const xa = Math.max(0, Math.floor(zeroLeft));
+  const xb = Math.min(w - 1, Math.ceil(zeroRight));
   const yTop = Math.max(0, Math.round(top));
   for (let y = yTop; y <= below; y += 1) {
     const src =
@@ -187,7 +247,7 @@ export function lockHem(data: Uint8ClampedArray, w: number, h: number, from: num
     const yb = Math.min(h - 1, ya + 1);
     const ty = src - Math.floor(src);
     for (let x = xa; x <= xb; x += 1) {
-      const wx = Math.min(1, Math.max(0, Math.min(x - (x0 - feather), x1 + feather - x) / feather));
+      const wx = Math.min(1, Math.max(0, Math.min(x - zeroLeft, zeroRight - x) / feather));
       if (wx <= 0) continue;
       const o = (y * w + x) * 4;
       const a = (ya * w + x) * 4;
@@ -199,6 +259,54 @@ export function lockHem(data: Uint8ClampedArray, w: number, h: number, from: num
     }
   }
   return out;
+}
+
+/** With the sleeves set, the hem's remap needs at least this much garment under them (cm), and 3x its own move. */
+export const MIN_HEM_STRIP_CM = 12;
+
+export interface SleeveMove {
+  side: Side;
+  measure: SleeveMeasure;
+}
+
+/**
+ * The pixels with the top at its size. Sleeves first: their readings are of the image as drawn. Then the hem, whose
+ * remap starts under the sleeve ends, so it can't move them (started higher, a 7 cm hem move dragged the sleeve ends
+ * down by a size step and slanted them where the arms hang against the body). `hem`, `target`, the sleeve measures and
+ * `sleeves.to` are in pixels of the measuring size; the image is 1 / k times that; `cmPx` = cm per measuring pixel.
+ * Sleeves stay as drawn when the hem would be left too little garment to remap.
+ */
+export function applyTopLock(
+  data: Uint8ClampedArray,
+  W: number,
+  H: number,
+  body: Body,
+  hem: HemMeasure,
+  target: number,
+  k: number,
+  cmPx: number,
+  sleeves?: { moves: SleeveMove[]; to: number },
+): { data: Uint8ClampedArray<ArrayBuffer>; sleeves: boolean } {
+  const t = torso(body, W, H);
+  let top = t ? t.sh.y + 0.25 * (t.hp.y - t.sh.y) : 0;
+  let out = data;
+  let done = false;
+  const arms = sleeves ? sleeves.moves.map((m) => ({ m, arm: armOf(body, W, H, m.side) })) : [];
+  if (sleeves && arms.length > 0 && arms.every((a) => a.arm)) {
+    // the lowest row a sleeve end reaches, before or after, across its band; plus 1 cm
+    const under =
+      Math.max(
+        ...arms.map(({ m, arm }) => arm!.sy + (Math.max(m.measure.end, sleeves.to) / k) * arm!.uy + (Math.max(m.measure.outer, m.measure.inner) / k) * Math.abs(arm!.ux)),
+      ) +
+      1 / (cmPx * k);
+    const roomCm = (Math.min(hem.row, target) / k - Math.max(top, under)) * cmPx * k;
+    if (roomCm >= Math.max(MIN_HEM_STRIP_CM, 3 * Math.abs(target - hem.row) * cmPx)) {
+      for (const { m, arm } of arms) out = lockSleeve(out, W, H, arm!, m.measure, sleeves.to, 1 / k);
+      top = Math.max(top, under);
+      done = true;
+    }
+  }
+  return { data: lockHem(out, W, H, hem.row / k, target / k, hem.x0 / k, hem.x1 / k, top, handLimits(body, W, H, cmPx * k)), sleeves: done };
 }
 
 /** `sleeves`: both short sleeves were moved to the size too. `width`, `height`: the photo's size in pixels. */
@@ -273,10 +381,7 @@ export async function lockTopHem(
   if (hem && cmPx && measureOn !== image) hem = pickHem(hem, measureHem(before, await pixelsOf(image, w, h), w, h, body), 1.5 / cmPx);
   const skip = skipReason(body, w, h, hem, target, cmPx);
   if (skip) return { skipped: skip };
-  const t = torso(body, W, H)!;
-  const full = await pixelsOf(image, W, H);
-  let locked = lockHem(full, W, H, hem!.row / k, target! / k, hem!.x0 / k, hem!.x1 / k, t.sh.y + 0.25 * (t.hp.y - t.sh.y));
-  let sleeves = false;
+  let plan: { moves: SleeveMove[]; to: number } | undefined;
   const garment = sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM ? garmentOf(before, after, w, h, body) : null;
   if (garment && sleeveCm !== undefined) {
     const to = predictSleeveEnd(statureCm, sleeveCm, cmPx!);
@@ -288,11 +393,9 @@ export async function lockTopHem(
     });
     const [left, right] = moves;
     // both readable, and agreeing with each other: a tee's sleeves end at about the same place
-    if (left && right && Math.abs(left.measure.end - right.measure.end) * cmPx! <= MAX_SIDE_GAP_CM) {
-      for (const m of [left, right]) locked = lockSleeve(locked, W, H, armOf(body, W, H, m.side)!, m.measure, to, 1 / k);
-      sleeves = true;
-    }
+    if (left && right && Math.abs(left.measure.end - right.measure.end) * cmPx! <= MAX_SIDE_GAP_CM) plan = { moves: [left, right], to };
   }
+  const { data: locked, sleeves } = applyTopLock(await pixelsOf(image, W, H), W, H, body, hem!, target!, k, cmPx!, plan);
   const c = new OffscreenCanvas(W, H);
   c.getContext('2d')!.putImageData(new ImageData(locked, W, H), 0, 0);
   const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });

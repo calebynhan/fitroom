@@ -288,8 +288,16 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   sleeve (past its outer edge, 9 cm towards the body), so its edge moves as one. On the saved try-on, XS to XL all
   land within 0.8 cm of target in ~0.1 s, with no visible seam at 2x; the sweater's long sleeves are left alone. In
   the comparison both photos have sleeves at their sizes, or both show the hem alone (a 3XL whose sleeves would pass
-  the elbow). Not checked: a real photo with arms close to the body or a patterned top (the remap stretches a strip of
-  the top's side with the sleeve), and the live URL.
+  the elbow). *Second review and a defect found on the way (2026-12-02):* (1) the hem's remap started above the sleeve
+  ends, so a hem move dragged the sleeves' inner edges 1-2 cm and slanted them where the arms hang against the body
+  (synthetic case: inner edge 2-4 px off, outer on target); sleeves are now set first and the hem's remap starts under
+  them: every point on target, and on the real photo XS-XL within 0.3 cm (was 0.8). (2) Looking at the hands at 2x: the
+  hem lock **already live** moved them. Its band took its columns from every garment-coloured pixel in reach; a few
+  stray ones beside the arms widened it from the tee's 221-389 px to 176-423 px, over both wrists, so hands beside the
+  hem stretched when the hem went up and squashed when it went down. Now the band is the garment's own run through
+  the centre, fades over 1% of the width, and stops 3.5 cm from each wrist; the hands are pixel-identical at every
+  size. Not checked: a real photo with arms close to the body or a patterned top (the remap stretches a strip of the
+  top's side with the sleeve), and the live URL.
 - **N3. Photo measurement, properly.** Only with: training data we may use commercially (or our own consented
   captures), MediaPipe's own segmentation instead of BodyM's masks, a clothing check (fitted clothes or a tight-fit
   prompt), an A-pose prompt and a whole-body-in-frame check. Gate: beats height + weight on everyday photos with real

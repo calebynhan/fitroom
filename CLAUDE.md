@@ -262,8 +262,17 @@ on the arm), only short sleeves (< 65 cm; long sleeves end at the wrist in every
 elbow, the two sleeves reading within 3 cm of each other, and both or neither. The sleeve is read as the last garment
 pixel along the arm (no gap rule: in shadow the change detection has holes; a gap rule read 8 cm for a 21 cm sleeve).
 The band runs past the sleeve's outer edge and 9 cm towards the body, so the whole sleeve edge moves together. On the
-test try-on every size XS-XL landed within 0.8 cm of target (~0.1 s); the caption then reads "hem and sleeves at size
-S". In the comparison both photos show sleeves at their sizes or neither does (else the hem alone for both).
+Sleeves are set first (their readings are of the photo as drawn) and the hem's remap then starts under the sleeve ends
+(`applyTopLock`): started at 25% of the torso it dragged the sleeves' inner edges 1-2 cm with the hem and slanted them
+where the arms hang against the body. Sleeves stay as drawn when that would leave the hem under 12 cm (or 3x its move)
+of garment to remap. On the test try-on every size XS-XL landed within 0.3 cm of target (~0.1 s); the caption then
+reads "hem and sleeves at size S". In the comparison both photos show sleeves at their sizes or neither does (else the
+hem alone for both).
+Hands (2026-12-02, a defect in the first hem lock): the band's columns are the garment's own run through the body's
+centre near the hem (`measureHem`), it fades out over 1% of the width (was 4%), and it stops 3.5 cm from each wrist
+landmark (`handLimits`). Before, any garment-coloured pixel in reach set the band: a few stray ones beside the arms
+widened it from the tee's 221-389 px to 176-423 px, over both wrists, and hands beside the hem were stretched or
+squashed with it. Now they are pixel-identical at every size.
 With bottoms on too, the hem is read on both the top-only and the finished photo (`pickHem`): the finished one counts
 when it reads at or above the top-only hem (a bottoms pass can redraw the top's edge); a much lower reading means
 trousers near the top's colour, and the top-only reading stands (real two-pass result, black tee + dark trousers: the
@@ -608,6 +617,8 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Knit, waffle, denim come out smooth or wrong | the model works at 576x864 (12 px patches): a full-length photo left the chest ~150 px wide; the bottoms pass redrew the top from a 486 px lossy WebP | crop to the part being dressed + crop the garment photo (tryon/frame.ts); each pass starts from the full-resolution composite (tryon/pass.ts) |
 | Try-on tests from a cloud session stop with "exceeded your ZeroGPU runs limit" | the session's IP has the anonymous ZeroGPU allowance (~9 passes at 30 steps on 2026-11-14) | test compositing with saved Space results and a fake runner (`makeTryOnLook(run)`); run the Space again the next day |
 | Try-on trousers stop mid-shin with a plaid turn-up | shape leakage: FASHN copies the length and rolled cuffs of the trousers in the photo | photo tip (cuffs down, full length); trousers can't be hem-locked (the turn-up is invented fabric) |
+| Hands beside the hem look stretched (hem up) or squashed (hem down) after the hem lock | the remap's band took its columns from every garment-coloured pixel in reach, and stray ones beside the arms put both hands inside it | the garment's own run through the centre, a 1% fade, and a stop at each wrist (hemLock.ts measureHem, handLimits) |
+| Sleeve ends 1-2 cm off and slanted when the hem also moves | the hem's remap started above the sleeve ends and moved their inner halves | sleeves first, then the hem from under the sleeve ends (hemLock.ts applyTopLock) |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
 | Every deploy uploads 57 MB of unused 3D assets | web/public is copied into dist | .vercelignore excludes web/public/{hdri,models,garments} |
