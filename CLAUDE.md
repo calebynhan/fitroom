@@ -47,9 +47,9 @@ the last step for every item is the same check on the live URL, on desktop and a
       measurements, honest about estimates (borderline sizes).
 - [x] Fit confidence: a fit card per item (the chosen size vs one other, in numbers: chest/hip room, where the hem lands,
       shoulders/thigh, sleeve/inseam) and fit preferences (Close / Regular / Relaxed per slot, or a top / pants of their
-      own measured flat) that drive the pick. The model draws the garment as photographed, so the photo's top hem is
-      moved to the size's length on the shopper (hem lock, 2026-12-01, below); width and sleeves stay as drawn, so the
-      rest of size lives in numbers, said under the photo.
+      own measured flat) that drive the pick. The model draws the garment as photographed, so the photo's top hem, and a
+      tee's sleeve ends, are moved to the size's length on the shopper (hem lock 2026-12-01, sleeve lock 2026-12-02,
+      below); width stays as drawn, so the rest of size lives in numbers, said under the photo.
 
 **Catalog**
 - [x] UNIQLO men's tees, sweaters and pants (34 items), with real names, prices, colors, swatches, product photos and
@@ -66,7 +66,7 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] OG image + metadata (web/index.html, web/public/og.png 1200x630, favicon.svg), Vercel Analytics (web/src/analytics.ts:
       page views without cookies, URLs stripped of query/hash; a `tryon` event per photo { outcome ok|partial|quota|busy|
       timeout|unreachable|cancelled|photo|error, reason, view, garments, reused, seconds } and a `hemlock` event per hem lock
-      worked out { outcome moved|skipped, reason (tucked, hands, no hem, too far, no landmarks, error), cm } (custom events need Vercel
+      worked out { outcome moved|skipped, reason (tucked, hands, no hem, too far, no landmarks, error), cm, sleeves } (custom events need Vercel
       Pro; on Hobby only page views count); Web Analytics must be enabled in the Vercel project), About / how-it-works
       (ui/AboutSection).
 - [x] Installable web app (PWA): web/public/manifest.webmanifest (standalone, white) + icons rendered from favicon.svg by
@@ -154,11 +154,15 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
       tryon/hemLock.ts    the hem lock (docs/accuracy-research.md N2): where a size's hem ends on this body (TAU, EPS from
                           UNIQLO's model photos), where the try-on drew it, the remap between; fail-safe (tucked, hands in
                           front, no hem, > 8 cm) = the photo as drawn
+      tryon/sleeveLock.ts short sleeves at the size's length (called from hemLock.lockTopHem): where a sleeve ends along
+                          the upper arm (KAPPA from UNIQLO's model photos), where the try-on drew it, the remap along the
+                          arm; only facing the camera with the arm down, both sleeves or neither, long sleeves never
       tryon/hemShown.ts   the photo as shown: front try-on photos with the top's hem at the size the shopper would buy
                           (hand-picked or recommended) and their height; worked out when shown (cached per photo, length
                           and height; warmed in shoot.ts before a new photo appears), so a size change re-locks in ~0.2 s
                           with no GPU; frame, lightbox, Download and Download all use it; `useHemAt` = the same photo at
-                          any size of that top (the side-by-side comparison in the size panel); VITE_HEM_LOCK=0 turns it off
+                          any size of that top (the side-by-side comparison in the size panel); VITE_HEM_LOCK=0 turns it
+                          off, VITE_SLEEVE_LOCK=0 only the sleeves
       tryon/shoot.ts      the front: top, then bottoms on that result (side photo on request); each pass starts from
                           the previous composite; finished passes (composites) reused; partial photo kept; quota stops
                           the rest
@@ -200,7 +204,8 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
     pipeline/  LEGACY (unused by the app): Python + bpy 3D mannequin and garments. See Legacy below.
 
 Env (Vercel + .env.local): VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
-FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
+FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_SLEEVE_LOCK (build time:
+`0` = sleeves as drawn, the hem lock stays), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
 below), OPENAI_API_KEY (only for the openai engine), OPENAI_IMAGE_MODEL (default gpt-image-1.5),
 OPENAI_IMAGE_QUALITY (default medium), PHOTOREAL_DAILY_CAP (photos per warm instance per day, default 200),
 PHOTOREAL_DISABLED=1 (kill switch).
@@ -248,7 +253,17 @@ since 2026-12-01): the hem the model drew is read on the photo wearing only the 
 state's `top`) and moved to where the top's size ends on the shopper (tryon/hemLock.ts, hemShown.ts), stretching or
 compressing only the strip below it; 0.1-1.3 cm from target on the test photos, every size from one pass. Front photos
 only; tucked hems, hands in front, no readable hem or a move > 8 cm leave the photo as drawn; the frame and lightbox
-caption say "hem at size S" when it moved. Width and sleeves stay as drawn (the sleeve remap exists in research code).
+caption say "hem at size S" when it moved. Width stays as drawn.
+Sleeve lock (2026-12-02, tryon/sleeveLock.ts, docs/accuracy-research.md G3): a tee's sleeve ends are moved the same way,
+along the upper arm, to (sleeve length from the centre back - 0.129 x stature) below the shoulder landmark (KAPPA: 31
+arms of 18 front-on, arms-down UNIQLO model photos; typical error 1.7 cm, 2.6 cm on average; a size step is 1-2 cm).
+Only in that pose (shoulders >= 0.55 of the torso length apart, upper arm within 30 degrees of straight down, no hand
+on the arm), only short sleeves (< 65 cm; long sleeves end at the wrist in every size), moves <= 6 cm and not past the
+elbow, the two sleeves reading within 3 cm of each other, and both or neither. The sleeve is read as the last garment
+pixel along the arm (no gap rule: in shadow the change detection has holes; a gap rule read 8 cm for a 21 cm sleeve).
+The band runs past the sleeve's outer edge and 9 cm towards the body, so the whole sleeve edge moves together. On the
+test try-on every size XS-XL landed within 0.8 cm of target (~0.1 s); the caption then reads "hem and sleeves at size
+S". In the comparison both photos show sleeves at their sizes or neither does (else the hem alone for both).
 With bottoms on too, the hem is read on both the top-only and the finished photo (`pickHem`): the finished one counts
 when it reads at or above the top-only hem (a bottoms pass can redraw the top's edge); a much lower reading means
 trousers near the top's colour, and the top-only reading stands (real two-pass result, black tee + dark trousers: the

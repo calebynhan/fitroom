@@ -7,7 +7,7 @@ import { formatSize, sizeAdvice, sizeDelta, sizePair } from '../fit/sizing';
 import { cancelShots, engineViews, retryShot, TRY_ON, useShotInput, type ShotInput } from '../look/engine';
 import { canCompare, shootCompare } from '../look/shoot';
 import { useLookInput } from '../look/useLookInput';
-import { HEM_LOCK, shownNow, useHemAt, useShown, type HemResult } from '../tryon/hemShown';
+import { HEM_LOCK, lockedParts, shownNow, useHemAt, useShown, type HemResult } from '../tryon/hemShown';
 import { SPACE_PAGE } from '../tryon/space';
 import { useAccount } from '../account/store';
 import { doneCount, useLooks, type Look, type ViewState } from '../state/looks';
@@ -91,7 +91,12 @@ function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: b
       <figcaption>
         <span className="eyebrow">
           {VIEW_LABEL[view]}
-          {shown?.hemSize && <span className="frame-hem"> · hem at size {formatSize(shown.hemSize)}</span>}
+          {shown?.hemSize && (
+            <span className="frame-hem">
+              {' '}
+              · {lockedParts(shown)} at size {formatSize(shown.hemSize)}
+            </span>
+          )}
         </span>
         {state.kind === 'done' && (
           <a className="frame-dl" href={shown?.image ?? state.image} download={downloadName(view, shown?.image ?? state.image)}>
@@ -229,21 +234,29 @@ function HemTile({ result, size, tag, alt }: { result: Locked | 'pending'; size:
  */
 function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem; size: string; other: string }) {
   const units = useApp((s) => s.profile.units);
-  const mine = useHemAt(look, size);
-  const theirs = useHemAt(look, other);
+  const withSleeves = [useHemAt(look, size), useHemAt(look, other)] as const;
+  // sleeves count only when both photos can have them at their size: one moved and one as drawn would mislead (the
+  // bigger size with the shorter sleeves), so otherwise both show the hem alone
+  const settled = withSleeves.every((r) => r !== 'pending');
+  const sleeves = withSleeves.every((r) => r !== null && r !== 'pending' && 'image' in r && r.sleeves);
+  const hemOnly = [useHemAt(look, settled && !sleeves ? size : null, false), useHemAt(look, settled && !sleeves ? other : null, false)] as const;
+  const [mine, theirs] = settled && !sleeves ? hemOnly : withSleeves;
   const delta = sizeDelta(item, size, other)?.lengthCm;
   // under 1 cm the two photos look the same (and "0 in longer" in inches): nothing to compare
   if (!delta || Math.abs(delta) < 1 || mine === null || theirs === null) return null;
   if ((mine !== 'pending' && 'skipped' in mine) || (theirs !== 'pending' && 'skipped' in theirs)) return null;
   const how = `${formatLength(Math.abs(delta), units)} ${delta > 0 ? 'longer' : 'shorter'}`;
+  const parts = lockedParts({ sleeves });
   return (
     <div className="hem-compare">
       <div className="hem-pair">
-        <HemTile result={mine} size={size} tag="yours" alt={`You in the ${item.name}, hem at size ${formatSize(size)}`} />
-        <HemTile result={theirs} size={other} tag={how} alt={`You in the ${item.name}, hem at size ${formatSize(other)}, ${how}`} />
+        <HemTile result={mine} size={size} tag="yours" alt={`You in the ${item.name}, ${parts} at size ${formatSize(size)}`} />
+        <HemTile result={theirs} size={other} tag={how} alt={`You in the ${item.name}, ${parts} at size ${formatSize(other)}, ${how}`} />
       </div>
       <p className="note">
-        One try-on, shown twice: only the hem differs, by the size chart's lengths. Width and sleeves are drawn the same in both.
+        {sleeves
+          ? "One try-on, shown twice: only the hem and the sleeve ends differ, by the size chart's lengths. Width is drawn the same in both."
+          : "One try-on, shown twice: only the hem differs, by the size chart's lengths. Width and sleeves are drawn the same in both."}
       </p>
     </div>
   );
@@ -312,7 +325,7 @@ function TryOnSizes({ look }: { look: Look }) {
         </h2>
         <p className="note">
           {HEM_LOCK
-            ? "The photo shows the look and colour, drawn from UNIQLO's photo. The top's hem is moved to where your size ends on you, from your height (give or take 3 cm; the caption says when); its width and sleeves are as drawn, the same in every size."
+            ? "The photo shows the look and colour, drawn from UNIQLO's photo. The top's hem, and a T-shirt's sleeve ends, are moved to where your size ends on you, from your height (give or take 3 cm; the caption says which); its width is as drawn, the same in every size."
             : "The photo shows the look and colour, drawn from UNIQLO's photo; it looks the same in every size."}{' '}
           How your size fits is in the numbers below. Bags and other accessories may disappear from the photo.
         </p>
@@ -413,7 +426,7 @@ function Shots({ look, stale }: { look: Look; stale: boolean }) {
               <a href={SPACE_PAGE} target="_blank" rel="noreferrer">
                 Hugging Face
               </a>
-              . It shows the garment as UNIQLO photographed it{HEM_LOCK ? "; of your size, only the top's length is shown" : ', not in your size'}:
+              . It shows the garment as UNIQLO photographed it{HEM_LOCK ? "; of your size, only the top's length and a T-shirt's sleeve length are shown" : ', not in your size'}:
               the fit numbers under each item show how your size sits. Open a photo to compare it with yours. Photos are not
               saved: download the ones you want to keep.
             </p>

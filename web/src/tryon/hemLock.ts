@@ -7,6 +7,7 @@
 // 2.8 cm). Research and numbers: docs/accuracy-research.md (G2, I1-I3); research/accuracy/shapelock.py is the original.
 import type { Body } from '../photos/body';
 import { changedMask } from './composite';
+import { armOf, lockSleeve, MAX_SIDE_GAP_CM, measureSleeve, predictSleeveEnd, SHORT_SLEEVE_CM, sleeveSkip } from './sleeveLock';
 
 /** Shoulder-midpoint to hip-midpoint landmark distance / stature (40 standing UNIQLO models, IQR +-1.5%). */
 export const TAU = 0.304;
@@ -58,12 +59,11 @@ function median(values: number[]): number {
 }
 
 /**
- * Where the top the try-on drew ends: `before` = the photo, `after` = the try-on (RGBA, same size). The garment is
- * the pixels that changed in the garment's own colour as drawn (taken from the changed pixels on the torso: a black tee
- * in a dim room is far darker than its catalogue colour). Null when it can't be told (too little garment, or trousers
- * of the same colour carry it past the hips).
+ * Which pixels are the top the try-on drew: `before` = the photo, `after` = the try-on (RGBA, same size). The garment
+ * is the pixels that changed in the garment's own colour as drawn (taken from the changed pixels on the torso: a black
+ * tee in a dim room is far darker than its catalogue colour). Null when too little of the torso changed.
  */
-export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, w: number, h: number, body: Body): HemMeasure | null {
+export function garmentOf(before: Uint8ClampedArray, after: Uint8ClampedArray, w: number, h: number, body: Body): ((x: number, y: number) => boolean) | null {
   const t = torso(body, w, h);
   if (!t) return null;
   const changed = changedMask(before, after, w, h);
@@ -85,7 +85,7 @@ export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, 
   }
   if (r.length < 50) return null;
   const col = [median(r), median(g), median(b)];
-  const garment = (x: number, y: number) => {
+  return (x: number, y: number) => {
     const i = y * w + x;
     if (!changed[i]) return false;
     const dr = after[i * 4] - col[0];
@@ -93,6 +93,16 @@ export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, 
     const db = after[i * 4 + 2] - col[2];
     return dr * dr + dg * dg + db * db < COLOUR_TOL * COLOUR_TOL;
   };
+}
+
+/**
+ * Where the top the try-on drew ends (see garmentOf). Null when it can't be told (too little garment, or trousers of
+ * the same colour carry it past the hips).
+ */
+export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, w: number, h: number, body: Body): HemMeasure | null {
+  const t = torso(body, w, h);
+  const garment = garmentOf(before, after, w, h, body);
+  if (!t || !garment) return null;
   const cx = Math.round((t.sh.x + t.hp.x) / 2);
   const half = Math.max(4, Math.round(0.35 * t.hipWidth));
   const start = Math.round(t.sh.y + 0.5 * (t.hp.y - t.sh.y));
@@ -191,8 +201,8 @@ export function lockHem(data: Uint8ClampedArray, w: number, h: number, from: num
   return out;
 }
 
-/** `width`, `height`: the photo's size in pixels (what `torsoCrop` needs). */
-export type HemLock = { image: string; movedCm: number; width: number; height: number } | { skipped: SkipReason };
+/** `sleeves`: both short sleeves were moved to the size too. `width`, `height`: the photo's size in pixels. */
+export type HemLock = { image: string; movedCm: number; sleeves: boolean; width: number; height: number } | { skipped: SkipReason };
 
 /** A part of the photo, as shares of its width and height; `aspect` = its width / height in pixels. */
 export interface Crop {
@@ -239,8 +249,18 @@ async function pixelsOf(src: string, w: number, h: number): Promise<Uint8Clamped
  * `image` (the finished try-on, the photo's own size) with the top's hem where a top of `lengthCm` ends on this body.
  * `photo` = the photo the try-on started from, `body` = its landmarks. `measureOn` = where to read the hem the model
  * drew: the photo wearing only the top (the finished one may have trousers in the top's colour under it); same size.
+ * `sleeveCm`: the size's sleeve length from the centre back; short sleeves are moved to it as well (sleeveLock.ts), both
+ * or neither: one sleeve at the size and one as drawn would look wrong.
  */
-export async function lockTopHem(image: string, photo: string, body: Body, statureCm: number, lengthCm: number, measureOn = image): Promise<HemLock> {
+export async function lockTopHem(
+  image: string,
+  photo: string,
+  body: Body,
+  statureCm: number,
+  lengthCm: number,
+  measureOn = image,
+  sleeveCm?: number,
+): Promise<HemLock> {
   const bmp = await createImageBitmap(await (await fetch(image)).blob());
   const [W, H] = [bmp.width, bmp.height];
   bmp.close();
@@ -255,12 +275,29 @@ export async function lockTopHem(image: string, photo: string, body: Body, statu
   if (skip) return { skipped: skip };
   const t = torso(body, W, H)!;
   const full = await pixelsOf(image, W, H);
-  const locked = lockHem(full, W, H, hem!.row / k, target! / k, hem!.x0 / k, hem!.x1 / k, t.sh.y + 0.25 * (t.hp.y - t.sh.y));
+  let locked = lockHem(full, W, H, hem!.row / k, target! / k, hem!.x0 / k, hem!.x1 / k, t.sh.y + 0.25 * (t.hp.y - t.sh.y));
+  let sleeves = false;
+  const garment = sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM ? garmentOf(before, after, w, h, body) : null;
+  if (garment && sleeveCm !== undefined) {
+    const to = predictSleeveEnd(statureCm, sleeveCm, cmPx!);
+    const centre = (body[11].x + body[12].x + body[23].x + body[24].x) / 4;
+    const moves = (['left', 'right'] as const).map((side) => {
+      const arm = armOf(body, w, h, side);
+      const measure = arm ? measureSleeve(garment, w, h, arm, cmPx!, centre * w) : null;
+      return measure && !sleeveSkip(body, w, h, side, measure, to, cmPx!) ? { side, measure } : null;
+    });
+    const [left, right] = moves;
+    // both readable, and agreeing with each other: a tee's sleeves end at about the same place
+    if (left && right && Math.abs(left.measure.end - right.measure.end) * cmPx! <= MAX_SIDE_GAP_CM) {
+      for (const m of [left, right]) locked = lockSleeve(locked, W, H, armOf(body, W, H, m.side)!, m.measure, to, 1 / k);
+      sleeves = true;
+    }
+  }
   const c = new OffscreenCanvas(W, H);
   c.getContext('2d')!.putImageData(new ImageData(locked, W, H), 0, 0);
   const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { image: `data:image/jpeg;base64,${btoa(binary)}`, movedCm: Math.round((target! - hem!.row) * cmPx! * 10) / 10, width: W, height: H };
+  return { image: `data:image/jpeg;base64,${btoa(binary)}`, movedCm: Math.round((target! - hem!.row) * cmPx! * 10) / 10, sleeves, width: W, height: H };
 }

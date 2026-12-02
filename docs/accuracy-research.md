@@ -1,7 +1,8 @@
 # Making FitRoom accurate: research log, 2026-12-01
 
-Status: all four stages tested; shipped: the sizing fix from S2, a photo tip from I1, and the hem lock (I3, N2), on
-for shoppers with the geometry calibrated against UNIQLO's own model photos (G2).
+Status: all four stages tested; shipped: the sizing fix from S2, a photo tip from I1, the hem lock with a side-by-side
+size comparison (I3, N2) and the sleeve lock (G3), on for shoppers with the geometry calibrated against UNIQLO's own
+model photos (G2, G3).
 
 This log tests the system design "Accurate Virtual Try-On" (Nov 30, 2026): physics decides the garment's shape, the
 image model only fills in pixels; calibrate garments against brand model photos; derive every size from the size chart;
@@ -176,6 +177,17 @@ line in the shopper's own photo) can replace the stature ratio for the torso; no
   0.3 cm; with his own tee edited 6 cm shorter it reads XS/S, 6 cm longer an M. The same product swings by a size with
   what the shopper wore.
 
+**G3. Short sleeves, calibrated the same way (2026-12-02).** The first pass over every photo found sleeve ends too
+scattered to use (G2). Restricted to the pose where a sleeve can be read (facing the camera: shoulder landmarks at
+least 0.55 torso lengths apart; upper arm within 30 degrees of straight down) and measured as the last garment pixel
+along shoulder -> elbow (median of three parallel lines), 31 arms on 18 of the 30 captioned tee photos give: a sleeve
+of length L from the centre back ends L - 0.129 x stature below the shoulder landmark (kappa 0.127-0.130 under every
+filter tried); typical error 1.7 cm (median absolute), 2.6 cm on average with a few bad readings (a hand in a pocket
+pushing the elbow out, the mask stopping early); 18/31 within 2 cm. Items differ by a few cm (SUPIMA -3.0, DRY-EX
++2.6), so, as with the hem, the absolute end is good to about a size step (1-2 cm between sizes) and the differences
+between sizes are exact. On the try-on of I1 the drawn sleeves end 21 cm below the shoulder: between XS (20) and S (22),
+consistent with its hem (an S). (research/accuracy/calibrate_sleeves.py)
+
 ## Image stage (FASHN VTON v1.5 Space)
 
 The Space takes a person photo, a garment photo and sampler settings: no mask, no shape. So any shape control has to go
@@ -237,6 +249,7 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
 | The try-on shows the product's length | No: it follows the shopper's own clothes at 0.48 (trousers: copies turn-ups) | Photo tip shipped; hem lock (N2) |
 | The garment photo can steer size | Weak (0.18) with side effects | Rejected |
 | A 2D hem lock can show each size from one pass | Residual 0.5-1.3 cm (tee), 0.1-0.4 cm (sweater), no visible seam | On for shoppers (N2) |
+| Short sleeves can be calibrated and locked like the hem | 31 arms: typical error 1.7 cm; lock within 0.8 cm of target XS-XL | On for shoppers (G3, N2) |
 
 ## Next steps, by value
 
@@ -267,7 +280,16 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   trousers, the finished reading ran 27 cm down into the trousers and the top-only reading stood; the contrasting-
   trousers case was not run: the day's GPU allowance was used up); comparison tiles can't stay blank after many size
   changes; no comparison for sizes under 1 cm apart ("0 in longer"); a photo replaced as the last pass finishes shows
-  nothing made from the old one. Next: sleeves (shapelock.lock_sleeve).
+  nothing made from the old one. *Sleeve lock (2026-12-02):* web/src/tryon/sleeveLock.ts moves a tee's sleeve ends to
+  the chart's place for the size (G3), with the hem: only in the calibrated pose, short sleeves only, both sleeves or
+  neither, moves up to 6 cm and not past the elbow, the two readings within 3 cm of each other. A first version ended
+  the sleeve at any 2 cm gap and read 8 cm for a 21 cm sleeve in shadow (the change detection has holes there); the
+  last-garment-pixel rule of the research code reads 21.0 / 21.5 cm (Python: 20.9 / 21.4). The band covers the whole
+  sleeve (past its outer edge, 9 cm towards the body), so its edge moves as one. On the saved try-on, XS to XL all
+  land within 0.8 cm of target in ~0.1 s, with no visible seam at 2x; the sweater's long sleeves are left alone. In
+  the comparison both photos have sleeves at their sizes, or both show the hem alone (a 3XL whose sleeves would pass
+  the elbow). Not checked: a real photo with arms close to the body or a patterned top (the remap stretches a strip of
+  the top's side with the sleeve), and the live URL.
 - **N3. Photo measurement, properly.** Only with: training data we may use commercially (or our own consented
   captures), MediaPipe's own segmentation instead of BodyM's masks, a clothing check (fitted clothes or a tight-fit
   prompt), an A-pose prompt and a whole-body-in-frame check. Gate: beats height + weight on everyday photos with real

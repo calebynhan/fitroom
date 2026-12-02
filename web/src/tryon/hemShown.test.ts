@@ -30,6 +30,7 @@ describe('hemRequest', () => {
       photo: 'data:photo',
       statureCm: 178,
       lengthCm: 69,
+      sleeveCm: 45, // short sleeves are moved to the size too (sleeveLock.ts)
       size: 'S',
     });
   });
@@ -47,6 +48,9 @@ describe('hemRequest', () => {
     expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'XL')).toMatchObject({ size: 'XL', lengthCm: 77 });
     expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'XXL')).toMatchObject({ size: 'XXL', lengthCm: 77 });
     expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'no such size')).toBeNull();
+    // the hem alone, for a comparison where one size's sleeves can't be set: no sleeve length in the request
+    expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'M', false)).not.toHaveProperty('sleeveCm');
+    expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'M', true)).toMatchObject({ sleeveCm: 47 });
   });
 
   it('keeps the size of the top in the photo when another top is on screen', () => {
