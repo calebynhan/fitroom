@@ -163,6 +163,8 @@ def measure_bottom(m, p, f):
 # with a visible, untucked hem for where a top's body length starts. Leave-one-out hem error MAE 2.8 cm.
 TAU = 0.304  # shoulder-midpoint to hip-midpoint landmark distance / stature
 EPS = 0.062  # a top's body length starts this x stature above the shoulder landmarks' midpoint
+# calibrate_sleeves.py (2026-12-02): 31 arms of 18 front-on, arms-down tee photos; typical error 1.7 cm
+KAPPA = 0.129  # a short sleeve (from the centre back) ends (sleeve cm - KAPPA x stature) below the shoulder landmark
 
 
 def predict_top_hem_landmarks(pts, stature_cm, length_cm):

@@ -37,6 +37,8 @@ Then, from the folder holding `bodym/`:
 - `ocr_captions.py` / `calibrate_models.py`: read the model captions UNIQLO prints in its catalogue photos
   ("Height:6'/183cm Size:L", Tesseract) and calibrate the hem prediction against them (G2): scale from landmarks
   (TAU), where a top's length starts (EPS), with styling (tucked hems, hands in front) excluded.
+- `calibrate_sleeves.py`: the same for short sleeves (G3): where a sleeve ends along the upper arm, on front-on,
+  arms-down photos only (KAPPA).
 - `space_run.py` / `space_queue.py`: one pass on FASHN's Space with the app's settings; a job list that waits out
   "Queue is full" and stops at the GPU quota. Each pass spends this connection's free ZeroGPU time. `SPACE_URL`
   picks a byte-identical copy of FASHN's Space when its queue is full (I1-I3 ran on hmajid2301/fashn-vton-1.5).

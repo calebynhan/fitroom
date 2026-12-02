@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
-import { cmPerPx, EPS, lockHem, MAX_MOVE_CM, measureHem, pickHem, predictHemRow, skipReason, TAU, torsoCrop } from './hemLock';
+import { applyTopLock, cmPerPx, EPS, handLimits, lockHem, MAX_MOVE_CM, measureHem, pickHem, predictHemRow, skipReason, TAU, torsoCrop } from './hemLock';
 
 const W = 200;
 const H = 400;
@@ -69,6 +69,43 @@ describe('hem lock', () => {
       // nothing above the band moves
       expect(locked.subarray(0, 120 * W * 4)).toEqual(after.subarray(0, 120 * W * 4));
     }
+  });
+
+  it('never moves the hands beside the hem', () => {
+    // Hands hang right beside the hem. Two things once put them inside the band, where they were stretched or squashed
+    // with the hem: stray garment-coloured pixels beyond the arms widening it, and a wide fade at its edges.
+    const SKIN: [number, number, number] = [220, 170, 140];
+    const b = body();
+    const before = image(BEIGE);
+    const after = image(BEIGE);
+    for (const img of [before, after]) for (const cx of [50, 150]) rect(img, cx - 6, 215, cx + 6, 275, SKIN); // hands at the wrists (x 50, 150)
+    rect(after, 70, 90, 130, 260, BLACK);
+    rect(after, 36, 248, 40, 258, BLACK); // stray dark pixels beyond each hand, changed by the try-on
+    rect(after, 160, 248, 164, 258, BLACK);
+    const hem = measureHem(before, after, W, H, b)!;
+    // the band is the tee's own run through the centre, not everything garment-coloured in reach
+    expect(Math.abs(hem.x0 - 70)).toBeLessThanOrEqual(1);
+    expect(Math.abs(hem.x1 - 129)).toBeLessThanOrEqual(1);
+    const cm = cmPerPx(b, W, H, 178)!;
+    // and it stops short of each hand: 3 cm either side of the wrist, plus half a centimetre clear
+    const limits = handLimits(b, W, H, cm);
+    expect(limits.left).toBeCloseTo(50 + 3.5 / cm, 6);
+    expect(limits.right).toBeCloseTo(150 - 3.5 / cm, 6);
+    for (const to of [235, 285]) {
+      const locked = applyTopLock(after, W, H, b, hem, to, 1, cm).data;
+      expect(Math.abs(measureHem(before, locked, W, H, b)!.row - to)).toBeLessThanOrEqual(1.5);
+      // every pixel of both hands, and everything outside them, exactly as it was
+      for (let y = 200; y < 300; y += 1) {
+        for (const [x0, x1] of [[0, 60], [140, W]]) {
+          expect(locked.subarray((y * W + x0) * 4, (y * W + x1) * 4)).toEqual(after.subarray((y * W + x0) * 4, (y * W + x1) * 4));
+        }
+      }
+    }
+    // a hand resting on the hip, inside the garment's columns: the remap stops at it
+    const onHip = lockHem(after, W, H, 259, 285, 70, 129, 125, { left: 90, right: Infinity });
+    for (let y = 200; y < 300; y += 1) expect(onHip.subarray(y * W * 4, (y * W + 90) * 4)).toEqual(after.subarray(y * W * 4, (y * W + 90) * 4));
+    // hands covering most of the hem: nothing worth moving
+    expect(skipReason(body({ 15: { x: 118, y: 250 }, 16: { x: 82, y: 250 } }), W, H, hem, 262, cm)).toBe('hands');
   });
 
   it('gives up when trousers of the same colour carry the garment past the hips', () => {
