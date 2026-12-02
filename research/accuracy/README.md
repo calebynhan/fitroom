@@ -39,6 +39,11 @@ Then, from the folder holding `bodym/`:
   (TAU), where a top's length starts (EPS), with styling (tucked hems, hands in front) excluded.
 - `calibrate_sleeves.py`: the same for short sleeves (G3): where a sleeve ends along the upper arm, on front-on,
   arms-down photos only (KAPPA).
+- `twopass_passes.cjs`, `twopass_rawpass.cjs`, `twopass_recomp.cjs`, `twopass_lock.cjs`, `twopass_check.py`,
+  `hue_hem.py` (I4): the app's own two passes on the Space in Chromium (the shipped crop, runner and composite), one
+  pass that keeps the model's raw output, the trousers pass composited again from that output without the GPU, the hem
+  lock at every size on the result, and the hems read independently by hue. They drive the dev server
+  (`FITROOM_DEV`, default http://localhost:5173) with Playwright; from a cloud session Chromium needs `HTTPS_PROXY`.
 - `space_run.py` / `space_queue.py`: one pass on FASHN's Space with the app's settings; a job list that waits out
   "Queue is full" and stops at the GPU quota. Each pass spends this connection's free ZeroGPU time. `SPACE_URL`
   picks a byte-identical copy of FASHN's Space when its queue is full (I1-I3 ran on hmajid2301/fashn-vton-1.5).

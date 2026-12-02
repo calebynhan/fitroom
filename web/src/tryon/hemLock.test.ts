@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
-import { applyTopLock, cmPerPx, EPS, handLimits, lockHem, MAX_MOVE_CM, measureHem, pickHem, predictHemRow, skipReason, TAU, torsoCrop } from './hemLock';
+import { applyTopLock, cmPerPx, EPS, handLimits, lockHem, MAX_MOVE_CM, measureHem, predictHemRow, sameHem, skipReason, TAU, torsoCrop } from './hemLock';
 
 const W = 200;
 const H = 400;
@@ -115,18 +115,42 @@ describe('hem lock', () => {
     expect(measureHem(before, after, W, H, body())).toBeNull();
   });
 
-  it('moves the hem of the finished photo when the bottoms pass redrew it, unless trousers carried the reading down', () => {
-    const top = { row: 260, x0: 70, x1: 130 };
-    const tol = 1.5 / cmPerPx(body(), W, H, 178)!; // 1.5 cm in pixels
-    // the same hem in both (a pixel apart): the finished photo's, since that is the one moved
-    expect(pickHem(top, { ...top, row: 261 }, tol)).toEqual({ ...top, row: 261 });
-    // a waistband drawn over the hem: the finished photo's hem is higher, and is the one to move
-    expect(pickHem(top, { ...top, row: 248 }, tol)).toEqual({ ...top, row: 248 });
-    // trousers in a colour near the top's carry the reading down: the top-only reading stands
-    expect(pickHem(top, { ...top, row: 300 }, tol)).toEqual(top);
-    // unreadable in the finished photo (same-colour trousers): the top-only reading
-    expect(pickHem(top, null, tol)).toEqual(top);
-    expect(pickHem(null, top, tol)).toBeNull();
+  it('takes the whole width of a tee lit from one side, not just the part near its median colour', () => {
+    // real try-on: 62 at the lit edge, 21 at the other; one colour +-40 left the lit 4.6 cm out of the band, and that
+    // strip stayed behind when the hem moved
+    const before = image(BEIGE);
+    const after = image(BEIGE);
+    for (let x = 70; x < 130; x += 1) {
+      const v = Math.round(20 + ((129 - x) / 59) * 70); // 90 at the left edge, 20 at the right
+      rect(after, x, 90, x + 1, 260, [v, v, v + 6]);
+    }
+    const hem = measureHem(before, after, W, H, body());
+    expect(hem).not.toBeNull();
+    expect(Math.abs(hem!.row - 259)).toBeLessThanOrEqual(1);
+    expect(hem!.x0).toBeLessThanOrEqual(71);
+    expect(hem!.x1).toBeGreaterThanOrEqual(128);
+    // and it stops at the fabric: a grey shadow beside the tee (a jump in colour) is not part of it
+    rect(after, 60, 90, 70, 260, [140, 130, 115]);
+    const beside = measureHem(before, after, W, H, body());
+    expect(beside!.x0).toBeGreaterThanOrEqual(69);
+  });
+
+  it('tells when the trousers pass redrew the hem that was read on the top-only photo', () => {
+    const { before, after: top } = tryOn(260);
+    const hem = measureHem(before, top, W, H, body())!;
+    const cm = cmPerPx(body(), W, H, 178)!;
+    // trousers below the hem, the tee untouched: the same hem
+    const kept = top.slice();
+    rect(kept, 60, 260, 140, H, [190, 176, 142]);
+    expect(sameHem(top, kept, W, H, hem, cm)).toBe(true);
+    // the trousers drawn 3.4 cm up over the tee (real run: beige trousers after a black tee): not the same hem
+    const raised = top.slice();
+    rect(raised, 60, 260 - Math.round(3.4 / cm), 140, H, [190, 176, 142]);
+    expect(sameHem(top, raised, W, H, hem, cm)).toBe(false);
+    // a few redrawn pixels (a fold, compression) don't count
+    const speck = kept.slice();
+    rect(speck, 95, 252, 99, 256, [90, 90, 90]);
+    expect(sameHem(top, speck, W, H, hem, cm)).toBe(true);
   });
 
   it('crops the comparison to the part that shows the length: under the chin to mid-thigh, about 3:4, inside the photo', () => {

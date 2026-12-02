@@ -317,19 +317,33 @@ export function placement(box: { x: number; y: number; w: number; h: number } | 
 }
 
 /**
+ * Where a pass must leave `base` as it is: given the part of `base` the model was shown (RGBA at the result's size,
+ * `width` x `height`) and that part's box in `base`'s pixels, 1 per pixel to keep (row-major), or null for nowhere.
+ */
+export type KeepBase = (
+  before: Uint8ClampedArray,
+  width: number,
+  height: number,
+  box: { x: number; y: number; w: number; h: number },
+  baseWidth: number,
+  baseHeight: number,
+) => Promise<Float32Array | null>;
+
+/**
  * One try-on pass put into `base` (the photo, or the photo already wearing the earlier garments), at `base`'s own
  * resolution: the model's output where the clothes changed inside `box` (the part of `base` the model was shown; null =
  * all of it), `base` everywhere else. Each pass is compared with its own input, so the top on a photo keeps the first
  * pass's pixels when the bottoms are added. When the change can't be found (nothing changed, or the whole photo was
  * redrawn) the model's output is used for the whole box. Falls back to `fallback` (the model's result as is) only when
- * the images can't be drawn at all, or a whole-photo result came back in another shape.
+ * the images can't be drawn at all, or a whole-photo result came back in another shape. `options.keep`: where `base`
+ * stays whatever the model drew (the top, in the trousers pass: tryon/keepTop.ts).
  */
 export async function compositePass(
   base: string,
   result: Blob,
   box: { x: number; y: number; w: number; h: number } | null,
   fallback: string,
-  options: { keepSkin?: boolean } = {},
+  options: { keepSkin?: boolean; keep?: KeepBase } = {},
 ): Promise<string> {
   let photo: ImageBitmap | null = null;
   let output: ImageBitmap | null = null;
@@ -363,6 +377,13 @@ export async function compositePass(
           for (const a of alpha) area += a;
           if (area / (W * H) > MAX_AREA) alpha = null;
           else if (options.keepSkin !== false) skin = sameSkin(before, after, W, H);
+        }
+        // what an earlier pass drew stays (after the feathering, so its edge is exact; null = nothing to keep)
+        const keep = options.keep;
+        const kept = keep ? await Promise.resolve().then(() => keep(before, W, H, B, OW, OH)).catch(() => null) : null;
+        if (kept && kept.length === W * H) {
+          alpha ??= new Float32Array(W * H).fill(1);
+          for (let i = 0; i < W * H; i += 1) alpha[i] *= 1 - kept[i];
         }
       }
       alpha ??= new Float32Array(W * H).fill(1);
