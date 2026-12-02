@@ -22,7 +22,7 @@ import { skinColouredHex } from './composite';
 import { loadGarmentPhoto, type GarmentPhoto } from './garment';
 import { hemRequest, warmHemLock } from './hemShown';
 import { dressPass } from './pass';
-import { describeStatus, garmentUrl, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
+import { cancelledError, describeStatus, garmentUrl, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
 
 type AppSnapshot = Pick<ReturnType<typeof useApp.getState>, 'catalog' | 'outfit' | 'photos' | 'photoVersion'>;
 
@@ -243,8 +243,10 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
     }
     const done = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}) };
     // every pass reused: the landmarks weren't needed for a pass, but the hem lock needs them (cached, usually instant)
-    found ??= top ? await Promise.race([body, new Promise<null>((r) => setTimeout(() => r(null), HEM_BODY_WAIT_MS))]) : null;
-    await warmHem(key, view, done, found);
+    found ??= top && !signal.aborted ? await Promise.race([body, new Promise<null>((r) => setTimeout(() => r(null), HEM_BODY_WAIT_MS))]) : null;
+    await warmHem(key, view, done, found, signal);
+    // the photos were replaced or removed while the hem was worked out: nothing made from the old ones is shown
+    if (input.version !== useApp.getState().photoVersion) throw cancelledError();
     looks.setView(key, view, done);
     trackTryOn('ok', view, input.garments.length, startedAt, undefined, reused);
     return { quota: false, cancelled: false };
@@ -262,7 +264,7 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
     if (worn.length > 0) {
       const missingNames = input.garments.filter((g) => !worn.includes(g.slot)).map((g) => g.name.split(' in ')[0]);
       const partial = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}), note: `Without the ${missingNames.join(' and ')}: ${e.message}` };
-      if (!e.cancelled) await warmHem(key, view, partial, found ?? null);
+      if (!e.cancelled) await warmHem(key, view, partial, found ?? null, signal);
       looks.setView(key, view, partial);
     } else if (previous?.kind === 'done') {
       // a retry that made nothing must not cost the photo already there
@@ -275,12 +277,12 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
 }
 
 /** Works the hem lock out before a new photo is shown, so its hem doesn't jump a moment later (hemShown.ts). */
-async function warmHem(key: string, view: View, done: Extract<ViewState, { kind: 'done' }>, body: Body | null): Promise<void> {
+async function warmHem(key: string, view: View, done: Extract<ViewState, { kind: 'done' }>, body: Body | null, signal: AbortSignal): Promise<void> {
   try {
     const look = useLooks.getState().looks[key];
     if (!look) return;
     const { catalog, profile, outfit } = useApp.getState();
-    await warmHemLock(hemRequest(look, view, done, catalog, profile, outfit.top), body);
+    await warmHemLock(hemRequest(look, view, done, catalog, profile, outfit.top), body, undefined, signal);
   } catch (err: unknown) {
     console.warn('[hem] not warmed', err); // the photo is made: the hem lock must never turn it into a failed try-on
   }

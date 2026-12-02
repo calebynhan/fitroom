@@ -249,6 +249,10 @@ state's `top`) and moved to where the top's size ends on the shopper (tryon/hemL
 compressing only the strip below it; 0.1-1.3 cm from target on the test photos, every size from one pass. Front photos
 only; tucked hems, hands in front, no readable hem or a move > 8 cm leave the photo as drawn; the frame and lightbox
 caption say "hem at size S" when it moved. Width and sleeves stay as drawn (the sleeve remap exists in research code).
+With bottoms on too, the hem is read on both the top-only and the finished photo (`pickHem`): the finished one counts
+when it reads at or above the top-only hem (a bottoms pass can redraw the top's edge); a much lower reading means
+trousers near the top's colour, and the top-only reading stands (real two-pass result, black tee + dark trousers: the
+finished reading ran 27 cm into the trousers; contrasting trousers not run, the GPU allowance was used up).
 Size comparison from the one pass (2026-12-02): under the photos, the top's size panel shows the same photo twice,
 cropped from under the chin to mid-thigh (`torsoCrop`), with the hem at the size on screen ("Size S · yours") and at
 the fit card's other size ("Size M · 3 cm longer"); no GPU; hidden when either hem was left as drawn or the two sizes

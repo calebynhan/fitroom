@@ -262,7 +262,12 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   hem at the size on screen and at the fit card's other size ("Size S · yours" / "Size M · 3 cm longer"), both from
   the one pass; hidden when either hem was left as drawn or the two sizes are the same length. Checked in Chromium
   (desktop and iPhone 13): captions in cm and inches, a hand-picked size, same-length sizes named correctly, no
-  overflow. Next: sleeves (shapelock.lock_sleeve).
+  overflow. *Independent review before merge (2026-12-02):* safe to merge; four small findings fixed: with top +
+  bottoms the hem is now read on the finished photo too (`pickHem`; on a real two-pass result, black tee then dark
+  trousers, the finished reading ran 27 cm down into the trousers and the top-only reading stood; the contrasting-
+  trousers case was not run: the day's GPU allowance was used up); comparison tiles can't stay blank after many size
+  changes; no comparison for sizes under 1 cm apart ("0 in longer"); a photo replaced as the last pass finishes shows
+  nothing made from the old one. Next: sleeves (shapelock.lock_sleeve).
 - **N3. Photo measurement, properly.** Only with: training data we may use commercially (or our own consented
   captures), MediaPipe's own segmentation instead of BodyM's masks, a clothing check (fitted clothes or a tight-fit
   prompt), an A-pose prompt and a whole-body-in-frame check. Gate: beats height + weight on everyday photos with real

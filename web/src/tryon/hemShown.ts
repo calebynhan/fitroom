@@ -90,8 +90,14 @@ function keyOf(req: HemRequest): string {
 
 /** The result already worked out for `req`, if any (synchronous: the photo shows locked from its first frame). */
 export function hemResultNow(req: HemRequest): HemResult | undefined {
-  return results.get(keyOf(req));
+  const key = keyOf(req);
+  const result = results.get(key);
+  if (result) remember(key, result); // in use: the last to be dropped
+  return result;
 }
+
+/** How long a lock asked for by the page waits for the photo's landmarks (a first visit downloads the pose model). */
+const BODY_WAIT_MS = 15_000;
 
 /**
  * Works out the lock for `req` once (concurrent callers share it). `body`: the photo's landmarks, if already known.
@@ -103,10 +109,18 @@ export function hemLockFor(req: HemRequest, body?: Body | null, track = true): P
   if (known) return Promise.resolve(known);
   let job = running.get(key);
   if (!job) {
+    let transient = false;
     job = (async (): Promise<HemResult> => {
       try {
-        const landmarks = body === undefined ? await bodyOf(req.photo) : body;
-        if (!landmarks) return { skipped: 'no landmarks' };
+        let waited = false;
+        const landmarks =
+          body === undefined
+            ? await Promise.race([bodyOf(req.photo), new Promise<null>((resolve) => setTimeout(() => ((waited = true), resolve(null)), BODY_WAIT_MS))])
+            : body;
+        if (!landmarks) {
+          transient = body === null || waited; // not found in time: not remembered, the next ask tries again
+          return { skipped: 'no landmarks' };
+        }
         const lock = await lockTopHem(req.image, req.photo, landmarks, req.statureCm, req.lengthCm, req.top);
         return 'skipped' in lock ? lock : { image: lock.image, movedCm: lock.movedCm, crop: torsoCrop(landmarks, lock.width, lock.height) };
       } catch (err: unknown) {
@@ -115,8 +129,7 @@ export function hemLockFor(req: HemRequest, body?: Body | null, track = true): P
       }
     })().then((result) => {
       running.delete(key);
-      // landmarks missing only for now (not found in time): don't remember it, the next look tries again
-      if (!('skipped' in result && result.skipped === 'no landmarks' && body === null)) remember(key, result);
+      if (!transient) remember(key, result);
       if (track) trackHemLock('image' in result ? 'moved' : 'skipped', 'skipped' in result ? result.skipped : undefined, 'movedCm' in result ? result.movedCm : undefined);
       return result;
     });
@@ -125,10 +138,17 @@ export function hemLockFor(req: HemRequest, body?: Body | null, track = true): P
   return job;
 }
 
-/** Waits up to `ms` for the lock (shoot.ts, before showing a new photo, so its hem doesn't jump). Never rejects. */
-export function warmHemLock(req: HemRequest | null, body: Body | null, ms = 4000): Promise<void> {
-  if (!req) return Promise.resolve();
-  return Promise.race([hemLockFor(req, body).then(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, ms))]);
+/**
+ * Waits up to `ms` for the lock (shoot.ts, before showing a new photo, so its hem doesn't jump), or until `signal`
+ * aborts (Cancel, the photos changed). Never rejects.
+ */
+export function warmHemLock(req: HemRequest | null, body: Body | null, ms = 4000, signal?: AbortSignal): Promise<void> {
+  if (!req || signal?.aborted) return Promise.resolve();
+  return Promise.race([
+    hemLockFor(req, body).then(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
+    new Promise<void>((resolve) => signal?.addEventListener('abort', () => resolve(), { once: true })),
+  ]);
 }
 
 export interface Shown {
@@ -148,6 +168,25 @@ export function shownNow(look: Look, view: View, state: ViewState): Shown | null
 }
 
 /**
+ * The result for `req`, worked out when it isn't known. The hook keeps the result it was given, so a cache eviction
+ * or a result that isn't remembered (landmarks not found in time) can't leave it waiting for ever.
+ */
+function useHemResult(req: HemRequest | null, track: boolean): HemResult | undefined {
+  const [settled, setSettled] = useState<{ req: HemRequest; result: HemResult } | null>(null);
+  const known = (req ? hemResultNow(req) : undefined) ?? (settled && settled.req === req ? settled.result : undefined);
+  const missing = Boolean(req) && !known;
+  useEffect(() => {
+    if (!req || !missing) return;
+    let live = true;
+    void hemLockFor(req, undefined, track).then((result) => live && setSettled({ req, result }));
+    return () => {
+      live = false;
+    };
+  }, [req, missing, track]);
+  return known;
+}
+
+/**
  * shownNow as a hook: works the lock out when it isn't known yet and shows it when it is. Meanwhile (a size or height
  * change, ~0.2 s) the photo last shown for the same finished photo stays, so the hem doesn't flick back to the drawn one.
  */
@@ -156,18 +195,9 @@ export function useShown(look: Look, view: View, state: ViewState | undefined = 
   const profile = useApp((s) => s.profile);
   const outfitTop = useApp((s) => s.outfit.top);
   const req = useMemo(() => (state ? hemRequest(look, view, state, catalog, profile, outfitTop) : null), [look, view, state, catalog, profile, outfitTop]);
-  const [, setVersion] = useState(0);
-  useEffect(() => {
-    if (!req || hemResultNow(req)) return;
-    let live = true;
-    void hemLockFor(req).then(() => live && setVersion((v) => v + 1));
-    return () => {
-      live = false;
-    };
-  }, [req]);
+  const result = useHemResult(req, true);
   const last = useRef<{ base: string; shown: Shown } | null>(null);
   if (!state || state.kind !== 'done') return null;
-  const result = req ? hemResultNow(req) : undefined;
   let shown: Shown;
   if (req && result) shown = 'image' in result ? { image: result.image, hemSize: req.size } : { image: state.image };
   else if (req && last.current?.base === state.image) shown = last.current.shown; // still working the new one out
@@ -179,7 +209,7 @@ export function useShown(look: Look, view: View, state: ViewState | undefined = 
 /**
  * The front photo of `look` with the top's hem at `size` (any size of the top in the photo), for the side-by-side
  * size comparison: one try-on, every size. Null = nothing to lock (no top, no height, no length for the size);
- * 'pending' while it is worked out (~0.2 s).
+ * 'pending' while it is worked out (~0.2 s). Not counted in analytics.
  */
 export function useHemAt(look: Look, size: string | null | undefined): HemResult | 'pending' | null {
   const catalog = useApp((s) => s.catalog);
@@ -187,15 +217,7 @@ export function useHemAt(look: Look, size: string | null | undefined): HemResult
   const outfitTop = useApp((s) => s.outfit.top);
   const state = look.views.front;
   const req = useMemo(() => (size ? hemRequest(look, 'front', state, catalog, profile, outfitTop, size) : null), [look, state, size, catalog, profile, outfitTop]);
-  const [, setVersion] = useState(0);
-  useEffect(() => {
-    if (!req || hemResultNow(req)) return;
-    let live = true;
-    void hemLockFor(req, undefined, false).then(() => live && setVersion((v) => v + 1));
-    return () => {
-      live = false;
-    };
-  }, [req]);
+  const result = useHemResult(req, false);
   if (!req) return null;
-  return hemResultNow(req) ?? 'pending';
+  return result ?? 'pending';
 }

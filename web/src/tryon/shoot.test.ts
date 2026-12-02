@@ -306,6 +306,19 @@ describe('cancel, removed photos and safe retries', () => {
     expect(useLooks.getState().looks[key].views.front).toMatchObject({ kind: 'error', message: 'Cancelled.', retryable: true });
   });
 
+  it('shows nothing made from a photo that was replaced as the last pass finished', async () => {
+    // the Space answers the last pass, and the shopper swaps the photo before the result is shown
+    const space = fakeSpace((category) => {
+      if (category === 'bottoms') useApp.getState().setPhoto('front', { ...PHOTO, dataUrl: `${PHOTO.dataUrl}AA` });
+      return null;
+    });
+    await makeTryOnLook(space.run);
+    const key = useLooks.getState().latest!;
+    expect(space.passes).toHaveLength(2);
+    expect(useLooks.getState().looks[key].views.front).toMatchObject({ kind: 'error', message: 'Stopped: your photos changed.', retryable: false });
+    expect(useLooks.getState().busy).toBeNull();
+  });
+
   it('removing a photo stops a run still using it, and nothing is retried with it', async () => {
     readyState(true);
     const space = heldSpace();

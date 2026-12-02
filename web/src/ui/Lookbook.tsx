@@ -232,7 +232,8 @@ function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem
   const mine = useHemAt(look, size);
   const theirs = useHemAt(look, other);
   const delta = sizeDelta(item, size, other)?.lengthCm;
-  if (!delta || mine === null || theirs === null) return null;
+  // under 1 cm the two photos look the same (and "0 in longer" in inches): nothing to compare
+  if (!delta || Math.abs(delta) < 1 || mine === null || theirs === null) return null;
   if ((mine !== 'pending' && 'skipped' in mine) || (theirs !== 'pending' && 'skipped' in theirs)) return null;
   const how = `${formatLength(Math.abs(delta), units)} ${delta > 0 ? 'longer' : 'shorter'}`;
   return (

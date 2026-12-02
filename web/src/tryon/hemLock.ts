@@ -125,6 +125,17 @@ export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, 
   return x1 > x0 ? { row, x0, x1 } : null;
 }
 
+/**
+ * Which reading of the drawn hem to move: `top` from the photo wearing only the top, `finished` from the finished photo
+ * (the one that is moved). A bottoms pass can redraw the top's lower edge (a waistband over it), so the finished photo
+ * decides when it reads the hem there or higher. A much lower reading means trousers in a colour near the top's carried
+ * it down: then the top-only reading stands. `tolerance` in pixels (1.5 cm).
+ */
+export function pickHem(top: HemMeasure | null, finished: HemMeasure | null, tolerance: number): HemMeasure | null {
+  if (!top) return null;
+  return finished && finished.row <= top.row + tolerance ? finished : top;
+}
+
 export type SkipReason = 'no landmarks' | 'no hem' | 'tucked' | 'hands' | 'too far';
 
 /** Why the hem shouldn't be moved, or null when it can be. Rules from the calibration's exclusions (G2). */
@@ -236,9 +247,10 @@ export async function lockTopHem(image: string, photo: string, body: Body, statu
   const k = Math.min(1, MEASURE_W / W);
   const [w, h] = [Math.round(W * k), Math.round(H * k)];
   const [before, after] = await Promise.all([pixelsOf(photo, w, h), pixelsOf(measureOn, w, h)]);
-  const hem = measureHem(before, after, w, h, body);
   const target = predictHemRow(body, w, h, statureCm, lengthCm);
   const cmPx = cmPerPx(body, w, h, statureCm);
+  let hem = measureHem(before, after, w, h, body);
+  if (hem && cmPx && measureOn !== image) hem = pickHem(hem, measureHem(before, await pixelsOf(image, w, h), w, h, body), 1.5 / cmPx);
   const skip = skipReason(body, w, h, hem, target, cmPx);
   if (skip) return { skipped: skip };
   const t = torso(body, W, H)!;

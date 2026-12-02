@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
-import { cmPerPx, EPS, lockHem, MAX_MOVE_CM, measureHem, predictHemRow, skipReason, TAU, torsoCrop } from './hemLock';
+import { cmPerPx, EPS, lockHem, MAX_MOVE_CM, measureHem, pickHem, predictHemRow, skipReason, TAU, torsoCrop } from './hemLock';
 
 const W = 200;
 const H = 400;
@@ -76,6 +76,20 @@ describe('hem lock', () => {
     const after = image(BEIGE);
     rect(after, 70, 90, 130, H, BLACK); // top and trousers both black, to the bottom of the photo
     expect(measureHem(before, after, W, H, body())).toBeNull();
+  });
+
+  it('moves the hem of the finished photo when the bottoms pass redrew it, unless trousers carried the reading down', () => {
+    const top = { row: 260, x0: 70, x1: 130 };
+    const tol = 1.5 / cmPerPx(body(), W, H, 178)!; // 1.5 cm in pixels
+    // the same hem in both (a pixel apart): the finished photo's, since that is the one moved
+    expect(pickHem(top, { ...top, row: 261 }, tol)).toEqual({ ...top, row: 261 });
+    // a waistband drawn over the hem: the finished photo's hem is higher, and is the one to move
+    expect(pickHem(top, { ...top, row: 248 }, tol)).toEqual({ ...top, row: 248 });
+    // trousers in a colour near the top's carry the reading down: the top-only reading stands
+    expect(pickHem(top, { ...top, row: 300 }, tol)).toEqual(top);
+    // unreadable in the finished photo (same-colour trousers): the top-only reading
+    expect(pickHem(top, null, tol)).toEqual(top);
+    expect(pickHem(null, top, tol)).toBeNull();
   });
 
   it('crops the comparison to the part that shows the length: under the chin to mid-thigh, about 3:4, inside the photo', () => {
