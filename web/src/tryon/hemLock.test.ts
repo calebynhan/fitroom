@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
-import { cmPerPx, EPS, lockHem, MAX_MOVE_CM, measureHem, predictHemRow, skipReason, TAU } from './hemLock';
+import { cmPerPx, EPS, lockHem, MAX_MOVE_CM, measureHem, predictHemRow, skipReason, TAU, torsoCrop } from './hemLock';
 
 const W = 200;
 const H = 400;
@@ -76,6 +76,28 @@ describe('hem lock', () => {
     const after = image(BEIGE);
     rect(after, 70, 90, 130, H, BLACK); // top and trousers both black, to the bottom of the photo
     expect(measureHem(before, after, W, H, body())).toBeNull();
+  });
+
+  it('crops the comparison to the part that shows the length: under the chin to mid-thigh, about 3:4, inside the photo', () => {
+    // torso 100 px (shoulders y 100, hips y 200): 197 px tall from y 78, 147.75 px wide around x 100
+    const crop = torsoCrop(body(), W, H)!;
+    expect(crop.y * H).toBeCloseTo(78, 6);
+    expect(crop.h * H).toBeCloseTo(197, 6);
+    expect(crop.w * W).toBeCloseTo(147.75, 6);
+    expect(crop.x * W).toBeCloseTo(100 - 73.875, 6);
+    expect(crop.aspect).toBeCloseTo(0.75, 6);
+    // the longest hem the chart can put on this body (XXL 77 cm at 160 cm) is inside it
+    expect(predictHemRow(body(), W, H, 160, 77)!).toBeLessThan((crop.y + crop.h) * H);
+    // a body near the photo's edge: the crop stays inside the photo
+    const edge = torsoCrop(body({ 11: { x: 30, y: 20 }, 12: { x: 2, y: 20 }, 23: { x: 26, y: 120 }, 24: { x: 6, y: 120 } }), W, H)!;
+    expect(edge.x).toBeGreaterThanOrEqual(0);
+    expect(edge.y).toBeGreaterThanOrEqual(0);
+    expect(edge.x + edge.w).toBeLessThanOrEqual(1 + 1e-9);
+    expect(edge.y + edge.h).toBeLessThanOrEqual(1 + 1e-9);
+    // no landmarks, no crop
+    const noHips = body();
+    noHips[24] = { ...noHips[24], v: 0 };
+    expect(torsoCrop(noHips, W, H)).toBeNull();
   });
 
   it('leaves tucked hems, hands in front of the hem and implausible moves alone', () => {

@@ -276,10 +276,14 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
 
 /** Works the hem lock out before a new photo is shown, so its hem doesn't jump a moment later (hemShown.ts). */
 async function warmHem(key: string, view: View, done: Extract<ViewState, { kind: 'done' }>, body: Body | null): Promise<void> {
-  const look = useLooks.getState().looks[key];
-  if (!look) return;
-  const { catalog, profile, outfit } = useApp.getState();
-  await warmHemLock(hemRequest(look, view, done, catalog, profile, outfit.top), body);
+  try {
+    const look = useLooks.getState().looks[key];
+    if (!look) return;
+    const { catalog, profile, outfit } = useApp.getState();
+    await warmHemLock(hemRequest(look, view, done, catalog, profile, outfit.top), body);
+  } catch (err: unknown) {
+    console.warn('[hem] not warmed', err); // the photo is made: the hem lock must never turn it into a failed try-on
+  }
 }
 
 async function shootViews(key: string, views: View[], input: Ready, run: TryOnRunner): Promise<void> {

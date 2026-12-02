@@ -257,8 +257,12 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   0.4 cm when both read the photo's landmarks. Landmarks read on a bulky sweater sit ~2 cm differently from the
   photo's own, so it reads the photo's (the same for every size). `hemlock` analytics events count moved / skipped and
   why. Not done before turning it on (the owner's call): the check on the owner's own photos with a tee of known
-  length (eval.html still shows S / M / L per top for that), and the live URL on a phone. Next: the comparison size
-  side by side from the same pass, and sleeves (shapelock.lock_sleeve).
+  length (eval.html still shows S / M / L per top for that), and the live URL on a phone. *Comparison size side by side
+  (2026-12-02):* the top's size panel shows the same photo twice, cropped from under the chin to mid-thigh, with the
+  hem at the size on screen and at the fit card's other size ("Size S · yours" / "Size M · 3 cm longer"), both from
+  the one pass; hidden when either hem was left as drawn or the two sizes are the same length. Checked in Chromium
+  (desktop and iPhone 13): captions in cm and inches, a hand-picked size, same-length sizes named correctly, no
+  overflow. Next: sleeves (shapelock.lock_sleeve).
 - **N3. Photo measurement, properly.** Only with: training data we may use commercially (or our own consented
   captures), MediaPipe's own segmentation instead of BodyM's masks, a clothing check (fitted clothes or a tight-fit
   prompt), an A-pose prompt and a whole-body-in-frame check. Gate: beats height + weight on everyday photos with real

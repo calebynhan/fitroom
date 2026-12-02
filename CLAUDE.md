@@ -157,7 +157,8 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
       tryon/hemShown.ts   the photo as shown: front try-on photos with the top's hem at the size the shopper would buy
                           (hand-picked or recommended) and their height; worked out when shown (cached per photo, length
                           and height; warmed in shoot.ts before a new photo appears), so a size change re-locks in ~0.2 s
-                          with no GPU; frame, lightbox, Download and Download all use it; VITE_HEM_LOCK=0 turns it off
+                          with no GPU; frame, lightbox, Download and Download all use it; `useHemAt` = the same photo at
+                          any size of that top (the side-by-side comparison in the size panel); VITE_HEM_LOCK=0 turns it off
       tryon/shoot.ts      the front: top, then bottoms on that result (side photo on request); each pass starts from
                           the previous composite; finished passes (composites) reused; partial photo kept; quota stops
                           the rest
@@ -239,7 +240,7 @@ view, garments so far), last 16: the same
 photo in the same top is reused when only the bottoms change, Try On Again costs nothing (the seed is fixed, so it
 would be the same photo anyway), and a retry after a partial photo starts from the part that worked. Order stays top
 then bottoms (a bottoms-first order would make the same outfit depend on the path taken). The photo keeps their face, body, pose and background; it shows the
-garment as photographed, not in their size, so size lives in the fit card (no size-comparison photo). Its length also
+garment as photographed, not in their size, so size lives in the fit card (and, for a top's length, the hem lock). Its length also
 follows what the shopper is wearing (2026-12-01, docs/accuracy-research.md I1: their own tee 12 cm shorter/longer moved
 the product's hem 5.7 cm; over rolled khakis the trousers stopped high and got an invented turn-up), hence the photo
 tip "trousers full length with cuffs down, a top that isn't cropped". The hem lock fixes it for tops (on for shoppers
@@ -247,7 +248,11 @@ since 2026-12-01): the hem the model drew is read on the photo wearing only the 
 state's `top`) and moved to where the top's size ends on the shopper (tryon/hemLock.ts, hemShown.ts), stretching or
 compressing only the strip below it; 0.1-1.3 cm from target on the test photos, every size from one pass. Front photos
 only; tucked hems, hands in front, no readable hem or a move > 8 cm leave the photo as drawn; the frame and lightbox
-caption say "hem at size S" when it moved. Width and sleeves stay as drawn (the sleeve remap exists in research code). Where the chart's hem lands is
+caption say "hem at size S" when it moved. Width and sleeves stay as drawn (the sleeve remap exists in research code).
+Size comparison from the one pass (2026-12-02): under the photos, the top's size panel shows the same photo twice,
+cropped from under the chin to mid-thigh (`torsoCrop`), with the hem at the size on screen ("Size S · yours") and at
+the fit card's other size ("Size M · 3 cm longer"); no GPU; hidden when either hem was left as drawn or the two sizes
+are the same length. The caption's size comes from the request, not the cached result (XL and XXL share a length). Where the chart's hem lands is
 calibrated on UNIQLO's catalogue photos, which print "Height:6'/183cm Size:L" in the image (research/accuracy/
 ocr_captions.py, calibrate_models.py): from pose landmarks and stature, cm per px = 0.304 x stature / shoulder-to-hip
 landmark distance, and a top's body length starts 0.062 x stature above the shoulder landmarks (24 photos, hem MAE

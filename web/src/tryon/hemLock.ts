@@ -180,7 +180,33 @@ export function lockHem(data: Uint8ClampedArray, w: number, h: number, from: num
   return out;
 }
 
-export type HemLock = { image: string; movedCm: number } | { skipped: SkipReason };
+/** `width`, `height`: the photo's size in pixels (what `torsoCrop` needs). */
+export type HemLock = { image: string; movedCm: number; width: number; height: number } | { skipped: SkipReason };
+
+/** A part of the photo, as shares of its width and height; `aspect` = its width / height in pixels. */
+export interface Crop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  aspect: number;
+}
+
+/**
+ * The part of the photo that shows a top's length: from under the chin (the collar is in, the face is not cut in half)
+ * to mid-thigh with the arms in, about 3:4. A whole full-length photo side by side makes a 3 cm difference in hem a few
+ * pixels; here it is about twice as large. The longest size's hem is inside it for any height (0.75 torso lengths
+ * below the hips; the chart's longest reaches ~0.4).
+ */
+export function torsoCrop(body: Body, w: number, h: number): Crop | null {
+  const t = torso(body, w, h);
+  if (!t) return null;
+  const ch = Math.min(h, 1.97 * t.len);
+  const cw = Math.min(w, 0.75 * ch);
+  const y = Math.min(Math.max(0, t.sh.y - 0.22 * t.len), h - ch);
+  const x = Math.min(Math.max(0, (t.sh.x + t.hp.x) / 2 - cw / 2), w - cw);
+  return { x: x / w, y: y / h, w: cw / w, h: ch / h, aspect: cw / ch };
+}
 
 /** Measuring is done at this width (the try-on draws at most 576 wide anyway); the remap at the photo's own size. */
 const MEASURE_W = 640;
@@ -224,5 +250,5 @@ export async function lockTopHem(image: string, photo: string, body: Body, statu
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { image: `data:image/jpeg;base64,${btoa(binary)}`, movedCm: Math.round((target! - hem!.row) * cmPx! * 10) / 10 };
+  return { image: `data:image/jpeg;base64,${btoa(binary)}`, movedCm: Math.round((target! - hem!.row) * cmPx! * 10) / 10, width: W, height: H };
 }

@@ -12,7 +12,7 @@ import { trackHemLock } from '../analytics';
 import { bodyOf, type Body } from '../photos/body';
 import type { Look, ViewState } from '../state/looks';
 import { useApp } from '../state/store';
-import { lockTopHem, type SkipReason } from './hemLock';
+import { lockTopHem, torsoCrop, type Crop, type SkipReason } from './hemLock';
 
 export const HEM_LOCK = import.meta.env.VITE_HEM_LOCK !== '0';
 
@@ -27,14 +27,23 @@ export interface HemRequest {
   size: string;
 }
 
-export type HemResult = { image: string; size: string; movedCm: number } | { skipped: SkipReason | 'error' };
+/** `crop`: the part of the photo that shows the top's length (the side-by-side size comparison shows only that). */
+export type HemResult = { image: string; movedCm: number; crop: Crop | null } | { skipped: SkipReason | 'error' };
 
 /**
  * What to lock for `view` of `look`, or null when there's nothing to lock: not the front photo, no top in it, no height
  * and weight, no length for the size. The size is the one the shopper would buy now: their hand-picked size, else the
- * recommended one (as the size panel shows), for the top in the photo.
+ * recommended one (as the size panel shows), for the top in the photo; or `size`, any size of that top (the comparison).
  */
-export function hemRequest(look: Look, view: View, state: ViewState, catalog: CatalogItem[], profile: Profile, outfitTop: Selection | null | undefined): HemRequest | null {
+export function hemRequest(
+  look: Look,
+  view: View,
+  state: ViewState,
+  catalog: CatalogItem[],
+  profile: Profile,
+  outfitTop: Selection | null | undefined,
+  size?: string,
+): HemRequest | null {
   if (!HEM_LOCK || view !== 'front' || state.kind !== 'done' || !state.top || !state.before) return null;
   const shot = look.outfit?.top;
   if (!shot) return null;
@@ -43,11 +52,11 @@ export function hemRequest(look: Look, view: View, state: ViewState, catalog: Ca
   const item = catalog.find((i) => i.id === selection.itemId);
   const body = sizingBody(profile);
   if (!item?.sizeChart || !body) return null;
-  const size = selection.size ?? preferredSize(item, body, fitPrefs(profile).top);
-  const spec = size ? item.sizeChart[size] : undefined;
+  const chosen = size ?? selection.size ?? preferredSize(item, body, fitPrefs(profile).top);
+  const spec = chosen ? item.sizeChart[chosen] : undefined;
   const lengthCm = spec?.garment?.lengthCm ?? spec?.lengthCm;
-  if (!size || !lengthCm) return null;
-  return { image: state.image, top: state.top, photo: state.before, statureCm: body.heightCm, lengthCm, size };
+  if (!chosen || !lengthCm) return null;
+  return { image: state.image, top: state.top, photo: state.before, statureCm: body.heightCm, lengthCm, size: chosen };
 }
 
 /** Results per finished photo (by a small id: the photos are long data URLs), per length and height. */
@@ -84,8 +93,11 @@ export function hemResultNow(req: HemRequest): HemResult | undefined {
   return results.get(keyOf(req));
 }
 
-/** Works out the lock for `req` once (concurrent callers share it). `body`: the photo's landmarks, if already known. */
-export function hemLockFor(req: HemRequest, body?: Body | null): Promise<HemResult> {
+/**
+ * Works out the lock for `req` once (concurrent callers share it). `body`: the photo's landmarks, if already known.
+ * `track`: count it in analytics (the size the shopper would buy; the comparison size isn't counted).
+ */
+export function hemLockFor(req: HemRequest, body?: Body | null, track = true): Promise<HemResult> {
   const key = keyOf(req);
   const known = results.get(key);
   if (known) return Promise.resolve(known);
@@ -96,7 +108,7 @@ export function hemLockFor(req: HemRequest, body?: Body | null): Promise<HemResu
         const landmarks = body === undefined ? await bodyOf(req.photo) : body;
         if (!landmarks) return { skipped: 'no landmarks' };
         const lock = await lockTopHem(req.image, req.photo, landmarks, req.statureCm, req.lengthCm, req.top);
-        return 'skipped' in lock ? lock : { image: lock.image, size: req.size, movedCm: lock.movedCm };
+        return 'skipped' in lock ? lock : { image: lock.image, movedCm: lock.movedCm, crop: torsoCrop(landmarks, lock.width, lock.height) };
       } catch (err: unknown) {
         console.warn('[hem] left as drawn', err);
         return { skipped: 'error' };
@@ -105,7 +117,7 @@ export function hemLockFor(req: HemRequest, body?: Body | null): Promise<HemResu
       running.delete(key);
       // landmarks missing only for now (not found in time): don't remember it, the next look tries again
       if (!('skipped' in result && result.skipped === 'no landmarks' && body === null)) remember(key, result);
-      trackHemLock('image' in result ? 'moved' : 'skipped', 'skipped' in result ? result.skipped : undefined, 'movedCm' in result ? result.movedCm : undefined);
+      if (track) trackHemLock('image' in result ? 'moved' : 'skipped', 'skipped' in result ? result.skipped : undefined, 'movedCm' in result ? result.movedCm : undefined);
       return result;
     });
     running.set(key, job);
@@ -131,7 +143,8 @@ export function shownNow(look: Look, view: View, state: ViewState): Shown | null
   const { catalog, profile, outfit } = useApp.getState();
   const req = hemRequest(look, view, state, catalog, profile, outfit.top);
   const result = req ? hemResultNow(req) : undefined;
-  return result && 'image' in result ? { image: result.image, hemSize: result.size } : { image: state.image };
+  // the size comes from the request, not the cached result: two sizes of the same length share one result
+  return req && result && 'image' in result ? { image: result.image, hemSize: req.size } : { image: state.image };
 }
 
 /**
@@ -156,9 +169,33 @@ export function useShown(look: Look, view: View, state: ViewState | undefined = 
   if (!state || state.kind !== 'done') return null;
   const result = req ? hemResultNow(req) : undefined;
   let shown: Shown;
-  if (result) shown = 'image' in result ? { image: result.image, hemSize: result.size } : { image: state.image };
+  if (req && result) shown = 'image' in result ? { image: result.image, hemSize: req.size } : { image: state.image };
   else if (req && last.current?.base === state.image) shown = last.current.shown; // still working the new one out
   else shown = { image: state.image };
   last.current = { base: state.image, shown };
   return shown;
+}
+
+/**
+ * The front photo of `look` with the top's hem at `size` (any size of the top in the photo), for the side-by-side
+ * size comparison: one try-on, every size. Null = nothing to lock (no top, no height, no length for the size);
+ * 'pending' while it is worked out (~0.2 s).
+ */
+export function useHemAt(look: Look, size: string | null | undefined): HemResult | 'pending' | null {
+  const catalog = useApp((s) => s.catalog);
+  const profile = useApp((s) => s.profile);
+  const outfitTop = useApp((s) => s.outfit.top);
+  const state = look.views.front;
+  const req = useMemo(() => (size ? hemRequest(look, 'front', state, catalog, profile, outfitTop, size) : null), [look, state, size, catalog, profile, outfitTop]);
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    if (!req || hemResultNow(req)) return;
+    let live = true;
+    void hemLockFor(req, undefined, false).then(() => live && setVersion((v) => v + 1));
+    return () => {
+      live = false;
+    };
+  }, [req]);
+  if (!req) return null;
+  return hemResultNow(req) ?? 'pending';
 }

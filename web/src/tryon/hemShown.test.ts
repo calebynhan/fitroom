@@ -39,6 +39,16 @@ describe('hemRequest', () => {
     expect(req).toMatchObject({ size: 'L', lengthCm: 75 });
   });
 
+  it('locks any size of the top on request (the side-by-side comparison), whatever size is chosen', () => {
+    const top = { itemId: CREW, colorCode: '09', size: 'L' };
+    expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'M')).toMatchObject({ size: 'M', lengthCm: 72 });
+    expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'S')).toMatchObject({ size: 'S', lengthCm: 69 });
+    // sizes of the same length (XL and XXL are both 77 cm) keep their own name: the caption must say the size asked for
+    expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'XL')).toMatchObject({ size: 'XL', lengthCm: 77 });
+    expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'XXL')).toMatchObject({ size: 'XXL', lengthCm: 77 });
+    expect(hemRequest(look(), 'front', DONE, items, PROFILE, top, 'no such size')).toBeNull();
+  });
+
   it('keeps the size of the top in the photo when another top is on screen', () => {
     const req = hemRequest(look({ itemId: CREW, colorCode: '09', size: 'M' }), 'front', DONE, items, PROFILE, { itemId: MILANO, colorCode: '67' });
     expect(req).toMatchObject({ size: 'M', lengthCm: 72 });
