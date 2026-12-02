@@ -47,8 +47,9 @@ the last step for every item is the same check on the live URL, on desktop and a
       measurements, honest about estimates (borderline sizes).
 - [x] Fit confidence: a fit card per item (the chosen size vs one other, in numbers: chest/hip room, where the hem lands,
       shoulders/thigh, sleeve/inseam) and fit preferences (Close / Regular / Relaxed per slot, or a top / pants of their
-      own measured flat) that drive the pick. The photo can't show size (the model draws the garment as photographed), so
-      size lives in numbers, said under the photo.
+      own measured flat) that drive the pick. The model draws the garment as photographed, so the photo's top hem is
+      moved to the size's length on the shopper (hem lock, 2026-12-01, below); width and sleeves stay as drawn, so the
+      rest of size lives in numbers, said under the photo.
 
 **Catalog**
 - [x] UNIQLO men's tees, sweaters and pants (34 items), with real names, prices, colors, swatches, product photos and
@@ -64,7 +65,8 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] Error handling on every API call and Space call (deadlines, Cancel, shopper-facing messages); loading states.
 - [x] OG image + metadata (web/index.html, web/public/og.png 1200x630, favicon.svg), Vercel Analytics (web/src/analytics.ts:
       page views without cookies, URLs stripped of query/hash; a `tryon` event per photo { outcome ok|partial|quota|busy|
-      timeout|unreachable|cancelled|photo|error, reason, view, garments, reused, seconds } (custom events need Vercel
+      timeout|unreachable|cancelled|photo|error, reason, view, garments, reused, seconds } and a `hemlock` event per hem lock
+      worked out { outcome moved|skipped, reason (tucked, hands, no hem, too far, no landmarks, error), cm } (custom events need Vercel
       Pro; on Hobby only page views count); Web Analytics must be enabled in the Vercel project), About / how-it-works
       (ui/AboutSection).
 - [x] Installable web app (PWA): web/public/manifest.webmanifest (standalone, white) + icons rendered from favicon.svg by
@@ -149,6 +151,14 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
       tryon/composite.ts  sharper results: the model's output only where the clothes changed (solid per-row region,
                           feathered, sharpened by how much it is enlarged), put back into its crop box (fading to the
                           photo at inner edges), the photo everywhere else (compositePass)
+      tryon/hemLock.ts    the hem lock (docs/accuracy-research.md N2): where a size's hem ends on this body (TAU, EPS from
+                          UNIQLO's model photos), where the try-on drew it, the remap between; fail-safe (tucked, hands in
+                          front, no hem, > 8 cm) = the photo as drawn
+      tryon/hemShown.ts   the photo as shown: front try-on photos with the top's hem at the size the shopper would buy
+                          (hand-picked or recommended) and their height; worked out when shown (cached per photo, length
+                          and height; warmed in shoot.ts before a new photo appears), so a size change re-locks in ~0.2 s
+                          with no GPU; frame, lightbox, Download and Download all use it; `useHemAt` = the same photo at
+                          any size of that top (the side-by-side comparison in the size panel); VITE_HEM_LOCK=0 turns it off
       tryon/shoot.ts      the front: top, then bottoms on that result (side photo on request); each pass starts from
                           the previous composite; finished passes (composites) reused; partial photo kept; quota stops
                           the rest
@@ -185,10 +195,12 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
     web/public/privacy.html, terms.html (+ legal.css), try-ons.html: privacy policy and terms (served as /privacy and
                           /terms too, cleanUrls; required for plugin submission), the informational page the plugin links to
     scripts/   Node/TS data scripts: catalog ingest, size-chart parsing -> web/public/catalog.json
+    research/  accuracy research tools (Python + Node, not deployed): BodyM body/size evals, garment geometry, shape lock,
+               Space runs (research/accuracy/README.md)
     pipeline/  LEGACY (unused by the app): Python + bpy 3D mannequin and garments. See Legacy below.
 
 Env (Vercel + .env.local): VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
-FASHN's), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
+FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
 below), OPENAI_API_KEY (only for the openai engine), OPENAI_IMAGE_MODEL (default gpt-image-1.5),
 OPENAI_IMAGE_QUALITY (default medium), PHOTOREAL_DAILY_CAP (photos per warm instance per day, default 200),
 PHOTOREAL_DISABLED=1 (kill switch).
@@ -228,8 +240,28 @@ view, garments so far), last 16: the same
 photo in the same top is reused when only the bottoms change, Try On Again costs nothing (the seed is fixed, so it
 would be the same photo anyway), and a retry after a partial photo starts from the part that worked. Order stays top
 then bottoms (a bottoms-first order would make the same outfit depend on the path taken). The photo keeps their face, body, pose and background; it shows the
-garment as photographed, not in their size, so size lives in the fit card (no size-comparison photo). Sizes are not in
-the look key: changing a size keeps the photo.
+garment as photographed, not in their size, so size lives in the fit card (and, for a top's length, the hem lock). Its length also
+follows what the shopper is wearing (2026-12-01, docs/accuracy-research.md I1: their own tee 12 cm shorter/longer moved
+the product's hem 5.7 cm; over rolled khakis the trousers stopped high and got an invented turn-up), hence the photo
+tip "trousers full length with cuffs down, a top that isn't cropped". The hem lock fixes it for tops (on for shoppers
+since 2026-12-01): the hem the model drew is read on the photo wearing only the top (shoot.ts keeps it as the done
+state's `top`) and moved to where the top's size ends on the shopper (tryon/hemLock.ts, hemShown.ts), stretching or
+compressing only the strip below it; 0.1-1.3 cm from target on the test photos, every size from one pass. Front photos
+only; tucked hems, hands in front, no readable hem or a move > 8 cm leave the photo as drawn; the frame and lightbox
+caption say "hem at size S" when it moved. Width and sleeves stay as drawn (the sleeve remap exists in research code).
+With bottoms on too, the hem is read on both the top-only and the finished photo (`pickHem`): the finished one counts
+when it reads at or above the top-only hem (a bottoms pass can redraw the top's edge); a much lower reading means
+trousers near the top's colour, and the top-only reading stands (real two-pass result, black tee + dark trousers: the
+finished reading ran 27 cm into the trousers; contrasting trousers not run, the GPU allowance was used up).
+Size comparison from the one pass (2026-12-02): under the photos, the top's size panel shows the same photo twice,
+cropped from under the chin to mid-thigh (`torsoCrop`), with the hem at the size on screen ("Size S · yours") and at
+the fit card's other size ("Size M · 3 cm longer"); no GPU; hidden when either hem was left as drawn or the two sizes
+are the same length. The caption's size comes from the request, not the cached result (XL and XXL share a length). Where the chart's hem lands is
+calibrated on UNIQLO's catalogue photos, which print "Height:6'/183cm Size:L" in the image (research/accuracy/
+ocr_captions.py, calibrate_models.py): from pose landmarks and stature, cm per px = 0.304 x stature / shoulder-to-hip
+landmark distance, and a top's body length starts 0.062 x stature above the shoulder landmarks (24 photos, hem MAE
+2.8 cm). Sizes are not in
+the look key: changing a size keeps the photo and only moves the hem.
 Limits: the Space runs one job at a time for everyone (queue max 30). ZeroGPU daily quota (docs, 2026-11-10):
 unauthenticated 2 GPU-minutes, free account 5, PRO 40; it resets 24 h after the first use. Anonymous visitors get a few
 passes a day, then "You have exceeded your ZeroGPU runs limit". tryon/allowance.ts estimates it (3 passes a day from the
@@ -511,7 +543,11 @@ outfits: localStorage `fitroom.saved.v1`, newest first, max 20, `{ id, name, out
 native share sheet on touch devices, else the clipboard.
 
 **Size recommendation** (api/_lib/fit/sizing.ts, re-exported at web/src/fit/sizing.ts): the chart size is the smallest size whose body ranges cover the user's. Tops go by
-chest, plus waist only when the user typed one (an ANSUR estimate, SD 4.4 cm, must not push a size up); bottoms go
+chest, plus waist only when the user typed one (an ANSUR estimate, SD 4.4 cm, must not push a size up), and then judged
+against the garment, not the body chart's waist column (2026-12-01, docs/accuracy-research.md S2: that column assumes a
+20 cm chest-to-waist drop and sized 39% of typed waists up while the garment had a median 22 cm of room): room at the
+waist = garment chest - taper (regular 4, relaxed 0, slim 8) - body waist, and the size goes up only while that is
+< 6 cm (`topWaistRoomCm`, WAIST_MIN_ROOM_CM; the body range only for a top without garment numbers); bottoms go
 by waist (estimated if blank), plus hips only when typed. If no size covers the body, the largest is shown as "Runs
 small for you" and rendered tight. Ease of the chosen size: more than 4 cm over its body range = close; otherwise
 garment circumference - body (tops chest: <8 close, <16 regular, <25 relaxed, else oversized; bottoms hips: <6, <14,
@@ -556,6 +592,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Try-on copied the product photo's undershirt / tuck / jacket | the catalogue photo is worn by a model with styling | garment-only goods_* shot when it exists (tryon/garment.ts) |
 | Knit, waffle, denim come out smooth or wrong | the model works at 576x864 (12 px patches): a full-length photo left the chest ~150 px wide; the bottoms pass redrew the top from a 486 px lossy WebP | crop to the part being dressed + crop the garment photo (tryon/frame.ts); each pass starts from the full-resolution composite (tryon/pass.ts) |
 | Try-on tests from a cloud session stop with "exceeded your ZeroGPU runs limit" | the session's IP has the anonymous ZeroGPU allowance (~9 passes at 30 steps on 2026-11-14) | test compositing with saved Space results and a fake runner (`makeTryOnLook(run)`); run the Space again the next day |
+| Try-on trousers stop mid-shin with a plaid turn-up | shape leakage: FASHN copies the length and rolled cuffs of the trousers in the photo | photo tip (cuffs down, full length); trousers can't be hem-locked (the turn-up is invented fabric) |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
 | Every deploy uploads 57 MB of unused 3D assets | web/public is copied into dist | .vercelignore excludes web/public/{hdri,models,garments} |
@@ -579,10 +616,16 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     vercel logs <deployment-url>   # function errors
     npm run catalog                # rebuild web/public/catalog.json from UNIQLO (~20 s; --dry-run, --per-shape N)
     npm run icons                  # re-render the home-screen icons from web/public/favicon.svg (needs Playwright)
+    npm run model-sizes            # UNIQLO's model captions per catalog item -> research/accuracy/data (home connection)
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
 
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases.
+Accuracy: docs/accuracy-research.md (2026-12-01) tests the "physics decides the shape" design stage by stage against
+real data (BodyM: 2,505 people with scan measurements; the shipped sizing code; the Space): size right from height +
+weight 63% tops / 46% pants, 81% / 76% with one tape measurement; photo silhouettes not shipped (clothing-sensitive,
+CC BY-NC data); chart-predicted hem +-2 cm absolute, exact between sizes; next steps N1-N5 with gates. Tools in
+research/accuracy/ (not deployed).
 Distribution: docs/chatgpt-plugin.md (2026-11-11) covers FitRoom as a ChatGPT plugin: the rules (no selling credits or
 upsells inside ChatGPT), ChatGPT's own Try On, and a phased plan that leads with size and fit; the endpoint itself is
 /api/mcp (Contracts, "ChatGPT plugin"), live since 2026-11-11; first tried inside ChatGPT the same day

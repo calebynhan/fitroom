@@ -15,13 +15,14 @@ import { recordPass, recordQuota } from './allowance';
 import { colorLabel, productImage, type Slot } from '../catalog/types';
 import type { LookCaption } from '../look/request';
 import { exclusive } from '../look/shoot';
-import { doneCount, useLooks, type Look } from '../state/looks';
+import { doneCount, useLooks, type Look, type ViewState } from '../state/looks';
 import { useApp } from '../state/store';
 import { bodyOf, keepBodies, prefetchBody, type Body } from '../photos/body';
 import { skinColouredHex } from './composite';
 import { loadGarmentPhoto, type GarmentPhoto } from './garment';
+import { hemRequest, warmHemLock } from './hemShown';
 import { dressPass } from './pass';
-import { describeStatus, garmentUrl, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
+import { cancelledError, describeStatus, garmentUrl, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
 
 type AppSnapshot = Pick<ReturnType<typeof useApp.getState>, 'catalog' | 'outfit' | 'photos' | 'photoVersion'>;
 
@@ -79,7 +80,8 @@ export function tryOnInput(state: AppSnapshot): TryOnInput {
     bottom: garments.find((g) => g.slot === 'bottom')?.name ?? null,
     meta: 'Free try-on · your own photo',
   };
-  // The photo does not depend on the size (the model draws the garment as photographed), so sizes aren't in the key.
+  // The photo does not depend on the size (the model draws the garment as photographed; the hem lock moves the top's
+  // hem to the size when the photo is shown, tryon/hemShown.ts), so sizes aren't in the key.
   const key = JSON.stringify({ engine: 'space', v: state.photoVersion, garments: garments.map((g) => [g.slot, g.image]) });
   return { ready: true, key, caption, order, photos, garments, version: state.photoVersion };
 }
@@ -115,6 +117,8 @@ const garmentPhotos = new Map<string, Promise<GarmentPhoto>>();
 
 /** How long a try-on waits for the body landmarks (a first visit downloads the model) before sending the whole photo. */
 const BODY_WAIT_MS = 15_000;
+/** How long a photo made only of reused passes waits for the landmarks before it shows (the hem lock follows later). */
+const HEM_BODY_WAIT_MS = 2000;
 let findBody: (photo: string) => Promise<Body | null> = bodyOf;
 /** Replaces the landmark finder (tests: Node has no canvas or WASM model). */
 export function setBodyFinder(find: (photo: string) => Promise<Body | null>): void {
@@ -218,20 +222,32 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
   // the photo wearing the garments so far, at its own resolution: what the next pass starts from
   let base = reused ? passes.get(passKey(input.version, view, input.garments.slice(0, reused)))! : photo;
   let worn: string[] = input.garments.slice(0, reused).map((g) => g.slot);
+  // the photo wearing only the top (the hem lock reads the top's hem there): garments go top first
+  const topFirst = input.garments[0]?.slot === 'top';
+  let top: string | undefined = topFirst && reused > 0 ? passes.get(passKey(input.version, view, input.garments.slice(0, 1))) : undefined;
   const body = bodyFor(photo); // on the device, while the garment photo loads
+  let found: Body | null | undefined;
   try {
     for (const [i, garment] of input.garments.entries()) {
       if (i < reused) continue;
       const g = await within(garmentPhoto(garment.image), GARMENT_WAIT_MS, signal, () => new SpaceError("Couldn't load the product photo. Try again.", true));
       const landmarks = await within(body, BODY_WAIT_MS + 1000, signal, () => new Error('no body')).catch(rethrowCancel);
+      found = landmarks;
       // the garment from the model, everything else from `base` (composite.ts)
       const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone };
       base = (await dressPass(base, photo, landmarks, pass, run, (s) => working(describeStatus(s)), signal)).image;
       recordPass();
       keepPass(passKey(input.version, view, input.garments.slice(0, i + 1)), base);
+      if (i === 0 && topFirst) top = base;
       worn = [...worn, garment.slot];
     }
-    looks.setView(key, view, { kind: 'done', image: base, before: photo });
+    const done = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}) };
+    // every pass reused: the landmarks weren't needed for a pass, but the hem lock needs them (cached, usually instant)
+    found ??= top && !signal.aborted ? await Promise.race([body, new Promise<null>((r) => setTimeout(() => r(null), HEM_BODY_WAIT_MS))]) : null;
+    await warmHem(key, view, done, found, signal);
+    // the photos were replaced or removed while the hem was worked out: nothing made from the old ones is shown
+    if (input.version !== useApp.getState().photoVersion) throw cancelledError();
+    looks.setView(key, view, done);
     trackTryOn('ok', view, input.garments.length, startedAt, undefined, reused);
     return { quota: false, cancelled: false };
   } catch (err: unknown) {
@@ -247,7 +263,9 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
     }
     if (worn.length > 0) {
       const missingNames = input.garments.filter((g) => !worn.includes(g.slot)).map((g) => g.name.split(' in ')[0]);
-      looks.setView(key, view, { kind: 'done', image: base, before: photo, note: `Without the ${missingNames.join(' and ')}: ${e.message}` });
+      const partial = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}), note: `Without the ${missingNames.join(' and ')}: ${e.message}` };
+      if (!e.cancelled) await warmHem(key, view, partial, found ?? null, signal);
+      looks.setView(key, view, partial);
     } else if (previous?.kind === 'done') {
       // a retry that made nothing must not cost the photo already there
       looks.setView(key, view, { ...previous, note: `${e.message} Your earlier photo is kept.` });
@@ -255,6 +273,18 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
       looks.setView(key, view, { kind: 'error', message: e.message, detail: e.detail, retryable: e.retryable });
     }
     return stop;
+  }
+}
+
+/** Works the hem lock out before a new photo is shown, so its hem doesn't jump a moment later (hemShown.ts). */
+async function warmHem(key: string, view: View, done: Extract<ViewState, { kind: 'done' }>, body: Body | null, signal: AbortSignal): Promise<void> {
+  try {
+    const look = useLooks.getState().looks[key];
+    if (!look) return;
+    const { catalog, profile, outfit } = useApp.getState();
+    await warmHemLock(hemRequest(look, view, done, catalog, profile, outfit.top), body, undefined, signal);
+  } catch (err: unknown) {
+    console.warn('[hem] not warmed', err); // the photo is made: the hem lock must never turn it into a failed try-on
   }
 }
 

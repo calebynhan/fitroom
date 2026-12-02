@@ -43,6 +43,19 @@ export function trackTryOn(
   }
 }
 
+/**
+ * One event per hem lock worked out (tryon/hemShown.ts): moved (and by how many cm, rounded) or left as the model drew
+ * it, and why (tucked, hands, no hem, too far, ...). How often it can't read a hem is the open question of the feature.
+ */
+export function trackHemLock(outcome: 'moved' | 'skipped', reason?: string, cm?: number): void {
+  if (!import.meta.env.PROD) return;
+  try {
+    track('hemlock', { outcome, reason, cm: cm === undefined ? undefined : Math.round(cm) });
+  } catch {
+    // analytics must never break the photo
+  }
+}
+
 export type AccountStep = 'signin' | 'paywall' | 'checkout' | 'paid';
 
 /** One event per paid try-on step; `reason` says which paywall (sign in or buy). Never the email. */

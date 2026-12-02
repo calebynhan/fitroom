@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { VIEW_LABEL, type SizeCompare, type View } from '@api/look';
 import { fitPrefs, sizingBody } from '../body/profile';
-import { colorLabel, productImage, type Slot } from '../catalog/types';
-import { fitCard } from '../fit/fitCard';
-import { formatSize, sizeAdvice, sizePair } from '../fit/sizing';
+import { colorLabel, productImage, type CatalogItem, type Slot } from '../catalog/types';
+import { fitCard, formatLength } from '../fit/fitCard';
+import { formatSize, sizeAdvice, sizeDelta, sizePair } from '../fit/sizing';
 import { cancelShots, engineViews, retryShot, TRY_ON, useShotInput, type ShotInput } from '../look/engine';
 import { canCompare, shootCompare } from '../look/shoot';
 import { useLookInput } from '../look/useLookInput';
+import { HEM_LOCK, shownNow, useHemAt, useShown, type HemResult } from '../tryon/hemShown';
 import { SPACE_PAGE } from '../tryon/space';
 import { useAccount } from '../account/store';
 import { doneCount, useLooks, type Look, type ViewState } from '../state/looks';
@@ -21,6 +22,7 @@ import { LooksStrip } from './LooksStrip';
 
 function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: boolean; onOpen: () => void }) {
   const state = look.views[view];
+  const shown = useShown(look, view, state); // try-on: the top's hem where the size they'd buy ends on them
   const busy = useLooks((s) => s.busy !== null);
   const now = useNow(state.kind === 'working');
   const frontDone = look.views.front.kind === 'done';
@@ -31,7 +33,7 @@ function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: b
       body = (
         <>
           <button type="button" className="frame-photo" onClick={onOpen} aria-label={`Open the ${VIEW_LABEL[view].toLowerCase()} photo`}>
-            <img src={state.image} alt={`You, ${VIEW_LABEL[view].toLowerCase()} view`} width={1024} height={1536} />
+            <img src={shown?.image ?? state.image} alt={`You, ${VIEW_LABEL[view].toLowerCase()} view`} width={1024} height={1536} />
           </button>
           {state.note && (
             <p className="frame-note" role="status">
@@ -87,9 +89,12 @@ function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: b
     <figure className={`frame frame-${state.kind}`}>
       <div className="frame-media">{body}</div>
       <figcaption>
-        <span className="eyebrow">{VIEW_LABEL[view]}</span>
+        <span className="eyebrow">
+          {VIEW_LABEL[view]}
+          {shown?.hemSize && <span className="frame-hem"> · hem at size {formatSize(shown.hemSize)}</span>}
+        </span>
         {state.kind === 'done' && (
-          <a className="frame-dl" href={state.image} download={downloadName(view, state.image)}>
+          <a className="frame-dl" href={shown?.image ?? state.image} download={downloadName(view, shown?.image ?? state.image)}>
             Download
           </a>
         )}
@@ -192,8 +197,60 @@ function CompareBlock({ look, slot, compare, shotSize }: { look: Look; slot: Slo
   );
 }
 
+type Locked = Extract<HemResult, { image: string }>;
+
+/** One size of the comparison: the front photo with the hem at that size, cropped to the part that shows the length. */
+function HemTile({ result, size, tag, alt }: { result: Locked | 'pending'; size: string; tag: string; alt: string }) {
+  const crop = result === 'pending' ? null : result.crop;
+  return (
+    <figure className="hem-tile">
+      <div className="hem-crop" style={{ aspectRatio: crop ? String(crop.aspect) : '3 / 4' }}>
+        {result !== 'pending' &&
+          (crop ? (
+            <img src={result.image} alt={alt} style={{ width: `${100 / crop.w}%`, left: `${(-100 * crop.x) / crop.w}%`, top: `${(-100 * crop.y) / crop.h}%` }} />
+          ) : (
+            <img className="whole" src={result.image} alt={alt} />
+          ))}
+      </div>
+      <figcaption>
+        <span className="eyebrow">
+          Size {formatSize(size)}
+          <span className="frame-hem"> · {tag}</span>
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
+ * The same try-on photo twice: the top's hem at the size on screen and at the other size of the fit card. Both come
+ * from the one GPU pass (tryon/hemShown.ts), so the comparison is free; only the length differs, by the chart. Nothing
+ * when the hem can't be set honestly for both (left as drawn) or the two sizes are the same length.
+ */
+function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem; size: string; other: string }) {
+  const units = useApp((s) => s.profile.units);
+  const mine = useHemAt(look, size);
+  const theirs = useHemAt(look, other);
+  const delta = sizeDelta(item, size, other)?.lengthCm;
+  // under 1 cm the two photos look the same (and "0 in longer" in inches): nothing to compare
+  if (!delta || Math.abs(delta) < 1 || mine === null || theirs === null) return null;
+  if ((mine !== 'pending' && 'skipped' in mine) || (theirs !== 'pending' && 'skipped' in theirs)) return null;
+  const how = `${formatLength(Math.abs(delta), units)} ${delta > 0 ? 'longer' : 'shorter'}`;
+  return (
+    <div className="hem-compare">
+      <div className="hem-pair">
+        <HemTile result={mine} size={size} tag="yours" alt={`You in the ${item.name}, hem at size ${formatSize(size)}`} />
+        <HemTile result={theirs} size={other} tag={how} alt={`You in the ${item.name}, hem at size ${formatSize(other)}, ${how}`} />
+      </div>
+      <p className="note">
+        One try-on, shown twice: only the hem differs, by the size chart's lengths. Width and sleeves are drawn the same in both.
+      </p>
+    </div>
+  );
+}
+
 /** One item of a try-on look: UNIQLO's photo (to check the colour against), the size to buy, and how it fits in numbers. */
-function TryOnSize({ slot }: { slot: Slot }) {
+function TryOnSize({ slot, look }: { slot: Slot; look: Look }) {
   const catalog = useApp((s) => s.catalog);
   const selection = useApp((s) => s.outfit[slot]);
   const profile = useApp((s) => s.profile);
@@ -230,14 +287,20 @@ function TryOnSize({ slot }: { slot: Slot }) {
             </>
           )}
         </p>
+        {HEM_LOCK && slot === 'top' && pair?.compare && look.outfit?.top?.itemId === item.id && look.views.front.kind === 'done' && (
+          <HemCompare look={look} item={item} size={pair.size} other={pair.compare} />
+        )}
         {card && <FitTable card={card} caption={`${item.name}: how ${card.sizes.join(' and ')} fit you`} firstTag="yours" className="compare-card" />}
       </div>
     </div>
   );
 }
 
-/** Under try-on photos: the size story the photo can't tell (the model draws the garment as photographed, in any size). */
-function TryOnSizes() {
+/**
+ * Under try-on photos: the size story the photo can't tell. The model draws the garment as photographed, in any size; the
+ * hem lock (tryon/hemShown.ts) moves the top's hem to the size, but width and sleeves stay as drawn.
+ */
+function TryOnSizes({ look }: { look: Look }) {
   const outfit = useApp((s) => s.outfit);
   const slots = (['top', 'bottom'] as const).filter((slot) => outfit[slot]);
   if (slots.length === 0) return null;
@@ -248,12 +311,14 @@ function TryOnSizes() {
           Your size
         </h2>
         <p className="note">
-          The photo shows the look and colour, drawn from UNIQLO's photo; it looks the same in every size. How your size fits is
-          in the numbers below. Bags and other accessories may disappear from the photo.
+          {HEM_LOCK
+            ? "The photo shows the look and colour, drawn from UNIQLO's photo. The top's hem is moved to where your size ends on you, from your height (give or take 3 cm; the caption says when); its width and sleeves are as drawn, the same in every size."
+            : "The photo shows the look and colour, drawn from UNIQLO's photo; it looks the same in every size."}{' '}
+          How your size fits is in the numbers below. Bags and other accessories may disappear from the photo.
         </p>
       </div>
       {slots.map((slot) => (
-        <TryOnSize key={slot} slot={slot} />
+        <TryOnSize key={slot} slot={slot} look={look} />
       ))}
     </section>
   );
@@ -283,12 +348,12 @@ function ComparePanel({ look }: { look: Look }) {
 
 function downloadAll(look: Look) {
   look.order.forEach((view, i) => {
-    const state = look.views[view];
-    if (state.kind !== 'done') return;
+    const shown = shownNow(look, view, look.views[view]);
+    if (!shown) return;
     window.setTimeout(() => {
       const a = document.createElement('a');
-      a.href = state.image;
-      a.download = downloadName(view, state.image);
+      a.href = shown.image;
+      a.download = downloadName(view, shown.image);
       a.click();
     }, i * 300); // browsers drop rapid-fire downloads
   });
@@ -348,8 +413,9 @@ function Shots({ look, stale }: { look: Look; stale: boolean }) {
               <a href={SPACE_PAGE} target="_blank" rel="noreferrer">
                 Hugging Face
               </a>
-              . It shows the garment as UNIQLO photographed it, not in your size: the fit numbers under each item show how your size
-              sits. Open a photo to compare it with yours. Photos are not saved: download the ones you want to keep.
+              . It shows the garment as UNIQLO photographed it{HEM_LOCK ? "; of your size, only the top's length is shown" : ', not in your size'}:
+              the fit numbers under each item show how your size sits. Open a photo to compare it with yours. Photos are not
+              saved: download the ones you want to keep.
             </p>
           ) : (
             <p className="note">
@@ -368,7 +434,7 @@ function Shots({ look, stale }: { look: Look; stale: boolean }) {
       </div>
       {!stale && !TRY_ON && <ComparePanel look={look} />}
       {TRY_ON && <LooksStrip currentKey={stale ? null : look.key} />}
-      {TRY_ON && !stale && <TryOnSizes />}
+      {TRY_ON && !stale && <TryOnSizes look={look} />}
       {open && openDone && <Lightbox look={look} view={open} onClose={() => setOpen(null)} onNavigate={setOpen} />}
     </div>
   );

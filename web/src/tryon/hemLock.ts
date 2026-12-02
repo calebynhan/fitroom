@@ -1,0 +1,266 @@
+// Shows the length of the size bought. The try-on model draws a top at the length of whatever the shopper is wearing
+// (their own tee 12 cm shorter or longer moved the product's hem 5.7 cm) and never at the size: the same photo for an S
+// and an L. This moves the hem of the finished photo to where the size chart puts it on this body, by a smooth vertical
+// remap of the torso band: the garment is stretched or compressed and so is the strip under its hem (the top of the
+// trousers); nothing is invented. Where the hem goes comes from the shopper's height and their pose landmarks, with
+// constants calibrated on UNIQLO's own catalogue photos, which print the model's height and size (24 photos, hem error
+// 2.8 cm). Research and numbers: docs/accuracy-research.md (G2, I1-I3); research/accuracy/shapelock.py is the original.
+import type { Body } from '../photos/body';
+import { changedMask } from './composite';
+
+/** Shoulder-midpoint to hip-midpoint landmark distance / stature (40 standing UNIQLO models, IQR +-1.5%). */
+export const TAU = 0.304;
+/** A top's body length (UNIQLO's chart) starts this x stature above the shoulder landmarks' midpoint. */
+export const EPS = 0.062;
+/** A move this large means the measurement is likely wrong (a tuck, a busy print): the photo stays as drawn. */
+export const MAX_MOVE_CM = 8;
+const VISIBLE = 0.5;
+/** Garment = changed and within this distance of the garment's colour as drawn (RGB). */
+const COLOUR_TOL = 40;
+/** Gaps in a column of garment pixels bridged while walking down to the hem (px at the measuring width). */
+const GAP = 3;
+
+type Point = { x: number; y: number };
+const at = (body: Body, i: number, w: number, h: number): Point => ({ x: body[i].x * w, y: body[i].y * h });
+const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+function torso(body: Body, w: number, h: number) {
+  if (body.length < 33 || [11, 12, 23, 24].some((i) => body[i].v < VISIBLE)) return null;
+  const sh = mid(at(body, 11, w, h), at(body, 12, w, h));
+  const hp = mid(at(body, 23, w, h), at(body, 24, w, h));
+  const len = Math.hypot(hp.x - sh.x, hp.y - sh.y);
+  return len > 10 ? { sh, hp, len, hipWidth: Math.abs(body[23].x - body[24].x) * w } : null;
+}
+
+/** Centimetres per pixel of an image w x h from the shoulder-to-hip landmarks and the stated height, or null. */
+export function cmPerPx(body: Body, w: number, h: number, statureCm: number): number | null {
+  const t = torso(body, w, h);
+  return t ? (TAU * statureCm) / t.len : null;
+}
+
+/** The row where a top of this body length (cm, from the size chart) ends on this body, or null without landmarks. */
+export function predictHemRow(body: Body, w: number, h: number, statureCm: number, lengthCm: number): number | null {
+  const t = torso(body, w, h);
+  return t ? t.sh.y + ((lengthCm - EPS * statureCm) * t.len) / (TAU * statureCm) : null;
+}
+
+export interface HemMeasure {
+  /** The hem's row: median bottom edge of the garment across the torso. */
+  row: number;
+  /** The garment's columns near its hem (the band to remap). */
+  x0: number;
+  x1: number;
+}
+
+function median(values: number[]): number {
+  const v = [...values].sort((a, b) => a - b);
+  return v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+}
+
+/**
+ * Where the top the try-on drew ends: `before` = the photo, `after` = the try-on (RGBA, same size). The garment is
+ * the pixels that changed in the garment's own colour as drawn (taken from the changed pixels on the torso: a black tee
+ * in a dim room is far darker than its catalogue colour). Null when it can't be told (too little garment, or trousers
+ * of the same colour carry it past the hips).
+ */
+export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, w: number, h: number, body: Body): HemMeasure | null {
+  const t = torso(body, w, h);
+  if (!t) return null;
+  const changed = changedMask(before, after, w, h);
+  const x0b = Math.max(0, Math.round(Math.min(body[23].x, body[24].x) * w));
+  const x1b = Math.min(w - 1, Math.round(Math.max(body[23].x, body[24].x) * w));
+  const y0b = Math.max(0, Math.round(t.sh.y + 0.15 * (t.hp.y - t.sh.y)));
+  const y1b = Math.min(h - 1, Math.round(t.hp.y));
+  const r: number[] = [];
+  const g: number[] = [];
+  const b: number[] = [];
+  for (let y = y0b; y <= y1b; y += 2) {
+    for (let x = x0b; x <= x1b; x += 2) {
+      const i = y * w + x;
+      if (!changed[i]) continue;
+      r.push(after[i * 4]);
+      g.push(after[i * 4 + 1]);
+      b.push(after[i * 4 + 2]);
+    }
+  }
+  if (r.length < 50) return null;
+  const col = [median(r), median(g), median(b)];
+  const garment = (x: number, y: number) => {
+    const i = y * w + x;
+    if (!changed[i]) return false;
+    const dr = after[i * 4] - col[0];
+    const dg = after[i * 4 + 1] - col[1];
+    const db = after[i * 4 + 2] - col[2];
+    return dr * dr + dg * dg + db * db < COLOUR_TOL * COLOUR_TOL;
+  };
+  const cx = Math.round((t.sh.x + t.hp.x) / 2);
+  const half = Math.max(4, Math.round(0.35 * t.hipWidth));
+  const start = Math.round(t.sh.y + 0.5 * (t.hp.y - t.sh.y));
+  const edges: number[] = [];
+  let tried = 0;
+  for (let x = cx - half; x <= cx + half; x += 2) {
+    if (x < 0 || x >= w) continue;
+    tried += 1;
+    let y = start;
+    while (y < start + 4 && !garment(x, y)) y += 1;
+    if (!garment(x, y)) continue;
+    let last = y;
+    for (let yy = y + 1; yy < h && yy - last <= GAP; yy += 1) if (garment(x, yy)) last = yy;
+    edges.push(last);
+  }
+  if (tried === 0 || edges.length < 0.4 * tried) return null;
+  const row = median(edges);
+  if (row > t.hp.y + 1.3 * t.len) return null; // trousers of the same colour: no hem to find
+  let x0 = w;
+  let x1 = -1;
+  const reach = 1.6 * t.hipWidth;
+  for (let y = Math.max(0, Math.round(row - 0.06 * h)); y <= Math.min(h - 1, Math.round(row)); y += 1) {
+    for (let x = Math.max(0, Math.round(cx - reach)); x <= Math.min(w - 1, Math.round(cx + reach)); x += 1) {
+      if (garment(x, y)) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+      }
+    }
+  }
+  return x1 > x0 ? { row, x0, x1 } : null;
+}
+
+/**
+ * Which reading of the drawn hem to move: `top` from the photo wearing only the top, `finished` from the finished photo
+ * (the one that is moved). A bottoms pass can redraw the top's lower edge (a waistband over it), so the finished photo
+ * decides when it reads the hem there or higher. A much lower reading means trousers in a colour near the top's carried
+ * it down: then the top-only reading stands. `tolerance` in pixels (1.5 cm).
+ */
+export function pickHem(top: HemMeasure | null, finished: HemMeasure | null, tolerance: number): HemMeasure | null {
+  if (!top) return null;
+  return finished && finished.row <= top.row + tolerance ? finished : top;
+}
+
+export type SkipReason = 'no landmarks' | 'no hem' | 'tucked' | 'hands' | 'too far';
+
+/** Why the hem shouldn't be moved, or null when it can be. Rules from the calibration's exclusions (G2). */
+export function skipReason(body: Body, w: number, h: number, hem: HemMeasure | null, target: number | null, cmPx: number | null): SkipReason | null {
+  const t = torso(body, w, h);
+  if (!t || target === null || cmPx === null) return 'no landmarks';
+  if (!hem) return 'no hem';
+  // a tucked hem sits at the waistband, above the hip joints, where the chart puts it below
+  if (hem.row < t.hp.y - 0.05 * t.len && target > t.hp.y) return 'tucked';
+  // hands clasped in front of the hem: the garment mask stops at the hands
+  const xs = [body[11].x * w, body[12].x * w].sort((a, b) => a - b);
+  for (const i of [15, 16]) {
+    const p = at(body, i, w, h);
+    if (body[i].v > VISIBLE && p.x > xs[0] && p.x < xs[1] && p.y > t.sh.y + 0.4 * t.len && p.y < hem.row + 0.08 * t.len) return 'hands';
+  }
+  if (Math.abs(target - hem.row) * cmPx > MAX_MOVE_CM) return 'too far';
+  return null;
+}
+
+/**
+ * The image with its hem moved from row `from` to `to` inside columns [x0, x1] (RGBA, w x h). Rows above `top` stay;
+ * below the hem a strip of the trousers is stretched or compressed to make room; the band fades into the untouched image
+ * over a few columns each side.
+ */
+export function lockHem(data: Uint8ClampedArray, w: number, h: number, from: number, to: number, x0: number, x1: number, top: number): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(data);
+  const d = to - from;
+  const below = Math.min(h - 1, Math.round(Math.max(from, to) + Math.max(3 * Math.abs(d), 0.06 * h)));
+  const feather = Math.max(4, Math.round(0.04 * w));
+  const xa = Math.max(0, Math.floor(x0 - feather));
+  const xb = Math.min(w - 1, Math.ceil(x1 + feather));
+  const yTop = Math.max(0, Math.round(top));
+  for (let y = yTop; y <= below; y += 1) {
+    const src =
+      y <= to
+        ? yTop + ((y - yTop) * (from - yTop)) / Math.max(to - yTop, 1)
+        : from + ((y - to) * (below - from)) / Math.max(below - to, 1);
+    const ya = Math.min(h - 1, Math.max(0, Math.floor(src)));
+    const yb = Math.min(h - 1, ya + 1);
+    const ty = src - Math.floor(src);
+    for (let x = xa; x <= xb; x += 1) {
+      const wx = Math.min(1, Math.max(0, Math.min(x - (x0 - feather), x1 + feather - x) / feather));
+      if (wx <= 0) continue;
+      const o = (y * w + x) * 4;
+      const a = (ya * w + x) * 4;
+      const b = (yb * w + x) * 4;
+      for (let c = 0; c < 3; c += 1) {
+        const warped = data[a + c] * (1 - ty) + data[b + c] * ty;
+        out[o + c] = Math.round(data[o + c] * (1 - wx) + warped * wx);
+      }
+    }
+  }
+  return out;
+}
+
+/** `width`, `height`: the photo's size in pixels (what `torsoCrop` needs). */
+export type HemLock = { image: string; movedCm: number; width: number; height: number } | { skipped: SkipReason };
+
+/** A part of the photo, as shares of its width and height; `aspect` = its width / height in pixels. */
+export interface Crop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  aspect: number;
+}
+
+/**
+ * The part of the photo that shows a top's length: from under the chin (the collar is in, the face is not cut in half)
+ * to mid-thigh with the arms in, about 3:4. A whole full-length photo side by side makes a 3 cm difference in hem a few
+ * pixels; here it is about twice as large. The longest size's hem is inside it for any height (0.75 torso lengths
+ * below the hips; the chart's longest reaches ~0.4).
+ */
+export function torsoCrop(body: Body, w: number, h: number): Crop | null {
+  const t = torso(body, w, h);
+  if (!t) return null;
+  const ch = Math.min(h, 1.97 * t.len);
+  const cw = Math.min(w, 0.75 * ch);
+  const y = Math.min(Math.max(0, t.sh.y - 0.22 * t.len), h - ch);
+  const x = Math.min(Math.max(0, (t.sh.x + t.hp.x) / 2 - cw / 2), w - cw);
+  return { x: x / w, y: y / h, w: cw / w, h: ch / h, aspect: cw / ch };
+}
+
+/** Measuring is done at this width (the try-on draws at most 576 wide anyway); the remap at the photo's own size. */
+const MEASURE_W = 640;
+
+async function pixelsOf(src: string, w: number, h: number): Promise<Uint8ClampedArray> {
+  const bmp = await createImageBitmap(await (await fetch(src)).blob());
+  try {
+    const c = new OffscreenCanvas(w, h);
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bmp, 0, 0, w, h);
+    return ctx.getImageData(0, 0, w, h).data;
+  } finally {
+    bmp.close();
+  }
+}
+
+/**
+ * `image` (the finished try-on, the photo's own size) with the top's hem where a top of `lengthCm` ends on this body.
+ * `photo` = the photo the try-on started from, `body` = its landmarks. `measureOn` = where to read the hem the model
+ * drew: the photo wearing only the top (the finished one may have trousers in the top's colour under it); same size.
+ */
+export async function lockTopHem(image: string, photo: string, body: Body, statureCm: number, lengthCm: number, measureOn = image): Promise<HemLock> {
+  const bmp = await createImageBitmap(await (await fetch(image)).blob());
+  const [W, H] = [bmp.width, bmp.height];
+  bmp.close();
+  const k = Math.min(1, MEASURE_W / W);
+  const [w, h] = [Math.round(W * k), Math.round(H * k)];
+  const [before, after] = await Promise.all([pixelsOf(photo, w, h), pixelsOf(measureOn, w, h)]);
+  const target = predictHemRow(body, w, h, statureCm, lengthCm);
+  const cmPx = cmPerPx(body, w, h, statureCm);
+  let hem = measureHem(before, after, w, h, body);
+  if (hem && cmPx && measureOn !== image) hem = pickHem(hem, measureHem(before, await pixelsOf(image, w, h), w, h, body), 1.5 / cmPx);
+  const skip = skipReason(body, w, h, hem, target, cmPx);
+  if (skip) return { skipped: skip };
+  const t = torso(body, W, H)!;
+  const full = await pixelsOf(image, W, H);
+  const locked = lockHem(full, W, H, hem!.row / k, target! / k, hem!.x0 / k, hem!.x1 / k, t.sh.y + 0.25 * (t.hp.y - t.sh.y));
+  const c = new OffscreenCanvas(W, H);
+  c.getContext('2d')!.putImageData(new ImageData(locked, W, H), 0, 0);
+  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { image: `data:image/jpeg;base64,${btoa(binary)}`, movedCm: Math.round((target! - hem!.row) * cmPx! * 10) / 10, width: W, height: H };
+}

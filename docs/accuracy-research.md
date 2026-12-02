@@ -1,0 +1,292 @@
+# Making FitRoom accurate: research log, 2026-12-01
+
+Status: all four stages tested; shipped: the sizing fix from S2, a photo tip from I1, and the hem lock (I3, N2), on
+for shoppers with the geometry calibrated against UNIQLO's own model photos (G2).
+
+This log tests the system design "Accurate Virtual Try-On" (Nov 30, 2026): physics decides the garment's shape, the
+image model only fills in pixels; calibrate garments against brand model photos; derive every size from the size chart;
+lock the image to the simulated shape. Each idea became a hypothesis with a measurement, run against real data where
+any was reachable from a cloud session. What could not be run here is said, with what it needs.
+
+## Summary
+
+1. **Where FitRoom's accuracy goes today.** With height and weight only, the shipped code picks the right top for
+   63% of men and the right pants for 46% (BodyM test set, realistic photos; scored against the size their true
+   measurements give). One tape measurement takes that to 81% / 76%. The app already knows this is uncertain and says
+   so: when it says "between S and M", the true size is one of them 90-93% of the time, and a wrong size goes unflagged
+   only 4.8% (tops) / 0.2% (pants) of the time. The honesty layer works; the inputs are the weak link.
+2. **Photos as a body measurement are not worth shipping yet.** A front silhouette + height + weight beats height +
+   weight in the lab (chest error 2.5 -> 2.1 cm), but on everyday photos the gain is half a centimetre, and 1 cm of
+   clothing per side that the model doesn't expect adds +1.5 to +2.8 cm to the chest: more error than it removes. Trained
+   to expect 0-3 cm of clothing it still helps (tops 63% -> 70% right, pants 46% -> 64%), but the training data
+   (BodyM, CC BY-NC) can't go into a paid product, the photos were A-pose, and a tape measure does better. Not shipped.
+3. **Fixed: a typed waist sized tops up for no reason.** UNIQLO's body charts give each top a waist range cut for a
+   20 cm chest-to-waist drop; men average about 12 cm. So a shopper who typed their waist got a size up in 39% of body x
+   top cases, while the smaller size still had a median 22 cm of room at the waist. "Derive every size from the size
+   chart" applied to sizing: a typed waist now counts against the garment (its chest less a taper for the cut), and moves
+   a top up in 1.7% of cases, only where the smaller size would leave under 6 cm. Example: chest 92, waist 97 got an XL
+   Crew Neck T (128 cm around, 36 cm of chest room); now an M.
+4. **Garment geometry, calibrated on UNIQLO's own model photos.** UNIQLO prints "Height:6'/183cm Size:L" inside its
+   catalogue photos, on the image CDN this session can reach, so the design's key trick ran here: 104 captioned photos
+   (OCR, 10/10 spot-checked), 40 standing models for the scale, 24 tops with a visible, untucked hem. From pose
+   landmarks and the stated height, a size's hem is predicted with a leave-one-out error of 2.8 cm (MAE), about one
+   length step; the uncalibrated anthropometric guess put hems 4.6 cm too low. Size-to-size differences come straight
+   from the chart and are exact. Width and sleeve ends can't be calibrated from catalogue poses (hands in pockets,
+   three-quarter turns), and most trousers are shot resting on the shoe.
+5. **The try-on copies the length of what you're wearing.** Same product, same photo, only the shopper's own tee
+   edited 6 cm shorter or longer: the product's hem moved 5.7 cm over those 12 cm. Trousers copied his rolled cuffs
+   as an invented turn-up. A longer product photo barely moves it (0.18). A 2D hem lock on the result (move the hem to
+   where the chart puts each size, stretching only the strip below) lands within 0.5-1.3 cm and looks natural: every
+   size from one GPU pass.
+6. **Novelty.** Calibrating garments against "model is 185 cm, wearing M" captions: no prior work found (now done
+   here, G2). Locking a
+   try-on model to a predicted silhouette: partly known (SiCo grows an inpainting mask by the size gap; FitVTON,
+   Size-Variable VTON and SV-VTON train a model). Doing it training-free on a mask-free model like FASHN v1.5 by
+   remapping the result: not found.
+
+## How accuracy breaks down for FitRoom
+
+The design's chain is garment x body x image; errors multiply. For FitRoom that is:
+
+| Stage | What FitRoom does today | Ground truth reachable from here |
+|---|---|---|
+| Body | height + weight -> ANSUR II regression; optional tape measurements; photos only dress the try-on | BodyM: 2,505 people, front + side silhouettes, height, weight, 14 measurements from 3D scans |
+| Size | smallest size whose body range covers the deciding measurement; borderline labels | BodyM bodies x the shipped code over all 34 items |
+| Garment | per-size garment numbers from UNIQLO's chart (chest, length, shoulder, sleeve; waist, hips, thigh, rise, inseam), used in the fit card | Anthropometry (BodyM proportions); UNIQLO's model photos need its API (home connection only) |
+| Image | FASHN VTON v1.5 on a free Space: the garment as photographed, same photo for every size | The Space itself (shared queue, ~3 free passes a day per connection) |
+
+## Literature check (2026-12-01)
+
+Done by search; arXiv was not reachable, so numbers come from abstracts and paper pages. Highlights:
+
+- **Size-aware try-on**: SiCo (arXiv 2408.02803) grows the try-on mask by the gap between the true and chosen size on an
+  inpainting model, closest to training-free. Size-Variable VTON (2412.06201), SV-VTON (2504.00562), FitVTON
+  (2606.12012, simulated GarmentCode + XPBD data, FLUX Kontext LoRA), FitControler (2512.24016) and FIT / Fit-VTO
+  (SIGGRAPH 2026, 1.13M simulated triplets) all train a model. PhysDiff-VTON (NeurIPS 2025) is pose-guided warping, not
+  cloth simulation or size.
+- **Body from photos**: on BodyM's lab test set the best published model (BMnet, multi-view + height + weight) reports
+  about 1.6 cm chest, 1.5 cm waist, 1.0 cm hip error (unverified against the PDF). No height + weight baseline is
+  published for BodyM; this log adds one.
+- **Datasets**: BodyM is CC BY-NC 4.0, measurements from photogrammetric scans fitted to SMPL; testA photographed in a
+  lab, testB in less controlled conditions. The FIT preview (`Yuanhao-Harry-Wang/fitvto-100k`, 100k + 5k rows with body
+  and garment measurements per image) is CC BY-NC-ND; its CDN is blocked from this session, and its card says the
+  measurements were "estimated programmatically".
+- **Returns**: size/fit is the top return reason: 45% of all returns (Narvar 2022, across categories); about 70% of
+  apparel returns are fit or style (McKinsey 2021, a small survey).
+
+## Body stage (BodyM)
+
+Data: BodyM train (1,218 men, 3,650 photos), testA (46 men, lab photos), testB (157 men, everyday photos). Each photo is
+a front and a side silhouette. Features: torso width (front) and depth (side) at 50 heights from 12% to 61% of the
+silhouette height, in cm by the stated height; their ellipse perimeters; height, weight, BMI. Models: ridge regression
+(grouped CV by person) and gradient boosting, trained on train men. Scored per photo, men only (FitRoom is men's).
+
+**B0. Does the app's estimate hold on another population?** Yes: residual SD chest 3.2-3.7 cm, waist 3.6-4.7, hips
+1.9-2.9 (the app assumes 3.2 / 4.4 / 2.6). BodyM's scans read larger than ANSUR's tape for the same body (chest +2.0,
+waist +2.9, hips +3.8 cm at the same height and weight): a difference in how each dataset measures, so methods are
+compared within BodyM and that offset is removed before sizing.
+
+**B1. Do silhouettes beat height + weight?** Mean absolute error, cm, photos with the whole body in frame:
+
+| | testA chest | waist | hips | testB chest | waist | hips |
+|---|---|---|---|---|---|---|
+| App today (ANSUR, + offset) | 2.66 | 3.59 | 1.86 | 2.95 | 3.67 | 2.29 |
+| Height + weight refit on BodyM | 2.47 | 3.36 | 1.69 | 2.91 | 3.70 | 2.10 |
+| + front silhouette (boosting) | 2.07 | 2.32 | 1.35 | 2.47 | 3.11 | 2.05 |
+| + front + side (ridge) | 1.91 | 2.37 | 1.29 | 2.61 | 3.76 | 2.12 |
+
+In the lab, yes (chest -0.6 cm, waist -1.0); on everyday photos, about half a centimetre, and the side view adds noise.
+
+**B2. Clothing.** BodyM people wear tight clothes; shoppers don't. Growing the silhouettes by 1, 2, 3 cm per side
+(testA, front + side): chest error 1.99 -> 3.22 -> 5.80 -> 9.43 cm, all biased upward (a size too big). Trained with a
+random 0-3 cm per side, the front-only model gets 2.55 / 3.22 / 2.11 on testB with unknown clothing (height + weight:
+2.91 / 3.70 / 2.10): it survives, with a smaller gain.
+
+**B3. Framing.** 45% of the test photos have the head or feet touching the frame (the scale comes from the height in
+pixels). On those, errors are 0.1-0.4 cm higher; the app would need a "whole body in the photo" check.
+
+Verdict: real but small gain, large risks (clothing, pose, licence). Not shipped. See N3 for what would change that.
+
+## Size stage (the shipped code on BodyM bodies)
+
+Each test man x every catalog item his body has a size in; "right" = the size the shipped `sizeAdvice` gives from an
+estimate equals the size `pickSize` gives from his true deciding measurement (tops: chest; pants: waist). Tape = the
+true value plus 2 cm of self-measurement noise (an assumption, not measured here).
+
+**S1. How often is the size right?** testB (everyday photos, whole body in frame; 5,689 top and 2,587 pants cases):
+
+| Estimate | Tops right | 2+ sizes off | Pants right | 2+ sizes off |
+|---|---|---|---|---|
+| App today (height + weight) | 63% | 2.2% | 46% | 6.5% |
+| Front silhouette, clothes 0-3 cm | 70% | 1.0% | 64% | 5.2% |
+| One tape measurement (+-2 cm) | 81% | 0% | 76% | 1.0% |
+
+The borderline label (Phase 2 of the quality audit) is well calibrated: it fires for 79% of tops and 99% of pants
+from height + weight, the true size is inside the sizes it names 90% / 93% of the time, and only 4.8% / 0.2% of
+answers are wrong without a label. Pants are the weak spot because the waist estimate is the loosest (SD 4.4 cm) and
+inch sizes are 2.5 cm apart.
+
+**S2. The body chart's waist column.** With the true waist typed in, the shipped rule (a typed waist must fit the
+size's body waist range) moved the top up a size in 39.3% of body x top cases (16,467). In those cases the chest-only
+size had a median 21.9 cm of garment chest over the body waist (10th percentile 13.8; under 8 cm in 2%). UNIQLO lists
+no waist or hem width for any of the 23 tops, and its tees and sweaters are cut about straight from the chest down.
+Change (api/_lib/fit/sizing.ts `topWaistRoomCm`): a typed waist counts against the garment, chest minus a taper
+(regular 4 cm, relaxed 0, slim 8), and moves the size up only when that leaves under 6 cm. Result: 1.7% of cases move
+up, each to the smallest size with 6 cm of room (a new population invariant). The two constants are judgement calls,
+and the conclusion doesn't hang on them: with a minimum of 4-8 cm and a regular-cut taper of 2-6 cm, 0.4-5.0% of
+typed waists move a top up (39% before). Pants are unaffected: UNIQLO's pants
+charts carry no body hip ranges. Not checked against real fit reports yet: the plugin's `report_fit` tallies are the
+way to confirm (N4).
+
+## Garment stage
+
+**G1. Where a size's hem and sleeve land.** For a top, hem height = side-neck-point height - garment body length,
+with the side neck point at 0.845 x stature (ANSUR II); sleeve end = centre-back sleeve length - half the shoulder
+breadth (0.232 x stature), measured along the arm from the shoulder point; front width at the chest = the larger of the
+body's front width + 1 cm and half the garment chest. In a photo, pixels per cm come from the stated height over the
+height in pixels (pose model + person mask: research/accuracy/geom.py).
+
+Error budget (BodyM men): shoulder height = 0.836 x stature (shoulder-to-crotch + leg length), close to the 0.845
+assumed; torso proportions vary by SD 0.010 x stature (+-1.8 cm at 178 cm) and legs by 0.012 (+-2.1 cm). So a hem
+predicted from height alone is good to about +-2 cm, the length step between UNIQLO sizes (S 69 -> M 72 -> L 75 cm on
+the Crew Neck T). Size-to-size differences come from the chart and carry no such error. Pose landmarks (the shoulder
+line in the shopper's own photo) can replace the stature ratio for the torso; not yet measured against a truth.
+
+**G2. Calibration against UNIQLO's model photos (N1, done for hems).** Every colourway's catalogue photo
+(colors[].image, 236 downloaded) was read with Tesseract for the printed caption: 104 have a height and a size
+(33 items; heights 178-187 cm, sizes M, L, 30-31 inch; 10/10 checked by eye). MediaPipe pose on each
+(research/accuracy/calibrate_models.py):
+
+- *Scale from landmarks.* On 40 full-length, standing (not seated or striding) models, with the stated height plus
+  3 cm of shoe: shoulder-midpoint to hip-midpoint = 0.304 x stature (IQR 0.297-0.309), shoulder landmarks at 0.808 x
+  stature. So a cropped photo (every tops shot ends at the thigh, as do the app's crops) can be scaled from its
+  landmarks and the stated height.
+- *Where a top's length starts.* 44 tops had a measurable hem; 20 were styling, not fit (7 tucked behind a belt, 13
+  with hands in front of the hem) and were excluded by rule. On the other 24 (14 tees, 10 sweaters), the chart's body
+  length starts 0.062 x stature above the shoulder landmarks (tees 0.064, sweaters 0.070 before exclusions);
+  leave-one-out hem error mean -0.4 cm, SD 3.9, MAE 2.8 cm. The anthropometric guess of G1 (side neck point at
+  0.845 x stature, i.e. 0.037 above the landmarks) predicted hems 4.6 cm too low for these models: tops hang higher
+  than a straight drop from the neck, as body length is measured over the back and the fabric rides over chest and
+  shoulder blades.
+- *Not calibratable from these photos.* Visible chest width / half the garment chest: median 0.68 but IQR
+  0.51-0.80 (three-quarter turns, arms across the body); short-sleeve ends: IQR -4.9 to +11.5 cm. Trousers: 23 of 28
+  whose chart length reaches the shoe are shot resting on it; the 5 with a visible hem are off by +0.7 cm on average
+  (SD 4.6), too few to fit the leg.
+- The try-on of I1 re-scored with the calibrated predictor: the black tee on person2's photo is an S length within
+  0.3 cm; with his own tee edited 6 cm shorter it reads XS/S, 6 cm longer an M. The same product swings by a size with
+  what the shopper wore.
+
+## Image stage (FASHN VTON v1.5 Space)
+
+The Space takes a person photo, a garment photo and sampler settings: no mask, no shape. So any shape control has to go
+through the garment photo (I2) or the result (I3). Runs (2026-12-01): FASHN's Space had its queue full (30) for hours,
+so they went to a byte-identical copy (`hmajid2301/fashn-vton-1.5`: same app.py, same model; 30 steps, seed 42,
+segmentation-free, as the app) with the owner's Hugging Face token. Person: FASHN's demo photo person2 (full length, a
+blue tee and rolled khakis; height unknown, 178 cm assumed, so absolute cm are approximate and differences are what
+count). Garment: Crew Neck T black (garment-only shot) and Ultra Stretch Pants black. 8 passes. Measured with
+`geom.measure_top` (garment = pixels the try-on changed, in the result's own garment colour on the torso).
+
+**I1. Baseline: what sets the length the model draws?** The black tee's hem landed 79.0 cm above the floor, between
+the chart's S and M for 178 cm (2.4 / -0.6 cm off), chest width 45.8 cm, sleeves ~20.5 cm from the shoulder point.
+The same for every size by construction (same inputs, fixed seed). The causal test: the same tee on the same photo
+with only his own tee edited 6 cm shorter or longer (shapelock.py on the input):
+
+| His own tee's hem | Try-on hem | Width |
+|---|---|---|
+| 86.3 cm (6 cm shorter) | 82.3 cm | 45.1 cm |
+| 80.3 cm (as photographed) | 79.0 cm | 45.8 cm |
+| 74.3 cm (6 cm longer) | 76.6 cm | 44.9 cm |
+
+**Shape leakage:** the try-on follows the length of what the shopper is wearing at about half strength (12 cm of their
+own tee -> 5.7 cm of the product's). Trousers leak harder: over khakis rolled to ~12 cm above the floor, the navy Ultra
+Stretch Pants stopped at ~22 cm and the model invented a plaid turn-up down to exactly where his roll ended. The chart
+puts a size S leg (inseam 71) on him at ~10 cm, just over the shoe. So today's photo partly shows the shopper's own
+clothes' length, never the product's size.
+
+**I2. Is the garment photo a size control? No.** The tee photo with its body stretched 30% below the armpits (an
+~11 cm longer garment) gave a 2.0 cm longer hem (gain 0.18, a third of the leakage's) and side effects: 4 cm narrower,
+2 cm shorter sleeves (the model scales the garment to the shoulders). The tee at 75% of its frame changed nothing
+beyond noise (hem +1.0 cm, width -1.1 cm): absolute scale is ignored, and the app crops the garment photo anyway.
+
+**I3. 2D shape lock: works for the hem.** A smooth vertical remap of the torso band moves the hem to the chart's row
+for a size; the strip below (the top of the trousers) is stretched or compressed, nothing is invented
+(research/accuracy/shapelock.py). On the real try-on, locked to S / M / L (moves of -2.4, +0.6, +3.6 cm), the
+re-measured hem landed 1.3 / 0.7 / 0.5 cm from target, about the checker's own noise, and by eye the three read as
+naturally shorter and longer tees with no seam and the hands untouched. One pass, every size: the comparison size
+costs no GPU. Sleeves: the same remap along the upper arm (shapelock.lock_sleeve) moved the tee's sleeve ends +4.2 /
++4.5 cm for the chart's S -> L +4 cm, and -1.9 / -2.5 for XS's -2; the hem lock under-reads shortening on a dark tee by
+up to 1.4 cm only because the darkened strip under a hem passes the colour test (0.3 cm at a tighter tolerance). A
+second garment: the navy Milano Ribbed Sweater came out at an L length on a body whose chart size is S (5.3 cm
+longer than an S, by the calibrated predictor of G2); locked to S / M / L it lands within 0.12 / 0.44 / 0.03 cm, the
+rib hem band intact. Not covered: sleeve length (same remap along the arm, not built), chest width (a horizontal remap would
+squeeze arms hanging next to the body), and trousers (an invented turn-up can't be remapped away).
+
+What this means for the product: lock the top's hem to the chart (removes the leakage and makes sizes differ by their
+real 2-3 cm), and ask for full-length trousers with cuffs down in the photo (shipped as a photo tip). The absolute hem
+still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the owner's own photos, N2) pins down.
+
+## Decisions
+
+| Hypothesis | Result | Decision |
+|---|---|---|
+| Photos measure the body better than height + weight | Lab yes; everyday photos +0.4 cm, clothing-sensitive | Not shipped (N3) |
+| Better inputs, not a smarter model, are the bottleneck | Tape: +18 / +30 points right | Keep asking for chest / waist when borderline (already shipped) |
+| The borderline label is honest | 90-93% coverage, <5% silent misses | Keep |
+| Each size as a garment fixes sizing | Typed waist: 39% -> 1.7% size-ups | Shipped (S2) |
+| The chart predicts where a size sits on a body | Calibrated on 24 UNIQLO model photos: hem MAE 2.8 cm; exact between sizes | Use for the hem lock (N2) |
+| The try-on shows the product's length | No: it follows the shopper's own clothes at 0.48 (trousers: copies turn-ups) | Photo tip shipped; hem lock (N2) |
+| The garment photo can steer size | Weak (0.18) with side effects | Rejected |
+| A 2D hem lock can show each size from one pass | Residual 0.5-1.3 cm (tee), 0.1-0.4 cm (sweater), no visible seam | On for shoppers (N2) |
+
+## Next steps, by value
+
+- **N1. Calibrate against UNIQLO's model photos.** Done for the hem from the captions printed in the photos (G2):
+  MAE 2.8 cm, short of the 1.5 cm gate. To tighten it: more photos (UNIQLO's other angles per item, `images.sub`;
+  `npm run model-sizes` from a home connection lists them and may carry the captions as data), front-on poses only,
+  and per-fit constants (relaxed / oversized cuts hang differently). Width and sleeves need front-on, arms-down photos
+  (the owner's own, N2).
+- **N2. Show the size in the photo honestly.** *On for shoppers (2026-12-01).* web/src/tryon/hemLock.ts (scale from the
+  shoulder-to-hip landmarks and the stated height, the calibrated hem, the checker with the calibration's exclusions
+  as fail-safes: tucked, hands in front, no hem, a move over 8 cm; the remap) and hemShown.ts (front photos with a top:
+  the hem read on the photo wearing only the top, moved on the finished photo to the length of the size the shopper
+  would buy, hand-picked or recommended; cached per photo, length and height, warmed before a new photo appears, so a
+  size change re-locks in ~0.2 s with no GPU). Frame, lightbox, Download and Download all show the locked photo, with
+  "hem at size S" in the caption; the size note under the photos says the hem follows the size and width and sleeves
+  don't. Checked in Chromium through the app's own UI with the real pose model and the saved Space result (desktop and
+  iPhone 13: caption, size change, lightbox, downloads, no overflow); in Chromium it agrees with the Python within
+  0.4 cm when both read the photo's landmarks. Landmarks read on a bulky sweater sit ~2 cm differently from the
+  photo's own, so it reads the photo's (the same for every size). `hemlock` analytics events count moved / skipped and
+  why. Not done before turning it on (the owner's call): the check on the owner's own photos with a tee of known
+  length (eval.html still shows S / M / L per top for that), and the live URL on a phone. *Comparison size side by side
+  (2026-12-02):* the top's size panel shows the same photo twice, cropped from under the chin to mid-thigh, with the
+  hem at the size on screen and at the fit card's other size ("Size S · yours" / "Size M · 3 cm longer"), both from
+  the one pass; hidden when either hem was left as drawn or the two sizes are the same length. Checked in Chromium
+  (desktop and iPhone 13): captions in cm and inches, a hand-picked size, same-length sizes named correctly, no
+  overflow. *Independent review before merge (2026-12-02):* safe to merge; four small findings fixed: with top +
+  bottoms the hem is now read on the finished photo too (`pickHem`; on a real two-pass result, black tee then dark
+  trousers, the finished reading ran 27 cm down into the trousers and the top-only reading stood; the contrasting-
+  trousers case was not run: the day's GPU allowance was used up); comparison tiles can't stay blank after many size
+  changes; no comparison for sizes under 1 cm apart ("0 in longer"); a photo replaced as the last pass finishes shows
+  nothing made from the old one. Next: sleeves (shapelock.lock_sleeve).
+- **N3. Photo measurement, properly.** Only with: training data we may use commercially (or our own consented
+  captures), MediaPipe's own segmentation instead of BodyM's masks, a clothing check (fitted clothes or a tight-fit
+  prompt), an A-pose prompt and a whole-body-in-frame check. Gate: beats height + weight on everyday photos with real
+  clothes by >= 1 cm chest and waist.
+- **N4. Real fit outcomes.** The plugin's `report_fit` tallies (and returns, if UNIQLO's reviews can be read from a
+  home connection: height, weight, size bought, "true to size") are the only ground truth for "the size that fits".
+  Gate: S2's rule and the borderline label checked against >= 200 reports.
+- **N5. A higher-resolution or size-aware engine.** FASHN API tryon-v1.6 (864x1296) for texture; for size, a
+  mask-conditioned inpainting try-on would take the predicted outline directly (SiCo-style), which FASHN v1.5's Space
+  can't.
+
+## How to rerun
+
+    # BodyM (CC BY-NC 4.0, s3://amazon-bodym, ~110 MB of masks): see research/accuracy/README.md
+    python3 research/accuracy/bodym_features.py <bodym> feat0.npz 0      # and 1, 2, 3 cm of "clothing"
+    python3 research/accuracy/bodym_models.py feat0.npz feat1.npz feat2.npz feat3.npz
+    python3 research/accuracy/bodym_export.py <dir with feat*.npz> size_bodies.json
+    node research/accuracy/size_eval.mts size_bodies.json web/public/catalog.json
+    node research/accuracy/waist_rule.mts size_bodies.json
+    python3 research/accuracy/space_queue.py jobs.txt                     # try-on passes on the Space
+    python3 research/accuracy/ocr_captions.py <photos> captions.json      # UNIQLO's printed model captions
+    python3 research/accuracy/calibrate_models.py <photos> captions.json <out>   # G2

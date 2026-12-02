@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { VIEW_LABEL, type View } from '@api/look';
 import type { Look } from '../state/looks';
+import { useShown } from '../tryon/hemShown';
 import { BeforeAfter } from './BeforeAfter';
+import { formatSize } from '../fit/sizing';
 import { downloadName } from './download';
 
 interface LightboxProps {
@@ -34,6 +36,7 @@ export function Lightbox({ look, view, onClose, onNavigate }: LightboxProps) {
   const done = look.order.filter((v) => look.views[v].kind === 'done');
   const index = done.indexOf(view);
   const state = look.views[view];
+  const shown = useShown(look, view, state);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   const prev = done[(index - 1 + done.length) % done.length];
@@ -62,18 +65,19 @@ export function Lightbox({ look, view, onClose, onNavigate }: LightboxProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [prev, next, view, onClose, onNavigate]);
 
-  if (state.kind !== 'done') return null;
+  if (state.kind !== 'done' || !shown) return null;
   return createPortal(
     <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${VIEW_LABEL[view]} photo`} onClick={onClose}>
       <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
         {state.before ? (
-          <BeforeAfter key={view} before={state.before} after={state.image} alt={`You, ${VIEW_LABEL[view].toLowerCase()} view`} />
+          <BeforeAfter key={view} before={state.before} after={shown.image} alt={`You, ${VIEW_LABEL[view].toLowerCase()} view`} />
         ) : (
-          <img src={state.image} alt={`You, ${VIEW_LABEL[view].toLowerCase()} view`} width={1024} height={1536} />
+          <img src={shown.image} alt={`You, ${VIEW_LABEL[view].toLowerCase()} view`} width={1024} height={1536} />
         )}
         <div className="lightbox-bar">
           <span className="eyebrow">
             {VIEW_LABEL[view]} · {index + 1} / {done.length}
+            {shown.hemSize && ` · hem at size ${formatSize(shown.hemSize)}`}
           </span>
           <div className="lightbox-actions">
             {done.length > 1 && (
@@ -86,7 +90,7 @@ export function Lightbox({ look, view, onClose, onNavigate }: LightboxProps) {
                 </button>
               </>
             )}
-            <a className="btn btn-dark" href={state.image} download={downloadName(view, state.image)}>
+            <a className="btn btn-dark" href={shown.image} download={downloadName(view, shown.image)}>
               Download
             </a>
             <button ref={closeRef} type="button" className="btn btn-outline" onClick={onClose}>

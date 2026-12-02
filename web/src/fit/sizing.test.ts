@@ -22,14 +22,26 @@ describe('recommendSize', () => {
     expect(recommendSize(item('E450251-000'), CALEB)).toBe('30inch'); // Slim chinos by waist
   });
 
-  it('also respects the waist range a top lists', () => {
-    // Crew Neck T-Shirt S: chest <= 96 and waist <= 76.
+  it("judges a top's typed waist by the garment's room there, not the body chart's waist column", () => {
+    // Crew Neck T-Shirt S: body chart chest <= 96, waist <= 76; garment chest 106 cm (regular cut: 4 cm taper).
     expect(recommendSize(item('E422992-000'), CALEB)).toBe('S');
-    expect(recommendSize(item('E422992-000'), { ...CALEB, waistCm: 80 })).toBe('M');
+    // the chart's waist column would say M (and XL for 97); the S still leaves 106 - 4 - 80 = 22 cm at the waist
+    expect(recommendSize(item('E422992-000'), { ...CALEB, waistCm: 80 })).toBe('S');
+    // 106 - 4 - 97 = 5 cm is under the 6 cm minimum: one size up (M: 112 - 4 - 97 = 11 cm), not the chart's XL
+    expect(recommendSize(item('E422992-000'), { ...CALEB, waistCm: 97 })).toBe('M');
+  });
+
+  it("keeps the body chart's waist range for a top without garment numbers", () => {
+    const crew = item('E422992-000');
+    const noGarment: CatalogItem = {
+      ...crew,
+      sizeChart: Object.fromEntries(Object.entries(crew.sizeChart!).map(([s, spec]) => [s, { ...spec, garment: undefined }])),
+    };
+    expect(recommendSize(noGarment, { ...CALEB, waistCm: 80 })).toBe('M');
   });
 
   it('sizes tops on chest when the waist is only estimated', () => {
-    const estimatedWaist = { ...CALEB, waistCm: 80, measured: { chestCm: true, waistCm: false, hipsCm: false, inseamCm: false } };
+    const estimatedWaist = { ...CALEB, waistCm: 97, measured: { chestCm: true, waistCm: false, hipsCm: false, inseamCm: false } };
     expect(recommendSize(item('E422992-000'), estimatedWaist)).toBe('S'); // the estimate doesn't push it to M
     expect(recommendSize(item('E422992-000'), { ...estimatedWaist, measured: { ...estimatedWaist.measured, waistCm: true } })).toBe('M');
   });
