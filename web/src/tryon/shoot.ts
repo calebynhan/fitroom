@@ -234,7 +234,9 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
       const landmarks = await within(body, BODY_WAIT_MS + 1000, signal, () => new Error('no body')).catch(rethrowCancel);
       found = landmarks;
       // the garment from the model, everything else from `base` (composite.ts)
-      const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone };
+      // the trousers pass of the front photo leaves the top as the top pass drew it: the hem lock reads the hem there
+      const keepTop = view === 'front' && garment.category === 'bottoms' && top !== undefined;
+      const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, keepTop };
       base = (await dressPass(base, photo, landmarks, pass, run, (s) => working(describeStatus(s)), signal)).image;
       recordPass();
       keepPass(passKey(input.version, view, input.garments.slice(0, i + 1)), base);

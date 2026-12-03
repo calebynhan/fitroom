@@ -69,6 +69,17 @@ function median(values: number[]): number {
  * tee in a dim room is far darker than its catalogue colour). Null when too little of the torso changed.
  */
 export function garmentOf(before: Uint8ClampedArray, after: Uint8ClampedArray, w: number, h: number, body: Body): ((x: number, y: number) => boolean) | null {
+  return garmentParts(before, after, w, h, body)?.is ?? null;
+}
+
+/** garmentOf, with what it is made of: the changed mask (row-major) and the predicate. */
+function garmentParts(
+  before: Uint8ClampedArray,
+  after: Uint8ClampedArray,
+  w: number,
+  h: number,
+  body: Body,
+): { changed: Uint8Array; is: (x: number, y: number) => boolean; col: number[] } | null {
   const t = torso(body, w, h);
   if (!t) return null;
   const changed = changedMask(before, after, w, h);
@@ -90,7 +101,7 @@ export function garmentOf(before: Uint8ClampedArray, after: Uint8ClampedArray, w
   }
   if (r.length < 50) return null;
   const col = [median(r), median(g), median(b)];
-  return (x: number, y: number) => {
+  const is = (x: number, y: number) => {
     const i = y * w + x;
     if (!changed[i]) return false;
     const dr = after[i * 4] - col[0];
@@ -98,6 +109,89 @@ export function garmentOf(before: Uint8ClampedArray, after: Uint8ClampedArray, w
     const db = after[i * 4 + 2] - col[2];
     return dr * dr + dg * dg + db * db < COLOUR_TOL * COLOUR_TOL;
   };
+  return { changed, is, col };
+}
+
+/**
+ * Is the pixel at `i` (an index into RGBA `px`) a shade of the garment's colour `col`: within its tolerance, and the
+ * same hue? The shadow a dark top casts on khaki or beige trousers is as dark as the top but warm, and is not; black
+ * or navy trousers under a black top are.
+ */
+function shadeOf(px: Uint8ClampedArray, i: number, col: number[]): boolean {
+  const d = [px[i] - col[0], px[i + 1] - col[1], px[i + 2] - col[2]];
+  const step = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+  if (step >= COLOUR_TOL * COLOUR_TOL) return false;
+  const norm = col[0] * col[0] + col[1] * col[1] + col[2] * col[2];
+  const along = d[0] * col[0] + d[1] * col[1] + d[2] * col[2];
+  return step - (norm > 0 ? (along * along) / norm : 0) < HUE_STEP * HUE_STEP;
+}
+
+/** How much of rows `y0`..`y1`, columns `x0`..`x1` of `px` is a shade of `col` (0-1; 0 for an empty strip). */
+function shadeShare(px: Uint8ClampedArray, w: number, h: number, y0: number, y1: number, x0: number, x1: number, col: number[], except?: Uint8ClampedArray): number {
+  let n = 0;
+  let total = 0;
+  for (let y = Math.max(0, Math.round(y0)); y <= Math.min(h - 1, Math.round(y1)); y += 1) {
+    for (let x = Math.max(0, Math.ceil(x0)); x <= Math.min(w - 1, Math.floor(x1)); x += 1) {
+      total += 1;
+      const i = (y * w + x) * 4;
+      if (shadeOf(px, i, col) && !(except && shadeOf(except, i, col))) n += 1;
+    }
+  }
+  return total > 0 ? n / total : 0;
+}
+
+/**
+ * The strip under a hem that says whether the hem is an edge one can see: from 1% to 5.5% of the shoulder-to-hip
+ * length below it (0.5 to 3 cm). More than this share of it in the garment's own colour = no edge there.
+ */
+const UNDER = [0.01, 0.055] as const;
+const UNDER_SHARE = 0.5;
+
+/** Following the fabric: a pixel belongs when it is within this of the colour just before it (RGB) ... */
+const FABRIC_STEP = 24;
+/** ... and no more than this of that step is a change of hue (the part that isn't the same colour lighter or darker). */
+const HUE_STEP = 12;
+
+/**
+ * Is the pixel at `i` (an index into RGBA `px`) the same fabric as the running colour `c`? If so `c` moves towards it.
+ * Light changes a fabric's brightness, gradually; what lies beside or under it differs in hue even when it is as dark
+ * (the shadow a black tee casts on khaki trousers: within 20 of the tee in RGB, 18 of that hue).
+ */
+export function followFabric(px: Uint8ClampedArray, i: number, c: number[]): boolean {
+  const d = [px[i] - c[0], px[i + 1] - c[1], px[i + 2] - c[2]];
+  const step = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+  if (step >= FABRIC_STEP * FABRIC_STEP) return false;
+  const norm = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
+  const along = d[0] * c[0] + d[1] * c[1] + d[2] * c[2];
+  if (step - (norm > 0 ? (along * along) / norm : 0) >= HUE_STEP * HUE_STEP) return false;
+  for (let k = 0; k < 3; k += 1) c[k] += 0.3 * d[k];
+  return true;
+}
+
+/** Is the pixel at `i` the fabric of colour `c` in shadow: darker, the same hue? (Any dark pixel, for a dark fabric.) */
+export function shadowOf(px: Uint8ClampedArray, i: number, c: number[]): boolean {
+  const norm = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
+  if (!(norm > 0)) return false;
+  const along = px[i] * c[0] + px[i + 1] * c[1] + px[i + 2] * c[2];
+  if (along >= norm) return false;
+  return px[i] * px[i] + px[i + 1] * px[i + 1] + px[i + 2] * px[i + 2] - (along * along) / norm < HUE_STEP * HUE_STEP;
+}
+
+/**
+ * Where the garment's run in row `y` really ends, walking on from `edge` in direction `dir` (-1 left, 1 right). One
+ * colour for the whole garment stops short where the light changes across it: a tee lit from one side came out 62 at
+ * that edge and 21 at the other, the lit 4.6 cm fell outside the tolerance, and that strip stayed behind when the hem
+ * moved (a step in the hem). So past the run the walk follows the fabric itself: changed pixels whose colour is close
+ * to the pixels just before them. It stops at the first jump: the shadow line beside an arm, skin, the background.
+ */
+function sameFabric(after: Uint8ClampedArray, changed: Uint8Array, w: number, y: number, edge: number, dir: -1 | 1): number {
+  const c = [0, 1, 2].map((k) => after[(y * w + edge) * 4 + k]);
+  let end = edge;
+  for (let x = edge + dir; x >= 0 && x < w && Math.abs(x - end) <= GAP; x += dir) {
+    const i = y * w + x;
+    if (changed[i] && followFabric(after, i * 4, c)) end = x;
+  }
+  return end;
 }
 
 /**
@@ -106,8 +200,9 @@ export function garmentOf(before: Uint8ClampedArray, after: Uint8ClampedArray, w
  */
 export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, w: number, h: number, body: Body): HemMeasure | null {
   const t = torso(body, w, h);
-  const garment = garmentOf(before, after, w, h, body);
-  if (!t || !garment) return null;
+  const parts = garmentParts(before, after, w, h, body);
+  if (!t || !parts) return null;
+  const garment = parts.is;
   const cx = Math.round((t.sh.x + t.hp.x) / 2);
   const half = Math.max(4, Math.round(0.35 * t.hipWidth));
   const start = Math.round(t.sh.y + 0.5 * (t.hp.y - t.sh.y));
@@ -142,13 +237,19 @@ export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, 
     for (let x = seed - 1; x >= 0 && left - x <= gap; x -= 1) if (garment(x, y)) left = x;
     let right = seed;
     for (let x = seed + 1; x < w && x - right <= gap; x += 1) if (garment(x, y)) right = x;
-    lefts.push(left);
-    rights.push(right);
+    lefts.push(sameFabric(after, parts.changed, w, y, left, -1));
+    rights.push(sameFabric(after, parts.changed, w, y, right, 1));
   }
   if (lefts.length === 0) return null;
   const x0 = median(lefts);
   const x1 = median(rights);
-  return x1 > x0 ? { row, x0, x1 } : null;
+  if (!(x1 > x0)) return null;
+  // What lies under it must not be the garment's own colour. The reading is the lower edge of what the try-on changed
+  // in that colour, and over trousers of that colour in the shopper's photo that is where their own top ended, not where
+  // this one does: a longer top drawn over them changes nothing there, and under a shorter one the model paints
+  // trousers, which count as changed. (Black tee, black or navy jeans in the photo: the reading sat 3 cm under the hem.)
+  if (shadeShare(after, w, h, row + UNDER[0] * t.len, row + UNDER[1] * t.len, x0, x1, parts.col) > UNDER_SHARE) return null;
+  return { row, x0, x1 };
 }
 
 /**
@@ -178,18 +279,54 @@ export function handLimits(body: Body, w: number, h: number, cmPx: number): { le
   return limits;
 }
 
+/** The hem counts as redrawn when more than this share of the garment just above it differs between the two photos. */
+const REDRAWN_SHARE = 0.1;
+
 /**
- * Which reading of the drawn hem to move: `top` from the photo wearing only the top, `finished` from the finished photo
- * (the one that is moved). A bottoms pass can redraw the top's lower edge (a waistband over it), so the finished photo
- * decides when it reads the hem there or higher. A much lower reading means trousers in a colour near the top's carried
- * it down: then the top-only reading stands. `tolerance` in pixels (1.5 cm).
+ * With trousers on as well, the hem is read on the photo wearing only the top (`top`) and moved on the finished one
+ * (`finished`; RGBA, same size as the photo `before`): is it still there? Reading the hem again on the finished photo
+ * can't answer this: on a real run the tee's shadow on light trousers read as tee, 2.7 cm below the hem the trousers
+ * pass had redrawn. So two checks around the hem as read. Above it: the garment's own pixels in the 3 cm over the hem
+ * (the garment's, so that under a hem that isn't level the new trousers beside it don't count) are as they were.
+ * Below it: no new strip in the garment's colour, which would be the top drawn longer; when that colour goes on far
+ * below the hem it is the trousers' colour, and the reading stands. The trousers pass keeps the top (keepTop.ts), so
+ * this only fails for a photo made without that (no landmarks at the time, a hem it couldn't read).
  */
-export function pickHem(top: HemMeasure | null, finished: HemMeasure | null, tolerance: number): HemMeasure | null {
-  if (!top) return null;
-  return finished && finished.row <= top.row + tolerance ? finished : top;
+export function sameHem(
+  before: Uint8ClampedArray,
+  top: Uint8ClampedArray,
+  finished: Uint8ClampedArray,
+  w: number,
+  h: number,
+  body: Body,
+  hem: HemMeasure,
+  cmPx: number,
+): boolean {
+  const t = torso(body, w, h);
+  const parts = garmentParts(before, top, w, h, body);
+  if (!t || !parts) return false;
+  const changed = changedMask(top, finished, w, h);
+  const y0 = Math.max(1, Math.round(hem.row - 3 / cmPx));
+  const y1 = Math.min(h - 2, Math.round(hem.row - 0.4 / cmPx));
+  const x0 = Math.max(1, Math.ceil(hem.x0 + 1 / cmPx));
+  const x1 = Math.min(w - 2, Math.floor(hem.x1 - 1 / cmPx));
+  let n = 0;
+  let total = 0;
+  for (let y = y0; y <= y1; y += 1) {
+    for (let x = x0; x <= x1; x += 1) {
+      if (!parts.is(x, y)) continue;
+      total += 1;
+      n += changed[y * w + x];
+    }
+  }
+  if (total === 0 || n > REDRAWN_SHARE * total) return false;
+  const under = (from: number, to: number, except?: Uint8ClampedArray) => shadeShare(finished, w, h, hem.row + from, hem.row + to, x0, x1, parts.col, except);
+  const grown = under(UNDER[0] * t.len, UNDER[1] * t.len, top) > UNDER_SHARE;
+  return !grown || under(8 / cmPx, 11 / cmPx) > UNDER_SHARE;
 }
 
-export type SkipReason = 'no landmarks' | 'no hem' | 'tucked' | 'hands' | 'too far';
+/** `redrawn`: the trousers pass changed the top's hem, so the reading from the top-only photo no longer holds. */
+export type SkipReason = 'no landmarks' | 'no hem' | 'tucked' | 'hands' | 'too far' | 'redrawn';
 
 /** Why the hem shouldn't be moved, or null when it can be. Rules from the calibration's exclusions (G2). */
 export function skipReason(body: Body, w: number, h: number, hem: HemMeasure | null, target: number | null, cmPx: number | null): SkipReason | null {
@@ -377,10 +514,10 @@ export async function lockTopHem(
   const [before, after] = await Promise.all([pixelsOf(photo, w, h), pixelsOf(measureOn, w, h)]);
   const target = predictHemRow(body, w, h, statureCm, lengthCm);
   const cmPx = cmPerPx(body, w, h, statureCm);
-  let hem = measureHem(before, after, w, h, body);
-  if (hem && cmPx && measureOn !== image) hem = pickHem(hem, measureHem(before, await pixelsOf(image, w, h), w, h, body), 1.5 / cmPx);
+  const hem = measureHem(before, after, w, h, body);
   const skip = skipReason(body, w, h, hem, target, cmPx);
   if (skip) return { skipped: skip };
+  if (measureOn !== image && !sameHem(before, after, await pixelsOf(image, w, h), w, h, body, hem!, cmPx!)) return { skipped: 'redrawn' };
   let plan: { moves: SleeveMove[]; to: number } | undefined;
   const garment = sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM ? garmentOf(before, after, w, h, body) : null;
   if (garment && sleeveCm !== undefined) {

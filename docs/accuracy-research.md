@@ -38,7 +38,8 @@ any was reachable from a cloud session. What could not be run here is said, with
    edited 6 cm shorter or longer: the product's hem moved 5.7 cm over those 12 cm. Trousers copied his rolled cuffs
    as an invented turn-up. A longer product photo barely moves it (0.18). A 2D hem lock on the result (move the hem to
    where the chart puts each size, stretching only the strip below) lands within 0.5-1.3 cm and looks natural: every
-   size from one GPU pass.
+   size from one GPU pass. With trousers as well (I4), the trousers pass redrew the top's hem 3.4 cm higher inside its
+   crop and the lock moved the wrong row; the trousers pass now keeps the top, and the lock lands within 0.1 cm.
 6. **Novelty.** Calibrating garments against "model is 185 cm, wearing M" captions: no prior work found (now done
    here, G2). Locking a
    try-on model to a predicted silhouette: partly known (SiCo grows an inpainting mask by the size gap; FitVTON,
@@ -233,6 +234,55 @@ longer than an S, by the calibrated predictor of G2); locked to S / M / L it lan
 rib hem band intact. Not covered: sleeve length (same remap along the arm, not built), chest width (a horizontal remap would
 squeeze arms hanging next to the body), and trousers (an invented turn-up can't be remapped away).
 
+**I4. Two garments: does the trousers pass leave the top's hem alone? Not in the app's framing (2026-12-02).** The
+case the first review left open: a top, then trousers in a contrasting colour, on the Space (FASHN's example person,
+who wears a pale blue tee and khaki trousers; black Crew Neck T, then beige Ultra Stretch Pants; the copy
+hmajid2301/fashn-vton-1.5, 30 steps, seed 42; four passes). Hems read independently of the app by hue
+(research/accuracy/hue_hem.py: the first row that turns warm, central columns), on a 640 px wide grid, 0.228 cm a row.
+- *Whole photos* (the trousers pass given the saved whole-photo tee result): the tee's hem stayed where it was
+  (0 cm), and the lock landed every size within 0.2-0.4 cm.
+- *The app's own passes* (each pass sees a 2:3 crop, the trousers pass from the chest down): the trousers pass redrew
+  the boundary and put the trousers 3.4 cm up over the tee's hem (row 518 -> 503). The shipped lock then read the
+  finished photo at row 515: the shadow the tee casts on the light trousers is within the colour tolerance of the tee.
+  `pickHem` took that reading, so every size was moved from a row 2.7 cm below the real hem, under a caption saying
+  "hem at size S". **Defect, two-garment looks.**
+- *On the way, in the single-garment lock too:* this tee is lit from one side (62 at the lit edge, 21 at the other,
+  median 40). One colour +-40 for the whole garment left its lit 4.6 cm out of the band (columns 239-388 for a tee
+  that spans 225-389), and that strip stayed at the old height when the hem moved: a step in the hem at every size.
+  **Defect, live.** The app's own re-measurement did not show it (it compares with the shopper's photo, and rows where
+  that photo's shadow matches the tee read as unchanged), which is why the check is now the independent one.
+- *Fixes, checked on the same photos.* (a) The band's ends follow the fabric pixel to pixel (a step under 24 in RGB,
+  at most 12 of it hue): band 225-389, XS-XL within 0.1 cm of target. (b) The trousers pass of a front photo keeps the
+  top: wherever the photo wearing the top shows the top (above its hem, across its width, out to the dark strip beside
+  each arm, never skin), that photo stays (web/src/tryon/keepTop.ts). Compositing the Space's saved trousers output
+  again without it reproduces the real run pixel for pixel; with it, the finished hem is the top pass's (518) and XS-XL
+  land within 0.1 cm, hands untouched (largest difference 3 levels, the JPEG). (c) The hem is read only on the photo
+  wearing the top; `sameHem` checks the finished photo still has that hem (the garment's pixels in the 3 cm above it,
+  at most 10% changed) and otherwise the photo stays as drawn: the finished photo from the run before (b) is skipped at every size. Through the
+  app's own UI with a stand-in Space returning the saved outputs: two passes, "hem and sleeves at size S", S and L
+  within 0.3 cm.
+- *Correction:* the "27 cm into the trousers" quoted for the dark-trousers pair was the Python tool's reading; the
+  shipped code read 7.9 cm low. Either way the top-only reading stood.
+- *Independent review of the fix (the same evening), five findings, all acted on.* (1) Black or navy trousers in the
+  shopper's photo under a black tee, their own top 3 cm longer than the tee as drawn: the model paints trousers in the
+  gap, those count as "changed in the tee's colour", the hem read 3 cm low, and the kept area left a 2.8 cm band of the
+  old trousers under the tee (reproduced in Chromium). The reading over such trousers was never the new hem (it is
+  where their own top ended), so no hem is read when more than half of the 0.5-3 cm under it is the garment's colour
+  and hue: those looks stay as drawn, single-garment ones too. (2) A hem that isn't level (tilted 4 cm, or a
+  shirt-tail) read as redrawn, because the strip above its median row took in the new trousers beside it: only the
+  garment's own pixels count now. (3) A top drawn *longer* by the trousers pass went unnoticed: a new strip in the
+  garment's colour under the hem now reads as redrawn, unless the colour goes on 8-11 cm below (trousers in the top's
+  colour). (4) The kept area was worked out even when the base no longer had the photo's framing: now nothing is kept
+  then. (5) Long sleeves against the body were cut across at the hem's height: such columns are left to the pass. Each
+  scenario run through dressPass, compositePass and lockTopHem in Chromium on drawn photos: no band of old trousers and
+  "no hem" for (1), a move for the tilted hem and the shirt-tail, "redrawn" for the top drawn 3 cm longer and for
+  trousers drawn 3.4 cm up without the kept top. Every saved real result (five single-garment photos, the three
+  two-pass pairs) reads and locks as before the review's fixes.
+- *Not covered:* one photo and one outfit; a light top over dark trousers; a real sweater or patterned top; the hands,
+  which the trousers pass still redraws when the trousers are skin-coloured (beige turns skin keeping off); the live
+  URL. Dark tops on photos with dark trousers now get no hem lock at all: reading that hem needs another cue than
+  colour.
+
 What this means for the product: lock the top's hem to the chart (removes the leakage and makes sizes differ by their
 real 2-3 cm), and ask for full-length trousers with cuffs down in the photo (shipped as a photo tip). The absolute hem
 still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the owner's own photos, N2) pins down.
@@ -278,7 +328,8 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   overflow. *Independent review before merge (2026-12-02):* safe to merge; four small findings fixed: with top +
   bottoms the hem is now read on the finished photo too (`pickHem`; on a real two-pass result, black tee then dark
   trousers, the finished reading ran 27 cm down into the trousers and the top-only reading stood; the contrasting-
-  trousers case was not run: the day's GPU allowance was used up); comparison tiles can't stay blank after many size
+  trousers case was not run: the day's GPU allowance was used up; *run the same evening, I4: `pickHem` was wrong for
+  it and is replaced, and the trousers pass now keeps the top*); comparison tiles can't stay blank after many size
   changes; no comparison for sizes under 1 cm apart ("0 in longer"); a photo replaced as the last pass finishes shows
   nothing made from the old one. *Sleeve lock (2026-12-02):* web/src/tryon/sleeveLock.ts moves a tee's sleeve ends to
   the chart's place for the size (G3), with the hem: only in the calibrated pose, short sleeves only, both sleeves or
@@ -320,3 +371,8 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     python3 research/accuracy/space_queue.py jobs.txt                     # try-on passes on the Space
     python3 research/accuracy/ocr_captions.py <photos> captions.json      # UNIQLO's printed model captions
     python3 research/accuracy/calibrate_models.py <photos> captions.json <out>   # G2
+    # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
+    node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
+    node research/accuracy/twopass_rawpass.cjs <dir> beige_bottoms <dir>/appflow/beige_photo.img <dir>/appflow/beige_top.img <pants photo> bottoms
+    node research/accuracy/twopass_recomp.cjs <dir> beige 1 finished_kept           # the trousers pass again, no GPU
+    node research/accuracy/twopass_lock.cjs <dir> <photo> <top-only> <finished> kept && python3 research/accuracy/twopass_check.py <dir> kept <finished>
