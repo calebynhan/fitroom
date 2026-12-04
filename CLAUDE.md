@@ -652,6 +652,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Top comes out ~3 cm shorter once trousers are added, and the hem lock is ~3 cm off | the trousers pass redraws the top's hem inside its crop; the top's shadow on light trousers then read as the hem | the trousers pass keeps the top (keepTop.ts); the hem is read only on the top-only photo, `redrawn` = as drawn (hemLock.ts sameHem) |
 | Hem lock off by the gap between the shopper's own top and the new one (dark top, dark trousers in the photo) | the reading is the lower edge of what changed in the top's colour: over trousers of that colour it is where their own top ended | no hem is read when what lies under it is the garment's own colour (hemLock.ts measureHem) |
 | Sleeve ends 1-2 cm off and slanted when the hem also moves | the hem's remap started above the sleeve ends and moved their inner halves | sleeves first, then the hem from under the sleeve ends (hemLock.ts applyTopLock) |
+| Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
 | Every deploy uploads 57 MB of unused 3D assets | web/public is copied into dist | .vercelignore excludes web/public/{hdri,models,garments} |
@@ -677,6 +678,11 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     npm run icons                  # re-render the home-screen icons from web/public/favicon.svg (needs Playwright)
     npm run model-sizes            # UNIQLO's model captions per catalog item -> research/accuracy/data (home connection)
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
+    cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium): photo,
+                                   # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
+                                   # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
+                                   # 2026-12-04); evidence (screenshots, downloads, report.json) in web/evidence/<time>/
+    cd web && npm run verify:live  # the same, the first device on the real Space (2 of the network's ~3 free passes a day)
 
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases.
