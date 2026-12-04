@@ -1,12 +1,13 @@
 ---
 name: verify-fitroom
-description: Use before saying any FitRoom change is done (fix, feature, refactor, styling, copy, dependency bump) and before opening or updating a pull request. Runs the end-to-end check on three devices (npm run verify, plus npm run eval once it exists), reads its screenshots, fixes what fails, and puts the evidence path in the PR.
+description: Use before saying any FitRoom change is done (fix, feature, refactor, styling, copy, dependency bump) and before opening or updating a pull request. Runs the end-to-end check on three devices (npm run verify) and the metric eval against its baseline (npm run eval), reads the screenshots and the table, fixes what fails, and puts both evidence paths in the PR.
 ---
 
 # Verify FitRoom: done means evidence
 
-A change is done when `npm run verify` passes, you have looked at its screenshots, and the PR names the evidence
-folder. Unit tests and typecheck passing is not enough: the verifier drives the real app in real browsers.
+A change is done when `npm run verify` and `npm run eval` pass, you have looked at verify's screenshots and the eval's
+table, and the PR names both evidence folders. Unit tests and typecheck passing is not enough: the verifier drives the
+real app in real browsers, and the eval holds the numbers (sizing, try-on scores) to their baseline.
 
 ## 1. Run the checks
 
@@ -18,7 +19,21 @@ mocked), Download, axe on the start page and the result, console errors, and at 
 scroll. Exit 0 = pass, 1 = a check failed, 2 = it couldn't run. The last line names the folder:
 `PASS: 3/3 devices · evidence/<time>/report.json`.
 
-- `npm run eval`: run it too once it exists (`grep '"eval"' web/package.json`). Until then, say it doesn't exist yet.
+Then, from the repo root:
+
+    npm run eval
+
+Under 10 s. It runs every vitest suite (web, and api + scripts + evals), the sizing sweep (the shipped size pick and
+fit card over 34 items x the audit's 100 bodies) and metrics.ts on verify's fixtures, compares each number with
+evals/baseline.json and prints a table. Exit 0 = nothing gated is worse, 1 = something is, 2 = it couldn't run.
+Capabilities ("size up looks roomier", "size flips within 1 SD") are recorded with their targets and never fail; say
+in the PR if one moved. What each metric is and which way is better: evals/metrics.mjs.
+
+- A WORSE row is a regression: fix the code. Only when the change is meant to move that number (a test removed on
+  purpose, a fixture replaced, a better scorer) run `npm run eval -- --update-baseline --accept-worse <id>` (the ids
+  are in evals/baseline.json), commit evals/baseline.json in the same change, and say in the PR which numbers moved and
+  why. A better number needs no flag. It always refuses while a count of failures isn't 0.
+- NOT MEASURED on a gated row is a failure too: the step broke (see the logs in evals/evidence/<time>/).
 - Also the unit checks for what you touched: `cd web && npm test && npm run typecheck && npm run build`; from the repo
   root `npm test && npm run typecheck` when `api/` or `scripts/` changed.
 - Options: `--devices desktop,iphone13,pixel7`, `--url <deployment>` (a Vercel preview or the live URL, no vite),
@@ -59,9 +74,10 @@ In the PR body (and in your reply to the user, instead of just "done"):
     `npm run verify`: PASS 3/3 devices (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium), exit 0
     Evidence: web/evidence/<time>/ (report.json, screenshots, downloads)
     Screenshots read: <one line on what they show, and anything that looked off>
-    `npm run eval`: <result, or "no eval script yet">
+    `npm run eval`: PASS, none worse than baseline; capabilities <roomier x.xx, flips tops x% / pants y%> (exit 0)
+    Eval evidence: evals/evidence/<time>/ (table.txt, report.json, logs)
 
-`web/evidence/` is gitignored, so the path is local to the machine that ran it. When the change is visual, say which
+Both evidence folders are gitignored, so the paths are local to the machine that ran them. When the change is visual, say which
 screenshots show it (attach them to the PR on GitHub when you can).
 
 ## The real Space

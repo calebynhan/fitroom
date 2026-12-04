@@ -50,6 +50,15 @@ describe('hem lock', () => {
     expect(step * cmPerPx(body(), W, H, 178)!).toBeCloseTo(3, 6);
   });
 
+  it('keeps TAU at its calibrated value', () => {
+    // Calibrated, not chosen: docs/accuracy-research.md, "Garment stage" > G2 "Calibration against UNIQLO's model
+    // photos" > "Scale from landmarks": on 40 full-length, standing UNIQLO catalogue models with the stated height
+    // (+3 cm of shoe), shoulder-midpoint to hip-midpoint = 0.304 x stature (IQR 0.297-0.309);
+    // research/accuracy/calibrate_models.py. The other tests use TAU symbolically, so without this one 0.31 passed them
+    // all. Change it only with a new calibration, and update that section and this number in the same commit.
+    expect(TAU).toBe(0.304);
+  });
+
   it('finds the hem the try-on drew, and where the garment sits', () => {
     const { before, after } = tryOn(260);
     const hem = measureHem(before, after, W, H, body());

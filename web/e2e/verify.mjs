@@ -16,6 +16,7 @@ import { parseArgs } from 'node:util';
 import { chromium, devices, webkit } from '@playwright/test';
 import { runDevice, writeReport } from './lib/flow.mjs';
 import { startImaging } from './lib/imaging.mjs';
+import { startVite } from './lib/vite.mjs';
 import { mockSpace } from './lib/space-mock.mjs';
 
 const WEB_DIR = fileURLToPath(new URL('..', import.meta.url));
@@ -57,19 +58,6 @@ function readOptions() {
 
 const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z').replace(/:/g, '-');
 
-/** vite dev for web/, in this process (stops with it). */
-async function startVite() {
-  const { createServer } = await import('vite');
-  const server = await createServer({ root: WEB_DIR, logLevel: 'warn', clearScreen: false, server: { port: 5180, strictPort: false } });
-  await server.listen();
-  const url = server.resolvedUrls?.local?.[0];
-  if (!url) {
-    await server.close();
-    throw new Error('vite started without a local URL');
-  }
-  return { url, close: () => server.close() };
-}
-
 /** What makes a device fail besides its steps: errors in the page, axe violations, broken requests, mock problems. */
 function failuresOf(record) {
   const out = record.steps.filter((s) => !s.ok).map((s) => `${s.name}: ${s.error}`);
@@ -98,7 +86,7 @@ async function main() {
   const outDir = join(WEB_DIR, 'evidence', stamp());
   await mkdir(outDir, { recursive: true });
   const report = { startedAt: new Date().toISOString(), mode: options.live ? 'live' : 'mock', baseUrl: null, ok: false, devices: [], failures: [] };
-  const app = options.url ? { url: options.url, close: async () => undefined } : await startVite();
+  const app = options.url ? { url: options.url, close: async () => undefined } : await startVite(WEB_DIR);
   report.baseUrl = app.url;
   const imaging = await startImaging({ personPath: PERSON, resultPath: RESULT });
   const browsers = {};

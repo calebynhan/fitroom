@@ -19,7 +19,7 @@ const MIN_DOWNLOAD_BYTES = 10_000;
 /**
  * Console errors that are not errors, each with why. Still listed in report.json (`ignored: <reason>`), never counted.
  */
-const IGNORED_CONSOLE = [
+export const IGNORED_CONSOLE = [
   {
     text: /^INFO: Created TensorFlow Lite XNNPACK delegate for CPU\.$/,
     reason: "MediaPipe's WASM (photos/body.ts) logs this info line to stderr, which Emscripten prints with console.error",

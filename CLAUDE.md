@@ -1,9 +1,9 @@
 # FitRoom — personalised outfit photos
 
 ## Rules for every change
-- **Done means evidence.** No change is done until `cd web && npm run verify` passes (and `npm run eval`, once it
-  exists), you have read its screenshots and fixed what failed, and the PR lists the evidence folder
-  (`web/evidence/<time>/`). How: [.claude/skills/verify-fitroom/SKILL.md](.claude/skills/verify-fitroom/SKILL.md).
+- **Done means evidence.** No change is done until `cd web && npm run verify` and `npm run eval` (repo root) pass, you
+  have read verify's screenshots and the eval's table and fixed what failed, and the PR lists both evidence folders
+  (`web/evidence/<time>/`, `evals/evidence/<time>/`). How: [.claude/skills/verify-fitroom/SKILL.md](.claude/skills/verify-fitroom/SKILL.md).
 - **Before fixing a bug**, restate it in your own words (what the shopper sees, what should happen instead, where in
   the code), then check whether it has come up before: `git log` (`git log --oneline -- <file>`,
   `git log --oneline -S '<code>'`), past PRs (`gh pr list --state all --search '<words>'`), docs/quality-audit.md
@@ -692,9 +692,21 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
                                    # 2026-12-04); evidence (screenshots, downloads, report.json) in web/evidence/<time>/
     cd web && npm run verify:live  # the same, the first device on the real Space (2 of the network's ~3 free passes a day)
+    npm run eval                   # (repo root, ~10 s) vitest web + api/scripts/evals, the sizing sweep (shipped pickSize /
+                                   # sizeAdvice / fitCard, 34 items x the audit's 100 bodies) and metrics.ts on verify's
+                                   # fixtures, vs evals/baseline.json: a table; exit 1 if a gated metric is worse. Two
+                                   # capabilities are recorded and never fail: size up looks roomier, size flips within
+                                   # 1 SD. Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
+                                   # only for a change that is meant: refused while a failure count isn't 0 or a gate is
+                                   # worse, unless named (`--accept-worse <id>,<id>`)
 
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
-measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases.
+measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases, and
+`npm run eval` tracks them with the rest as numbers (evals/metrics.mjs: what is measured and which way is better;
+web/src/eval/sizingSweep.ts, photoEval.ts in a browser page via web/e2e/eval.mjs, roomier.ts). The fixture photo's own
+tee is tucked, so the hem lock leaves it as drawn at every size and "size up looks roomier" reads 0 for that reason as
+well as the real one (width stays as drawn); its trousers are already beige, so the bottoms' colour dE reads folds
+(shown, not compared).
 Accuracy: docs/accuracy-research.md (2026-12-01) tests the "physics decides the shape" design stage by stage against
 real data (BodyM: 2,505 people with scan measurements; the shipped sizing code; the Space): size right from height +
 weight 63% tops / 46% pants, 81% / 76% with one tape measurement; photo silhouettes not shipped (clothing-sensitive,
