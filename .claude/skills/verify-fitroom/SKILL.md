@@ -1,0 +1,78 @@
+---
+name: verify-fitroom
+description: Use before saying any FitRoom change is done (fix, feature, refactor, styling, copy, dependency bump) and before opening or updating a pull request. Runs the end-to-end check on three devices (npm run verify, plus npm run eval once it exists), reads its screenshots, fixes what fails, and puts the evidence path in the PR.
+---
+
+# Verify FitRoom: done means evidence
+
+A change is done when `npm run verify` passes, you have looked at its screenshots, and the PR names the evidence
+folder. Unit tests and typecheck passing is not enough: the verifier drives the real app in real browsers.
+
+## 1. Run the checks
+
+    cd web && npm run verify
+
+About a minute. It starts vite dev itself and runs the shopper's path at 1440 px (Chromium), iPhone 13 (WebKit) and
+Pixel 7 (Chromium): front photo, 178 cm / 72 kg, black Crew Neck T-Shirt + beige Ultra Stretch Pants, try-on (the Space
+mocked), Download, axe on the start page and the result, console errors, and at 1440 px that the page itself doesn't
+scroll. Exit 0 = pass, 1 = a check failed, 2 = it couldn't run. The last line names the folder:
+`PASS: 3/3 devices · evidence/<time>/report.json`.
+
+- `npm run eval`: run it too once it exists (`grep '"eval"' web/package.json`). Until then, say it doesn't exist yet.
+- Also the unit checks for what you touched: `cd web && npm test && npm run typecheck && npm run build`; from the repo
+  root `npm test && npm run typecheck` when `api/` or `scripts/` changed.
+- Options: `--devices desktop,iphone13,pixel7`, `--url <deployment>` (a Vercel preview or the live URL, no vite),
+  `--headed`, `--pass-ms <ms>` (how long a mocked pass takes).
+
+## 2. Read the screenshots
+
+Open every one with the Read tool, not just report.json: `web/evidence/<time>/<device>-NN-<step>.png` for desktop,
+iphone13 and pixel7 (start, photo, measurements, outfit, developing, result; the phones also result-full-page), and
+`<device>-download-fitroom-front.jpg`. Check that:
+
+- the result is the shopper's own photo (same face, pose and background) wearing the black tee and beige trousers;
+- the right item, colour and size are selected, and captions, notes and errors read correctly;
+- nothing is cut off, overlapping, unstyled or blank (images still loading, empty space to scroll into);
+- the three devices agree wherever your change could make them differ.
+
+A passing report with a wrong-looking screenshot is a failure.
+
+## 3. Fix anything that fails
+
+In `report.json`: `failures` (whole run and per device), `steps[].error`, `consoleErrors`, `pageErrors`,
+`failedRequests` (`sameOrigin: true` ones count), `axe[].violations` and `spaceMock.problems`. A failed step also
+leaves `<device>-NN-failed-<step>.png` showing where it stopped.
+
+- Before fixing a bug, follow the CLAUDE.md rule: restate it in your own words, then check git log, past PRs and
+  docs/quality-audit.md.
+- Fix the app, not the check. Don't loosen a check or raise a timeout to get past a failure. Add to
+  `IGNORED_CONSOLE` (web/e2e/lib/flow.mjs) only for a message that truly isn't an error, with its reason.
+- If the check is out of date because the app changed on purpose (a renamed button, a new step), update
+  web/e2e/lib/flow.mjs in the same change and say why.
+- Run it again until it passes, then read the new screenshots.
+
+## 4. List the evidence
+
+In the PR body (and in your reply to the user, instead of just "done"):
+
+    ## Evidence
+    `npm run verify`: PASS 3/3 devices (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium), exit 0
+    Evidence: web/evidence/<time>/ (report.json, screenshots, downloads)
+    Screenshots read: <one line on what they show, and anything that looked off>
+    `npm run eval`: <result, or "no eval script yet">
+
+`web/evidence/` is gitignored, so the path is local to the machine that ran it. When the change is visual, say which
+screenshots show it (attach them to the PR on GitHub when you can).
+
+## The real Space
+
+`npm run verify:live` runs the first device against the real FASHN Space: it uploads e2e/fixtures/person.png to a
+public Space that keeps uploads, and spends 2 of the network's ~3 free GPU passes a day. Run it only when the change
+touches the Space integration (tryon/space.ts, @gradio/client, what is sent or how results come back) or the user
+asks; say so before running it.
+
+## What it doesn't cover
+
+Side photo, size comparison, imperial units, share links and saved outfits, paid try-ons, the ChatGPT plugin, the
+live URL (unless `--url`). For a change there, also check it by hand in a browser or extend web/e2e/lib/flow.mjs, and
+say what was and wasn't checked.

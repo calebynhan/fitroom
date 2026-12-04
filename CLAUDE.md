@@ -1,5 +1,14 @@
 # FitRoom — personalised outfit photos
 
+## Rules for every change
+- **Done means evidence.** No change is done until `cd web && npm run verify` passes (and `npm run eval`, once it
+  exists), you have read its screenshots and fixed what failed, and the PR lists the evidence folder
+  (`web/evidence/<time>/`). How: [.claude/skills/verify-fitroom/SKILL.md](.claude/skills/verify-fitroom/SKILL.md).
+- **Before fixing a bug**, restate it in your own words (what the shopper sees, what should happen instead, where in
+  the code), then check whether it has come up before: `git log` (`git log --oneline -- <file>`,
+  `git log --oneline -S '<code>'`), past PRs (`gh pr list --state all --search '<words>'`), docs/quality-audit.md
+  (numbered findings, what was tried) and the Pitfalls table below.
+
 **What it is:** Shoppers upload three photos of themselves (front, side, left face profile) and their height and weight,
 pick real UNIQLO pieces, get the size to buy, and receive four photoreal shots of themselves wearing the outfit in that
 size (front, three-quarter, side, back), like the model photos on a product page, but of them.
