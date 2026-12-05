@@ -381,9 +381,14 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   photo's 1.27. Why: the arms hang a finger from the body; background shows beside the tee only on the shopper's left
   at the waist (19 rows, 3.3 cm, gap ~1.7 cm; MIN_ROWS_CM is 4), and on the right the model drew the forearm next to
   the tee darker, which ends every gap (`shadowOf` / garment shade). Also seen on it: the model added a thin necklace
-  at the collar, and at the sleeves' new length the sleeve lock leaves a lighter grey band along each sleeve's outer
-  edge (a few px wide, visible on a phone). Next: a photo with the arms ~10 cm from the body (one more pass), or let one
-  readable side carry the width (with its own gate); the sleeve band is a sleeve-lock defect to fix on its own.
+  at the collar, and at the sleeves' new length the sleeve lock left a lighter grey band along each sleeve's outer
+  edge (6-12 px, visible on a phone). Next: a photo with the arms ~10 cm from the body (one more pass), or let one
+  readable side carry the width (with its own gate). The sleeve band was fixed the same day (sleeveLock.ts): the
+  band's fade began inside the sleeve, 30% of the way out, and the left sleeve's edge (lit, luma 26 to 69 across it)
+  was read 8 px (1.4 cm) short where it left the top's one colour; now the fade starts past the edge and the edge is
+  followed down the fabric. Measured across the lengthened sleeve at M: luma ramped 61 -> 199 over the sleeve's outer
+  12 px (left) and 43 -> 157 over 6 px (right); now it stays 61-67 / 43-55 out to the edge as drawn, then the 2-3 px
+  rim.
 - **N2. Show the size in the photo honestly.** *On for shoppers (2026-12-01).* web/src/tryon/hemLock.ts (scale from the
   shoulder-to-hip landmarks and the stated height, the calibrated hem, the checker with the calibration's exclusions
   as fail-safes: tucked, hands in front, no hem, a move over 8 cm; the remap) and hemShown.ts (front photos with a top:

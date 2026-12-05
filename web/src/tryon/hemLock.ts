@@ -578,13 +578,13 @@ export async function lockTopHem(
   const widthSet = Boolean(widthPlan) || widthSkip === 'same width';
   if (!hemOk && !widthSet) return { skipped: skip! };
   let plan: { moves: SleeveMove[]; to: number } | undefined;
-  const garment = hemOk && sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM ? garmentOf(before, after, w, h, body) : null;
-  if (garment && sleeveCm !== undefined) {
+  const parts = hemOk && sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM ? garmentParts(before, after, w, h, body) : null;
+  if (parts && sleeveCm !== undefined) {
     const to = predictSleeveEnd(statureCm, sleeveCm, cmPx!);
     const centre = (body[11].x + body[12].x + body[23].x + body[24].x) / 4;
     const moves = (['left', 'right'] as const).map((side) => {
       const arm = armOf(body, w, h, side);
-      const measure = arm ? measureSleeve(garment, w, h, arm, cmPx!, centre * w) : null;
+      const measure = arm ? measureSleeve(parts.is, w, h, arm, cmPx!, centre * w, { px: after, changed: parts.changed }) : null;
       return measure && !sleeveSkip(body, w, h, side, measure, to, cmPx!) ? { side, measure } : null;
     });
     const [left, right] = moves;

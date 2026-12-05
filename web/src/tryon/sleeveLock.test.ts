@@ -103,9 +103,41 @@ describe('sleeve lock', () => {
     }
   });
 
+  it('keeps the moved sleeve its own colour out to its edge: no pale band where it blends with the wall', () => {
+    // The standing fixture (PR #22): lengthened, each sleeve got a light grey band along its outer edge. The band's fade
+    // into the untouched photo started inside the sleeve (30% of the band, which ends 1.5 cm past the sleeve's edge), and
+    // the edge was read where the garment predicate first failed, not where the sleeve ends: at a lit fold, or where a
+    // sleeve lit from the side drifts out of the garment's colour (the left sleeve there runs from 26 to 69 in luma).
+    // Two such sleeves, both reaching x 139 (9 px out from the arm's line at x 130):
+    const FOLD: [number, number, number] = [110, 110, 120];
+    const cases: [string, (a: Uint8ClampedArray) => void][] = [
+      // a lighter column at x 135 that the predicate misses, with black on to x 139
+      ['a fold', (a) => rect(a, 135, 92, 136, 130, FOLD)],
+      // the outer 7 px lit, a little lighter each pixel: the predicate (< 80) stops at x 134, the fabric goes on
+      ['a rim lit from the side', (a) => [72, 76, 80, 84, 88, 92, 96].forEach((v, i) => rect(a, 133 + i, 92, 134 + i, 130, [v, v, v + 10]))],
+    ];
+    const px = (d: Uint8ClampedArray, x: number, y: number) => Array.from(d.subarray((y * W + x) * 4, (y * W + x) * 4 + 3));
+    const off = (d: Uint8ClampedArray, x: number, y: number, want: number[]) => Math.max(...px(d, x, y).map((v, c) => Math.abs(v - want[c])));
+    for (const [name, paint] of cases) {
+      const a = tryOn(130);
+      paint(a);
+      // what the try-on changed: everything but the beige wall and the skin of the shopper's photo
+      const changed = Uint8Array.from({ length: W * H }, (_, i) => (a[i * 4] < 150 ? 1 : 0));
+      const arm = armOf(body(), W, H, 'left')!;
+      const m = measureSleeve(black(a), W, H, arm, CM_PX, 100, { px: a, changed })!;
+      expect(m.edge, name).toBe(9); // the sleeve's last column, x 139
+      // longer: the rows the sleeve moved into look like the sleeve above its old end, column by column, out to the wall
+      const longer = lockSleeve(a, W, H, arm, m, 38);
+      for (let y = 131; y <= 136; y += 1) for (let x = 121; x <= 145; x += 1) expect(off(longer, x, y, px(a, x, 120)), `${name}, longer: x ${x}, y ${y}`).toBeLessThanOrEqual(3);
+      // shorter: the rows it left look like the arm and wall under it, with no dark ghost of the old sleeve at its edge
+      const shorter = lockSleeve(a, W, H, arm, m, 22);
+      for (let y = 124; y <= 128; y += 1) for (let x = 121; x <= 145; x += 1) expect(off(shorter, x, y, px(a, x, 150)), `${name}, shorter: x ${x}, y ${y}`).toBeLessThanOrEqual(3);
+    }
+  });
+
   it('leaves sleeves alone outside the pose it was calibrated on, and when the reading is implausible', () => {
     const b = body();
-    const m = { end: 29, outer: 14, inner: 17, outerSign: -1 as const };
+    const m = { end: 29, edge: 9.5, outer: 14, inner: 17, outerSign: -1 as const };
     expect(sleeveSkip(b, W, H, 'left', m, 33, CM_PX)).toBeNull();
     // body turned: shoulders narrow against the torso
     expect(sleeveSkip(body({ 11: { x: 112, y: 100 }, 12: { x: 88, y: 100 } }), W, H, 'left', m, 33, CM_PX)).toBe('turned');
