@@ -145,6 +145,8 @@ function bodyFor(photo: string): Promise<Body | null> {
 /** The run in progress, so the shopper (or a photo change) can stop it. */
 let running: { controller: AbortController; version: number } | null = null;
 const GARMENT_WAIT_MS = 20_000;
+/** A photo whose photos were replaced or removed before it could be shown: nothing made from the old ones is. */
+const PHOTOS_CHANGED: ViewState = { kind: 'error', message: 'Stopped: your photos changed.', detail: null, retryable: false };
 
 /** Stops the try-on in progress (the frame's Cancel). */
 export function cancelTryOn(): void {
@@ -260,14 +262,15 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
     const stop = { quota: e.quota, cancelled: e.cancelled };
     if (signal.aborted && running?.version !== useApp.getState().photoVersion) {
       // stopped because the photos changed: show nothing made from the old ones
-      looks.setView(key, view, { kind: 'error', message: 'Stopped: your photos changed.', detail: null, retryable: false });
+      looks.setView(key, view, PHOTOS_CHANGED);
       return stop;
     }
     if (worn.length > 0) {
       const missingNames = input.garments.filter((g) => !worn.includes(g.slot)).map((g) => g.name.split(' in ')[0]);
       const partial = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}), note: `Without the ${missingNames.join(' and ')}: ${e.message}` };
       if (!e.cancelled) await warmHem(key, view, partial, found ?? null, signal);
-      looks.setView(key, view, partial);
+      // the photos were replaced or removed while its hem was worked out: as for a finished photo, nothing is shown
+      looks.setView(key, view, input.version === useApp.getState().photoVersion ? partial : PHOTOS_CHANGED);
     } else if (previous?.kind === 'done') {
       // a retry that made nothing must not cost the photo already there
       looks.setView(key, view, { ...previous, note: `${e.message} Your earlier photo is kept.` });

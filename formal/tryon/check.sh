@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Model-checks the try-on run (formal/tryon/TryOnRun.tla) with TLC: the code as it is (one run per property), the fix
-# for finding F1, and one broken variant per guard, each of which must fail (a check never seen failing proves nothing).
+# Model-checks the try-on run (formal/tryon/TryOnRun.tla) with TLC: the code as it is, and one broken variant per guard,
+# each of which must fail (a check never seen failing proves nothing).
 # Usage (repo root): npm run formal     Needs Java 11+; downloads TLC once into formal/.tools/ (gitignored).
 # Output, counterexamples included: formal/tryon/out/<case>.out (gitignored).
 set -euo pipefail
@@ -29,10 +29,10 @@ elif [[ "$actual" != "$TLC_SHA256" ]]; then
 fi
 
 # The code today. Each case below changes some of these.
-CODE="AbortOnPhotoChange=TRUE AbortCheckBeforeSend=TRUE VersionCheckBeforeShow=TRUE PartialVersionCheck=FALSE RefundWhenNothingMade=TRUE"
+CODE="AbortOnPhotoChange=TRUE AbortCheckBeforeSend=TRUE VersionCheckBeforeShow=TRUE PartialVersionCheck=TRUE RefundWhenNothingMade=TRUE"
 
 failures=0
-printf '%-22s %-40s %-14s %-14s %s\n' CASE PROPERTIES EXPECTED GOT NOTE
+printf '%-24s %-40s %-14s %-14s %s\n' CASE PROPERTIES EXPECTED GOT NOTE
 
 # case_ <name> <properties, comma-separated> <expected: pass, or the property that must be violated> <note> [Guard=VALUE ...]
 case_() {
@@ -72,20 +72,18 @@ case_() {
     mark="  <-- UNEXPECTED, read $log"
     failures=$((failures + 1))
   fi
-  printf '%-22s %-40s %-14s %-14s %s%s\n' "$name" "$props" "$expect" "$got" "$note${states:+ ($states states)}" "$mark"
+  printf '%-24s %-40s %-14s %-14s %s%s\n' "$name" "$props" "$expect" "$got" "$note${states:+ ($states states)}" "$mark"
 }
 
 ALL="NoStaleSend,NoStaleShown,ChargedHasPhoto"
-# The code as it is: F1 breaks NoStaleShown, so it gets its own run and the other two share one.
-case_ code NoStaleSend,ChargedHasPhoto pass "the code"
-case_ code-F1 NoStaleShown NoStaleShown "the code: finding F1, a partial photo after a photo change"
-# The fix for F1 (the version check on the partial-photo path too): every property holds.
-case_ fix-F1 "$ALL" pass "the code with F1 fixed" PartialVersionCheck=TRUE
-# Broken variants (F1 fixed, one guard removed): each must break the property its guard keeps.
-case_ broken-no-abort "$ALL" NoStaleSend "without the subscription's abort" PartialVersionCheck=TRUE AbortOnPhotoChange=FALSE
-case_ broken-no-send-check "$ALL" NoStaleSend "without the abort checks before sending" PartialVersionCheck=TRUE AbortCheckBeforeSend=FALSE
-case_ broken-no-show-check "$ALL" NoStaleShown "without the version check before showing" PartialVersionCheck=TRUE VersionCheckBeforeShow=FALSE
-case_ broken-no-refund "$ALL" ChargedHasPhoto "without settle's refund" PartialVersionCheck=TRUE RefundWhenNothingMade=FALSE
+# The code as it is: every property holds.
+case_ code "$ALL" pass "the code"
+# Broken variants (one guard removed each): each must break the property its guard keeps.
+case_ broken-no-abort "$ALL" NoStaleSend "without the subscription's abort" AbortOnPhotoChange=FALSE
+case_ broken-no-send-check "$ALL" NoStaleSend "without the abort checks before sending" AbortCheckBeforeSend=FALSE
+case_ broken-no-show-check "$ALL" NoStaleShown "without the version check before showing" VersionCheckBeforeShow=FALSE
+case_ broken-no-partial-check "$ALL" NoStaleShown "without the version check on the partial photo (F1)" PartialVersionCheck=FALSE
+case_ broken-no-refund "$ALL" ChargedHasPhoto "without settle's refund" RefundWhenNothingMade=FALSE
 
 if ((failures > 0)); then
   echo "$failures case(s) not as expected." >&2

@@ -25,13 +25,13 @@ EXTENDS Naturals, Sequences, FiniteSets
 CONSTANTS
     MaxVersion,             \* photo changes explored: photoVersion goes 0..MaxVersion
     Garments,               \* garments in the outfit, dressed in turn (top, then bottoms)
-    \* The guards. The code today: TRUE, TRUE, TRUE, FALSE, TRUE. check.sh also runs broken
-    \* variants (one guard FALSE) to show each property can fail, and the fix for finding F1.
+    \* The guards. The code today: all TRUE. check.sh also runs broken variants (one guard
+    \* FALSE each) to show each property can fail.
     AbortOnPhotoChange,     \* shoot.ts subscription: `running.controller.abort()` when photoVersion moves
     AbortCheckBeforeSend,   \* pass.ts dressPass `if (signal?.aborted) throw cancelledError()`, and
                             \* space.ts within's `if (signal?.aborted) return reject(...)` as runSpace connects
     VersionCheckBeforeShow, \* shoot.ts shootView, after warmHem: `if (input.version !== photoVersion) throw`
-    PartialVersionCheck,    \* the same check on the partial-photo path, after its warmHem: NOT in the code (F1)
+    PartialVersionCheck,    \* the same check on the partial-photo path, after its warmHem (finding F1's fix)
     RefundWhenNothingMade   \* shoot.ts settle: `release(ticket)` when doneCount(look) === 0
 
 ASSUME MaxVersion \in Nat /\ Garments \in 1..2
@@ -343,7 +343,7 @@ Catch ==
     /\ UNCHANGED <<pv, frontOn, sideOn, changedAt, busy, r, running, passes, inputs,
                    charged, admitted, sentStale>>
 
-\* The partial photo's warmHem ends; the code then shows it (PartialVersionCheck = the F1 fix).
+\* The partial photo's warmHem ends; the version check (PartialVersionCheck); the partial photo.
 PartialWarmed ==
     /\ pc = "warmHemPartial"
     /\ pc' = "viewEnd"

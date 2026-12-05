@@ -32,17 +32,15 @@ pass. A pass on a model that no longer describes the code proves nothing.
 
 ## Run it
 
-    npm run formal        # repo root, ~40 s; Java 11+; downloads TLC (pinned in check.sh) once into formal/.tools/
+    npm run formal        # repo root, ~20 s; Java 11+; downloads TLC (pinned in check.sh) once into formal/.tools/
 
-It runs TLC on formal/tryon/TryOnRun.tla seven times and prints one row per case, with what it expected and got
+It runs TLC on formal/tryon/TryOnRun.tla six times and prints one row per case, with what it expected and got
 (`pass`, or the property TLC found violated):
 
 | Case | Expected today |
 |---|---|
-| `code`: the code as it is, `NoStaleSend` + `ChargedHasPhoto` | pass (about 2.3 million states) |
-| `code-F1`: the code as it is, `NoStaleShown` | `NoStaleShown` violated: known finding F1, below |
-| `fix-F1`: the code with F1's fix, all three | pass |
-| `broken-no-abort`, `broken-no-send-check`, `broken-no-show-check`, `broken-no-refund`: F1 fixed, one guard removed each | the property that guard keeps, violated |
+| `code`: the code as it is, all three properties | pass (about 1.8 million states) |
+| `broken-no-abort`, `broken-no-send-check`, `broken-no-show-check`, `broken-no-partial-check`, `broken-no-refund`: one guard removed each | the property that guard keeps, violated |
 
 The broken variants keep the check honest: if one passes, the model no longer reaches the case its guard exists for,
 and a pass on the real code means nothing. The script exits 1 when any row is not as expected. Logs, counterexamples
@@ -80,8 +78,8 @@ When a change is intended, update the model in the same change:
 - A new place that puts a photo in a look (`setView` with `kind: 'done'`): a step that uses `Show`.
 - A guard removed or weakened: set its constant to FALSE in `CODE` in check.sh (and say so in the guards table). A
   guard moved: move it in the model. A new guard: a constant, a row in the guards table and a `broken-*` case.
-- A finding fixed in the code: make the model match (F1: `PartialVersionCheck=TRUE` in `CODE` in check.sh; then
-  `code` checks all three properties and expects pass, and `code-F1` and `fix-F1` go).
+- A finding fixed in the code: make the model match, with the fix as a guard (TRUE in `CODE`) and a `broken-*` case
+  that removes it; `code` keeps checking every property (F1 below: `PartialVersionCheck`, `broken-no-partial-check`).
 
 Then run `npm run formal`, and only once every row is as expected and you have confirmed the model describes the
 code at the new commit, move the sync commit in this file (the `git diff` above and the record below) to it.
@@ -103,7 +101,7 @@ code at the new commit, move the sync commit in this file (the `git diff` above 
 | `Cropped`, `Submitted`, `ConnectFailed` | pass.ts `dressPass` (frameFor, cropImage, the abort check), space.ts `runSpace` (connect, `app.submit`) |
 | `JobDone/Failed`, `Composited`, `CompositeFailed` | the job's messages and download; `compositePass`; `keepPass` |
 | `AfterLoop`, `HemBodyFound`, `HemWarmed` | `found ??= ...`, `warmHem`, the version check, `setView(done)` |
-| `Catch`, `PartialWarmed` | shootView's catch: "Stopped: your photos changed.", the partial photo, the kept earlier photo |
+| `Catch`, `PartialWarmed` | shootView's catch: "Stopped: your photos changed.", the partial photo (after its version check), the kept earlier photo |
 | `Settle`, `AfterSettle`, `EndRun` | `settle`, the reshoot's `restore`, exclusive's `finally` |
 
 Guards (constants; check.sh's `CODE` holds the code's values):
@@ -113,7 +111,7 @@ Guards (constants; check.sh's `CODE` holds the code's values):
 | `AbortOnPhotoChange` | shoot.ts subscription: `if (running && running.version !== state.photoVersion) running.controller.abort()` | TRUE |
 | `AbortCheckBeforeSend` | pass.ts dressPass `if (signal?.aborted) throw cancelledError()` + space.ts within `if (signal?.aborted) return reject(...)` | TRUE |
 | `VersionCheckBeforeShow` | shoot.ts shootView, after warmHem: `if (input.version !== useApp.getState().photoVersion) throw cancelledError()` | TRUE |
-| `PartialVersionCheck` | the same check after the partial path's `warmHem` | FALSE (F1) |
+| `PartialVersionCheck` | shoot.ts shootView's catch, after the partial photo's `warmHem`: the partial only if `input.version === useApp.getState().photoVersion`, else `PHOTOS_CHANGED` | TRUE (F1's fix) |
 | `RefundWhenNothingMade` | shoot.ts settle: `if (ticket !== 'free' && doneCount(...) === 0) await release(ticket)` | TRUE |
 
 Not covered: other tabs or devices on the same account (two tabs trying the same look share one charge, and the one
@@ -123,17 +121,18 @@ forgetting looks after LOOK_MEMORY_S, changing the outfit mid-run, the OpenAI en
 the ChatGPT plugin, /api/photoreal, and anything about the photo's pixels. A pass covers the model within its bounds,
 not the whole app.
 
-## Known findings
+## Findings
 
-**F1: a partial photo of a replaced photo is put in its look.** In shootView's catch, when a pass fails after an
-earlier one worked (`worn.length > 0`, not a cancel), the code awaits `warmHem(...)` (up to 4 s) and then calls
-`looks.setView(key, view, partial)` with no version check. Trace: the top pass finishes; the bottoms pass fails (the
-Space is busy, or its garment photo won't load); while the partial's hem warms up the shopper replaces the front photo (the subscription aborts the
-run, so warmHem ends at once); the partial photo made from the old picture goes into the look, which the Lookbook
-shows marked out of date. The success path has the check (`VersionCheckBeforeShow`); the partial path does not. The
-fix the model checks (`fix-F1`): after that `warmHem`, `if (input.version !== useApp.getState().photoVersion)`
-set the view to `{ kind: 'error', message: 'Stopped: your photos changed.', detail: null, retryable: false }` and
-return `stop`.
+**F1 (fixed): a partial photo of a replaced photo was put in its look.** In shootView's catch, when a pass failed
+after an earlier one worked (`worn.length > 0`, not a cancel), the code awaited `warmHem(...)` (up to 4 s) and then
+put the partial photo in the look with no version check. TLC's trace: the top pass finishes; the bottoms pass fails
+(the Space is busy, or its garment photo won't load); while the partial's hem warms up the shopper replaces the front
+photo (the subscription aborts the run, so warmHem ends at once); the partial photo made from the old picture went into
+the look, which the Lookbook shows marked out of date, and the look stayed charged. The success path had the check
+(`VersionCheckBeforeShow`); the partial path did not. Now it does (`PartialVersionCheck`): the view becomes "Stopped:
+your photos changed." and settle gives the look back. Tests: shoot.test.ts "shows no partial photo of a photo that
+was replaced while its hem was worked out" and "gives the look back when its only photo was a partial one of a photo
+replaced before it was shown"; `broken-no-partial-check` shows the model still reaches the case.
 
 ## Coverage record
 
