@@ -1,0 +1,86 @@
+{
+  "recordedAt": "2026-12-05T07:48:33.486Z",
+  "entries": {
+    "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&display=swap": {
+      "status": 200,
+      "headers": {
+        "content-type": "text/css; charset=utf-8",
+        "access-control-allow-origin": "*"
+      },
+      "file": "fonts/css2-24d614b2e8.css"
+    },
+    "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtKky2F7g.woff2": {
+      "status": 200,
+      "headers": {
+        "content-type": "font/woff2",
+        "access-control-allow-origin": "*"
+      },
+      "file": "fonts/co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtKky2F7g-3ed3913013.woff2"
+    },
+    "https://fonts.gstatic.com/s/cormorantgaramond/v21/co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd58jD-iNM8A_6pUKz9.woff2": {
+      "status": 200,
+      "headers": {
+        "content-type": "font/woff2",
+        "access-control-allow-origin": "*"
+      },
+      "file": "fonts/co3smX5slCNuHLi8bLeY9MK7whWMhyjYrGFEsdtdc62E6zd58jD-iNM8A_6p-491a240732.woff2"
+    },
+    "https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2": {
+      "status": 200,
+      "headers": {
+        "content-type": "font/woff2",
+        "access-control-allow-origin": "*"
+      },
+      "file": "fonts/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw-a28b7e3190.woff2"
+    },
+    "https://image.uniqlo.com/UQ/ST3/us/imagesgoods/422992/item/usgoods_09_422992_3x4.jpg": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/jpeg"
+      },
+      "file": "uniqlo/usgoods_09_422992_3x4-f50bac9d01.jpg"
+    },
+    "https://image.uniqlo.com/UQ/ST3/us/imagesgoods/422992/item/usgoods_38_422992_3x4.jpg": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/jpeg"
+      },
+      "file": "uniqlo/usgoods_38_422992_3x4-aedbdcc4a7.jpg"
+    },
+    "https://image.uniqlo.com/UQ/ST3/us/imagesgoods/453754/item/usgoods_67_453754_3x4.jpg": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/jpeg"
+      },
+      "file": "uniqlo/usgoods_67_453754_3x4-3604b16293.jpg"
+    },
+    "https://image.uniqlo.com/UQ/ST3/us/imagesgoods/475598/item/usgoods_09_475598_3x4.jpg": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/jpeg"
+      },
+      "file": "uniqlo/usgoods_09_475598_3x4-81ac826c66.jpg"
+    },
+    "https://image.uniqlo.com/UQ/ST3/us/imagesgoods/475598/item/usgoods_32_475598_3x4.jpg": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/jpeg"
+      },
+      "file": "uniqlo/usgoods_32_475598_3x4-bce152bb9e.jpg"
+    },
+    "https://image.uniqlo.com/UQ/ST3/WesternCommon/imagesgoods/422992/item/goods_09_422992_3x4.jpg": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/jpeg"
+      },
+      "file": "uniqlo/goods_09_422992_3x4-d986401d1f.jpg"
+    },
+    "https://image.uniqlo.com/UQ/ST3/WesternCommon/imagesgoods/475598/item/goods_32_475598_3x4.jpg": {
+      "status": 200,
+      "headers": {
+        "content-type": "image/jpeg"
+      },
+      "file": "uniqlo/goods_32_475598_3x4-1a7e081e52.jpg"
+    }
+  }
+}

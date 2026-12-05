@@ -7,6 +7,31 @@
   /** Mean luma difference per sample above which a crop is called unmatched (JPEG noise is ~2-6). */
   const MATCH_LIMIT = 24;
 
+  /**
+   * Stand-in garments for UNIQLO's product photos (e2e/lib/stand-ins.mjs): outlines laid flat, as fractions of the
+   * width and height, clockwise from the left of the neck; tops close with the neckline, a curve through NECK_DIP.
+   * Bands (collar, cuffs, hems, waistband) are drawn over them in a shade of the garment's colour.
+   */
+  const SHAPES = {
+    tee: {
+      outline: [[0.42, 0.17], [0.3, 0.2], [0.14, 0.32], [0.21, 0.43], [0.31, 0.37], [0.31, 0.82], [0.69, 0.82], [0.69, 0.37], [0.79, 0.43], [0.86, 0.32], [0.7, 0.2], [0.58, 0.17]],
+      bands: [[[0.31, 0.8], [0.69, 0.8], [0.69, 0.82], [0.31, 0.82]]],
+    },
+    sweater: {
+      outline: [[0.42, 0.17], [0.3, 0.2], [0.1, 0.74], [0.18, 0.76], [0.31, 0.4], [0.31, 0.82], [0.69, 0.82], [0.69, 0.4], [0.82, 0.76], [0.9, 0.74], [0.7, 0.2], [0.58, 0.17]],
+      bands: [
+        [[0.31, 0.78], [0.69, 0.78], [0.69, 0.82], [0.31, 0.82]],
+        [[0.113, 0.705], [0.193, 0.725], [0.18, 0.76], [0.1, 0.74]],
+        [[0.887, 0.705], [0.807, 0.725], [0.82, 0.76], [0.9, 0.74]],
+      ],
+    },
+    pants: {
+      outline: [[0.32, 0.18], [0.68, 0.18], [0.7, 0.3], [0.67, 0.94], [0.55, 0.94], [0.5, 0.4], [0.45, 0.94], [0.33, 0.94], [0.3, 0.3]],
+      bands: [[[0.32, 0.18], [0.68, 0.18], [0.685, 0.21], [0.315, 0.21]]],
+    },
+  };
+  const NECK_DIP = [0.5, 0.25];
+
   const fromBase64 = (b64, type) => {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
@@ -163,6 +188,51 @@
       }
       img.bitmap.close();
       return { width: img.width, height: img.height, patchLuma: n ? Math.round(sum / n) : null };
+    },
+
+    /** A stand-in product photo (spec from stand-ins.mjs standInSpec) as a JPEG: { b64 }. */
+    async drawStandIn({ kind, shape, hex, backdrop, width, height }) {
+      const canvas = new OffscreenCanvas(width, height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = kind === 'chip' ? hex : backdrop;
+      ctx.fillRect(0, 0, width, height);
+      if (kind !== 'chip') {
+        const { outline, bands } = SHAPES[shape] ?? SHAPES.tee;
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+        // bands and edges a shade off the garment: darker, or lighter on a dark garment so they still show
+        const toward = 0.299 * r + 0.587 * g + 0.114 * b < 60 ? 255 : 0;
+        const shade = `rgb(${[r, g, b].map((v) => Math.round(v + (toward - v) * 0.18)).join(',')})`;
+        const at = ([x, y]) => [x * width, y * height];
+        const path = (points, closeWithNeck) => {
+          ctx.beginPath();
+          ctx.moveTo(...at(points[0]));
+          for (const point of points.slice(1)) ctx.lineTo(...at(point));
+          if (closeWithNeck) ctx.quadraticCurveTo(...at(NECK_DIP), ...at(points[0]));
+          ctx.closePath();
+        };
+        const top = shape !== 'pants';
+        path(outline, top);
+        ctx.fillStyle = hex;
+        ctx.fill();
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = shade;
+        ctx.stroke();
+        ctx.fillStyle = shade;
+        for (const band of bands) {
+          path(band, false);
+          ctx.fill();
+        }
+        if (top) {
+          const [first, last] = [outline[0], outline[outline.length - 1]];
+          ctx.beginPath();
+          ctx.moveTo(...at(last));
+          ctx.quadraticCurveTo(...at(NECK_DIP), ...at(first));
+          ctx.lineWidth = Math.round(width * 0.014);
+          ctx.stroke();
+        }
+      }
+      return { b64: await toBase64(await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 })) };
     },
   };
 })();
