@@ -305,7 +305,8 @@ no hem / redrawn (the hem lock's own reasons, when it can't bound the rows). A t
 the width when the sides can be seen (analytics: a `hemlock` skipped with the hem's reason and `width`). Caption "hem,
 sleeves and width at size S". Not covered: the absolute width
 (only differences), KAPPA_W from catalogue photos with the body width assumed (N6: same-person photos in two sizes),
-real try-ons with visible sides (the eval uses a drawn photo).
+arms hanging close to the body: on the eval's real standing try-on (2026-12-05) background shows beside the tee on
+~3 cm of one side only (the other forearm drawn darker by the model ends the gap), under the 4 cm it needs, so `hidden`.
 Hands (2026-12-02, a defect in the first hem lock): the band's columns are the garment's own run through the body's
 centre near the hem (`measureHem`), it fades out over 1% of the width (was 4%), and it stops 3.5 cm from each wrist
 landmark (`handLimits`). Before, any garment-coloured pixel in reach set the band: a few stray ones beside the arms
@@ -719,7 +720,9 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # domains: cdn.playwright.dev, playwright.download.prss.microsoft.com (+ package managers)
     npm run model-sizes            # UNIQLO's model captions per catalog item -> research/accuracy/data (home connection)
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
-    cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium): photo,
+    cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium), each with
+                                   # both fixtures (e2e/lib/fixtures.mjs: seated, then standing, whose caption must say
+                                   # "hem and sleeves at size M"; `--fixtures`, runs named <device>-standing-NN-...): photo,
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
                                    # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
@@ -727,13 +730,16 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # e2e/fixtures/network/, anything else outside localhost refused and failed
                                    # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); evidence
                                    # (screenshots, downloads, report.json) in web/evidence/<time>/
-    cd web && npm run verify:live  # the same, the first device on the real Space (2 of the network's ~3 free passes a day)
+    cd web && npm run verify:live  # the same, the first device with the seated photo on the real Space (2 of the
+                                   # network's ~3 free passes a day)
     npm run eval                   # (repo root, ~10 s) vitest web + api/scripts/evals, the sizing sweep (shipped pickSize /
                                    # sizeAdvice / fitCard, 34 items x the audit's 100 bodies) and metrics.ts on verify's
-                                   # fixtures, vs evals/baseline.json: a table; exit 1 if a gated metric is worse. The
+                                   # fixtures (seated; standing: identity, colour, hem and sleeves locked at 2 sizes),
+                                   # vs evals/baseline.json: a table; exit 1 if a gated metric is worse. The
                                    # width lock on a drawn standing photo (web/src/eval/widthScene.ts) is gated (side
                                    # error, stray pixels). Capabilities are recorded and never fail: size up looks
-                                   # roomier (fixture; drawn photo). How often a 1-SD error in the estimate changes the size
+                                   # roomier (seated; drawn photo; real standing try-on), the width lock setting the
+                                   # standing try-on's sides (of 2 sizes). How often a 1-SD error in the estimate changes the size
                                    # is shown as information, no target (only a measurement lowers it; "Between S and M" is gated). Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
                                    # only for a change that is meant: refused while a failure count isn't 0 or a gate is
                                    # worse, unless named (`--accept-worse <id>,<id>`)
@@ -745,11 +751,13 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases, and
 `npm run eval` tracks them with the rest as numbers (evals/metrics.mjs: what is measured and which way is better;
-web/src/eval/sizingSweep.ts, photoEval.ts in a browser page via web/e2e/eval.mjs, roomier.ts). The fixture photo's own
-tee is tucked and sat with the arms over its sides, so the hem and width locks leave it as drawn at every size and
-"size up looks roomier" reads 0 on it; the drawn standing photo measures the width lock instead (1.27 of the chart's
-gain, 2026-12-04); a real standing fixture needs one Space pass (docs/accuracy-research.md N6). Its trousers are already beige, so the bottoms' colour dE reads folds
-(shown, not compared).
+web/src/eval/sizingSweep.ts, photoEval.ts in a browser page via web/e2e/eval.mjs, roomier.ts). Two fixtures
+(web/e2e/lib/fixtures.mjs). The seated photo's own tee is tucked and sat with the arms over its sides, so the hem and
+width locks leave it as drawn at every size and "size up looks roomier" reads 0 on it; its trousers are already beige,
+so the bottoms' colour dE reads folds (shown, not compared). The standing one (2026-12-05, docs/accuracy-research.md
+N6): a generated person (FLUX.1-schnell), and the app's own top pass on the real Space (standing_pass.mjs): hem moved
+1.6 cm at M and 4.6 cm at L, sleeves too, but the width lock reads `hidden` (arms close to the body), so roomier is 0.14
+(from the hem alone); the drawn standing photo still measures the width lock itself (1.27 of the chart's gain).
 Accuracy: docs/accuracy-research.md (2026-12-01) tests the "physics decides the shape" design stage by stage against
 real data (BodyM: 2,505 people with scan measurements; the shipped sizing code; the Space): size right from height +
 weight 63% tops / 46% pants, 81% / 76% with one tape measurement; photo silhouettes not shipped (clothing-sensitive,

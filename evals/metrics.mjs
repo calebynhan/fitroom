@@ -1,5 +1,5 @@
 // What `npm run eval` measures, which way is better, and where each number comes from. Kinds and fields: compare.mjs.
-// `data` = { webTests, rootTests (vitest JSON reports), measure (web/e2e/eval.mjs: { sizing, photo, page }) }.
+// `data` = { webTests, rootTests (vitest JSON reports), measure (web/e2e/eval.mjs: { sizing, photo, standing, page }) }.
 import { summarizeVitest } from './compare.mjs';
 
 const LOCK_TESTS = /web\/src\/tryon\/(hemLock|sleeveLock|widthLock|hemShown)\.test\.ts$/;
@@ -8,10 +8,14 @@ const locks = (d) => summarizeVitest(d.webTests, (name) => LOCK_TESTS.test(name)
 const root = (d) => summarizeVitest(d.rootTests);
 const sizing = (d) => d.measure.sizing;
 const photo = (d) => d.measure.photo;
+const standing = (d) => d.measure.standing;
+/** Of the two sizes the roomier check shows (the pick and a size up), how many have `part` set by the top lock. */
+const setAt = (r, part) => [r?.pick, r?.up].filter((s) => (part === 'sides' ? s?.sidesCm !== null && s?.sidesCm !== undefined : s?.[part])).length;
 
 const TESTS = 'Unit tests (vitest)';
 const SWEEP = "Sizing sweep: every catalog item x the audit's 100 bodies, shipped pickSize / sizeAdvice / fitCard";
-const PHOTO = 'Try-on fixture: metrics.ts scoreTryOn on e2e/fixtures (person.png -> space-result.jpg)';
+const PHOTO = 'Try-on fixture, seated: metrics.ts scoreTryOn on e2e/fixtures (person.png -> space-result.jpg)';
+const STANDING = 'Try-on fixture, standing: the real top pass (person-standing.png -> space-result-standing.jpg)';
 const WIDTH = 'Width lock on a drawn standing photo, sides visible (web/src/eval/widthScene.ts)';
 const CAPS = 'Capabilities (recorded, allowed to fail)';
 const count = (id, group, label, value) => ({ id, group, label, kind: 'gate', better: 'lower', must: 0, value });
@@ -43,12 +47,20 @@ export const METRICS = [
   { id: 'tryon.landmarks', group: PHOTO, label: 'pose landmarks found (1 = yes; without, the hem lock never runs)', kind: 'gate', better: 'higher', must: 1, value: (d) => (photo(d).landmarks ? 1 : 0) },
   count('tryon.pageErrors', PHOTO, 'console errors and exceptions on the eval page', (d) => d.measure.page.consoleErrors.filter((e) => !e.ignored).length + d.measure.page.pageErrors.length),
 
+  { id: 'standing.identityDrift', group: STANDING, label: 'identity drift above the top (mean RGB diff; 0-3 untouched)', kind: 'gate', better: 'lower', tolerance: 0.1, digits: 2, value: (d) => standing(d).top.aboveGarment },
+  { id: 'standing.topColourDE', group: STANDING, label: 'top colour dE vs UNIQLO swatch (Crew Neck T, Black)', kind: 'gate', better: 'lower', tolerance: 0.1, digits: 2, value: (d) => standing(d).top.colourDE },
+  { id: 'standing.landmarks', group: STANDING, label: 'pose landmarks found (1 = yes)', kind: 'gate', better: 'higher', must: 1, value: (d) => (standing(d).landmarks ? 1 : 0) },
+  { id: 'standing.hemLocked', group: STANDING, label: 'hem locked to the size, of 2 sizes (the pick and a size up)', kind: 'gate', better: 'higher', value: (d) => setAt(standing(d).roomier, 'hem') },
+  { id: 'standing.sleevesLocked', group: STANDING, label: 'short sleeves locked to the size, of 2 sizes', kind: 'gate', better: 'higher', value: (d) => setAt(standing(d).roomier, 'sleeves') },
+
   { id: 'width.drawn.sideErrorCm', group: WIDTH, label: "a side's distance from where the lock planned it (cm, S and L)", kind: 'gate', better: 'lower', tolerance: 0.05, digits: 2, value: (d) => photo(d)?.drawn?.sideErrorCm ?? null },
   count('width.drawn.strayPixels', WIDTH, 'pixels changed off the tee and the wall beside it (arms, hands, head)', (d) => photo(d)?.drawn?.strayPixels ?? null),
   { id: 'width.drawn.movedUpCm', group: WIDTH, label: 'a size up (M -> L): each side moves out (cm; chart: 0.9 x 8 / 4 = 1.8)', kind: 'info', digits: 1, value: (d) => photo(d)?.drawn?.movedCm.up ?? null },
 
   { id: 'capability.sizeUpRoomier', group: CAPS, label: 'size up looks roomier: photo width gain / chart gain', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => photo(d).roomier.ratio ?? null },
   { id: 'capability.sizeUpRoomier.drawn', group: CAPS, label: 'size up looks roomier, drawn standing photo (sides visible)', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => photo(d)?.drawn?.roomier.ratio ?? null },
+  { id: 'capability.sizeUpRoomier.standing', group: CAPS, label: 'size up looks roomier, real standing try-on', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => standing(d)?.roomier.ratio ?? null },
+  { id: 'capability.widthLock.standing', group: CAPS, label: 'width lock sets the sides, real standing try-on (of 2 sizes)', kind: 'capability', better: 'higher', target: 2, value: (d) => (standing(d)?.roomier ? setAt(standing(d).roomier, 'sides') : null) },
 ];
 
 /** { id: value } for every metric; a value that can't be read (a step's output is missing a field) is null. */
@@ -65,14 +77,21 @@ export function valuesOf(data) {
   );
 }
 
+const at = (s) => (s ? `${s.size} ${s.widthCm === null ? 'unread' : `${s.widthCm.toFixed(1)} cm`} (${s.lock})` : '?');
+
+/** What a fixture's "size up looks roomier" rests on, in two lines. */
+function roomierLines(name, r) {
+  if (!r) return [];
+  const pad = ' '.repeat(name.length + 2);
+  const lines = [`${name}: chest width in the photo ${at(r.pick)} -> ${at(r.up)}`];
+  if ('expectedCm' in r) lines.push(`${pad}the chart says ${r.expectedCm.toFixed(1)} cm wider (garment chest / pi); the photo is ${r.gainCm.toFixed(1)} cm wider`);
+  else lines.push(`${pad}not measured: ${r.unmeasured}`);
+  return lines;
+}
+
 /** Lines under the table that say what the photo numbers rest on. */
 export function notes(data) {
-  const r = photo(data)?.roomier;
-  if (!r) return [];
-  const at = (s) => (s ? `${s.size} ${s.widthCm === null ? 'unread' : `${s.widthCm.toFixed(1)} cm`} (${s.lock})` : '?');
-  const lines = [`size up: chest width in the photo ${at(r.pick)} -> ${at(r.up)}`];
-  if ('expectedCm' in r) lines.push(`         the chart says ${r.expectedCm.toFixed(1)} cm wider (garment chest / pi); the photo is ${r.gainCm.toFixed(1)} cm wider`);
-  else lines.push(`         not measured: ${r.unmeasured}`);
+  const lines = [...roomierLines('size up, seated', photo(data)?.roomier), ...roomierLines('size up, standing', standing(data)?.roomier)];
   const drawn = photo(data)?.drawn;
   if (drawn) lines.push(`drawn standing photo: chest ${drawn.roomier.gainCm.toFixed(1)} cm wider at L than M (chart / pi: ${drawn.roomier.expectedCm.toFixed(1)}); sides moved ${drawn.movedCm.up} cm (L), ${drawn.movedCm.down} cm (S)`);
   return lines;

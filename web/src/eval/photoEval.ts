@@ -1,8 +1,8 @@
-// The photo side of `npm run eval`, run in a browser page on vite dev (web/e2e/eval.mjs), on the verify fixtures: the
-// shopper's photo (e2e/fixtures/person.png) and a finished try-on of the black Crew Neck T-Shirt and beige Ultra
-// Stretch Pants on it (e2e/fixtures/space-result.jpg). Scores them with eval/metrics.ts, and measures "size up looks
-// roomier" through the shipped top lock (hem, sleeves, width) with landmarks found on the device, as the app shows the
-// photo; and the width lock on a drawn standing photo whose sides can be seen (eval/widthScene.ts).
+// The photo side of `npm run eval`, run in a browser page on vite dev (web/e2e/eval.mjs), on one of the verify fixtures
+// (e2e/lib/fixtures.mjs): the shopper's photo and a finished try-on of it from the real Space (the black Crew Neck
+// T-Shirt, and on the seated one the beige Ultra Stretch Pants too). Scores them with eval/metrics.ts, and measures "size
+// up looks roomier" through the shipped top lock (hem, sleeves, width) with landmarks found on the device, as the app
+// shows the photo; and, when asked, the width lock on a drawn standing photo whose sides can be seen (eval/widthScene.ts).
 import { EMPTY_PROFILE, sizingBody } from '../body/profile';
 import { parseCatalog, type CatalogItem } from '../catalog/types';
 import { chartSizes, pickSize, sizeAdvice, TOP_TAPER_CM } from '../fit/sizing';
@@ -18,9 +18,12 @@ export interface PhotoEvalInput {
   person: string;
   result: string;
   top: { name: string; colour: string };
-  bottom: { name: string; colour: string };
+  /** The bottoms in the try-on; absent when it is a top pass alone (the trousers are the photo's own). */
+  bottom?: { name: string; colour: string };
   heightCm: number;
   weightKg: number;
+  /** Also run the drawn standing photo (once per eval, with the first fixture). */
+  drawn?: boolean;
 }
 
 interface Pixels {
@@ -33,7 +36,12 @@ interface Pixels {
 export interface ShownAt {
   size: string;
   lock: string;
+  /** The top's width across the chest in the photo as shown (cm), or null when it can't be read. */
   widthCm: number | null;
+  /** What the top lock set at this size: the hem, both short sleeves, the sides (cm each; 0 = the chart size's width already). */
+  hem: boolean;
+  sleeves: boolean;
+  sidesCm: number | null;
 }
 
 export interface PhotoEval {
@@ -42,11 +50,11 @@ export interface PhotoEval {
   landmarks: boolean;
   /** The whole try-on against the top's colour: aboveGarment = identity drift above it, colourDE = the top's colour. */
   top: TryOnScores;
-  /** The try-on with the top's own pixels put back, against the bottoms' colour (null without landmarks). */
+  /** The try-on with the top's own pixels put back, against the bottoms' colour (null without landmarks or bottoms). */
   bottom: TryOnScores | null;
   roomier: (Roomier & { pick: ShownAt; up: ShownAt }) | { unmeasured: string; pick?: ShownAt; up?: ShownAt };
-  /** The width lock on a drawn standing photo whose sides can be seen (the fixture's can't). */
-  drawn: DrawnWidthEval;
+  /** The width lock on a drawn standing photo whose sides can be seen (when `drawn` was asked for). */
+  drawn?: DrawnWidthEval;
 }
 
 async function pixelsOf(src: string): Promise<Pixels> {
@@ -116,7 +124,7 @@ function widthFor(item: CatalogItem, size: string, input: PhotoEvalInput): TopWi
 async function shownAt(item: CatalogItem, size: string, input: PhotoEvalInput, person: Pixels, body: Body): Promise<ShownAt> {
   const spec = item.sizeChart?.[size];
   const lengthCm = spec?.garment?.lengthCm ?? spec?.lengthCm;
-  if (!lengthCm) return { size, lock: 'no length on the chart', widthCm: null };
+  if (!lengthCm) return { size, lock: 'no length on the chart', widthCm: null, hem: false, sleeves: false, sidesCm: null };
   const sleeve = spec?.garment?.sleeveCm;
   const sleeveCm = sleeve !== undefined && sleeve < SHORT_SLEEVE_CM ? sleeve : undefined;
   const locked = await lockTopHem(input.result, input.person, body, input.heightCm, lengthCm, input.result, sleeveCm, widthFor(item, size, input));
@@ -128,7 +136,8 @@ async function shownAt(item: CatalogItem, size: string, input: PhotoEvalInput, p
           locked.widthCm !== null ? `sides ${locked.widthCm} cm` : `sides as drawn, ${locked.widthSkip ?? 'no width'}`,
         ].join('; ');
   const shown = await pixelsOf('skipped' in locked ? input.result : locked.image);
-  return { size, lock, widthCm: chestWidthCm(person.px, shown.px, shown.w, shown.h, body, input.heightCm) };
+  const set = 'skipped' in locked ? { hem: false, sleeves: false, sidesCm: null } : { hem: locked.hem, sleeves: locked.sleeves, sidesCm: locked.widthCm };
+  return { size, lock, widthCm: chestWidthCm(person.px, shown.px, shown.w, shown.h, body, input.heightCm), ...set };
 }
 
 async function sizeUp(input: PhotoEvalInput, items: CatalogItem[], person: Pixels, body: Body | null): Promise<PhotoEval['roomier']> {
@@ -153,7 +162,8 @@ export async function photoEval(input: PhotoEvalInput): Promise<PhotoEval> {
   if (person.w !== result.w || person.h !== result.h) throw new Error(`the try-on is ${result.w}x${result.h}, the photo ${person.w}x${person.h}`);
   const body = await bodyOf(await dataUrlOf(input.person));
   const top = scoreTryOn(person.px, result.px, person.w, person.h, swatch(itemNamed(items, input.top.name), input.top.colour));
-  const rest = body ? withoutTop(person, result, body) : null;
-  const bottom = rest ? scoreTryOn(person.px, rest, person.w, person.h, swatch(itemNamed(items, input.bottom.name), input.bottom.colour)) : null;
-  return { width: person.w, height: person.h, landmarks: Boolean(body), top, bottom, roomier: await sizeUp(input, items, person, body), drawn: drawnWidthEval() };
+  const rest = body && input.bottom ? withoutTop(person, result, body) : null;
+  const bottom = rest && input.bottom ? scoreTryOn(person.px, rest, person.w, person.h, swatch(itemNamed(items, input.bottom.name), input.bottom.colour)) : null;
+  const scores = { width: person.w, height: person.h, landmarks: Boolean(body), top, bottom, roomier: await sizeUp(input, items, person, body) };
+  return input.drawn ? { ...scores, drawn: drawnWidthEval() } : scores;
 }
