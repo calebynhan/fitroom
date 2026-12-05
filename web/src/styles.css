@@ -56,9 +56,11 @@ input[type='text']:focus, textarea:focus { outline: 1px solid var(--ink); outlin
 .progress-line > div { height: 2px; background: var(--ink); transform-origin: left center; transform: scaleX(0); transition: transform 0.25s linear; }
 
 .stage { display: flex; min-height: 0; }
-.lookbook-pane { flex: 1; min-width: 0; overflow-y: auto; background: var(--paper); }
+/* position: relative on both panes: their absolutely positioned children (.sr-only captions and labels) are then clipped by
+   the pane's scroll, not added to the page's, which left blank space to scroll into on desktop. */
+.lookbook-pane { position: relative; flex: 1; min-width: 0; overflow-y: auto; background: var(--paper); }
 .lookbook-pane:focus-visible { outline: 1px solid var(--ink); outline-offset: -2px; }
-.rail { width: 380px; flex: none; background: var(--bone); border-left: 1px solid var(--hairline); overflow-y: auto; }
+.rail { position: relative; width: 380px; flex: none; background: var(--bone); border-left: 1px solid var(--hairline); overflow-y: auto; }
 
 /* Lookbook */
 .lookbook { max-width: 1040px; margin: 0 auto; padding: 48px 48px 80px; display: flex; flex-direction: column; gap: 24px; }

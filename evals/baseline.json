@@ -1,0 +1,27 @@
+{
+  "//": "npm run eval fails when a gated metric is worse than this. Rewrite with `npm run eval -- --update-baseline`, only for a change that is meant.",
+  "updatedAt": "2026-12-04T20:47:00.278Z",
+  "commit": "503ce40",
+  "metrics": {
+    "tests.web.failed": 0,
+    "tests.web.passed": 194,
+    "tests.locks.failed": 0,
+    "tests.locks.passed": 23,
+    "tests.root.failed": 0,
+    "tests.root.passed": 276,
+    "sizing.cases": 3400,
+    "sizing.noAnswer": 0,
+    "sizing.badCells": 0,
+    "sizing.heavierSmaller": 0,
+    "sizing.prefOrder": 0,
+    "sizing.tightInRange": 0,
+    "sizing.mislabelled": 0,
+    "tryon.identityDrift": 1.53,
+    "tryon.topColourDE": 7.03,
+    "tryon.landmarks": 1,
+    "tryon.pageErrors": 0,
+    "capability.sizeUpRoomier": 0,
+    "capability.flipRate.tops": 0.405,
+    "capability.flipRate.pants": 0.54
+  }
+}

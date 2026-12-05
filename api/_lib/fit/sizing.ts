@@ -278,7 +278,7 @@ export interface SizeAdvice extends SizePick {
  * gets turns on the chest, pants on the waist; across 3,400 body x item cases a 1-SD error changed the size for 41%
  * (tops) and 54% (pants), so a size resting on an estimate near a boundary is a guess and is labelled as one.
  */
-const ESTIMATE_SD: Record<'chestCm' | 'waistCm', number> = { chestCm: 3.2, waistCm: 4.4 };
+export const ESTIMATE_SD: Record<'chestCm' | 'waistCm', number> = { chestCm: 3.2, waistCm: 4.4 };
 
 /** Sizes within one SD of the deciding estimate, when that spread covers more than one size; else undefined. */
 export function borderlineOf(item: CatalogItem, body: SizingBody, prefs: SlotPrefs | undefined, pick: SizePick): Borderline | undefined {
