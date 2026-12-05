@@ -24,7 +24,7 @@ When a change touches any covered code (table below), and before saying such a c
 `verify-fitroom` skill, not instead of it). To see whether the covered code changed since the model was last checked
 against it (the working tree against the sync commit, so uncommitted changes count):
 
-    git diff --stat c3fca247405fd03ad20e8f84ac3df29171853214 -- web/src/tryon/shoot.ts web/src/tryon/pass.ts \
+    git diff --stat 7910fd65269cb58df092398e51c88b948eff9b31 -- web/src/tryon/shoot.ts web/src/tryon/pass.ts \
       web/src/tryon/space.ts web/src/look/shoot.ts web/src/state/looks.ts web/src/account/gate.ts api/_lib/ledger.ts
 
 Any output means: read that diff (without `--stat`) against the tables below and update the model before trusting a
@@ -123,15 +123,15 @@ not the whole app.
 
 ## Findings
 
-**F1 (fixed): a partial photo of a replaced photo was put in its look.** In shootView's catch, when a pass failed
-after an earlier one worked (`worn.length > 0`, not a cancel), the code awaited `warmHem(...)` (up to 4 s) and then
-put the partial photo in the look with no version check. TLC's trace: the top pass finishes; the bottoms pass fails
+**F1 (fixed in 7910fd6): a partial photo of a replaced photo was put in its look.** In shootView's catch, when a pass
+failed after an earlier one worked (`worn.length > 0`, not a cancel), the code awaited `warmHem(...)` (up to 4 s) and
+then put the partial photo in the look with no version check. TLC's trace: the top pass finishes; the bottoms pass fails
 (the Space is busy, or its garment photo won't load); while the partial's hem warms up the shopper replaces the front
 photo (the subscription aborts the run, so warmHem ends at once); the partial photo made from the old picture went into
 the look, which the Lookbook shows marked out of date, and the look stayed charged. The success path had the check
 (`VersionCheckBeforeShow`); the partial path did not. Now it does (`PartialVersionCheck`): the view becomes "Stopped:
-your photos changed." and settle gives the look back. Tests: shoot.test.ts "shows no partial photo of a photo that
-was replaced while its hem was worked out" and "gives the look back when its only photo was a partial one of a photo
+your photos changed." and settle gives the look back. Tests: shoot.test.ts "shows no partial photo of a photo that was
+replaced while its hem was worked out" and "gives the look back when its only photo was a partial one of a photo
 replaced before it was shown"; `broken-no-partial-check` shows the model still reaches the case.
 
 ## Coverage record
@@ -142,5 +142,5 @@ replaced before it was shown"; `broken-no-partial-check` shows the model still r
   web/src/state/looks.ts (start, setView, addView, restore, doneCount), web/src/account/gate.ts (admit, release),
   api/_lib/ledger.ts (CHARGE_LUA, REFUND_LUA).
 - Model: formal/tryon/TryOnRun.tla; runner: formal/tryon/check.sh (TLC v1.7.4, jar sha256 pinned).
-- Sync commit: c3fca247405fd03ad20e8f84ac3df29171853214 (the last commit touching the files above when the model was
-  written against them).
+- Sync commit: 7910fd65269cb58df092398e51c88b948eff9b31 (the F1 fix: the last commit touching the files above; the
+  model was checked against the code there).
