@@ -102,8 +102,16 @@ public Space that keeps uploads, and spends 2 of the network's ~3 free GPU passe
 touches the Space integration (tryon/space.ts, @gradio/client, what is sent or how results come back) or the user
 asks; say so before running it.
 
+## Keep the feature map current
+
+docs/feature-map.md lists every shopper-facing feature: how to reach it, how to control it (selectors, flags,
+fixtures) and its traps. When a change adds, removes, renames or moves a feature, or changes a selector, flag,
+fixture, storage key or trap listed there, update its entry in the same change, with how you checked it ([verify],
+[browser] with the date, or [not checked] and why). Read the map first when you need to drive a part of the app that
+verify doesn't cover.
+
 ## What it doesn't cover
 
 Side photo, size comparison, imperial units, share links and saved outfits, paid try-ons, the ChatGPT plugin, the
-live URL (unless `--url`). For a change there, also check it by hand in a browser or extend web/e2e/lib/flow.mjs, and
+live URL (unless `--url`). For a change there, also check it by hand in a browser (docs/feature-map.md says how to reach and control each) or extend web/e2e/lib/flow.mjs, and
 say what was and wasn't checked.

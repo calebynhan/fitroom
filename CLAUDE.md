@@ -748,6 +748,9 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # a replaced photo is never sent or shown, a charged look made a photo. When to run it
                                    # and how to keep the model in step: .claude/skills/verify-tryon-run/SKILL.md
 
+Feature map: docs/feature-map.md (2026-12-05) lists every shopper-facing feature: how to reach it (route and clicks), how
+to control it (selectors, flags, fixtures, storage keys) and its traps, each checked against the running app. Update the
+entry in the same change as the feature (verify-fitroom skill).
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases, and
 `npm run eval` tracks them with the rest as numbers (evals/metrics.mjs: what is measured and which way is better;
