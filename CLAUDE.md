@@ -699,6 +699,10 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # 1 SD. Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
                                    # only for a change that is meant: refused while a failure count isn't 0 or a gate is
                                    # worse, unless named (`--accept-worse <id>,<id>`)
+    npm run formal                 # (repo root, < 1 min, Java 11+) TLA+ model check of the try-on run (TLC, pinned, downloaded
+                                   # once): every order of photo changes, Cancel and retries against each await of a run;
+                                   # a replaced photo is never sent or shown, a charged look made a photo. When to run it
+                                   # and how to keep the model in step: .claude/skills/verify-tryon-run/SKILL.md
 
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases, and

@@ -8,7 +8,8 @@
     "model-sizes": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/model-sizes.ts",
     "typecheck": "tsc -p scripts",
     "icons": "node scripts/app-icons.mjs",
-    "eval": "node evals/run.mjs"
+    "eval": "node evals/run.mjs",
+    "formal": "bash formal/tryon/check.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
