@@ -685,6 +685,9 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     vercel logs <deployment-url>   # function errors
     npm run catalog                # rebuild web/public/catalog.json from UNIQLO (~20 s; --dry-run, --per-shape N)
     npm run icons                  # re-render the home-screen icons from web/public/favicon.svg (needs Playwright)
+    scripts/cloud-setup.sh         # not run here: the claude.ai/code environment's Setup script (paste it there; Playwright's
+                                   # Chromium + WebKit and their libraries, TLC; npm ci is the SessionStart hook's). Allowed
+                                   # domains: cdn.playwright.dev, playwright.download.prss.microsoft.com (+ package managers)
     npm run model-sizes            # UNIQLO's model captions per catalog item -> research/accuracy/data (home connection)
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
     cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium): photo,
