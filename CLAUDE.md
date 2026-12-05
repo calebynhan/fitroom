@@ -690,7 +690,11 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium): photo,
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
-                                   # 2026-12-04); evidence (screenshots, downloads, report.json) in web/evidence/<time>/
+                                   # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
+                                   # photos (e2e/lib/stand-ins.mjs; never UNIQLO's own, the repo is public) from
+                                   # e2e/fixtures/network/, anything else outside localhost refused and failed
+                                   # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); evidence
+                                   # (screenshots, downloads, report.json) in web/evidence/<time>/
     cd web && npm run verify:live  # the same, the first device on the real Space (2 of the network's ~3 free passes a day)
     npm run eval                   # (repo root, ~10 s) vitest web + api/scripts/evals, the sizing sweep (shipped pickSize /
                                    # sizeAdvice / fitCard, 34 items x the audit's 100 bodies) and metrics.ts on verify's

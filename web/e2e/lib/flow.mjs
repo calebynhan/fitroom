@@ -247,14 +247,15 @@ async function shopperPath(page, { step, shot, ctx, record }) {
 
 /**
  * Runs the path on one device. `ctx`: { browser, device, baseUrl, outDir, imaging, photoPath, photoSize, tryOnTimeoutMs,
- * prepare(context) }. Returns the device's part of report.json (never throws for a failed check).
+ * prepare(context) -> { space, network } (the mocks' logs, null when not mocked) }. Returns the device's part of
+ * report.json (never throws for a failed check).
  */
 export async function runDevice(ctx) {
   const { browser, device, baseUrl, outDir } = ctx;
   const record = { id: device.id, label: device.label, browser: device.browser, space: device.space, ok: false, steps: [], screenshots: [], axe: [] };
   const context = await browser.newContext({ ...device.options, acceptDownloads: true, locale: 'en-US', timezoneId: 'America/Los_Angeles' });
   context.setDefaultTimeout(15_000);
-  const spaceLog = await ctx.prepare(context);
+  const mocks = await ctx.prepare(context);
   const page = await context.newPage();
   const seen = watch(page, new URL(baseUrl).origin);
   const shot = shooter(page, outDir, device.id, record);
@@ -264,7 +265,7 @@ export async function runDevice(ctx) {
     // recorded by the step; the rest of this device's path is skipped
   } finally {
     await page.waitForTimeout(250); // let late console messages arrive
-    Object.assign(record, seen, { spaceMock: spaceLog });
+    Object.assign(record, seen, { spaceMock: mocks.space, network: mocks.network });
     await context.close();
   }
   record.ok = record.steps.every((s) => s.ok) && record.steps.some((s) => s.name === 'axe with the result');

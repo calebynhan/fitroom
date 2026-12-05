@@ -16,7 +16,9 @@ real app in real browsers, and the eval holds the numbers (sizing, try-on scores
 About a minute. It starts vite dev itself and runs the shopper's path at 1440 px (Chromium), iPhone 13 (WebKit) and
 Pixel 7 (Chromium): front photo, 178 cm / 72 kg, black Crew Neck T-Shirt + beige Ultra Stretch Pants, try-on (the Space
 mocked), Download, axe on the start page and the result, console errors, and at 1440 px that the page itself doesn't
-scroll. Exit 0 = pass, 1 = a check failed, 2 = it couldn't run. The last line names the folder:
+scroll. It needs no network: Google Fonts and drawn stand-ins for UNIQLO's product photos (a flat tee, sweater or pair
+of pants in the colourway's colour) come from e2e/fixtures/network/, and any other request outside localhost is refused
+and counted as a failure. Exit 0 = pass, 1 = a check failed, 2 = it couldn't run. The last line names the folder:
 `PASS: 3/3 devices · evidence/<time>/report.json`.
 
 Then, from the repo root:
@@ -37,7 +39,8 @@ in the PR if one moved. What each metric is and which way is better: evals/metri
 - Also the unit checks for what you touched: `cd web && npm test && npm run typecheck && npm run build`; from the repo
   root `npm test && npm run typecheck` when `api/` or `scripts/` changed.
 - Options: `--devices desktop,iphone13,pixel7`, `--url <deployment>` (a Vercel preview or the live URL, no vite),
-  `--headed`, `--pass-ms <ms>` (how long a mocked pass takes).
+  `--headed`, `--pass-ms <ms>` (how long a mocked pass takes), `--record-network` (save the fixtures again: fonts
+  fetched from Google, product photos drawn from catalog.json by e2e/lib/stand-ins.mjs, never fetched from UNIQLO).
 
 ## 2. Read the screenshots
 
@@ -46,7 +49,8 @@ iphone13 and pixel7 (start, photo, measurements, outfit, developing, result; the
 `<device>-download-fitroom-front.jpg`. Check that:
 
 - the result is the shopper's own photo (same face, pose and background) wearing the black tee and beige trousers;
-- the right item, colour and size are selected, and captions, notes and errors read correctly;
+- the right item, colour and size are selected (product photos are the drawn stand-ins: the garment's shape in that
+  colour), and captions, notes and errors read correctly;
 - nothing is cut off, overlapping, unstyled or blank (images still loading, empty space to scroll into);
 - the three devices agree wherever your change could make them differ.
 
@@ -55,8 +59,8 @@ A passing report with a wrong-looking screenshot is a failure.
 ## 3. Fix anything that fails
 
 In `report.json`: `failures` (whole run and per device), `steps[].error`, `consoleErrors`, `pageErrors`,
-`failedRequests` (`sameOrigin: true` ones count), `axe[].violations` and `spaceMock.problems`. A failed step also
-leaves `<device>-NN-failed-<step>.png` showing where it stopped.
+`failedRequests` (`sameOrigin: true` ones count), `axe[].violations`, `spaceMock.problems` and `network.problems`. A
+failed step also leaves `<device>-NN-failed-<step>.png` showing where it stopped.
 
 - Before fixing a bug, follow the CLAUDE.md rule: restate it in your own words, then check git log, past PRs and
   docs/quality-audit.md.
@@ -64,6 +68,11 @@ leaves `<device>-NN-failed-<step>.png` showing where it stopped.
   `IGNORED_CONSOLE` (web/e2e/lib/flow.mjs) only for a message that truly isn't an error, with its reason.
 - If the check is out of date because the app changed on purpose (a renamed button, a new step), update
   web/e2e/lib/flow.mjs in the same change and say why.
+- `network: no fixture for <url>`: the app now loads a photo or font the fixtures don't have (another item shown, a new
+  font weight). From a machine with internet (for the fonts): `npm run verify -- --record-network`, look at the new
+  stand-ins, then commit e2e/fixtures/network/ (a run of every device that passes keeps exactly the files it used). `network: blocked <url>`: the app reaches a new
+  host; mock it (as e2e/lib/space-mock.mjs does the Space) or, for static files, add the host to FIXTURE_HOSTS in
+  e2e/lib/network-fixtures.mjs.
 - Run it again until it passes, then read the new screenshots.
 
 ## 4. List the evidence
