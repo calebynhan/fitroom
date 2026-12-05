@@ -189,6 +189,65 @@ pushing the elbow out, the mask stopping early); 18/31 within 2 cm. Items differ
 between sizes are exact. On the try-on of I1 the drawn sleeves end 21 cm below the shoulder: between XS (20) and S (22),
 consistent with its hem (an S). (research/accuracy/calibrate_sleeves.py)
 
+**W1. How wide a size looks from the front (2026-12-04, the width lock).** The try-on draws a top as it fits the
+shopper (it knows no size), so a size up looked no roomier: `npm run eval`'s "size up looks roomier" read 0.
+- *Physics.* 3D-scan air-gap studies (Psikuta et al. 2018; Xu et al. 2009) find the fabric resting on the chest and the
+  shoulder blades, with the slack at the sides. From the front, a top is the body's width plus a share KAPPA_W of half
+  its slack (garment round - body round - 2 pi x 0.5 cm). The bounds are 2/pi (slack evenly all round, a cylinder) and
+  1 (all of it at the sides). Below the chest it hangs straight, narrowed by its taper (slim 8, regular 4, relaxed 0 cm
+  round), unless the body there is wider: then it is that part's width plus its share of the slack there. It is never
+  wider than the garment laid flat.
+- *Body widths.* ANSUR II men: depth from circumference (SD 1.0-1.1 cm); a section's front width is a stadium's,
+  (c - pi d) / 2 + d. That is ~9 cm more than ANSUR's caliper chest breadth at the chest, because a garment covers the
+  back muscles under the arms.
+- *Data.* UNIQLO's API gives each catalogue photo's model height and the product size they wear
+  (`images.main[colour].model`). **Its size codes are Japan's, one step off the US names.** US SMA005 is "L", but a
+  photo whose data says SMA005 prints "Size:M", and Japan's chart for SMA005 equals the US chart's M. Verified on 16 of
+  16 captions read by eye; Japan's charts map the codes (research/accuracy/width/jp_charts.mts). From 157 photos of 22
+  tops: the person mask's edge at rows down the torso, where an arm doesn't cover it. That left 125 measurable photos
+  and 47 with three or more side readings and a garment chest (measure.py).
+- *Fit (fit_kappa.py).* With the body from ANSUR II for the model's height + 3 cm at BMI 22.5, KAPPA_W = 0.90 (95%
+  0.77-1.21; BMI 21.5-23.5 moves it by 0.01). That is inside the physical bounds. Per-side error 2.7 cm (SD 3.5) is
+  more than a size step (1.3-1.8 cm a side).
+- *Identifiability.* With the body's width free as well, the fit runs to the edge of the grid (0.30). Across items,
+  styling, the cut and the models' bodies vary with the size, and the data can't separate them. So the value rests on
+  the physics plus the anchored body width, and only same-person, several-size photos would settle it. The
+  Size-Variable VTON dataset (Yamashita et al. 2024, arXiv 2412.06201: 26 people, 14 garments, sizes paired in the same
+  pose) has no public download (contact the authors). SIZER (Tiwari et al., ECCV 2020: 3D scans of 100 people in
+  several sizes) needs a licence request.
+- *Design decision.* Only the size-to-size difference reaches the photo. The try-on is taken to show the chart size,
+  and each other size moves each side by half the model's difference between the two widths on the shopper's body, row
+  by row. At KAPPA_W 0.9 that is 1.8 cm out a side from M to L for the Crew Neck T, and 1.3-1.4 cm in for S. The 2.7 cm
+  absolute error never shows. The assumption that the drawn width is the chart size's is itself untested; testing it
+  needs the same person photographed in a known size.
+- *Image (tryon/widthLock.ts).* A side moves only where background shows between it and the arm (at least 1.5 cm).
+  Rows are rejected when they:
+  - meet a crease or shadow in the garment's own hue (new in the try-on);
+  - meet skin within 7 cm of the arm's line, hand included (a skin-coloured wall there reads as arm: fewer rows, never
+    wrong ones);
+  - read a side more than 0.8 cm off its neighbours, or flatter than 45 degrees (a tucked top's edge at the
+    waistband);
+  - belong to runs shorter than 2 cm.
+- *Image, the remap.* Per row, the garment from the centre line to its side is stretched or squeezed, and the
+  background strip to the arm takes up the difference: by at most half its width going in, and keeping 0.3 cm of it
+  going out. The arms, hands and everything else stay pixel for pixel. Each row stays within its own gap: a review
+  found that a row where the side was hidden inside a run (the arm brushing the body) took its gap end from its
+  neighbours, so the remap ran over what closed it. Now a hidden row has no room, and the moves around it are eroded
+  over the smoothing window so their average can't exceed any row's room. A move the gaps can't take (under 0.3 cm, or
+  under half of it, would show) is `no room`: the caption never claims a width that barely moved.
+- *Order.* Sleeves, then sides, then the hem across the widened garment. The rows stop at the hem as read on the
+  top-only photo; below it lie the trousers.
+- *What it looked like.* Catalogue photos with a synthetic "before" (the garment repainted grey), at 2-4 sizes each:
+  - Three open-arm or arm-raised photos: sides move by 1.3-1.9 cm a size, smoothly, with no visible seam.
+  - A sweater with the sleeves against the body: a few rows (slivers); stretched, these made white wedges until the
+    50% stretch cap and the 1.5 cm minimum.
+  - The e2e fixture (seated, tucked, arms over the sides): nothing it can see, so as drawn (`hidden`).
+  - The first version (absolute targets, an edge read per row) streaked badly. The second took the cuffs beside the
+    hem for sides, until the arm line ran on over the hand.
+- *Numbers.* `npm run eval` on a drawn standing photo (web/src/eval/widthScene.ts): chest 3.2 cm wider at L than M
+  (chart / pi: 2.5 cm; ratio 1.27). Sides land within 0.22 cm of the plan; no pixel changes off the tee and the wall
+  beside it. The fixture's "size up looks roomier" stays 0: no side can be seen in it.
+
 ## Image stage (FASHN VTON v1.5 Space)
 
 The Space takes a person photo, a garment photo and sampler settings: no mask, no shape. So any shape control has to go
@@ -300,6 +359,7 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
 | The garment photo can steer size | Weak (0.18) with side effects | Rejected |
 | A 2D hem lock can show each size from one pass | Residual 0.5-1.3 cm (tee), 0.1-0.4 cm (sweater), no visible seam | On for shoppers (N2) |
 | Short sleeves can be calibrated and locked like the hem | 31 arms: typical error 1.7 cm; lock within 0.8 cm of target XS-XL | On for shoppers (G3, N2) |
+| A size up can be shown wider from the same pass | Physics + 47 UNIQLO photos: KAPPA_W 0.90 (0.77-1.21); absolute 2.7 cm a side, so only size-to-size moves; drawn photo: sides within 0.22 cm of plan, chest ratio 1.27 | Width lock on for shoppers where sides can be seen (W1) |
 
 ## Next steps, by value
 
@@ -308,6 +368,11 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   `npm run model-sizes` from a home connection lists them and may carry the captions as data), front-on poses only,
   and per-fit constants (relaxed / oversized cuts hang differently). Width and sleeves need front-on, arms-down photos
   (the owner's own, N2).
+- **N6. Ground truth for width (W1).** The width lock's KAPPA_W rests on the physics and an anchored body width; the
+  catalogue photos can't pin it alone, and "the try-on draws the chart size's width" is untested. Either: the owner in
+  one tee in two sizes, same pose (a real size-to-size difference, and the drawn width against a known size); the
+  Size-Variable VTON dataset (email the authors); or SIZER (licence). Then a standing eval fixture with visible sides
+  (one Space pass) so "size up looks roomier" is measured on a real try-on, not only the drawn photo.
 - **N2. Show the size in the photo honestly.** *On for shoppers (2026-12-01).* web/src/tryon/hemLock.ts (scale from the
   shoulder-to-hip landmarks and the stated height, the calibrated hem, the checker with the calibration's exclusions
   as fail-safes: tucked, hands in front, no hem, a move over 8 cm; the remap) and hemShown.ts (front photos with a top:
@@ -371,6 +436,10 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     python3 research/accuracy/space_queue.py jobs.txt                     # try-on passes on the Space
     python3 research/accuracy/ocr_captions.py <photos> captions.json      # UNIQLO's printed model captions
     python3 research/accuracy/calibrate_models.py <photos> captions.json <out>   # G2
+    # W1 (UNIQLO's API from a home connection; pose in Chromium via the app's model; numpy, scipy, pillow)
+    node research/accuracy/width/jp_charts.mts && python3 research/accuracy/width/collect.py
+    node research/accuracy/width/pose.mjs && python3 research/accuracy/width/measure.py && python3 research/accuracy/width/fit_kappa.py
+    python3 research/accuracy/width/demo_jobs.py > research/accuracy/data/width/jobs.json && node research/accuracy/width/demo.mjs research/accuracy/data/width/jobs.json
     # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
     node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
     node research/accuracy/twopass_rawpass.cjs <dir> beige_bottoms <dir>/appflow/beige_photo.img <dir>/appflow/beige_top.img <pants photo> bottoms
