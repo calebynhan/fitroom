@@ -373,6 +373,17 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   one tee in two sizes, same pose (a real size-to-size difference, and the drawn width against a known size); the
   Size-Variable VTON dataset (email the authors); or SIZER (licence). Then a standing eval fixture with visible sides
   (one Space pass) so "size up looks roomier" is measured on a real try-on, not only the drawn photo.
+  *Standing fixture added (2026-12-05):* web/e2e/fixtures/person-standing.png (a generated person, FLUX.1-schnell, grey
+  backdrop, white tee untucked over beige chinos, arms hanging) and space-result-standing.jpg (the app's own top pass,
+  standing_pass.mjs: black Crew Neck T, 30 s, crop 513x769, flat-lay garment shot). In verify (all three devices) and
+  `npm run eval`: at 178 cm / 72 kg the hem moves 1.6 cm (M) and 4.6 cm (L), both sleeves too, but the width lock
+  reads `hidden` at both sizes, so "size up looks roomier" is 0.14 (the chest band shifts with the hem), not the drawn
+  photo's 1.27. Why: the arms hang a finger from the body; background shows beside the tee only on the shopper's left
+  at the waist (19 rows, 3.3 cm, gap ~1.7 cm; MIN_ROWS_CM is 4), and on the right the model drew the forearm next to
+  the tee darker, which ends every gap (`shadowOf` / garment shade). Also seen on it: the model added a thin necklace
+  at the collar, and at the sleeves' new length the sleeve lock leaves a lighter grey band along each sleeve's outer
+  edge (a few px wide, visible on a phone). Next: a photo with the arms ~10 cm from the body (one more pass), or let one
+  readable side carry the width (with its own gate); the sleeve band is a sleeve-lock defect to fix on its own.
 - **N2. Show the size in the photo honestly.** *On for shoppers (2026-12-01).* web/src/tryon/hemLock.ts (scale from the
   shoulder-to-hip landmarks and the stated height, the calibrated hem, the checker with the calibration's exclusions
   as fail-safes: tucked, hands in front, no hem, a move over 8 cm; the remap) and hemShown.ts (front photos with a top:

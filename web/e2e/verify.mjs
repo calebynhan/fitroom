@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 // End-to-end check of the try-on path, in real browsers at three sizes: 1440 px desktop (Chromium), iPhone 13 (WebKit,
-// as Playwright's iPhone profile is) and Pixel 7 (Chromium). Starts vite dev, adds e2e/fixtures/person.png, enters
-// 178 cm / 72 kg, wears the black Crew Neck T-Shirt + beige Ultra Stretch Pants, tries them on, downloads the photo;
-// runs axe on the start page and the result, and collects console errors. Evidence (screenshots, the downloads,
-// report.json) goes to evidence/<timestamp>/. Exit code 0 = everything passed, 1 = a check failed, 2 = it couldn't run.
+// as Playwright's iPhone profile is) and Pixel 7 (Chromium), with each fixture (e2e/lib/fixtures.mjs: the seated photo,
+// then the standing one). Starts vite dev, adds the fixture's photo, enters 178 cm / 72 kg, wears the black Crew Neck
+// T-Shirt + beige Ultra Stretch Pants, tries them on (on the standing photo, checks the caption says the hem lock set
+// the size), downloads the photo; runs axe on the start page and the result, and collects console errors. Evidence
+// (screenshots, the downloads, report.json; the standing runs as <device>-standing-...) goes to evidence/<timestamp>/.
+// Exit code 0 = everything passed, 1 = a check failed, 2 = it couldn't run.
 //
-//   npm run verify                       the Space is mocked (e2e/lib/space-mock.mjs) with e2e/fixtures/space-result.jpg,
+//   npm run verify                       the Space is mocked (e2e/lib/space-mock.mjs) with the fixture's try-on,
 //                                        and the run is offline: product photos and fonts from e2e/fixtures/network/,
 //                                        anything else outside localhost refused (e2e/lib/network-fixtures.mjs)
 //   npm run verify -- --record-network   the same, saving what the run asks for as the fixtures: fonts fetched from
 //                                        Google, product photos drawn from catalog.json (e2e/lib/stand-ins.mjs), never
 //                                        fetched (after a change that shows new items or fonts: "no fixture for ...")
-//   npm run verify:live                  the first device uses the real FASHN Space (2 passes of today's free GPU
-//                                        allowance for this network: about 3 a day), the others the mock
-//   node e2e/verify.mjs --devices pixel7 --url https://fitroom-woad.vercel.app --pass-ms 3000 --headed
+//   npm run verify:live                  the first device with the first fixture uses the real FASHN Space (2 passes of
+//                                        today's free GPU allowance for this network: about 3 a day), the rest the mock
+//   node e2e/verify.mjs --devices pixel7 --fixtures standing --url https://fitroom-woad.vercel.app --pass-ms 3000 --headed
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,13 +25,12 @@ import { runDevice, writeReport } from './lib/flow.mjs';
 import { startImaging } from './lib/imaging.mjs';
 import { startVite } from './lib/vite.mjs';
 import { mockSpace } from './lib/space-mock.mjs';
+import { FIXTURE_IDS, FIXTURES as TRY_ONS } from './lib/fixtures.mjs';
 import { openNetworkFixtures } from './lib/network-fixtures.mjs';
 import { standInSpec } from './lib/stand-ins.mjs';
 
 const WEB_DIR = fileURLToPath(new URL('..', import.meta.url));
 const FIXTURES = join(WEB_DIR, 'e2e', 'fixtures');
-const PERSON = join(FIXTURES, 'person.png');
-const RESULT = join(FIXTURES, 'space-result.jpg');
 const SPACE_CONFIG = join(FIXTURES, 'space-config.json');
 const SPACE_INFO = join(FIXTURES, 'space-info.json');
 const NETWORK_FIXTURES = join(FIXTURES, 'network');
@@ -66,14 +67,21 @@ function readOptions() {
       'pass-ms': { type: 'string', default: '1500' },
       headed: { type: 'boolean', default: false },
       'record-network': { type: 'boolean', default: false },
+      fixtures: { type: 'string', default: FIXTURE_IDS.join(',') },
     },
   });
-  const ids = values.devices.split(',').map((s) => s.trim()).filter(Boolean);
+  const list = (text) => text.split(',').map((s) => s.trim()).filter(Boolean);
+  const ids = list(values.devices);
   const unknown = ids.filter((id) => !DEVICES[id]);
   if (ids.length === 0 || unknown.length) throw new Error(`--devices: use any of ${Object.keys(DEVICES).join(', ')}`);
+  const fixtures = list(values.fixtures);
+  if (fixtures.length === 0 || fixtures.some((f) => !TRY_ONS[f])) throw new Error(`--fixtures: use any of ${FIXTURE_IDS.join(', ')}`);
+  if (new Set(fixtures).size !== fixtures.length) throw new Error('--fixtures: name each fixture once (their evidence files would collide)');
+  // the live run sends the seated photo to the real Space, as it always has; never the others
+  if (values.live && !fixtures.includes('seated')) throw new Error('--live: the live run uses the seated fixture, so --fixtures must include seated');
   const passMs = Number(values['pass-ms']);
   if (!Number.isFinite(passMs) || passMs < 0 || passMs > 60_000) throw new Error('--pass-ms: 0 to 60000');
-  return { live: values.live, ids, url: values.url ?? null, passMs, headed: values.headed, recordNetwork: values['record-network'] };
+  return { live: values.live, ids, fixtures, url: values.url ?? null, passMs, headed: values.headed, recordNetwork: values['record-network'] };
 }
 
 const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z').replace(/:/g, '-');
@@ -98,18 +106,60 @@ async function runDeviceSafely(device, ctx) {
     return await runDevice({ ...ctx, device });
   } catch (err) {
     const empty = { consoleErrors: [], pageErrors: [], failedRequests: [], dialogs: [], axe: [], screenshots: [] };
-    return { id: device.id, label: device.label, browser: device.browser, space: device.space, ok: false, ...empty, steps: [{ name: 'run the device', ok: false, error: String(err?.message ?? err) }] };
+    const who = { id: device.id, label: device.label, browser: device.browser, fixture: ctx.fixture.id, space: device.space };
+    return { ...who, ok: false, ...empty, steps: [{ name: 'run the device', ok: false, error: String(err?.message ?? err) }] };
   }
+}
+
+/** One device with one fixture: a fresh context, the mocks (unless live), the path, and what failed. */
+async function runOne({ id, fixture, imaging, live, options, app, network, browsers }) {
+  const seated = fixture.id === 'seated';
+  // the seated runs keep their names (desktop-01-start.png); the others carry the fixture's (desktop-standing-01-...)
+  const device = { ...DEVICES[id], id: seated ? id : `${id}-${fixture.id}`, label: seated ? DEVICES[id].label : `${DEVICES[id].label}, ${fixture.id}`, space: live ? 'live' : 'mock' };
+  const origin = new URL(app.url).origin;
+  browsers[device.browser] ??= await ENGINES[device.browser].launch({ headless: !options.headed });
+  console.log(`→ ${device.label} (${device.browser}, ${live ? 'live Space, network' : `mock Space, offline${options.recordNetwork ? ', recording' : ''}`})`);
+  const record = await runDeviceSafely(device, {
+    browser: browsers[device.browser],
+    fixture,
+    baseUrl: app.url,
+    outDir: options.outDir,
+    imaging,
+    photoPath: join(FIXTURES, fixture.person),
+    photoSize: imaging.size,
+    tryOnTimeoutMs: live ? LIVE_TRYON_MS : MOCK_TRYON_MS,
+    prepare: async (context) => {
+      if (live) return { space: null, network: null };
+      // the network first: routes registered later (the Space's) take precedence over it
+      const offline = await network.install(context, { origin });
+      const space = await mockSpace(context, { imaging, origin, passMs: options.passMs, configPath: SPACE_CONFIG, infoPath: SPACE_INFO, uploadInPage: device.browser === 'webkit' });
+      return { space, network: offline };
+    },
+  });
+  record.failures = failuresOf(record);
+  record.ok = record.failures.length === 0;
+  for (const s of record.steps) console.log(`  ${s.ok ? '✓' : '✗'} ${s.name}${s.ms !== undefined ? ` (${(s.ms / 1000).toFixed(1)} s)` : ''}`);
+  for (const f of record.failures) console.log(`  ! ${f}`);
+  return record;
+}
+
+/** Recording: a run of every device and fixture that passed is the whole set; files no run asked for are dropped. */
+async function saveRecording(network, report, options) {
+  const complete = report.ok && !options.live && options.ids.length === Object.keys(DEVICES).length && options.fixtures.length === FIXTURE_IDS.length;
+  const saved = await network.save({ complete });
+  console.log(`network fixtures: ${saved.entries} in ${saved.index}${saved.removed.length ? `, ${saved.removed.length} unused removed` : ''}`);
+  return saved;
 }
 
 async function main() {
   const options = readOptions();
-  const outDir = join(WEB_DIR, 'evidence', stamp());
-  await mkdir(outDir, { recursive: true });
+  options.outDir = join(WEB_DIR, 'evidence', stamp());
+  await mkdir(options.outDir, { recursive: true });
   const report = {
     startedAt: new Date().toISOString(),
     mode: options.live ? 'live' : 'mock',
     network: options.recordNetwork ? 'recording' : 'fixtures',
+    fixtures: options.fixtures,
     baseUrl: null,
     ok: false,
     devices: [],
@@ -117,51 +167,29 @@ async function main() {
   };
   const app = options.url ? { url: options.url, close: async () => undefined } : await startVite(WEB_DIR);
   report.baseUrl = app.url;
-  const imaging = await startImaging({ personPath: PERSON, resultPath: RESULT });
-  const network = await openNetworkFixtures(NETWORK_FIXTURES, { record: options.recordNetwork, draw: options.recordNetwork ? await standIns(imaging) : null });
-  const origin = new URL(app.url).origin;
+  // one image helper per fixture: the mocked Space answers each pass from that fixture's try-on
+  const imagings = {};
   const browsers = {};
   try {
-    for (const [i, id] of options.ids.entries()) {
-      const device = { id, ...DEVICES[id], space: options.live && i === 0 ? 'live' : 'mock' };
-      browsers[device.browser] ??= await ENGINES[device.browser].launch({ headless: !options.headed });
-      console.log(`→ ${device.label} (${device.browser}, ${device.space === 'live' ? 'live Space, network' : `mock Space, offline${options.recordNetwork ? ', recording' : ''}`})`);
-      const record = await runDeviceSafely(device, {
-        browser: browsers[device.browser],
-        baseUrl: app.url,
-        outDir,
-        imaging,
-        photoPath: PERSON,
-        photoSize: imaging.size,
-        tryOnTimeoutMs: device.space === 'live' ? LIVE_TRYON_MS : MOCK_TRYON_MS,
-        prepare: async (context) => {
-          if (device.space === 'live') return { space: null, network: null };
-          // the network first: routes registered later (the Space's) take precedence over it
-          const offline = await network.install(context, { origin });
-          const space = await mockSpace(context, { imaging, origin, passMs: options.passMs, configPath: SPACE_CONFIG, infoPath: SPACE_INFO, uploadInPage: device.browser === 'webkit' });
-          return { space, network: offline };
-        },
-      });
-      record.failures = failuresOf(record);
-      record.ok = record.failures.length === 0;
-      report.devices.push(record);
-      for (const s of record.steps) console.log(`  ${s.ok ? '✓' : '✗'} ${s.name}${s.ms !== undefined ? ` (${(s.ms / 1000).toFixed(1)} s)` : ''}`);
-      for (const f of record.failures) console.log(`  ! ${f}`);
+    for (const f of options.fixtures) imagings[f] = await startImaging({ personPath: join(FIXTURES, TRY_ONS[f].person), resultPath: join(FIXTURES, TRY_ONS[f].result) });
+    const draw = options.recordNetwork ? await standIns(imagings[options.fixtures[0]]) : null;
+    const network = await openNetworkFixtures(NETWORK_FIXTURES, { record: options.recordNetwork, draw });
+    for (const f of options.fixtures) {
+      for (const [i, id] of options.ids.entries()) {
+        const live = options.live && f === 'seated' && i === 0;
+        report.devices.push(await runOne({ id, fixture: TRY_ONS[f], imaging: imagings[f], live, options, app, network, browsers }));
+      }
     }
+    report.failures = report.devices.flatMap((d) => d.failures.map((f) => `${d.id}: ${f}`));
+    report.ok = report.devices.length > 0 && report.failures.length === 0;
+    report.finishedAt = new Date().toISOString();
+    if (options.recordNetwork) report.networkFixtures = await saveRecording(network, report, options);
   } finally {
     await Promise.all(Object.values(browsers).map((b) => b.close()));
-    await imaging.close();
+    await Promise.all(Object.values(imagings).map((im) => im.close()));
     await app.close();
   }
-  report.failures = report.devices.flatMap((d) => d.failures.map((f) => `${d.id}: ${f}`));
-  report.ok = report.devices.length > 0 && report.failures.length === 0;
-  report.finishedAt = new Date().toISOString();
-  if (options.recordNetwork) {
-    // a recording of every device that passed is the whole set: files no run asked for are dropped
-    report.networkFixtures = await network.save({ complete: report.ok && !options.live && options.ids.length === Object.keys(DEVICES).length });
-    console.log(`network fixtures: ${report.networkFixtures.entries} in ${report.networkFixtures.index}${report.networkFixtures.removed.length ? `, ${report.networkFixtures.removed.length} unused removed` : ''}`);
-  }
-  const file = await writeReport(outDir, report);
+  const file = await writeReport(options.outDir, report);
   console.log(`\n${report.ok ? 'PASS' : 'FAIL'}: ${report.devices.filter((d) => d.ok).length}/${report.devices.length} devices · ${relative(process.cwd(), file)}`);
   return report.ok ? 0 : 1;
 }

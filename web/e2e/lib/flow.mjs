@@ -1,6 +1,6 @@
-// The shopper's path on one device: open FitRoom, add the front photo, 178 cm / 72 kg, wear the black Crew Neck T-Shirt
-// and beige Ultra Stretch Pants, try them on, download the photo. Each step is timed and recorded; the first failure
-// stops this device (later steps depend on it) with a screenshot of where it stopped.
+// The shopper's path on one device with one fixture (fixtures.mjs): open FitRoom, add the front photo, 178 cm / 72 kg,
+// wear the black Crew Neck T-Shirt and beige Ultra Stretch Pants, try them on, download the photo. Each step is timed and
+// recorded; the first failure stops this device (later steps depend on it) with a screenshot of where it stopped.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
@@ -11,8 +11,6 @@ export const OUTFIT = {
   bottom: { name: 'Ultra Stretch Pants', color: 'Beige' },
 };
 export const BODY = { heightCm: '178', weightKg: '72' };
-/** A patch on the chest (shares of width / height) of e2e/fixtures/person.png: white tee there, black after the try-on. */
-export const CHEST = { x: 0.6, y: 0.3, w: 0.12, h: 0.08 };
 const DARK_LUMA = 90;
 const MIN_DOWNLOAD_BYTES = 10_000;
 
@@ -116,7 +114,14 @@ async function waitForTryOn(page, timeoutMs) {
   return Object.defineProperty({ caption, shown: natural }, 'front', { value: front, enumerable: false });
 }
 
-async function checkDownload(page, front, { imaging, outDir, deviceId, photoSize }) {
+/** The frame's caption says the photo shows the size (the hem lock and the rest ran on the try-on), as `want` reads. */
+function checkCaption(caption, want) {
+  if (!want.test(caption)) throw new Error(`the caption reads "${caption}", expected ${want}: the top lock did not set what it should`);
+  return { caption };
+}
+
+/** The download: the photo's own size, a real image, and the fixture's chest patch dark (the black tee). */
+async function checkDownload(page, front, { imaging, outDir, deviceId, photoSize, fixture }) {
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), front.locator('a.frame-dl').click()]);
   const name = download.suggestedFilename();
   const failure = await download.failure();
@@ -124,7 +129,7 @@ async function checkDownload(page, front, { imaging, outDir, deviceId, photoSize
   const saved = join(outDir, `${deviceId}-download-${name}`);
   await download.saveAs(saved);
   const bytes = await readFile(saved);
-  const info = await imaging.inspect(bytes, CHEST);
+  const info = await imaging.inspect(bytes, fixture.chest);
   const detail = { name, file: saved, bytes: bytes.length, type: info.type, width: info.width, height: info.height, chestLuma: info.patchLuma };
   const ext = name.split('.').pop();
   const extType = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[ext];
@@ -239,6 +244,8 @@ async function shopperPath(page, { step, shot, ctx, record }) {
     return waitForTryOn(page, ctx.tryOnTimeoutMs);
   });
   await shot('result');
+  const { lockCaption } = ctx.fixture;
+  if (lockCaption) await step('the photo shows the size (hem lock caption)', () => checkCaption(settled.caption, lockCaption));
   record.download = await step('download the photo', () => checkDownload(page, settled.front, { ...ctx, deviceId: ctx.device.id }));
   record.axe.push(await step('axe with the result', () => runAxe(page, 'result')));
   if (ctx.device.fixedLayout) await step('the page itself does not scroll', () => noPageScroll(page));
@@ -246,13 +253,13 @@ async function shopperPath(page, { step, shot, ctx, record }) {
 }
 
 /**
- * Runs the path on one device. `ctx`: { browser, device, baseUrl, outDir, imaging, photoPath, photoSize, tryOnTimeoutMs,
- * prepare(context) -> { space, network } (the mocks' logs, null when not mocked) }. Returns the device's part of
- * report.json (never throws for a failed check).
+ * Runs the path on one device. `ctx`: { browser, device, fixture (fixtures.mjs), baseUrl, outDir, imaging, photoPath,
+ * photoSize, tryOnTimeoutMs, prepare(context) -> { space, network } (the mocks' logs, null when not mocked) }. Returns
+ * the device's part of report.json (never throws for a failed check).
  */
 export async function runDevice(ctx) {
   const { browser, device, baseUrl, outDir } = ctx;
-  const record = { id: device.id, label: device.label, browser: device.browser, space: device.space, ok: false, steps: [], screenshots: [], axe: [] };
+  const record = { id: device.id, label: device.label, browser: device.browser, fixture: ctx.fixture.id, space: device.space, ok: false, steps: [], screenshots: [], axe: [] };
   const context = await browser.newContext({ ...device.options, acceptDownloads: true, locale: 'en-US', timezoneId: 'America/Los_Angeles' });
   context.setDefaultTimeout(15_000);
   const mocks = await ctx.prepare(context);

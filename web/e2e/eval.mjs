@@ -1,22 +1,29 @@
 #!/usr/bin/env node
 // The measurements behind `npm run eval` (repo root: evals/run.mjs) that need the web app's own code: the sizing sweep
 // (src/eval/sizingSweep.ts, in Node through vite) and the photo scores (src/eval/photoEval.ts, in headless Chromium on
-// vite dev, where the pose model and the hem lock run as they do in the app), on verify's fixtures and outfit.
+// vite dev, where the pose model and the hem lock run as they do in the app), on verify's fixtures (e2e/lib/fixtures.mjs:
+// `photo` = the seated one, with the drawn standing photo; `standing` = the standing one) and outfit.
 //
-//   node e2e/eval.mjs --out <file.json>     one JSON object { sizing, photo, page }; exit 0 when both ran, 2 if not
+//   node e2e/eval.mjs --out <file.json>     one JSON object { sizing, photo, standing, page }; exit 0 when all ran, 2 if not
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
+import { FIXTURES } from './lib/fixtures.mjs';
 import { BODY, IGNORED_CONSOLE, OUTFIT } from './lib/flow.mjs';
 import { startVite } from './lib/vite.mjs';
 
 const WEB_DIR = fileURLToPath(new URL('..', import.meta.url));
 /** An empty page served by vite dev (not built), so the app's modules load from vite exactly as the app's do. */
 const PAGE_PATH = 'e2e/eval-page.html';
-/** The pose model's first load (WASM + 5.8 MB) and two hem locks; a few seconds on a laptop. */
+/** The pose model's first load (WASM + 5.8 MB) and two hem locks per fixture; a few seconds on a laptop. */
 const PHOTO_TIMEOUT_MS = 120_000;
+/** What each fixture's try-on wears: the seated one both garments, the standing one the top pass alone. */
+const SCORED = [
+  { key: 'photo', fixture: FIXTURES.seated, bottom: true, drawn: true },
+  { key: 'standing', fixture: FIXTURES.standing, bottom: false, drawn: false },
+];
 
 async function sizing(server) {
   const [{ parseCatalog }, { sizingSweep }] = await Promise.all([server.ssrLoadModule('/src/catalog/types.ts'), server.ssrLoadModule('/src/eval/sizingSweep.ts')]);
@@ -36,28 +43,35 @@ function watch(page) {
   return seen;
 }
 
-async function photo(baseUrl) {
+/** photoEval on one fixture in `page`, given PHOTO_TIMEOUT_MS (page.evaluate has no timeout of its own). */
+async function scoreFixture(page, { fixture, bottom, drawn }) {
+  const input = {
+    person: `/e2e/fixtures/${fixture.person}`,
+    result: `/e2e/fixtures/${fixture.result}`,
+    top: { name: OUTFIT.top.name, colour: OUTFIT.top.color },
+    ...(bottom ? { bottom: { name: OUTFIT.bottom.name, colour: OUTFIT.bottom.color } } : {}),
+    heightCm: Number(BODY.heightCm),
+    weightKg: Number(BODY.weightKg),
+    drawn,
+  };
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`the photo scores (${fixture.id}) took over ${PHOTO_TIMEOUT_MS / 1000} s`)), PHOTO_TIMEOUT_MS);
+  });
+  const scored = page.evaluate(async (args) => (await import('/src/eval/photoEval.ts')).photoEval(args), input);
+  return Promise.race([scored, timeout]).finally(() => clearTimeout(timer));
+}
+
+/** Every fixture's scores, one after another in one page (the pose model loads once): { photo, standing, page }. */
+async function photos(baseUrl) {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
     const seen = watch(page);
     await page.goto(`${baseUrl}${PAGE_PATH}`);
-    const input = {
-      person: '/e2e/fixtures/person.png',
-      result: '/e2e/fixtures/space-result.jpg',
-      top: { name: OUTFIT.top.name, colour: OUTFIT.top.color },
-      bottom: { name: OUTFIT.bottom.name, colour: OUTFIT.bottom.color },
-      heightCm: Number(BODY.heightCm),
-      weightKg: Number(BODY.weightKg),
-    };
-    // page.evaluate has no timeout of its own: a pose model or hem lock that never settles must still end the run
-    let timer;
-    const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`the photo scores took over ${PHOTO_TIMEOUT_MS / 1000} s`)), PHOTO_TIMEOUT_MS);
-    });
-    const scored = page.evaluate(async (args) => (await import('/src/eval/photoEval.ts')).photoEval(args), input);
-    const result = await Promise.race([scored, timeout]).finally(() => clearTimeout(timer));
-    return { result, page: seen };
+    const scores = {};
+    for (const s of SCORED) scores[s.key] = await scoreFixture(page, s);
+    return { ...scores, page: seen };
   } finally {
     await browser.close();
   }
@@ -68,8 +82,8 @@ async function main() {
   if (!values.out) throw new Error('--out <file.json> is required');
   const app = await startVite(WEB_DIR);
   try {
-    const [sweep, shot] = await Promise.all([sizing(app.server), photo(app.url)]);
-    await writeFile(values.out, `${JSON.stringify({ sizing: sweep, photo: shot.result, page: shot.page }, null, 2)}\n`);
+    const [sweep, shot] = await Promise.all([sizing(app.server), photos(app.url)]);
+    await writeFile(values.out, `${JSON.stringify({ sizing: sweep, ...shot }, null, 2)}\n`);
   } finally {
     await app.close();
   }
