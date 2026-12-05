@@ -1,7 +1,8 @@
 // The sizing sweep behind `npm run eval`: the shipped size pick, advice and fit card over every catalog item x the
 // quality audit's body grid (docs/quality-audit.md: 155-200 cm every 5 cm x BMI 17-35 every 2, height and weight only,
 // so every other measurement is the ANSUR estimate). Counts what must never happen (the eval fails if any count rises)
-// and how often a 1-SD error in the estimate would change the size (a capability: only better measurements lower it).
+// and how often a 1-SD error in the estimate would change the size (information, no target: only better measurements
+// lower it, and the "Between S and M" count is what's gated).
 import { EMPTY_PROFILE, fitPrefs, sizingBody, type FitPref, type Profile, type SizingBody } from '../body/profile';
 import type { CatalogItem } from '../catalog/types';
 import { fitCard } from '../fit/fitCard';

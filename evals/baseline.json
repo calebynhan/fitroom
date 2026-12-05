@@ -1,7 +1,7 @@
 {
   "//": "npm run eval fails when a gated metric is worse than this. Rewrite with `npm run eval -- --update-baseline`, only for a change that is meant.",
-  "updatedAt": "2026-12-05T01:03:48.375Z",
-  "commit": "e58e173",
+  "updatedAt": "2026-12-05T03:57:07.299Z",
+  "commit": "1c4c33c",
   "metrics": {
     "tests.web.failed": 0,
     "tests.web.passed": 213,
@@ -23,8 +23,6 @@
     "width.drawn.sideErrorCm": 0.22,
     "width.drawn.strayPixels": 0,
     "capability.sizeUpRoomier": 0,
-    "capability.sizeUpRoomier.drawn": 1.27,
-    "capability.flipRate.tops": 0.405,
-    "capability.flipRate.pants": 0.54
+    "capability.sizeUpRoomier.drawn": 1.27
   }
 }

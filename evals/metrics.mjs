@@ -31,6 +31,11 @@ export const METRICS = [
   count('sizing.prefOrder', SWEEP, 'ordered: Close <= Regular <= Relaxed broken', (d) => sizing(d).prefOrder),
   count('sizing.tightInRange', SWEEP, '"tight" with the body inside the size\'s range', (d) => sizing(d).tightInRange),
   count('sizing.mislabelled', SWEEP, '"Between S and M" wrong, missing, or on a typed number', (d) => sizing(d).mislabelled),
+  // No target (2026-12-05): a 1-SD error is 3.2 cm of chest / 4.4 cm of waist against size steps of 6-8 cm / 2.5 cm, so
+  // only a better measurement lowers these (a tape measure: ~1.6 cm SD for 20%). What the shopper is owed, "Between S
+  // and M" whenever it happens, is the gate above.
+  { id: 'sizing.flipRate.tops', group: SWEEP, label: 'a 1-SD error in the estimated chest changes the top size', kind: 'info', format: 'percent', value: (d) => sizing(d).flipRate.tops },
+  { id: 'sizing.flipRate.pants', group: SWEEP, label: 'a 1-SD error in the estimated waist changes the pants size', kind: 'info', format: 'percent', value: (d) => sizing(d).flipRate.pants },
 
   { id: 'tryon.identityDrift', group: PHOTO, label: 'identity drift above the top (mean RGB diff; 0-3 untouched)', kind: 'gate', better: 'lower', tolerance: 0.1, digits: 2, value: (d) => photo(d).top.aboveGarment },
   { id: 'tryon.topColourDE', group: PHOTO, label: 'top colour dE vs UNIQLO swatch (Crew Neck T, Black)', kind: 'gate', better: 'lower', tolerance: 0.1, digits: 2, value: (d) => photo(d).top.colourDE },
@@ -44,8 +49,6 @@ export const METRICS = [
 
   { id: 'capability.sizeUpRoomier', group: CAPS, label: 'size up looks roomier: photo width gain / chart gain', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => photo(d).roomier.ratio ?? null },
   { id: 'capability.sizeUpRoomier.drawn', group: CAPS, label: 'size up looks roomier, drawn standing photo (sides visible)', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => photo(d)?.drawn?.roomier.ratio ?? null },
-  { id: 'capability.flipRate.tops', group: CAPS, label: 'size flips with a 1-SD estimate error: tops', kind: 'capability', better: 'lower', target: 0.2, format: 'percent', value: (d) => sizing(d).flipRate.tops },
-  { id: 'capability.flipRate.pants', group: CAPS, label: 'size flips with a 1-SD estimate error: pants', kind: 'capability', better: 'lower', target: 0.2, format: 'percent', value: (d) => sizing(d).flipRate.pants },
 ];
 
 /** { id: value } for every metric; a value that can't be read (a step's output is missing a field) is null. */

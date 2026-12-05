@@ -725,7 +725,8 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # fixtures, vs evals/baseline.json: a table; exit 1 if a gated metric is worse. The
                                    # width lock on a drawn standing photo (web/src/eval/widthScene.ts) is gated (side
                                    # error, stray pixels). Capabilities are recorded and never fail: size up looks
-                                   # roomier (fixture; drawn photo), size flips within 1 SD. Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
+                                   # roomier (fixture; drawn photo). How often a 1-SD error in the estimate changes the size
+                                   # is shown as information, no target (only a measurement lowers it; "Between S and M" is gated). Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
                                    # only for a change that is meant: refused while a failure count isn't 0 or a gate is
                                    # worse, unless named (`--accept-worse <id>,<id>`)
 
