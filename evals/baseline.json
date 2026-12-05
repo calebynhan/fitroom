@@ -1,14 +1,14 @@
 {
   "//": "npm run eval fails when a gated metric is worse than this. Rewrite with `npm run eval -- --update-baseline`, only for a change that is meant.",
-  "updatedAt": "2026-12-05T03:57:07.299Z",
-  "commit": "1c4c33c",
+  "updatedAt": "2026-12-05T22:33:30.900Z",
+  "commit": "03e2fac",
   "metrics": {
     "tests.web.failed": 0,
-    "tests.web.passed": 213,
+    "tests.web.passed": 238,
     "tests.locks.failed": 0,
     "tests.locks.passed": 42,
     "tests.root.failed": 0,
-    "tests.root.passed": 276,
+    "tests.root.passed": 279,
     "sizing.cases": 3400,
     "sizing.noAnswer": 0,
     "sizing.badCells": 0,
@@ -20,9 +20,16 @@
     "tryon.topColourDE": 7.03,
     "tryon.landmarks": 1,
     "tryon.pageErrors": 0,
+    "standing.identityDrift": 0.27,
+    "standing.topColourDE": 3.36,
+    "standing.landmarks": 1,
+    "standing.hemLocked": 2,
+    "standing.sleevesLocked": 2,
     "width.drawn.sideErrorCm": 0.22,
     "width.drawn.strayPixels": 0,
     "capability.sizeUpRoomier": 0,
-    "capability.sizeUpRoomier.drawn": 1.27
+    "capability.sizeUpRoomier.drawn": 1.27,
+    "capability.sizeUpRoomier.standing": 0.14,
+    "capability.widthLock.standing": 0
   }
 }

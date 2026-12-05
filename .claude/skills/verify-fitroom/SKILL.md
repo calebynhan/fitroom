@@ -13,13 +13,14 @@ real app in real browsers, and the eval holds the numbers (sizing, try-on scores
 
     cd web && npm run verify
 
-About a minute. It starts vite dev itself and runs the shopper's path at 1440 px (Chromium), iPhone 13 (WebKit) and
-Pixel 7 (Chromium): front photo, 178 cm / 72 kg, black Crew Neck T-Shirt + beige Ultra Stretch Pants, try-on (the Space
-mocked), Download, axe on the start page and the result, console errors, and at 1440 px that the page itself doesn't
+About two minutes. It starts vite dev itself and runs the shopper's path at 1440 px (Chromium), iPhone 13 (WebKit) and
+Pixel 7 (Chromium), once with each fixture (web/e2e/lib/fixtures.mjs: the seated photo, then the standing one, whose
+result caption must say the hem and sleeves are at the size; `--fixtures seated` for one): front photo, 178 cm / 72 kg,
+black Crew Neck T-Shirt + beige Ultra Stretch Pants, try-on (the Space mocked), Download, axe on the start page and the result, console errors, and at 1440 px that the page itself doesn't
 scroll. It needs no network: Google Fonts and drawn stand-ins for UNIQLO's product photos (a flat tee, sweater or pair
 of pants in the colourway's colour) come from e2e/fixtures/network/, and any other request outside localhost is refused
 and counted as a failure. Exit 0 = pass, 1 = a check failed, 2 = it couldn't run. The last line names the folder:
-`PASS: 3/3 devices · evidence/<time>/report.json`.
+`PASS: 6/6 devices · evidence/<time>/report.json`.
 
 Then, from the repo root:
 
@@ -28,8 +29,9 @@ Then, from the repo root:
 Under 10 s. It runs every vitest suite (web, and api + scripts + evals), the sizing sweep (the shipped size pick and
 fit card over 34 items x the audit's 100 bodies) and metrics.ts on verify's fixtures, compares each number with
 evals/baseline.json and prints a table. Exit 0 = nothing gated is worse, 1 = something is, 2 = it couldn't run.
-Capabilities ("size up looks roomier", on the fixture and the drawn standing photo) are recorded with their targets and
-never fail; say in the PR if one moved. Information rows ("a 1-SD error changes the size", tops and pants) are shown
+Capabilities ("size up looks roomier" on the seated fixture, the drawn standing photo and the real standing try-on; the
+width lock setting the standing try-on's sides) are recorded with their targets and never fail; say in the PR if one
+moved. Information rows ("a 1-SD error changes the size", tops and pants) are shown
 without a target or a comparison: only a better body measurement lowers them, and "Between S and M" is gated instead. What each metric is and which way is better: evals/metrics.mjs.
 
 - A WORSE row is a regression: fix the code. Only when the change is meant to move that number (a test removed on
@@ -47,9 +49,12 @@ without a target or a comparison: only a better body measurement lowers them, an
 
 Open every one with the Read tool, not just report.json: `web/evidence/<time>/<device>-NN-<step>.png` for desktop,
 iphone13 and pixel7 (start, photo, measurements, outfit, developing, result; the phones also result-full-page), and
-`<device>-download-fitroom-front.jpg`. Check that:
+`<device>-download-fitroom-front.jpg`; the standing fixture's are `<device>-standing-NN-<step>.png` and
+`<device>-standing-download-fitroom-front.jpg`. Check that:
 
 - the result is the shopper's own photo (same face, pose and background) wearing the black tee and beige trousers;
+- on the standing photo, the hem and sleeve ends sit where the caption's size puts them, with no step, smear or band
+  at their edges (enlarge the download around them: at full size an artifact a few pixels wide is easy to miss);
 - the right item, colour and size are selected (product photos are the drawn stand-ins: the garment's shape in that
   colour), and captions, notes and errors read correctly;
 - nothing is cut off, overlapping, unstyled or blank (images still loading, empty space to scroll into);
@@ -81,10 +86,10 @@ failed step also leaves `<device>-NN-failed-<step>.png` showing where it stopped
 In the PR body (and in your reply to the user, instead of just "done"):
 
     ## Evidence
-    `npm run verify`: PASS 3/3 devices (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium), exit 0
+    `npm run verify`: PASS 6/6 (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium; seated + standing), exit 0
     Evidence: web/evidence/<time>/ (report.json, screenshots, downloads)
     Screenshots read: <one line on what they show, and anything that looked off>
-    `npm run eval`: PASS, none worse than baseline; capabilities <roomier x.xx, drawn x.xx> (exit 0)
+    `npm run eval`: PASS, none worse than baseline; capabilities <roomier x.xx, drawn x.xx, standing x.xx, width n/2> (exit 0)
     Eval evidence: evals/evidence/<time>/ (table.txt, report.json, logs)
 
 Both evidence folders are gitignored, so the paths are local to the machine that ran them. When the change is visual, say which
@@ -92,7 +97,7 @@ screenshots show it (attach them to the PR on GitHub when you can).
 
 ## The real Space
 
-`npm run verify:live` runs the first device against the real FASHN Space: it uploads e2e/fixtures/person.png to a
+`npm run verify:live` runs the first device with the seated photo against the real FASHN Space: it uploads e2e/fixtures/person.png to a
 public Space that keeps uploads, and spends 2 of the network's ~3 free GPU passes a day. Run it only when the change
 touches the Space integration (tryon/space.ts, @gradio/client, what is sent or how results come back) or the user
 asks; say so before running it.
