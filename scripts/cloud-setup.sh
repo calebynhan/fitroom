@@ -56,5 +56,6 @@ fi
 grep -E "downloaded to|is already installed" "$LOGS/browsers.log" || tail -n 5 "$LOGS/browsers.log"
 
 step "done"
-ls "$CACHE/ms-playwright" "$CACHE/tlaplus"
+# the cloud image sets PLAYWRIGHT_BROWSERS_PATH (/opt/pw-browsers): list where the browsers actually went
+ls "${PLAYWRIGHT_BROWSERS_PATH:-$CACHE/ms-playwright}" "$CACHE/tlaplus"
 java -version 2>&1 | head -n 1
