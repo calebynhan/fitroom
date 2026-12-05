@@ -196,6 +196,8 @@ async function openApp(page, baseUrl) {
   await page.goto(baseUrl, { waitUntil: 'load' });
   await page.locator('#outfit .product-name').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
+  // and painted: WebKit once returned a fully transparent start screenshot with the page laid out but no frame drawn
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
 async function addPhoto(page, photoPath) {
