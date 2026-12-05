@@ -32,7 +32,8 @@ pass. A pass on a model that no longer describes the code proves nothing.
 
 ## Run it
 
-    npm run formal        # repo root, ~20 s; Java 11+; downloads TLC (pinned in check.sh) once into formal/.tools/
+    npm run formal        # repo root, ~20 s; Java 11+; TLC (pinned in check.sh) from ~/.cache/tlaplus/ when there
+                          # (the cloud setup script puts it there), else downloaded once into formal/.tools/
 
 It runs TLC on formal/tryon/TryOnRun.tla six times and prints one row per case, with what it expected and got
 (`pass`, or the property TLC found violated):

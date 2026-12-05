@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Model-checks the try-on run (formal/tryon/TryOnRun.tla) with TLC: the code as it is, and one broken variant per guard,
 # each of which must fail (a check never seen failing proves nothing).
-# Usage (repo root): npm run formal     Needs Java 11+; downloads TLC once into formal/.tools/ (gitignored).
+# Usage (repo root): npm run formal     Needs Java 11+; uses the TLC jar in ~/.cache/tlaplus/ when there (the cloud
+# environment's setup script puts it there), else downloads it once into formal/.tools/ (gitignored).
 # Output, counterexamples included: formal/tryon/out/<case>.out (gitignored).
 set -euo pipefail
 
@@ -12,6 +13,8 @@ TLC_VERSION="v1.7.4" # the last stable release (Aug 2024); v1.8.0 is a rolling p
 TLC_URL="https://github.com/tlaplus/tlaplus/releases/download/$TLC_VERSION/tla2tools.jar"
 TLC_SHA256="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" # tla2tools.jar of v1.7.4
 JAR="$TOOLS/tla2tools-$TLC_VERSION.jar"
+SHARED_JAR="${XDG_CACHE_HOME:-$HOME/.cache}/tlaplus/tla2tools-$TLC_VERSION.jar"
+[[ -f "$JAR" || ! -f "$SHARED_JAR" ]] || JAR="$SHARED_JAR"
 
 command -v java >/dev/null || { echo "Java 11+ is needed (macOS: brew install openjdk@17)." >&2; exit 2; }
 mkdir -p "$TOOLS" "$OUT"
@@ -20,7 +23,7 @@ if [[ ! -f "$JAR" ]]; then
   curl -fsSL -o "$JAR.part" "$TLC_URL"
   mv "$JAR.part" "$JAR"
 fi
-actual="$(shasum -a 256 "$JAR" | cut -d' ' -f1)"
+actual="$( (sha256sum "$JAR" 2>/dev/null || shasum -a 256 "$JAR") | cut -d' ' -f1)"
 if [[ -z "$TLC_SHA256" ]]; then
   echo "warning: TLC_SHA256 is not pinned in check.sh; this jar is $actual" >&2
 elif [[ "$actual" != "$TLC_SHA256" ]]; then
