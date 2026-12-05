@@ -10,3 +10,8 @@ __pycache__/
 
 # web/e2e/verify.mjs output (screenshots, downloads, report.json)
 evidence/
+
+# TLC (formal/tryon/check.sh): the downloaded jar, its output and any trace specs it writes
+formal/.tools/
+formal/**/out/
+formal/**/*_TTrace_*
