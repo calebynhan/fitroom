@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { STAND_IN_BACKDROP } from './stand-ins.mjs';
 
 const TOOLS = fileURLToPath(new URL('./image-tools.browser.js', import.meta.url));
 
@@ -17,7 +18,7 @@ export function sniffImage(bytes) {
 
 /**
  * Starts the helper with the shopper's photo and the finished try-on. Returns { answer(bytes), inspect(bytes, patch),
- * close() }; `answer` is what the mocked Space sends back for a person image.
+ * drawStandIn(spec), close() }; `answer` is what the mocked Space sends back for a person image.
  */
 export async function startImaging({ personPath, resultPath }) {
   const [person, result] = await Promise.all([readFile(personPath), readFile(resultPath)]);
@@ -50,6 +51,11 @@ export async function startImaging({ personPath, resultPath }) {
         if (!type) return { type: null };
         const out = await page.evaluate((args) => window.fitroomImageTools.inspect(args), { b64: bytes.toString('base64'), type, patch });
         return { type, ...out };
+      },
+      /** A drawn stand-in for a product photo (stand-ins.mjs standInSpec) as JPEG bytes. */
+      async drawStandIn(spec) {
+        const { b64 } = await page.evaluate((args) => window.fitroomImageTools.drawStandIn(args), { ...spec, backdrop: STAND_IN_BACKDROP });
+        return Buffer.from(b64, 'base64');
       },
       close: () => browser.close(),
     };

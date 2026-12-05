@@ -714,12 +714,19 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     vercel logs <deployment-url>   # function errors
     npm run catalog                # rebuild web/public/catalog.json from UNIQLO (~20 s; --dry-run, --per-shape N)
     npm run icons                  # re-render the home-screen icons from web/public/favicon.svg (needs Playwright)
+    scripts/cloud-setup.sh         # not run here: the claude.ai/code environment's Setup script (paste it there; Playwright's
+                                   # Chromium + WebKit and their libraries, TLC; npm ci is the SessionStart hook's). Allowed
+                                   # domains: cdn.playwright.dev, playwright.download.prss.microsoft.com (+ package managers)
     npm run model-sizes            # UNIQLO's model captions per catalog item -> research/accuracy/data (home connection)
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
     cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium): photo,
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
-                                   # 2026-12-04); evidence (screenshots, downloads, report.json) in web/evidence/<time>/
+                                   # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
+                                   # photos (e2e/lib/stand-ins.mjs; never UNIQLO's own, the repo is public) from
+                                   # e2e/fixtures/network/, anything else outside localhost refused and failed
+                                   # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); evidence
+                                   # (screenshots, downloads, report.json) in web/evidence/<time>/
     cd web && npm run verify:live  # the same, the first device on the real Space (2 of the network's ~3 free passes a day)
     npm run eval                   # (repo root, ~10 s) vitest web + api/scripts/evals, the sizing sweep (shipped pickSize /
                                    # sizeAdvice / fitCard, 34 items x the audit's 100 bodies) and metrics.ts on verify's
@@ -730,6 +737,10 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # is shown as information, no target (only a measurement lowers it; "Between S and M" is gated). Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
                                    # only for a change that is meant: refused while a failure count isn't 0 or a gate is
                                    # worse, unless named (`--accept-worse <id>,<id>`)
+    npm run formal                 # (repo root, < 1 min, Java 11+) TLA+ model check of the try-on run (TLC, pinned, downloaded
+                                   # once): every order of photo changes, Cancel and retries against each await of a run;
+                                   # a replaced photo is never sent or shown, a charged look made a photo. When to run it
+                                   # and how to keep the model in step: .claude/skills/verify-tryon-run/SKILL.md
 
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases, and

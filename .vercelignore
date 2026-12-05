@@ -11,3 +11,5 @@ web/public/models
 web/public/garments
 # Tests are not functions (Vercel turns every file in api/ into one; Hobby allows 12 per deployment).
 api/**/*.test.ts
+# Model checking (formal/): not part of the app
+formal

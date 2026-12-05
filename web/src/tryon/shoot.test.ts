@@ -11,6 +11,21 @@ import { useAllowance } from './allowance';
 import { addSideView, canAddSide, canRetryTryOn, cancelTryOn, forgetPasses, makeTryOnLook, passesNeeded, reachableLooks, retryTryOnView, setBodyFinder, tryOnInput } from './shoot';
 import { SpaceError, type GarmentPhotoType, type TryOnCategory, type TryOnRunner } from './space';
 
+// Something the shopper does while a new photo's hem is worked out (up to 4 s); the hem lock itself is the real one.
+const hemWarm = vi.hoisted(() => ({ during: null as (() => void) | null }));
+vi.mock('./hemShown', async (original) => {
+  const real = await original<typeof import('./hemShown')>();
+  return {
+    ...real,
+    warmHemLock: (...args: Parameters<typeof real.warmHemLock>) => {
+      const during = hemWarm.during;
+      hemWarm.during = null;
+      during?.();
+      return real.warmHemLock(...args);
+    },
+  };
+});
+
 const PHOTO = { dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==', width: 600, height: 900 };
 
 let version = 0;
@@ -47,6 +62,7 @@ const FREE: AccountView = { billing: false, googleClientId: null, freeLooks: 5, 
 
 beforeEach(() => {
   readyState();
+  hemWarm.during = null;
   useLooks.setState({ looks: {}, busy: null, latest: null, remaining: null });
   useAccount.setState({ view: FREE, dialog: null, pending: false }); // paid try-ons off unless a test turns them on
   forgetAdmitted();
@@ -319,6 +335,19 @@ describe('cancel, removed photos and safe retries', () => {
     expect(useLooks.getState().busy).toBeNull();
   });
 
+  it('shows no partial photo of a photo that was replaced while its hem was worked out', async () => {
+    // the top is on, the trousers pass fails, and the shopper swaps the photo during the partial photo's hem lock
+    // (formal/tryon finding F1: the success path checked the photo version after its warm-up; this path didn't)
+    const space = fakeSpace((category) => (category === 'bottoms' ? new SpaceError('Busy.', true) : null));
+    hemWarm.during = () => useApp.getState().setPhoto('front', { ...PHOTO, dataUrl: `${PHOTO.dataUrl}BB` });
+    await makeTryOnLook(space.run);
+    const key = useLooks.getState().latest!;
+    expect(space.passes).toHaveLength(2);
+    expect(hemWarm.during).toBeNull(); // the warm-up ran, and the photo changed during it
+    expect(useLooks.getState().looks[key].views.front).toMatchObject({ kind: 'error', message: 'Stopped: your photos changed.', retryable: false });
+    expect(useLooks.getState().busy).toBeNull();
+  });
+
   it('removing a photo stops a run still using it, and nothing is retried with it', async () => {
     readyState(true);
     const space = heldSpace();
@@ -456,6 +485,13 @@ describe('paid try-ons', () => {
     const space = fakeSpace();
     await makeTryOnLook(space.run);
     expect(space.passes).toHaveLength(0);
+    expect(calls.map((c) => c.action)).toEqual(['charge', 'refund']);
+  });
+
+  it('gives the look back when its only photo was a partial one of a photo replaced before it was shown', async () => {
+    hemWarm.during = () => useApp.getState().setPhoto('front', { ...PHOTO, dataUrl: 'data:image/jpeg;base64,bmV3' });
+    await makeTryOnLook(fakeSpace((category) => (category === 'bottoms' ? new SpaceError('Busy.', true) : null)).run);
+    expect(hemWarm.during).toBeNull();
     expect(calls.map((c) => c.action)).toEqual(['charge', 'refund']);
   });
 
