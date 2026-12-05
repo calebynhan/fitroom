@@ -8,6 +8,13 @@
   the code), then check whether it has come up before: `git log` (`git log --oneline -- <file>`,
   `git log --oneline -S '<code>'`), past PRs (`gh pr list --state all --search '<words>'`), docs/quality-audit.md
   (numbered findings, what was tried) and the Pitfalls table below.
+- **In a cloud session (claude.ai/code):** never run `npm run verify:live`: the Space isn't on the environment's allowed
+  hosts, the anonymous ZeroGPU allowance belongs to a network the session shares, and it uploads the fixture photo to a
+  public Space. `npm run verify` (Space mocked, no network) is the check there; the real Space is checked from a home
+  connection. Finish the change with a pull request opened from the session: the container and both evidence folders
+  go when it ends, so push the branch and put the Evidence block in the PR. `gh pr` is refused there; use `gh api`
+  (`gh api repos/<owner>/<repo>/pulls -f title=... -f head=<branch> -f base=main -F body=@<file>`; past PRs:
+  `gh api -X GET search/issues -f q='repo:<owner>/<repo> is:pr <words>'`).
 
 **What it is:** Shoppers upload three photos of themselves (front, side, left face profile) and their height and weight,
 pick real UNIQLO pieces, get the size to buy, and receive four photoreal shots of themselves wearing the outfit in that
@@ -731,7 +738,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); evidence
                                    # (screenshots, downloads, report.json) in web/evidence/<time>/
     cd web && npm run verify:live  # the same, the first device with the seated photo on the real Space (2 of the
-                                   # network's ~3 free passes a day)
+                                   # network's ~3 free passes a day); never in a cloud session (Rules for every change)
     npm run eval                   # (repo root, ~10 s) vitest web + api/scripts/evals, the sizing sweep (shipped pickSize /
                                    # sizeAdvice / fitCard, 34 items x the audit's 100 bodies) and metrics.ts on verify's
                                    # fixtures (seated; standing: identity, colour, hem and sleeves locked at 2 sizes),
