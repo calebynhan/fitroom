@@ -8,6 +8,7 @@
 import type { Body } from '../photos/body';
 import { changedMask } from './composite';
 import { armOf, lockSleeve, MAX_SIDE_GAP_CM, measureSleeve, predictSleeveEnd, SHORT_SLEEVE_CM, sleeveSkip, type Side, type SleeveMeasure } from './sleeveLock';
+import { lockWidth, measureWidth, planWidth, type WidthBody, type WidthGarment, type WidthPlan, type WidthSkip } from './widthLock';
 
 /** Shoulder-midpoint to hip-midpoint landmark distance / stature (40 standing UNIQLO models, IQR +-1.5%). */
 export const TAU = 0.304;
@@ -73,7 +74,7 @@ export function garmentOf(before: Uint8ClampedArray, after: Uint8ClampedArray, w
 }
 
 /** garmentOf, with what it is made of: the changed mask (row-major) and the predicate. */
-function garmentParts(
+export function garmentParts(
   before: Uint8ClampedArray,
   after: Uint8ClampedArray,
   w: number,
@@ -407,29 +408,32 @@ export interface SleeveMove {
 }
 
 /**
- * The pixels with the top at its size. Sleeves first: their readings are of the image as drawn. Then the hem, whose
- * remap starts under the sleeve ends, so it can't move them (started higher, a 7 cm hem move dragged the sleeve ends
- * down by a size step and slanted them where the arms hang against the body). `hem`, `target`, the sleeve measures and
- * `sleeves.to` are in pixels of the measuring size; the image is 1 / k times that; `cmPx` = cm per measuring pixel.
- * Sleeves stay as drawn when the hem would be left too little garment to remap.
+ * The pixels with the top at its size. Sleeves first: their readings are of the image as drawn. Then the sides
+ * (widthLock.ts), which stop short of the arms. Then the hem, whose remap starts under the sleeve ends, so it can't move
+ * them (started higher, a 7 cm hem move dragged the sleeve ends down by a size step and slanted them where the arms hang
+ * against the body), across the garment as wide as the sides left it. `hem`, `target`, the sleeve measures,
+ * `sleeves.to` and the width plan are in pixels of the measuring size; the image is 1 / k times that; `cmPx` = cm per
+ * measuring pixel. Sleeves stay as drawn when the hem would be left too little garment to remap; without a hem
+ * (`hem` or `target` null: tucked, say) only the sides can move.
  */
 export function applyTopLock(
   data: Uint8ClampedArray,
   W: number,
   H: number,
   body: Body,
-  hem: HemMeasure,
-  target: number,
+  hem: HemMeasure | null,
+  target: number | null,
   k: number,
   cmPx: number,
   sleeves?: { moves: SleeveMove[]; to: number },
+  width?: WidthPlan,
 ): { data: Uint8ClampedArray<ArrayBuffer>; sleeves: boolean } {
   const t = torso(body, W, H);
   let top = t ? t.sh.y + 0.25 * (t.hp.y - t.sh.y) : 0;
   let out = data;
   let done = false;
-  const arms = sleeves ? sleeves.moves.map((m) => ({ m, arm: armOf(body, W, H, m.side) })) : [];
-  if (sleeves && arms.length > 0 && arms.every((a) => a.arm)) {
+  const arms = sleeves && hem && target !== null ? sleeves.moves.map((m) => ({ m, arm: armOf(body, W, H, m.side) })) : [];
+  if (sleeves && hem && target !== null && arms.length > 0 && arms.every((a) => a.arm)) {
     // the lowest row a sleeve end reaches, before or after, across its band; plus 1 cm
     const under =
       Math.max(
@@ -443,11 +447,49 @@ export function applyTopLock(
       done = true;
     }
   }
-  return { data: lockHem(out, W, H, hem.row / k, target / k, hem.x0 / k, hem.x1 / k, top, handLimits(body, W, H, cmPx * k)), sleeves: done };
+  if (width) out = lockWidth(out, W, H, width, k);
+  if (!hem || target === null) return { data: out === data ? new Uint8ClampedArray(data) : (out as Uint8ClampedArray<ArrayBuffer>), sleeves: false };
+  const [x0, x1] = width ? widenedHem(hem, width) : [hem.x0, hem.x1];
+  return { data: lockHem(out, W, H, hem.row / k, target / k, x0 / k, x1 / k, top, handLimits(body, W, H, cmPx * k)), sleeves: done };
 }
 
-/** `sleeves`: both short sleeves were moved to the size too. `width`, `height`: the photo's size in pixels. */
-export type HemLock = { image: string; movedCm: number; sleeves: boolean; width: number; height: number } | { skipped: SkipReason };
+/** The hem's columns once the sides have moved: each end moves with its side's row at the hem, if that side reached it. */
+function widenedHem(hem: HemMeasure, width: WidthPlan): [number, number] {
+  const at = (dir: -1 | 1) => {
+    const near = width.rows.filter((r) => r.dir === dir && Math.abs(r.y - hem.row) <= 2);
+    return near.length ? near.reduce((a, r) => a + (r.to - r.edge), 0) / near.length : 0;
+  };
+  return [hem.x0 + at(-1), hem.x1 + at(1)];
+}
+
+/** What the top's sides need to be set at a size (widthLock.ts): the body, the size's garment, the size the try-on shows. */
+export interface TopWidth {
+  body: WidthBody;
+  garment: WidthGarment;
+  /** Garment chest (cm) of the size the try-on is taken to show: the chart size. */
+  anchorChestCm: number;
+}
+
+/**
+ * `hem`: the hem was moved (by `movedCm`); `sleeves`: both short sleeves too; `widthCm`: the sides moved by that much
+ * each (+ = wider; null = left as drawn, `widthSkip` says why). `width`, `height`: the photo's size in pixels. Skipped
+ * only when nothing moved; `skipped` is then the hem's reason.
+ */
+export type HemLock =
+  | {
+      image: string;
+      /** The hem moved to the size (false: only the sides were set, the hem stays as drawn for `hemSkip`). */
+      hem: boolean;
+      hemSkip?: SkipReason;
+      movedCm: number;
+      sleeves: boolean;
+      /** Each side's move, cm (+ = wider); 0 = the chart size's width already; null = the sides stay as drawn (`widthSkip`). */
+      widthCm: number | null;
+      widthSkip?: WidthSkip;
+      width: number;
+      height: number;
+    }
+  | { skipped: SkipReason };
 
 /** A part of the photo, as shares of its width and height; `aspect` = its width / height in pixels. */
 export interface Crop {
@@ -495,7 +537,8 @@ async function pixelsOf(src: string, w: number, h: number): Promise<Uint8Clamped
  * `photo` = the photo the try-on started from, `body` = its landmarks. `measureOn` = where to read the hem the model
  * drew: the photo wearing only the top (the finished one may have trousers in the top's colour under it); same size.
  * `sleeveCm`: the size's sleeve length from the centre back; short sleeves are moved to it as well (sleeveLock.ts), both
- * or neither: one sleeve at the size and one as drawn would look wrong.
+ * or neither: one sleeve at the size and one as drawn would look wrong. `width`: the sides are set at the size too
+ * (widthLock.ts), also when the hem can't be (a tucked top).
  */
 export async function lockTopHem(
   image: string,
@@ -505,6 +548,7 @@ export async function lockTopHem(
   lengthCm: number,
   measureOn = image,
   sleeveCm?: number,
+  width?: TopWidth,
 ): Promise<HemLock> {
   const bmp = await createImageBitmap(await (await fetch(image)).blob());
   const [W, H] = [bmp.width, bmp.height];
@@ -515,11 +559,26 @@ export async function lockTopHem(
   const target = predictHemRow(body, w, h, statureCm, lengthCm);
   const cmPx = cmPerPx(body, w, h, statureCm);
   const hem = measureHem(before, after, w, h, body);
-  const skip = skipReason(body, w, h, hem, target, cmPx);
-  if (skip) return { skipped: skip };
-  if (measureOn !== image && !sameHem(before, after, await pixelsOf(image, w, h), w, h, body, hem!, cmPx!)) return { skipped: 'redrawn' };
+  let skip = skipReason(body, w, h, hem, target, cmPx);
+  if (!skip && measureOn !== image && !sameHem(before, after, await pixelsOf(image, w, h), w, h, body, hem!, cmPx!)) skip = 'redrawn';
+  const hemOk = skip === null;
+  // the sides, read on the photo wearing only the top, above its hem: where the hem can be read, or the top is tucked,
+  // or the hem can't be moved for the hands or the distance; not where there's no hem to stop at or it was redrawn
+  let widthPlan: WidthPlan | undefined;
+  let widthSkip: WidthSkip | undefined;
+  if (width) {
+    if (hemOk || skip === 'tucked' || skip === 'too far' || skip === 'hands') {
+      const measure = measureWidth(before, after, w, h, body, cmPx!, hemOk ? hem!.row : undefined);
+      const wp = planWidth(measure, body, w, h, cmPx, width.body, width.garment, width.anchorChestCm);
+      if ('skipped' in wp) widthSkip = wp.skipped;
+      else widthPlan = wp;
+    } else widthSkip = skip === 'redrawn' ? 'redrawn' : skip === 'no hem' ? 'no hem' : 'no landmarks';
+  }
+  // 'same width': the sides are already where the size puts them (the chart size itself): set, nothing to move
+  const widthSet = Boolean(widthPlan) || widthSkip === 'same width';
+  if (!hemOk && !widthSet) return { skipped: skip! };
   let plan: { moves: SleeveMove[]; to: number } | undefined;
-  const garment = sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM ? garmentOf(before, after, w, h, body) : null;
+  const garment = hemOk && sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM ? garmentOf(before, after, w, h, body) : null;
   if (garment && sleeveCm !== undefined) {
     const to = predictSleeveEnd(statureCm, sleeveCm, cmPx!);
     const centre = (body[11].x + body[12].x + body[23].x + body[24].x) / 4;
@@ -532,12 +591,22 @@ export async function lockTopHem(
     // both readable, and agreeing with each other: a tee's sleeves end at about the same place
     if (left && right && Math.abs(left.measure.end - right.measure.end) * cmPx! <= MAX_SIDE_GAP_CM) plan = { moves: [left, right], to };
   }
-  const { data: locked, sleeves } = applyTopLock(await pixelsOf(image, W, H), W, H, body, hem!, target!, k, cmPx!, plan);
+  const { data: locked, sleeves } = applyTopLock(await pixelsOf(image, W, H), W, H, body, hemOk ? hem : null, hemOk ? target : null, k, cmPx!, plan, widthPlan);
   const c = new OffscreenCanvas(W, H);
   c.getContext('2d')!.putImageData(new ImageData(locked, W, H), 0, 0);
   const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { image: `data:image/jpeg;base64,${btoa(binary)}`, movedCm: Math.round((target! - hem!.row) * cmPx! * 10) / 10, sleeves, width: W, height: H };
+  return {
+    image: `data:image/jpeg;base64,${btoa(binary)}`,
+    hem: hemOk,
+    ...(hemOk ? {} : { hemSkip: skip! }),
+    movedCm: hemOk ? Math.round((target! - hem!.row) * cmPx! * 10) / 10 : 0,
+    sleeves,
+    widthCm: widthPlan ? widthPlan.movedCm : widthSet ? 0 : null,
+    ...(widthSkip && !widthSet ? { widthSkip } : {}),
+    width: W,
+    height: H,
+  };
 }

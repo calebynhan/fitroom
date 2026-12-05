@@ -117,11 +117,12 @@ async function run(): Promise<void> {
           for (const size of ['S', 'M', 'L'].filter((z) => item.sizeChart![z]?.garment?.lengthCm)) {
             const g = item.sizeChart[size].garment!;
             const lock = await lockTopHem(shown, person.dataUrl, body, stature, g.lengthCm!, shown, g.sleeveCm);
-            row.locks = { ...row.locks, [size]: 'skipped' in lock ? lock.skipped : `${lock.movedCm}${lock.sleeves ? ' + sleeves' : ''}` };
+            const parts = 'skipped' in lock ? '' : `${lock.hem ? `${lock.movedCm}` : `hem as drawn (${lock.hemSkip})`}${lock.sleeves ? ' + sleeves' : ''}${lock.widthCm ? `, sides ${lock.widthCm}` : ''}`;
+            row.locks = { ...row.locks, [size]: 'skipped' in lock ? lock.skipped : parts };
             lockCells.push(
               'skipped' in lock
                 ? `${size}: left as drawn (${lock.skipped})`
-                : `<img src="${lock.image}" height="180"><br>${size}: hem ${lock.movedCm > 0 ? '+' : ''}${lock.movedCm} cm${lock.sleeves ? ', sleeves at size' : ', sleeves as drawn'}`,
+                : `<img src="${lock.image}" height="180"><br>${size}: ${lock.hem ? `hem ${lock.movedCm > 0 ? '+' : ''}${lock.movedCm} cm` : `hem as drawn (${lock.hemSkip})`}${lock.sleeves ? ', sleeves at size' : ', sleeves as drawn'}${lock.widthCm ? `, sides ${lock.widthCm > 0 ? '+' : ''}${lock.widthCm} cm` : ''}`,
             );
           }
         }

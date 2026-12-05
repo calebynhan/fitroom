@@ -3,11 +3,11 @@ import { VIEW_LABEL, type SizeCompare, type View } from '@api/look';
 import { fitPrefs, sizingBody } from '../body/profile';
 import { colorLabel, productImage, type CatalogItem, type Slot } from '../catalog/types';
 import { fitCard, formatLength } from '../fit/fitCard';
-import { formatSize, sizeAdvice, sizeDelta, sizePair } from '../fit/sizing';
+import { formatSize, pickSize, sizeAdvice, sizeDelta, sizePair } from '../fit/sizing';
 import { cancelShots, engineViews, retryShot, TRY_ON, useShotInput, type ShotInput } from '../look/engine';
 import { canCompare, shootCompare } from '../look/shoot';
 import { useLookInput } from '../look/useLookInput';
-import { HEM_LOCK, lockedParts, shownNow, SLEEVE_LOCK, useHemAt, useShown, type HemResult } from '../tryon/hemShown';
+import { HEM_LOCK, lockedParts, shownNow, SLEEVE_LOCK, useHemAt, useShown, WIDTH_LOCK, type HemResult } from '../tryon/hemShown';
 import { SPACE_PAGE } from '../tryon/space';
 import { useAccount } from '../account/store';
 import { doneCount, useLooks, type Look, type ViewState } from '../state/looks';
@@ -202,6 +202,25 @@ function CompareBlock({ look, slot, compare, shotSize }: { look: Look; slot: Slo
   );
 }
 
+const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]);
+
+/** "Your size": what the photo shows of the size, by which locks are on (tryon/hemShown.ts). */
+function sizeNote(): string {
+  const look = "The photo shows the look and colour, drawn from UNIQLO's photo";
+  if (!HEM_LOCK) return `${look}; it looks the same in every size.`;
+  const moved = ["the top's hem", SLEEVE_LOCK && "a T-shirt's sleeve ends", WIDTH_LOCK && 'the sides where they can be seen'].filter(Boolean) as string[];
+  const drawn = [!WIDTH_LOCK && 'width', !SLEEVE_LOCK && 'sleeves'].filter(Boolean) as string[];
+  const width = WIDTH_LOCK ? ' The try-on is taken as your chart size; other sizes are wider or narrower by the chart.' : '';
+  return `${look}. ${listed(moved).replace(/^t/, 'T')} are moved to where your size puts them on you, from your height (give or take 3 cm; the caption says which).${width}${drawn.length ? ` Its ${listed(drawn)} ${drawn.length > 1 ? 'are' : 'is'} as drawn, the same in every size.` : ''}`;
+}
+
+/** The note under the photos: which parts of the size the photo shows. */
+function shownOfSize(): string {
+  if (!HEM_LOCK) return ', not in your size';
+  const parts = ["the top's length", SLEEVE_LOCK && "a T-shirt's sleeve length", WIDTH_LOCK && 'the width where the sides can be seen'].filter(Boolean) as string[];
+  return `; of your size, only ${listed(parts)} ${parts.length > 1 ? 'are' : 'is'} shown`;
+}
+
 type Locked = Extract<HemResult, { image: string }>;
 
 /** One size of the comparison: the front photo with the hem at that size, cropped to the part that shows the length. */
@@ -228,38 +247,55 @@ function HemTile({ result, size, tag, alt }: { result: Locked | 'pending'; size:
 }
 
 /**
- * The same try-on photo twice: the top's hem at the size on screen and at the other size of the fit card. Both come
- * from the one GPU pass (tryon/hemShown.ts), so the comparison is free; only the length differs, by the chart. Nothing
- * when the hem can't be set honestly for both (left as drawn) or the two sizes are the same length.
+ * The same try-on photo twice: the top at the size on screen and at the other size of the fit card, its hem, short
+ * sleeves and sides set at each (tryon/hemShown.ts). Both come from the one GPU pass, so the comparison is free; only
+ * what the chart changes differs. Nothing when neither the length nor the width can be shown differing honestly for
+ * both (left as drawn, or the same).
  */
 function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem; size: string; other: string }) {
   const units = useApp((s) => s.profile.units);
+  const profile = useApp((s) => s.profile);
   const withSleeves = [useHemAt(look, size), useHemAt(look, other)] as const;
+  const isLocked = (r: HemResult | 'pending' | null): r is Locked => r !== null && r !== 'pending' && 'image' in r;
   // sleeves count only when both photos can have them at their size: one moved and one as drawn would mislead (the
   // bigger size with the shorter sleeves), so otherwise both show the hem alone
-  const made = withSleeves.every((r) => r !== null && r !== 'pending' && 'image' in r);
-  const sleeves = made && withSleeves.every((r) => r !== null && r !== 'pending' && 'image' in r && r.sleeves);
+  const made = withSleeves.every(isLocked);
+  const sleeves = made && withSleeves.every((r) => isLocked(r) && r.sleeves);
   // the hem-alone pair only when both photos were made and exactly one has its sleeves set: when neither has (a
   // sweater, sleeves as drawn) the first pair already is the hem alone, and a skipped lock has nothing to show
-  const mixed = made && !sleeves && withSleeves.some((r) => r !== null && r !== 'pending' && 'image' in r && r.sleeves);
+  const mixed = made && !sleeves && withSleeves.some((r) => isLocked(r) && r.sleeves);
   const hemOnly = [useHemAt(look, mixed ? size : null, false), useHemAt(look, mixed ? other : null, false)] as const;
   const [mine, theirs] = mixed ? hemOnly : withSleeves;
-  const delta = sizeDelta(item, size, other)?.lengthCm;
-  // under 1 cm the two photos look the same (and "0 in longer" in inches): nothing to compare
-  if (!delta || Math.abs(delta) < 1 || mine === null || theirs === null) return null;
+  if (mine === null || theirs === null) return null;
   if ((mine !== 'pending' && 'skipped' in mine) || (theirs !== 'pending' && 'skipped' in theirs)) return null;
-  const how = `${formatLength(Math.abs(delta), units)} ${delta > 0 ? 'longer' : 'shorter'}`;
-  const parts = lockedParts({ sleeves });
+  const delta = sizeDelta(item, size, other)?.lengthCm;
+  // under 1 cm the two photos look the same (and "0 in longer" in inches): no length to compare
+  const pending = mine === 'pending' || theirs === 'pending';
+  const length = Boolean(delta && Math.abs(delta) >= 1) && (pending || (mine.hem && theirs.hem));
+  const wider = !pending && mine.widthCm !== null && theirs.widthCm !== null ? 2 * (theirs.widthCm - mine.widthCm) : null;
+  const width = wider !== null && Math.abs(wider) >= 0.5;
+  if (!length && !width) return null;
+  const how = [
+    length && delta ? `${formatLength(Math.abs(delta), units)} ${delta > 0 ? 'longer' : 'shorter'}` : null,
+    width && wider !== null ? `${formatLength(Math.abs(wider), units)} ${wider > 0 ? 'wider' : 'narrower'}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const parts = lockedParts({ hem: length || !width, sleeves, width });
+  const body = sizingBody(profile);
+  const chart = body ? pickSize(item, body)?.chart : undefined;
+  const differ = [length && 'the hem', sleeves && 'the sleeve ends', width && 'the sides'].filter(Boolean) as string[];
+  const same = [!width && 'Width', !sleeves && 'sleeves'].filter(Boolean) as string[];
   return (
     <div className="hem-compare">
       <div className="hem-pair">
         <HemTile result={mine} size={size} tag="yours" alt={`You in the ${item.name}, ${parts} at size ${formatSize(size)}`} />
-        <HemTile result={theirs} size={other} tag={how} alt={`You in the ${item.name}, ${parts} at size ${formatSize(other)}, ${how}`} />
+        <HemTile result={theirs} size={other} tag={how || '…'} alt={`You in the ${item.name}, ${parts} at size ${formatSize(other)}${how ? `, ${how}` : ''}`} />
       </div>
       <p className="note">
-        {sleeves
-          ? "One try-on, shown twice: only the hem and the sleeve ends differ, by the size chart's lengths. Width is drawn the same in both."
-          : "One try-on, shown twice: only the hem differs, by the size chart's lengths. Width and sleeves are drawn the same in both."}
+        {`One try-on, shown twice: only ${listed(differ.length ? differ : ['the hem'])} differ, by the size chart.`}
+        {width && chart ? ` The try-on is taken as your chart size, ${formatSize(chart)}; other sizes are wider or narrower by the chart's chest.` : ''}
+        {same.length ? ` ${listed(same)} ${same.length > 1 ? 'are' : 'is'} drawn the same in both.` : ''}
       </p>
     </div>
   );
@@ -327,11 +363,7 @@ function TryOnSizes({ look }: { look: Look }) {
           Your size
         </h2>
         <p className="note">
-          {HEM_LOCK
-            ? SLEEVE_LOCK
-              ? "The photo shows the look and colour, drawn from UNIQLO's photo. The top's hem, and a T-shirt's sleeve ends, are moved to where your size ends on you, from your height (give or take 3 cm; the caption says which); its width is as drawn, the same in every size."
-              : "The photo shows the look and colour, drawn from UNIQLO's photo. The top's hem is moved to where your size ends on you, from your height (give or take 3 cm; the caption says when); its width and sleeves are as drawn, the same in every size."
-            : "The photo shows the look and colour, drawn from UNIQLO's photo; it looks the same in every size."}{' '}
+          {sizeNote()}{' '}
           How your size fits is in the numbers below. Bags and other accessories may disappear from the photo.
         </p>
       </div>
@@ -431,7 +463,7 @@ function Shots({ look, stale }: { look: Look; stale: boolean }) {
               <a href={SPACE_PAGE} target="_blank" rel="noreferrer">
                 Hugging Face
               </a>
-              . It shows the garment as UNIQLO photographed it{HEM_LOCK ? (SLEEVE_LOCK ? "; of your size, only the top's length and a T-shirt's sleeve length are shown" : "; of your size, only the top's length is shown") : ', not in your size'}:
+              . It shows the garment as UNIQLO photographed it{shownOfSize()}:
               the fit numbers under each item show how your size sits. Open a photo to compare it with yours. Photos are not
               saved: download the ones you want to keep.
             </p>

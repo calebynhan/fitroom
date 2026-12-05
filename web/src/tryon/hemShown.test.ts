@@ -3,7 +3,7 @@ import catalog from '../../public/catalog.json';
 import { EMPTY_PROFILE, type Profile } from '../body/profile';
 import { parseCatalog, type Selection } from '../catalog/types';
 import type { Look, ViewState } from '../state/looks';
-import { hemRequest } from './hemShown';
+import { hemRequest, lockedParts } from './hemShown';
 
 const items = parseCatalog(catalog);
 const CREW = 'E422992-000'; // Crew Neck T-Shirt: body length S 69, M 72, L 75 cm
@@ -31,8 +31,17 @@ describe('hemRequest', () => {
       statureCm: 178,
       lengthCm: 69,
       sleeveCm: 45, // short sleeves are moved to the size too (sleeveLock.ts)
+      // and the sides (widthLock.ts): the shopper's body (estimated from height and weight), the size's garment chest,
+      // and the chart size's, which the try-on is taken to show
+      width: { body: { chestCm: 92, waistCm: 76.7, hipsCm: 90.6 }, garment: { chestCm: 106, taperCm: 4 }, anchorChestCm: 106 },
       size: 'S',
     });
+  });
+
+  it('sets the sides of any size against the chart size, whichever size is on screen', () => {
+    const req = hemRequest(look(), 'front', DONE, items, PROFILE, { itemId: CREW, colorCode: '09', size: 'L' });
+    const chestL = items.find((i) => i.id === CREW)!.sizeChart!.L.garment!.chestCm;
+    expect(req?.width).toMatchObject({ garment: { chestCm: chestL }, anchorChestCm: 106 });
   });
 
   it('follows a size change on the same top (the photo stays, the hem moves)', () => {
@@ -65,5 +74,16 @@ describe('hemRequest', () => {
     expect(hemRequest(look(), 'front', DONE, items, { ...PROFILE, heightCm: null }, top)).toBeNull(); // no height
     expect(hemRequest({ ...look(), outfit: {} }, 'front', DONE, items, PROFILE, top)).toBeNull();
     expect(hemRequest(look(), 'front', { kind: 'waiting' }, items, PROFILE, top)).toBeNull();
+  });
+});
+
+describe('lockedParts', () => {
+  it('names what the photo shows of the size, in the caption\'s words', () => {
+    expect(lockedParts({ sleeves: false })).toBe('hem');
+    expect(lockedParts({ sleeves: true })).toBe('hem and sleeves');
+    expect(lockedParts({ hem: true, sleeves: true, width: true })).toBe('hem, sleeves and width');
+    expect(lockedParts({ hem: true, width: true })).toBe('hem and width');
+    // a tucked top: the hem stays as drawn, the sides show the size
+    expect(lockedParts({ hem: false, width: true })).toBe('width');
   });
 });
