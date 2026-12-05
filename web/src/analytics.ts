@@ -45,13 +45,13 @@ export function trackTryOn(
 
 /**
  * One event per hem lock worked out (tryon/hemShown.ts): moved (and by how many cm, rounded; whether the sleeves were
- * moved too) or left as the model drew it, and why (tucked, hands, no hem, too far, ...). How often it can't read a hem
+ * moved too; how far the sides moved, to 0.5 cm) or left as the model drew it, and why (tucked, hands, no hem, too far, ...). How often it can't read a hem
  * is the open question of the feature.
  */
-export function trackHemLock(outcome: 'moved' | 'skipped', reason?: string, cm?: number, sleeves?: boolean): void {
+export function trackHemLock(outcome: 'moved' | 'skipped', reason?: string, cm?: number, sleeves?: boolean, widthCm?: number): void {
   if (!import.meta.env.PROD) return;
   try {
-    track('hemlock', { outcome, reason, cm: cm === undefined ? undefined : Math.round(cm), sleeves });
+    track('hemlock', { outcome, reason, cm: cm === undefined ? undefined : Math.round(cm), sleeves, width: widthCm === undefined ? undefined : Math.round(widthCm * 2) / 2 });
   } catch {
     // analytics must never break the photo
   }

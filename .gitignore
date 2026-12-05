@@ -11,6 +11,8 @@ __pycache__/
 # web/e2e/verify.mjs output (screenshots, downloads, report.json)
 evidence/
 
+# Research downloads (UNIQLO photos, model data): never committed
+research/accuracy/data/
 # TLC (formal/tryon/check.sh): the downloaded jar, its output and any trace specs it writes
 formal/.tools/
 formal/**/out/

@@ -7,17 +7,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { View } from '@api/look';
 import { fitPrefs, sizingBody, type Profile } from '../body/profile';
 import type { CatalogItem, Selection } from '../catalog/types';
-import { preferredSize } from '../fit/sizing';
+import { pickSize, preferredSize, TOP_TAPER_CM } from '../fit/sizing';
 import { trackHemLock } from '../analytics';
 import { bodyOf, type Body } from '../photos/body';
 import type { Look, ViewState } from '../state/looks';
 import { useApp } from '../state/store';
-import { lockTopHem, torsoCrop, type Crop, type SkipReason } from './hemLock';
+import { lockTopHem, torsoCrop, type Crop, type SkipReason, type TopWidth } from './hemLock';
 import { SHORT_SLEEVE_CM } from './sleeveLock';
 
 export const HEM_LOCK = import.meta.env.VITE_HEM_LOCK !== '0';
 /** Short sleeves at the size's length too (tryon/sleeveLock.ts); VITE_SLEEVE_LOCK=0 leaves sleeves as drawn. */
 export const SLEEVE_LOCK = import.meta.env.VITE_SLEEVE_LOCK !== '0';
+/** The top's sides at the size too (tryon/widthLock.ts); VITE_WIDTH_LOCK=0 leaves the width as drawn. */
+export const WIDTH_LOCK = import.meta.env.VITE_WIDTH_LOCK !== '0';
 
 export interface HemRequest {
   /** The finished photo, the photo wearing only the top, and the shopper's own photo they were made from. */
@@ -29,11 +31,18 @@ export interface HemRequest {
   lengthCm: number;
   /** Its sleeve length from the centre back, when the chart gives one (short sleeves are moved to it). */
   sleeveCm?: number;
+  /** What the sides need (body, the size's garment chest, the chart size's), when the chart has garment chests. */
+  width?: TopWidth;
   size: string;
 }
 
-/** `crop`: the part of the photo that shows the top's length (the side-by-side size comparison shows only that). */
-export type HemResult = { image: string; movedCm: number; sleeves: boolean; crop: Crop | null } | { skipped: SkipReason | 'error' };
+/**
+ * `hem`, `sleeves`: those were set at the size; `widthCm`: the sides moved by that much each (null = as drawn). `crop`:
+ * the part of the photo that shows the top's length (the side-by-side size comparison shows only that).
+ */
+export type HemResult =
+  | { image: string; hem: boolean; hemSkip?: SkipReason; movedCm: number; sleeves: boolean; widthCm: number | null; crop: Crop | null }
+  | { skipped: SkipReason | 'error' };
 
 /**
  * What to lock for `view` of `look`, or null when there's nothing to lock: not the front photo, no top in it, no height
@@ -66,7 +75,20 @@ export function hemRequest(
   // short sleeves only: a long sleeve in the request would only make a second cache entry for the same photo
   const sleeveCm = SLEEVE_LOCK && sleeves ? spec?.garment?.sleeveCm : undefined;
   const short = sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM;
-  return { image: state.image, top: state.top, photo: state.before, statureCm: body.heightCm, lengthCm, ...(short ? { sleeveCm } : {}), size: chosen };
+  // the try-on draws the top as it fits (it knows no size): taken as the chart size, the sides of any other size move
+  // by the difference (widthLock.ts planWidth)
+  const chart = pickSize(item, body)?.chart;
+  const chestCm = spec?.garment?.chestCm;
+  const anchorChestCm = chart ? item.sizeChart[chart]?.garment?.chestCm : undefined;
+  const width: TopWidth | undefined =
+    WIDTH_LOCK && chestCm && anchorChestCm
+      ? {
+          body: { chestCm: body.chestCm, waistCm: body.waistCm, hipsCm: body.hipsCm },
+          garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular },
+          anchorChestCm,
+        }
+      : undefined;
+  return { image: state.image, top: state.top, photo: state.before, statureCm: body.heightCm, lengthCm, ...(short ? { sleeveCm } : {}), ...(width ? { width } : {}), size: chosen };
 }
 
 /** Results per finished photo (by a small id: the photos are long data URLs), per length and height. */
@@ -95,7 +117,9 @@ function keyOf(req: HemRequest): string {
       for (const k of results.keys()) if (k.startsWith(`${oldId}|`)) results.delete(k);
     }
   }
-  return `${id}|${req.lengthCm}|${req.sleeveCm ?? ''}|${req.statureCm}`;
+  const wd = req.width;
+  const width = wd ? `${wd.garment.chestCm}|${wd.anchorChestCm}|${wd.garment.taperCm}|${wd.body.chestCm}|${wd.body.waistCm}|${wd.body.hipsCm}` : '';
+  return `${id}|${req.lengthCm}|${req.sleeveCm ?? ''}|${req.statureCm}|${width}`;
 }
 
 /** The result already worked out for `req`, if any (synchronous: the photo shows locked from its first frame). */
@@ -131,8 +155,18 @@ export function hemLockFor(req: HemRequest, body?: Body | null, track = true): P
           transient = body === null || waited; // not found in time: not remembered, the next ask tries again
           return { skipped: 'no landmarks' };
         }
-        const lock = await lockTopHem(req.image, req.photo, landmarks, req.statureCm, req.lengthCm, req.top, req.sleeveCm);
-        return 'skipped' in lock ? lock : { image: lock.image, movedCm: lock.movedCm, sleeves: lock.sleeves, crop: torsoCrop(landmarks, lock.width, lock.height) };
+        const lock = await lockTopHem(req.image, req.photo, landmarks, req.statureCm, req.lengthCm, req.top, req.sleeveCm, req.width);
+        return 'skipped' in lock
+          ? lock
+          : {
+              image: lock.image,
+              hem: lock.hem,
+              ...(lock.hemSkip ? { hemSkip: lock.hemSkip } : {}),
+              movedCm: lock.movedCm,
+              sleeves: lock.sleeves,
+              widthCm: lock.widthCm,
+              crop: torsoCrop(landmarks, lock.width, lock.height),
+            };
       } catch (err: unknown) {
         console.warn('[hem] left as drawn', err);
         return { skipped: 'error' };
@@ -141,8 +175,10 @@ export function hemLockFor(req: HemRequest, body?: Body | null, track = true): P
       running.delete(key);
       if (!transient) remember(key, result);
       if (track) {
-        const moved = 'image' in result;
-        trackHemLock(moved ? 'moved' : 'skipped', moved ? undefined : result.skipped, moved ? result.movedCm : undefined, moved ? result.sleeves : undefined);
+        // a photo with only its sides set counts as a skipped hem (the hem's read rate stays the hem's), with its width
+        if ('image' in result && result.hem) trackHemLock('moved', undefined, result.movedCm, result.sleeves, result.widthCm ?? undefined);
+        else if ('image' in result) trackHemLock('skipped', result.hemSkip, undefined, false, result.widthCm ?? undefined);
+        else trackHemLock('skipped', result.skipped);
       }
       return result;
     });
@@ -166,15 +202,27 @@ export function warmHemLock(req: HemRequest | null, body: Body | null, ms = 4000
 
 export interface Shown {
   image: string;
-  /** The size whose length the hem shows, when it was moved. */
+  /** The size the photo shows (its hem, sleeves or width), when anything was set at it. */
   hemSize?: string;
-  /** The sleeves show that size's length too. */
+  /** Which parts show that size: the hem's length, the sleeves' length, the width. */
+  hem?: boolean;
   sleeves?: boolean;
+  width?: boolean;
 }
 
-/** "hem at size S" / "hem and sleeves at size S": what the photo shows of the size (the size goes after it). */
-export function lockedParts(shown: { sleeves?: boolean }): string {
-  return shown.sleeves ? 'hem and sleeves' : 'hem';
+/**
+ * "hem at size S", "hem and sleeves at size S", "hem, sleeves and width at size S", "width at size S": what the photo
+ * shows of the size (the size goes after it). `hem` defaults to true (the hem alone, as before the width lock).
+ */
+export function lockedParts(shown: { hem?: boolean; sleeves?: boolean; width?: boolean }): string {
+  const parts = [shown.hem !== false && 'hem', shown.sleeves && 'sleeves', shown.width && 'width'].filter(Boolean) as string[];
+  if (parts.length <= 1) return parts[0] ?? 'hem';
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+/** The parts of a lock result that show the size, for Shown. */
+function partsOf(result: { hem: boolean; sleeves: boolean; widthCm: number | null }): Pick<Shown, 'hem' | 'sleeves' | 'width'> {
+  return { hem: result.hem, sleeves: result.sleeves, width: result.widthCm !== null };
 }
 
 /** The photo to show for a finished view right now: locked when the result is ready, else as the model drew it. */
@@ -184,7 +232,7 @@ export function shownNow(look: Look, view: View, state: ViewState): Shown | null
   const req = hemRequest(look, view, state, catalog, profile, outfit.top);
   const result = req ? hemResultNow(req) : undefined;
   // the size comes from the request, not the cached result: two sizes of the same length share one result
-  return req && result && 'image' in result ? { image: result.image, hemSize: req.size, sleeves: result.sleeves } : { image: state.image };
+  return req && result && 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image };
 }
 
 /**
@@ -219,7 +267,7 @@ export function useShown(look: Look, view: View, state: ViewState | undefined = 
   const last = useRef<{ base: string; shown: Shown } | null>(null);
   if (!state || state.kind !== 'done') return null;
   let shown: Shown;
-  if (req && result) shown = 'image' in result ? { image: result.image, hemSize: req.size, sleeves: result.sleeves } : { image: state.image };
+  if (req && result) shown = 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image };
   else if (req && last.current?.base === state.image) shown = last.current.shown; // still working the new one out
   else shown = { image: state.image };
   last.current = { base: state.image, shown };

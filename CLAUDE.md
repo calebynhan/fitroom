@@ -59,7 +59,8 @@ the last step for every item is the same check on the live URL, on desktop and a
       shoulders/thigh, sleeve/inseam) and fit preferences (Close / Regular / Relaxed per slot, or a top / pants of their
       own measured flat) that drive the pick. The model draws the garment as photographed, so the photo's top hem, and a
       tee's sleeve ends, are moved to the size's length on the shopper (hem lock 2026-12-01, sleeve lock 2026-12-02,
-      below); width stays as drawn, so the rest of size lives in numbers, said under the photo.
+      below), and its sides to the size's width where background shows between them and the arms (width lock
+      2026-12-04, below); the rest of size lives in numbers, said under the photo.
 
 **Catalog**
 - [x] UNIQLO men's tees, sweaters and pants (34 items), with real names, prices, colors, swatches, product photos and
@@ -76,7 +77,7 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] OG image + metadata (web/index.html, web/public/og.png 1200x630, favicon.svg), Vercel Analytics (web/src/analytics.ts:
       page views without cookies, URLs stripped of query/hash; a `tryon` event per photo { outcome ok|partial|quota|busy|
       timeout|unreachable|cancelled|photo|error, reason, view, garments, reused, seconds } and a `hemlock` event per hem lock
-      worked out { outcome moved|skipped, reason (tucked, hands, no hem, too far, redrawn, no landmarks, error), cm, sleeves } (custom events need Vercel
+      worked out { outcome moved|skipped, reason (tucked, hands, no hem, too far, redrawn, no landmarks, error), cm, sleeves, width (cm a side, 0.5 steps) } (custom events need Vercel
       Pro; on Hobby only page views count); Web Analytics must be enabled in the Vercel project), About / how-it-works
       (ui/AboutSection).
 - [x] Installable web app (PWA): web/public/manifest.webmanifest (standalone, white) + icons rendered from favicon.svg by
@@ -169,12 +170,16 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
       tryon/sleeveLock.ts short sleeves at the size's length (called from hemLock.lockTopHem): where a sleeve ends along
                           the upper arm (KAPPA from UNIQLO's model photos), where the try-on drew it, the remap along the
                           arm; only facing the camera with the arm down, both sleeves or neither, long sleeves never
+      tryon/widthLock.ts  the width lock (docs/accuracy-research.md W1): how wide a size sits on this body from the front
+                          (KAPPA_W from physics + UNIQLO's model photos), only the difference from the chart size (taken
+                          as what the try-on drew), each side moved row by row into or out of the background beside it;
+                          only where that background can be seen (arms away from the body), never the arms or hands
       tryon/hemShown.ts   the photo as shown: front try-on photos with the top's hem at the size the shopper would buy
                           (hand-picked or recommended) and their height; worked out when shown (cached per photo, length
                           and height; warmed in shoot.ts before a new photo appears), so a size change re-locks in ~0.2 s
                           with no GPU; frame, lightbox, Download and Download all use it; `useHemAt` = the same photo at
                           any size of that top (the side-by-side comparison in the size panel); VITE_HEM_LOCK=0 turns it
-                          off, VITE_SLEEVE_LOCK=0 only the sleeves
+                          off, VITE_SLEEVE_LOCK=0 only the sleeves, VITE_WIDTH_LOCK=0 only the width
       tryon/shoot.ts      the front: top, then bottoms on that result (side photo on request); each pass starts from
                           the previous composite; finished passes (composites) reused; partial photo kept; quota stops
                           the rest
@@ -217,7 +222,8 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
 
 Env (Vercel + .env.local): VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
 FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_SLEEVE_LOCK (build time:
-`0` = sleeves as drawn, the hem lock stays), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
+`0` = sleeves as drawn, the hem lock stays), VITE_WIDTH_LOCK (build time: `0` = width as drawn, the hem and sleeve locks
+stay), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
 below), OPENAI_API_KEY (only for the openai engine), OPENAI_IMAGE_MODEL (default gpt-image-1.5),
 OPENAI_IMAGE_QUALITY (default medium), PHOTOREAL_DAILY_CAP (photos per warm instance per day, default 200),
 PHOTOREAL_DISABLED=1 (kill switch).
@@ -257,7 +263,7 @@ view, garments so far), last 16: the same
 photo in the same top is reused when only the bottoms change, Try On Again costs nothing (the seed is fixed, so it
 would be the same photo anyway), and a retry after a partial photo starts from the part that worked. Order stays top
 then bottoms (a bottoms-first order would make the same outfit depend on the path taken). The photo keeps their face, body, pose and background; it shows the
-garment as photographed, not in their size, so size lives in the fit card (and, for a top's length, the hem lock). Its length also
+garment as photographed, not in their size, so size lives in the fit card (and, for a top's length and width, the hem and width locks). Its length also
 follows what the shopper is wearing (2026-12-01, docs/accuracy-research.md I1: their own tee 12 cm shorter/longer moved
 the product's hem 5.7 cm; over rolled khakis the trousers stopped high and got an invented turn-up), hence the photo
 tip "trousers full length with cuffs down, a top that isn't cropped". The hem lock fixes it for tops (on for shoppers
@@ -266,7 +272,7 @@ state's `top`) and moved to where the top's size ends on the shopper (tryon/hemL
 compressing only the strip below it; 0.1-1.3 cm from target on the test photos, every size from one pass. Front photos
 only; tucked hems, hands in front, no readable hem (also: a top over trousers of its own colour in the shopper's photo)
 or a move > 8 cm leave the photo as drawn; the frame and lightbox
-caption say "hem at size S" when it moved. Width stays as drawn.
+caption say "hem at size S" when it moved. Width: the width lock (below).
 Sleeve lock (2026-12-02, tryon/sleeveLock.ts, docs/accuracy-research.md G3): a tee's sleeve ends are moved the same way,
 along the upper arm, to (sleeve length from the centre back - 0.129 x stature) below the shoulder landmark (KAPPA: 31
 arms of 18 front-on, arms-down UNIQLO model photos; typical error 1.7 cm, 2.6 cm on average; a size step is 1-2 cm).
@@ -281,6 +287,25 @@ where the arms hang against the body. Sleeves stay as drawn when that would leav
 of garment to remap. On the test try-on every size XS-XL landed within 0.3 cm of target (~0.1 s); the caption then
 reads "hem and sleeves at size S". In the comparison both photos show sleeves at their sizes or neither does (else the
 hem alone for both).
+Width lock (2026-12-04, tryon/widthLock.ts, docs/accuracy-research.md W1): from the front, a top is the body's width
+(ANSUR II depth regressions, a stadium section) plus KAPPA_W (0.9) of half its slack round the body; below the chest it
+hangs straight, narrowed by the cut's taper, unless the body there is wider; never wider than laid flat. The absolute
+width is ~2.7 cm a side off on UNIQLO's photos, more than a size step (1.3-1.8 cm), so only differences reach the
+photo: the try-on is taken as the chart size (pickSize's `chart`), and another size moves each side by half the
+model's difference on this body (Crew Neck T M -> L: 1.8 cm out a side). A side is read per row where background shows
+between it and the arm (>= 1.5 cm; the arm's line runs on over the hand; skin within 7 cm of it, and new pixels darker
+in the garment's hue, end the gap), smoothed (jumps > 0.8 cm, edges flatter than 45 degrees = a tucked top's edge,
+runs < 2 cm dropped); the garment stretches or squeezes from the centre to the side and the gap takes the rest (in:
+at most half the gap; out: 0.3 cm kept), arms untouched: each row stays within its own gap (a row where the side is
+hidden, e.g. the arm brushing the body, has none, and its neighbours ease to it). Rows stop at the hem as read on the top-only photo (below it
+are trousers). Order: sleeves, sides, then the hem across the widened garment. Skips (`widthSkip`): no landmarks,
+turned, hidden (no side visible: arms against the body, the e2e fixture), same width (the chart size, or within 0.3 cm
+of it: counted as set), too far (> 4 cm), no room (the gaps can't take it: under 0.3 cm or half the move would show),
+no hem / redrawn (the hem lock's own reasons, when it can't bound the rows). A tucked top or hands in front still get
+the width when the sides can be seen (analytics: a `hemlock` skipped with the hem's reason and `width`). Caption "hem,
+sleeves and width at size S". Not covered: the absolute width
+(only differences), KAPPA_W from catalogue photos with the body width assumed (N6: same-person photos in two sizes),
+real try-ons with visible sides (the eval uses a drawn photo).
 Hands (2026-12-02, a defect in the first hem lock): the band's columns are the garment's own run through the body's
 centre near the hem (`measureHem`), it fades out over 1% of the width (was 4%), and it stops 3.5 cm from each wrist
 landmark (`handLimits`). Before, any garment-coloured pixel in reach set the band: a few stray ones beside the arms
@@ -318,8 +343,8 @@ stripe and the band falls back to the single-colour run), the live URL. The trou
 trousers are skin-coloured (beige: skin keeping is off for them).
 Size comparison from the one pass (2026-12-02): under the photos, the top's size panel shows the same photo twice,
 cropped from under the chin to mid-thigh (`torsoCrop`), with the hem at the size on screen ("Size S · yours") and at
-the fit card's other size ("Size M · 3 cm longer"); no GPU; hidden when either hem was left as drawn or the two sizes
-are the same length. The caption's size comes from the request, not the cached result (XL and XXL share a length). Where the chart's hem lands is
+the fit card's other size ("Size M · 3 cm longer, 4 cm wider"); no GPU; hidden when neither the length (both hems
+locked, >= 1 cm apart) nor the width (both photos width-locked, >= 0.5 cm apart) differs. The caption's size comes from the request, not the cached result (XL and XXL share a length). Where the chart's hem lands is
 calibrated on UNIQLO's catalogue photos, which print "Height:6'/183cm Size:L" in the image (research/accuracy/
 ocr_captions.py, calibrate_models.py): from pose landmarks and stature, cm per px = 0.304 x stature / shoulder-to-hip
 landmark distance, and a top's body length starts 0.062 x stature above the shoulder landmarks (24 photos, hem MAE
@@ -661,6 +686,10 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Top comes out ~3 cm shorter once trousers are added, and the hem lock is ~3 cm off | the trousers pass redraws the top's hem inside its crop; the top's shadow on light trousers then read as the hem | the trousers pass keeps the top (keepTop.ts); the hem is read only on the top-only photo, `redrawn` = as drawn (hemLock.ts sameHem) |
 | Hem lock off by the gap between the shopper's own top and the new one (dark top, dark trousers in the photo) | the reading is the lower edge of what changed in the top's colour: over trousers of that colour it is where their own top ended | no hem is read when what lies under it is the garment's own colour (hemLock.ts measureHem) |
 | Sleeve ends 1-2 cm off and slanted when the hem also moves | the hem's remap started above the sleeve ends and moved their inner halves | sleeves first, then the hem from under the sleeve ends (hemLock.ts applyTopLock) |
+| UNIQLO model photos read one size off (size data says L, the photo prints "Size:M") | `images.main[].model` size codes are Japan's, one step off the US names (Japan's chart for the code = the US chart of the size below) | map codes through Japan's chart by measurements (research/accuracy/width/jp_charts.mts) |
+| Width lock widened a seated, tucked tee at its lower corners | the tucked edge over the trousers slants: it read as a side | edges flatter than 45 degrees are dropped (widthLock.ts MAX_SLOPE); the fixture is now `hidden` |
+| One image generation on another Space, then the try-on refused ("exceeded your ZeroGPU runs limit") | ZeroGPU charged about the GPU time a Space asks for (FLUX.1-schnell asks 70 s, ran 5 s), not what it used; the anonymous allowance is ~2 min per network | spend the network's allowance only on try-on passes; research photos from elsewhere, or after the passes that matter |
+| Width lock squeezed what closed a side's gap for a row (review, before shipping) | a hidden row inside a run took its gap end from its neighbours (interpolated, smoothed), past the arm | each row keeps its own gap end, none when hidden; moves are eroded over the smoothing window (widthLock.ts ownGaps) |
 | Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
@@ -701,9 +730,11 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     cd web && npm run verify:live  # the same, the first device on the real Space (2 of the network's ~3 free passes a day)
     npm run eval                   # (repo root, ~10 s) vitest web + api/scripts/evals, the sizing sweep (shipped pickSize /
                                    # sizeAdvice / fitCard, 34 items x the audit's 100 bodies) and metrics.ts on verify's
-                                   # fixtures, vs evals/baseline.json: a table; exit 1 if a gated metric is worse. Two
-                                   # capabilities are recorded and never fail: size up looks roomier, size flips within
-                                   # 1 SD. Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
+                                   # fixtures, vs evals/baseline.json: a table; exit 1 if a gated metric is worse. The
+                                   # width lock on a drawn standing photo (web/src/eval/widthScene.ts) is gated (side
+                                   # error, stray pixels). Capabilities are recorded and never fail: size up looks
+                                   # roomier (fixture; drawn photo). How often a 1-SD error in the estimate changes the size
+                                   # is shown as information, no target (only a measurement lowers it; "Between S and M" is gated). Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
                                    # only for a change that is meant: refused while a failure count isn't 0 or a gate is
                                    # worse, unless named (`--accept-worse <id>,<id>`)
     npm run formal                 # (repo root, < 1 min, Java 11+) TLA+ model check of the try-on run (TLC, pinned, downloaded
@@ -715,8 +746,9 @@ Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings 
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases, and
 `npm run eval` tracks them with the rest as numbers (evals/metrics.mjs: what is measured and which way is better;
 web/src/eval/sizingSweep.ts, photoEval.ts in a browser page via web/e2e/eval.mjs, roomier.ts). The fixture photo's own
-tee is tucked, so the hem lock leaves it as drawn at every size and "size up looks roomier" reads 0 for that reason as
-well as the real one (width stays as drawn); its trousers are already beige, so the bottoms' colour dE reads folds
+tee is tucked and sat with the arms over its sides, so the hem and width locks leave it as drawn at every size and
+"size up looks roomier" reads 0 on it; the drawn standing photo measures the width lock instead (1.27 of the chart's
+gain, 2026-12-04); a real standing fixture needs one Space pass (docs/accuracy-research.md N6). Its trousers are already beige, so the bottoms' colour dE reads folds
 (shown, not compared).
 Accuracy: docs/accuracy-research.md (2026-12-01) tests the "physics decides the shape" design stage by stage against
 real data (BodyM: 2,505 people with scan measurements; the shipped sizing code; the Space): size right from height +

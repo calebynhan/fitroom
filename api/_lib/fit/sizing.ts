@@ -19,7 +19,7 @@ export function chartSizes(item: CatalogItem): string[] {
  * waist sizes a top up only when that room is under WAIST_MIN_ROOM_CM.
  */
 export const WAIST_MIN_ROOM_CM = 6;
-const TOP_TAPER_CM: Record<CatalogItem['fit'], number> = { slim: 8, regular: 4, relaxed: 0 };
+export const TOP_TAPER_CM: Record<CatalogItem['fit'], number> = { slim: 8, regular: 4, relaxed: 0 };
 
 /** Room at the waist (cm) a top's garment leaves on this body, or null without garment numbers. */
 export function topWaistRoomCm(item: CatalogItem, spec: SizeSpec, body: SizingBody): number | null {

@@ -1,15 +1,17 @@
 // The photo side of `npm run eval`, run in a browser page on vite dev (web/e2e/eval.mjs), on the verify fixtures: the
 // shopper's photo (e2e/fixtures/person.png) and a finished try-on of the black Crew Neck T-Shirt and beige Ultra
 // Stretch Pants on it (e2e/fixtures/space-result.jpg). Scores them with eval/metrics.ts, and measures "size up looks
-// roomier" through the shipped hem lock with landmarks found on the device, as the app shows the photo.
+// roomier" through the shipped top lock (hem, sleeves, width) with landmarks found on the device, as the app shows the
+// photo; and the width lock on a drawn standing photo whose sides can be seen (eval/widthScene.ts).
 import { EMPTY_PROFILE, sizingBody } from '../body/profile';
 import { parseCatalog, type CatalogItem } from '../catalog/types';
-import { chartSizes, sizeAdvice } from '../fit/sizing';
+import { chartSizes, pickSize, sizeAdvice, TOP_TAPER_CM } from '../fit/sizing';
 import { bodyOf, type Body } from '../photos/body';
-import { garmentOf, lockTopHem } from '../tryon/hemLock';
+import { garmentOf, lockTopHem, type TopWidth } from '../tryon/hemLock';
 import { SHORT_SLEEVE_CM } from '../tryon/sleeveLock';
 import { scoreTryOn, type TryOnScores } from './metrics';
 import { chestWidthCm, roomier, type Roomier } from './roomier';
+import { drawnWidthEval, type DrawnWidthEval } from './widthScene';
 
 export interface PhotoEvalInput {
   /** The shopper's photo and the finished try-on (same size), as URLs on this origin. */
@@ -43,6 +45,8 @@ export interface PhotoEval {
   /** The try-on with the top's own pixels put back, against the bottoms' colour (null without landmarks). */
   bottom: TryOnScores | null;
   roomier: (Roomier & { pick: ShownAt; up: ShownAt }) | { unmeasured: string; pick?: ShownAt; up?: ShownAt };
+  /** The width lock on a drawn standing photo whose sides can be seen (the fixture's can't). */
+  drawn: DrawnWidthEval;
 }
 
 async function pixelsOf(src: string): Promise<Pixels> {
@@ -98,15 +102,31 @@ function withoutTop(person: Pixels, result: Pixels, body: Body): Uint8ClampedArr
   return out;
 }
 
-/** The top at `size` as the app would show it: locked to the size's length (and short sleeves), or as drawn. */
+/** What the sides of `size` need, as hemShown.ts hemRequest builds it: the chart size is what the try-on shows. */
+function widthFor(item: CatalogItem, size: string, input: PhotoEvalInput): TopWidth | undefined {
+  const body = sizingBody({ ...EMPTY_PROFILE, heightCm: input.heightCm, weightKg: input.weightKg });
+  const chart = body ? pickSize(item, body)?.chart : undefined;
+  const chestCm = item.sizeChart?.[size]?.garment?.chestCm;
+  const anchorChestCm = chart ? item.sizeChart?.[chart]?.garment?.chestCm : undefined;
+  if (!body || !chestCm || !anchorChestCm) return undefined;
+  return { body: { chestCm: body.chestCm, waistCm: body.waistCm, hipsCm: body.hipsCm }, garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular }, anchorChestCm };
+}
+
+/** The top at `size` as the app would show it: locked to the size's length, short sleeves and width, or as drawn. */
 async function shownAt(item: CatalogItem, size: string, input: PhotoEvalInput, person: Pixels, body: Body): Promise<ShownAt> {
   const spec = item.sizeChart?.[size];
   const lengthCm = spec?.garment?.lengthCm ?? spec?.lengthCm;
   if (!lengthCm) return { size, lock: 'no length on the chart', widthCm: null };
   const sleeve = spec?.garment?.sleeveCm;
   const sleeveCm = sleeve !== undefined && sleeve < SHORT_SLEEVE_CM ? sleeve : undefined;
-  const locked = await lockTopHem(input.result, input.person, body, input.heightCm, lengthCm, input.result, sleeveCm);
-  const lock = 'skipped' in locked ? `hem lock: as drawn, ${locked.skipped}` : `hem lock: moved ${locked.movedCm} cm${locked.sleeves ? ', sleeves too' : ''}`;
+  const locked = await lockTopHem(input.result, input.person, body, input.heightCm, lengthCm, input.result, sleeveCm, widthFor(item, size, input));
+  const lock =
+    'skipped' in locked
+      ? `top lock: as drawn, ${locked.skipped}`
+      : [
+          locked.hem ? `hem moved ${locked.movedCm} cm${locked.sleeves ? ', sleeves too' : ''}` : 'hem as drawn',
+          locked.widthCm !== null ? `sides ${locked.widthCm} cm` : `sides as drawn, ${locked.widthSkip ?? 'no width'}`,
+        ].join('; ');
   const shown = await pixelsOf('skipped' in locked ? input.result : locked.image);
   return { size, lock, widthCm: chestWidthCm(person.px, shown.px, shown.w, shown.h, body, input.heightCm) };
 }
@@ -135,5 +155,5 @@ export async function photoEval(input: PhotoEvalInput): Promise<PhotoEval> {
   const top = scoreTryOn(person.px, result.px, person.w, person.h, swatch(itemNamed(items, input.top.name), input.top.colour));
   const rest = body ? withoutTop(person, result, body) : null;
   const bottom = rest ? scoreTryOn(person.px, rest, person.w, person.h, swatch(itemNamed(items, input.bottom.name), input.bottom.colour)) : null;
-  return { width: person.w, height: person.h, landmarks: Boolean(body), top, bottom, roomier: await sizeUp(input, items, person, body) };
+  return { width: person.w, height: person.h, landmarks: Boolean(body), top, bottom, roomier: await sizeUp(input, items, person, body), drawn: drawnWidthEval() };
 }

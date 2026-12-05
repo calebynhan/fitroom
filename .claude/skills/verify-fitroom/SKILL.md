@@ -28,8 +28,9 @@ Then, from the repo root:
 Under 10 s. It runs every vitest suite (web, and api + scripts + evals), the sizing sweep (the shipped size pick and
 fit card over 34 items x the audit's 100 bodies) and metrics.ts on verify's fixtures, compares each number with
 evals/baseline.json and prints a table. Exit 0 = nothing gated is worse, 1 = something is, 2 = it couldn't run.
-Capabilities ("size up looks roomier", "size flips within 1 SD") are recorded with their targets and never fail; say
-in the PR if one moved. What each metric is and which way is better: evals/metrics.mjs.
+Capabilities ("size up looks roomier", on the fixture and the drawn standing photo) are recorded with their targets and
+never fail; say in the PR if one moved. Information rows ("a 1-SD error changes the size", tops and pants) are shown
+without a target or a comparison: only a better body measurement lowers them, and "Between S and M" is gated instead. What each metric is and which way is better: evals/metrics.mjs.
 
 - A WORSE row is a regression: fix the code. Only when the change is meant to move that number (a test removed on
   purpose, a fixture replaced, a better scorer) run `npm run eval -- --update-baseline --accept-worse <id>` (the ids
@@ -83,7 +84,7 @@ In the PR body (and in your reply to the user, instead of just "done"):
     `npm run verify`: PASS 3/3 devices (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium), exit 0
     Evidence: web/evidence/<time>/ (report.json, screenshots, downloads)
     Screenshots read: <one line on what they show, and anything that looked off>
-    `npm run eval`: PASS, none worse than baseline; capabilities <roomier x.xx, flips tops x% / pants y%> (exit 0)
+    `npm run eval`: PASS, none worse than baseline; capabilities <roomier x.xx, drawn x.xx> (exit 0)
     Eval evidence: evals/evidence/<time>/ (table.txt, report.json, logs)
 
 Both evidence folders are gitignored, so the paths are local to the machine that ran them. When the change is visual, say which
