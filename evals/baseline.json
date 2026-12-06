@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-12-06T20:08:47.195Z",
-  "commit": "1a54fb3",
+  "updatedAt": "2026-12-06T22:06:59.282Z",
+  "commit": "4e14a0f",
   "metrics": {
     "tests.web.failed": 0,
-    "tests.web.passed": 364,
+    "tests.web.passed": 375,
     "tests.locks.failed": 0,
     "tests.locks.passed": 56,
     "tests.root.failed": 0,
@@ -35,6 +35,9 @@
     "hemline.drawn.locked": 9,
     "hemline.drawn.errorCm": 0.64,
     "hemline.drawn.strayPixels": 0,
+    "preset.settled": 4,
+    "preset.readErrorCm": 0,
+    "preset.spreadCm": 0,
     "capability.sizeUpRoomier": 0,
     "capability.sizeUpRoomier.drawn": 1.27,
     "capability.sizeUpRoomier.standing": 0.27,

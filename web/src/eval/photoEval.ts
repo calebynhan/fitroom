@@ -7,6 +7,7 @@ import { SHORT_SLEEVE_CM } from '../tryon/sleeveLock';
 import { scoreTryOn, type TryOnScores } from './metrics';
 import { chestWidthCm, roomier, type Roomier } from './roomier';
 import { drawnHemlineEval, type DrawnHemlineEval } from './hemlineScene';
+import { presetEval, type PresetEval } from './presetScene';
 import { drawnWidthEval, type DrawnWidthEval } from './widthScene';
 
 export interface PhotoEvalInput {
@@ -43,6 +44,7 @@ export interface PhotoEval {
   roomier: (Roomier & { pick: ShownAt; up: ShownAt }) | { unmeasured: string; pick?: ShownAt; up?: ShownAt };
   drawn?: DrawnWidthEval;
   hemline?: DrawnHemlineEval;
+  preset: PresetEval | null;
 }
 
 async function pixelsOf(src: string): Promise<Pixels> {
@@ -148,6 +150,6 @@ export async function photoEval(input: PhotoEvalInput): Promise<PhotoEval> {
   const top = scoreTryOn(person.px, result.px, person.w, person.h, swatch(itemNamed(items, input.top.name), input.top.colour));
   const rest = body && input.bottom ? withoutTop(person, result, body) : null;
   const bottom = rest && input.bottom ? scoreTryOn(person.px, rest, person.w, person.h, swatch(itemNamed(items, input.bottom.name), input.bottom.colour)) : null;
-  const scores = { width: person.w, height: person.h, landmarks: Boolean(body), top, bottom, roomier: await sizeUp(input, items, person, body) };
+  const scores = { width: person.w, height: person.h, landmarks: Boolean(body), top, bottom, roomier: await sizeUp(input, items, person, body), preset: body ? presetEval(person.px, person.w, person.h, body, input.heightCm) : null };
   return input.drawn ? { ...scores, drawn: drawnWidthEval(), hemline: drawnHemlineEval() } : scores;
 }

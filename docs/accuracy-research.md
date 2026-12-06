@@ -627,6 +627,34 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   say only "Front" (hem lock: `hands`, `too far`, `no hem`, `tucked`); the pose tips fired on three (hands at the
   hem; arms against the sides, twice), none on the mirror photo (phone in front).
 
+- **N16. Setting the own top to one length before the top pass (2026-12-06, our server, the app's own top pass;
+  research/accuracy/leak/preset_leak.mjs, 8 passes a run).** N8 showed the drawn hem follows a stretched own tee at 0.64,
+  and N9 that a painted edit is unreliable; this is the stretch used on purpose: before the top pass the shopper's own
+  top is moved to one row (tryon/presetHem.ts), whatever its length. The own hem is read where the centre columns
+  stop matching the colour at mid-torso (ownTopKeep, built for bottoms-only passes, refused the fixture's white tee on
+  a pale wall and read one variant 18 cm short). Four own lengths of the standing fixture (hips + 0.03 / 0.06 / 0.17 /
+  0.28 torso: rows 671 / 680 / 715 / 749, 13 cm apart), the black Crew Neck T:
+  - *As photographed*: drawn hem rows 681 / 696 / 722 / 733, **leak 0.65** (9.0 cm apart).
+  - *Preset, first version* (target hips + 0.12 torso): 0.16. The hip landmarks slide down 6-8 px as a longer tee
+    covers the hips, so the target moved too (sent rows 699 / 699 / 703 / 713). Shoulders and ankles hold within 3 px
+    -> target 0.47 of shoulders -> ankles (equal to hips + 0.12 torso on the fixture; the hips only without ankles).
+  - *Preset, shipped*: sent rows 698 / 698 / 698 / 696, drawn 715 / 716 / 716 / 706: **leak 0.11** (slope; three of four
+    within 0.2 cm, the longest own tee 1.7 cm higher), drawn hems 1.7 cm apart. Spreading the squeeze over half the
+    torso instead of a quarter changed nothing (0.12). The gate (< 0.1) is just missed by the slope; shipped as a clear
+    improvement.
+  - *Hands*: a long own tee squeezed 53 px stretched the curled fingers beside it (the band stopped at the wrist
+    landmarks only); the band now stops 2.5 cm from every hand landmark (`handBand`), and `hands` skips the preset when
+    that leaves under 60% of it. The same limits make the runner's own variants.
+  - *Identity and colour* (preset vs as photographed, same variants): head 0.27-0.30 vs 0.27-0.29 mean RGB difference
+    from the photo, legs 0.30 vs 0.30 (1.48 vs 1.66 for the longest), the tee's mean colour within 1.5 levels.
+    verify --server (three fixtures, both passes) passes, captions unchanged.
+  - *What the shopper sees*: the preset photo under the new top (the hem lock, keepTop and topBefore read it), so where
+    the new tee ends above the old one, the trousers there are the warped ones, not the old tee.
+  - *Not covered*: one generated person and one tee; long own tops past hips + 0.35 torso (`no top`), tucked or held
+    tops (left as photographed, so they still leak), photos without ankles (the hip anchor, which drifts), the Space.
+    The eval gates the preset itself (presetScene.ts: 4/4 set, read error, spread), not the model's leak, which needs
+    the server.
+
 ## How to rerun
 
     # BodyM (CC BY-NC 4.0, s3://amazon-bodym, ~110 MB of masks): see research/accuracy/README.md
@@ -658,6 +686,8 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     # N14 (our server, one model per start: `python -u server.py --model flux2-klein` or `--size 864x1296`; tryon-server/README.md)
     python3 research/accuracy/texture/stand_ins.py web/e2e/fixtures/person-standing.png <dir>
     VITE_TRYON_URL=<server> node research/accuracy/texture/run.mjs <dir>/cases.json <dir>/out <label>
+    # N16 (our server, 8 passes: four own-top lengths, as photographed and preset)
+    VITE_TRYON_URL=<server> node research/accuracy/leak/preset_leak.mjs web/e2e/fixtures/person-standing.png <dir>
     node research/accuracy/texture/table.mjs <dir>/out <label> [label...] && python3 research/accuracy/texture/sheet.py <dir>/out <sheet.png> <label> [label...]
     # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
     node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
