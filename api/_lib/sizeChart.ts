@@ -27,6 +27,7 @@ export interface SizeSpec {
   lengthCm?: number;
   body?: BodyRanges;
   garment?: GarmentMeasurements;
+  stretches?: boolean;
 }
 
 export type SizeChart = Record<string, SizeSpec>;

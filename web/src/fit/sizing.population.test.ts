@@ -1,17 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import catalog from '../../public/catalog.json';
-import { EMPTY_PROFILE, fitPrefs, sizingBody, type Profile } from '../body/profile';
-import { parseCatalog } from '../catalog/types';
+import { ESTIMATE_SD, EMPTY_PROFILE, fitPrefs, sizingBody, type Profile, type Sizing } from '../body/profile';
+import { parseCatalog, type CatalogItem } from '../catalog/types';
+import { BRAND_FIXTURES } from '../eval/brandFixtures';
+import { brandItems } from '../eval/brandSweep';
 import { fitCard } from './fitCard';
 import { chartSizes, pickSize, sizeAdvice, topWaistRoomCm, WAIST_MIN_ROOM_CM } from './sizing';
 
-const SD = { chestCm: 3.2, waistCm: 4.4 } as const;
+const catalogItems = parseCatalog(catalog);
+const brands = brandItems(BRAND_FIXTURES);
 
-const items = parseCatalog(catalog);
-const bodies: Profile[] = [];
-for (let h = 155; h <= 200; h += 5) for (let bmi = 17; bmi <= 35; bmi += 2) bodies.push({ ...EMPTY_PROFILE, heightCm: h, weightKg: Math.round(bmi * (h / 100) ** 2) });
+function grid(sizing: Sizing, from: number, to: number): Profile[] {
+  const out: Profile[] = [];
+  for (let h = from; h <= to; h += 5) for (let bmi = 17; bmi <= 35; bmi += 2) out.push({ ...EMPTY_PROFILE, sizing, heightCm: h, weightKg: Math.max(40, Math.round(bmi * (h / 100) ** 2)) });
+  return out;
+}
 
-describe('size pick across a population', () => {
+const POPULATIONS: [string, CatalogItem[], Profile[]][] = [
+  ["men, 155-200 cm, BMI 17-35: UNIQLO and the brands' men's pieces", [...catalogItems, ...brands.filter((i) => i.gender !== 'women')], grid('men', 155, 200)],
+  ["women, 145-185 cm, BMI 17-35: the brands' women's pieces and UNIQLO", [...brands.filter((i) => i.gender === 'women'), ...catalogItems], grid('women', 145, 185)],
+];
+
+describe.each(POPULATIONS)('size pick across a population: %s', (_name, items, bodies) => {
+  const SD = ESTIMATE_SD[bodies[0].sizing];
+
   it('always gives an answer and a fit card without NaN or blanks', () => {
     for (const item of items) {
       expect(chartSizes(item).length, item.name).toBeGreaterThan(0);
@@ -94,7 +106,8 @@ describe('size pick across a population', () => {
 
   it("sizes a top up for a typed waist only as far as the garment needs (docs/accuracy-research.md, S2)", () => {
     let raised = 0;
-    for (const item of items.filter((i) => i.slot === 'top')) {
+    const garmentChest = (i: CatalogItem) => Object.values(i.sizeChart ?? {}).every((spec) => typeof spec.garment?.chestCm === 'number');
+    for (const item of items.filter((i) => i.slot === 'top' && garmentChest(i))) {
       const sizes = chartSizes(item);
       for (const p of bodies) {
         const est = sizingBody(p)!;

@@ -1,7 +1,7 @@
 import { EMPTY_PROFILE, fitPrefs, sizingBody, type FitPref, type Profile, type SizingBody } from '../body/profile';
 import type { CatalogItem } from '../catalog/types';
 import { fitCard } from '../fit/fitCard';
-import { chartSizes, ESTIMATE_SD, pickSize, sizeAdvice } from '../fit/sizing';
+import { chartSizes, estimateSd, pickSize, sizeAdvice } from '../fit/sizing';
 
 const PREFS: readonly FitPref[] = ['close', 'regular', 'relaxed'];
 const BAD_CELL = /NaN|undefined|Infinity|—/;
@@ -27,7 +27,7 @@ export function auditBodies(): Profile[] {
   return out;
 }
 
-const decidingMeasure = (item: CatalogItem): keyof typeof ESTIMATE_SD => (item.slot === 'top' ? 'chestCm' : 'waistCm');
+const decidingMeasure = (item: CatalogItem): 'chestCm' | 'waistCm' => (item.slot === 'top' ? 'chestCm' : 'waistCm');
 
 function answerProblems(item: CatalogItem, p: Profile): { noAnswer: number; badCells: number } {
   const body = sizingBody(p)!;
@@ -62,7 +62,8 @@ function mislabelled(item: CatalogItem, p: Profile, pref: FitPref): number {
   const prefs = { pref };
   const advice = sizeAdvice(item, body, prefs);
   if (!advice?.fits) return 0;
-  const flipped = [-ESTIMATE_SD[m], ESTIMATE_SD[m]].some((d) => {
+  const sd = estimateSd(body)[m];
+  const flipped = [-sd, sd].some((d) => {
     const shifted = pickSize(item, { ...body, [m]: body[m] + d }, prefs);
     return Boolean(shifted?.fits && shifted.size !== advice.size);
   });
@@ -74,7 +75,8 @@ function flips(item: CatalogItem, p: Profile): number {
   const m = decidingMeasure(item);
   const body = sizingBody(p)!;
   const size = pickSize(item, body)?.size;
-  return [-ESTIMATE_SD[m], ESTIMATE_SD[m]].filter((d) => pickSize(item, { ...body, [m]: body[m] + d })?.size !== size).length;
+  const sd = estimateSd(body)[m];
+  return [-sd, sd].filter((d) => pickSize(item, { ...body, [m]: body[m] + d })?.size !== size).length;
 }
 
 export function sizingSweep(items: CatalogItem[], bodies: Profile[] = auditBodies()): SizingSweep {

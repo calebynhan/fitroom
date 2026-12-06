@@ -160,10 +160,9 @@ describe('toCatalogItem', () => {
     expect(out.item.fit).toBe('regular');
     expect(out.item.sizeChart).toBeNull();
   });
-  it("refuses items UNIQLO sizes for women, and keeps men's and unisex ones", () => {
-    expect(toCatalogItem('E479000-000', { ...RAW, name: 'Barrel Jeans', sizeGender: 'WOMEN' })).toEqual({
-      error: "Barrel Jeans is sized for women. FitRoom sizes men's clothes for now.",
-    });
+  it("keeps UNIQLO's women's, men's and unisex items, with the gender UNIQLO sizes them for", () => {
+    const women = toCatalogItem('E479000-000', { ...RAW, name: 'Barrel Jeans', sizeGender: 'WOMEN' });
+    expect('item' in women && women.item.gender).toBe('women');
     expect('item' in toCatalogItem('E453754-000', { ...RAW, sizeGender: 'MEN' })).toBe(true);
     expect('item' in toCatalogItem('E453754-000', { ...RAW, sizeGender: 'UNISEX' })).toBe(true);
   });

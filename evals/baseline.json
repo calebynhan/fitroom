@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-05T22:33:30.900Z",
-  "commit": "03e2fac",
+  "updatedAt": "2026-12-06T06:18:17.134Z",
+  "commit": "8a9727f",
   "metrics": {
     "tests.web.failed": 0,
-    "tests.web.passed": 238,
+    "tests.web.passed": 296,
     "tests.locks.failed": 0,
-    "tests.locks.passed": 42,
+    "tests.locks.passed": 43,
     "tests.root.failed": 0,
-    "tests.root.passed": 279,
+    "tests.root.passed": 317,
     "sizing.cases": 3400,
     "sizing.noAnswer": 0,
     "sizing.badCells": 0,
@@ -15,6 +15,12 @@
     "sizing.prefOrder": 0,
     "sizing.tightInRange": 0,
     "sizing.mislabelled": 0,
+    "brands.cases": 600,
+    "brands.noAnswer": 0,
+    "brands.badCells": 0,
+    "brands.heavierSmaller": 0,
+    "brands.women.agree": 0.7867,
+    "brands.men.agree": 0.64,
     "tryon.identityDrift": 1.53,
     "tryon.topColourDE": 7.03,
     "tryon.landmarks": 1,
@@ -28,7 +34,7 @@
     "width.drawn.strayPixels": 0,
     "capability.sizeUpRoomier": 0,
     "capability.sizeUpRoomier.drawn": 1.27,
-    "capability.sizeUpRoomier.standing": 0.14,
+    "capability.sizeUpRoomier.standing": 0.27,
     "capability.widthLock.standing": 0
   }
 }

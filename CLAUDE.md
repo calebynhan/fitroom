@@ -84,7 +84,9 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] Other brands' links (2026-12-06, M1 of docs/any-brand-roadmap.md): Banana Republic, Gap, Old Navy, Athleta (Gap Inc.
       pages + their body charts) and Brandy Melville (Shopify, one size measured in the description) load, size (Gap Inc.)
       and try on; checked in a local build with live links and our try-on server. Not yet: Tommy Hilfiger (403 to the cloud
-      session), women's sizing (men's ANSUR estimates), one-size fit, dresses / tanks / skirts, the plugin (UNIQLO only).
+      session), dresses / tanks / skirts, the plugin (UNIQLO only). Women's sizing and one-size fit: M2 (2026-12-06,
+      below): "Size me as Men's | Women's" in Measurements (women's ANSUR II estimates, "Bust"), and one-size pieces
+      measured on the garment are judged by how far that garment gives (Size recommendation).
 
 **Experience**
 - [x] Mix tops and bottoms.
@@ -150,16 +152,17 @@ full-zips, cardigans, button-up shirts, underwear, jackets and coats -> "not sup
 
 Current hero items: SUPIMA Cotton T-Shirt E455365-000 (tee), Crew Neck T-Shirt E422992-000 (tee), Washable Milano
 Ribbed Sweater E453754-000 (sweater), Cashmere Sweater E450543-000 (sweater), Ultra Stretch Pants E475598-000
-(pants), Slim Chino Pants E450251-000 (pants). Items with `sizeGender` WOMEN are refused ("sized for women"): Barrel
-Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from catalog.json by hand on 2026-11-10
-(UNIQLO's API refuses cloud-session IPs; the next `npm run catalog` applies the rule to every item).
+(pants), Slim Chino Pants E450251-000 (pants). Items with `sizeGender` WOMEN load since 2026-12-06 (M2) with `gender:
+"women"` (they were refused before women's sizing existed); catalog.json stays men's (Barrel Jeans E479000-000 was
+removed from it by hand on 2026-11-10).
 
 ## Architecture
     web/       Vite + React + TS + zustand. No 3D.
       photos/prepare.ts   decode (EXIF-aware), downscale (front 1536 px, side 1024 px, face 768 px), JPEG data URL;
                           memory only; photoWarning flags body photos that make poor try-ons: landscape (person
                           small), under 1000 px tall (soft: the model outputs 864), mean luma < 60 (dark)
-      body/profile.ts     measurements, ANSUR estimates, units, fit preferences + reference garment, localStorage
+      body/profile.ts     measurements, ANSUR estimates (men's or women's: `sizing`), units, fit preferences +
+                          reference garment, localStorage
       fit/sizing.ts       size pick (chart, preference or reference garment), ease/length, comparison size + deltas
       fit/fitCard.ts      the fit card: two sizes on this body in numbers (cm or in)
                           (these three and catalog/types.ts are re-export stubs: the code lives in api/_lib/fit/, shared
@@ -587,7 +590,8 @@ waist only. Garment chest minus the user's chest = real ease, if you want to dri
 "Banana Republic"; absent = UNIQLO) and `gender` (men|women|unisex); their ids are `<key>:<id>` ("br:811426",
 "brandy:imogen-top"), colour codes the brand's ("811427002") or a slug of the name ("dark-navy-blue"). Gap Inc. charts are
 body ranges per size (`body`, + the page's one measured size's `lengthCm`); Brandy Melville's are one size with `garment`
-only, which sizing can't match to a body yet (the size note says so, ui/noAdvice.ts).
+only, and `stretches: true` when the description says the garment stretches (sizing judges them on the garment: Size
+recommendation, "Garment-only sizes").
 
 **POST /api/product** `{ url }` -> catalog item (with fit + sizeChart), or `{ error, code }`: 400 bad_input,
 404 not_found, 422 unsupported, 429 rate_limited (30/min per IP, `Retry-After`), 500 internal, 502 blocked
@@ -749,6 +753,20 @@ smaller than a body inside the size's own range is "stretches 2 cm / snug by des
 over the range. (3) A measured garment more than 10 cm beyond every size of the item is ignored for the pick (measured
 all the way round instead of flat), and the Fit section says so for > 50 cm of room. (4) Range hints round inward so
 every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's code: "Blue (67)".
+Women's sizing (M2, 2026-12-06): Profile `sizing: "men" | "women"` (localStorage, default men; "Size me as" in
+Measurements), carried to sizing as SizingBody.sizing. Women's blanks come from regressions fitted on ANSUR II's 1,986
+women (profile.ts ESTIMATE.women; residual SD chest 4.3, waist 4.9, hips 3.0, inseam 2.3 cm), and the borderline rule
+uses those SDs (`estimateSd`). The UI says Bust (fullest part) and Waist (narrowest part), the fit card "Bust room" and
+"±4 cm". The sizing follows the person, not the item: a man may pick a women's tee and the other way round.
+Garment-only sizes (Brandy Melville: one size measured on the garment, no body chart): the largest body a size fits is
+`garmentFitsUpTo` = garment x (1 + give) when the description says it stretches (chest/waist 20%, hips 12%), a knit
+(jersey, rib, cashmere) x (1 + 12% chest, 10% waist, 8% hips), a woven garment minus the room a body needs (chest 6,
+waist 1, hips 4 cm); pants are judged on waist and hips. One size: "One size (XS/S), made to stretch: it fits you." or
+"Runs small for you: one size (XS/S), 72 cm round the bust (stretches to about 80.5 cm); your bust is about 88 cm." The
+give is an assumption from typical knit stretch, not measured (docs/any-brand-roadmap.md M6). Brand sweep (npm run
+eval): the saved Banana Republic and Brandy pages x 100 women and 100 men sampled from ANSUR II (web/src/eval/
+ansurSample.json, brandSweep.ts): how often height + weight alone give the size the measured bust (pants: waist, hips)
+gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the charts' "natural waist" at the narrowest.
 
 ## Pitfalls (learned so far)
 | Symptom | Cause | Fix |

@@ -44,6 +44,14 @@ const HINT: Partial<Record<MeasureKey, string>> = {
   refBottomInseamCm: 'crotch to hem',
 };
 
+const WOMEN_LABEL: Partial<Record<MeasureKey, string>> = { chestCm: 'Bust' };
+const WOMEN_HINT: Partial<Record<MeasureKey, string>> = { chestCm: 'optional, fullest part', waistCm: 'optional, narrowest part' };
+
+function useLabel(k: MeasureKey): { label: string; hint?: string } {
+  const women = useApp((s) => s.profile.sizing === 'women');
+  return { label: (women && WOMEN_LABEL[k]) || LABEL[k], hint: (women && WOMEN_HINT[k]) || HINT[k] };
+}
+
 const fmt = (n: number | null) => (n === null ? '' : String(n));
 
 interface NumberBoxProps {
@@ -105,10 +113,11 @@ function useMeasure(key: MeasureKey) {
   const value = useApp((s) => s.profile[key]);
   const units = useApp((s) => s.profile.units);
   const setProfile = useApp((s) => s.setProfile);
+  const { label } = useLabel(key);
   const [error, setError] = useState<string | null>(null);
   const commitMetric = (metric: number | null) => {
     if (metric !== null && !inRange(key, metric)) {
-      setError(`${LABEL[key]}: ${rangeText(key, units)}`);
+      setError(`${label}: ${rangeText(key, units)}`);
       return;
     }
     setError(null);
@@ -190,16 +199,17 @@ function FeetInchesBox({ id, describedBy, value, invalid, onCommit, onRevert }: 
 
 function MeasureField({ k, estimateCm }: { k: 'weightKg' | OptionalKey | ReferenceKey; estimateCm?: number }) {
   const { value, units, error, commitMetric, clearError } = useMeasure(k);
+  const { label, hint } = useLabel(k);
   const id = useId();
   const unit = unitLabel(k, units);
   const optional = k !== 'weightKg';
   return (
-    <Field label={LABEL[k]} htmlFor={id} required={!optional} hint={HINT[k]} error={error}>
+    <Field label={label} htmlFor={id} required={!optional} hint={hint} error={error}>
       <NumberBox
         id={id}
         name={k}
         describedBy={`${id}-error`}
-        label={`${LABEL[k]} in ${unit}`}
+        label={`${label} in ${unit}`}
         suffix={unit}
         value={value === null ? null : toDisplay(k, value, units)}
         placeholder={estimateCm !== undefined ? `≈ ${toDisplay(k, estimateCm, units)}` : k === 'weightKg' ? (units === 'metric' ? '65' : '143') : ''}
@@ -238,9 +248,10 @@ function Field({ label, htmlFor, required, hint, error, children }: FieldProps) 
 export function MeasureSection() {
   const profile = useApp((s) => s.profile);
   const setProfile = useApp((s) => s.setProfile);
-  const est = inRange('heightCm', profile.heightCm) && inRange('weightKg', profile.weightKg) ? estimate(profile.heightCm, profile.weightKg) : null;
+  const est = inRange('heightCm', profile.heightCm) && inRange('weightKg', profile.weightKg) ? estimate(profile.heightCm, profile.weightKg, profile.sizing) : null;
   const estimated = est && (['chestCm', 'waistCm', 'hipsCm', 'inseamCm'] as const).some((k) => profile[k] === null);
-  const deciding = (['chestCm', 'waistCm'] as const).filter((k) => profile[k] === null).map((k) => (k === 'chestCm' ? 'chest' : 'waist'));
+  const women = profile.sizing === 'women';
+  const deciding = (['chestCm', 'waistCm'] as const).filter((k) => profile[k] === null).map((k) => (k === 'chestCm' ? (women ? 'bust' : 'chest') : 'waist'));
 
   return (
     <section className="rail-section" id="measure" aria-labelledby="measure-title">
@@ -258,6 +269,20 @@ export function MeasureSection() {
           onChange={(units) => setProfile({ units })}
         />
       </div>
+      <div className="measure-sizing">
+        <span className="measure-sizing-label" aria-hidden="true">
+          Size me as
+        </span>
+        <WordTabs
+          label="Size me as"
+          options={[
+            { id: 'men', label: "Men's" },
+            { id: 'women', label: "Women's" },
+          ]}
+          value={profile.sizing}
+          onChange={(sizing) => setProfile({ sizing })}
+        />
+      </div>
       <div className="measure-grid">
         <HeightField />
         <MeasureField k="weightKg" />
@@ -267,7 +292,7 @@ export function MeasureSection() {
       </div>
       <p className="note">
         {!estimated
-          ? 'Chest, waist, hips and inseam are optional: leave them blank and they are estimated from your height and weight.'
+          ? `${women ? 'Bust' : 'Chest'}, waist, hips and inseam are optional: leave them blank and they are estimated from your height and weight${women ? " (women's body proportions)" : ''}.`
           : deciding.length
             ? `Blank measurements are estimated from your height and weight (≈), often a size off. Measuring your ${deciding.join(' and ')} (2 minutes with a tape) settles most sizes.`
             : 'Blank measurements are estimated from your height and weight (≈). Tape-measure them for a truer fit.'}

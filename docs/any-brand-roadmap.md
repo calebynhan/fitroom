@@ -64,3 +64,10 @@ size (most brands), and one size with garment measurements (Brandy Melville and 
 | M6 Ground truth | real two-size photos across brands | per-brand gates in `npm run eval` |
 
 Started 2026-12-06 with M1.
+
+**M1 done** (2026-12-06, calebynhan/fitroom PR 27). **M2 done** (2026-12-06): "Size me as Men's | Women's"; women's
+ANSUR II regressions and residuals; one-size garments judged on the garment (stretch said, knit, woven); the fit card
+says bust, and shows a measured waist; the population test runs over a women's grid as well (BR women's tee, Brandy
+top and sweatpants, every UNIQLO item); `npm run eval` gains a brand sweep over 100 ANSUR II women and 100 men (height
++ weight alone vs the size their measured bust gives; women's estimates beat men's on women's pieces). Open: the
+stretch give per fabric is assumed (M6 measures it), the ChatGPT plugin still sizes men only (its catalog is men's).

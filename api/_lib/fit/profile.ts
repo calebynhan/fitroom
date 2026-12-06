@@ -7,11 +7,15 @@ export const REFERENCE = ['refTopChestFlatCm', 'refTopLengthCm', 'refBottomHipsF
 export type ReferenceKey = (typeof REFERENCE)[number];
 export type MeasureKey = 'heightCm' | 'weightKg' | OptionalKey | ReferenceKey;
 
+export const SIZINGS = ['men', 'women'] as const;
+export type Sizing = (typeof SIZINGS)[number];
+
 export const FIT_PREFS = ['close', 'regular', 'relaxed'] as const;
 export type FitPref = (typeof FIT_PREFS)[number];
 
 export interface Profile {
   units: Units;
+  sizing: Sizing;
   heightCm: number | null;
   weightKg: number | null;
   chestCm: number | null;
@@ -28,6 +32,7 @@ export interface Profile {
 
 export const EMPTY_PROFILE: Profile = {
   units: 'imperial',
+  sizing: 'men',
   heightCm: null,
   weightKg: null,
   chestCm: null,
@@ -55,11 +60,26 @@ export const LIMITS: Record<MeasureKey, [number, number]> = {
   refBottomInseamCm: [40, 100],
 };
 
-const ESTIMATE: Record<OptionalKey, { intercept: number; heightCm: number; weightKg: number }> = {
-  chestCm: { intercept: 103.6434, heightCm: -0.29094, weightKg: 0.62349 },
-  waistCm: { intercept: 102.4906, heightCm: -0.43577, weightKg: 0.79624 },
-  hipsCm: { intercept: 80.8411, heightCm: -0.14014, weightKg: 0.53462 },
-  inseamCm: { intercept: -20.9573, heightCm: 0.61999, weightKg: -0.03898 },
+type Regression = { intercept: number; heightCm: number; weightKg: number };
+
+const ESTIMATE: Record<Sizing, Record<OptionalKey, Regression>> = {
+  men: {
+    chestCm: { intercept: 103.6434, heightCm: -0.29094, weightKg: 0.62349 },
+    waistCm: { intercept: 102.4906, heightCm: -0.43577, weightKg: 0.79624 },
+    hipsCm: { intercept: 80.8411, heightCm: -0.14014, weightKg: 0.53462 },
+    inseamCm: { intercept: -20.9573, heightCm: 0.61999, weightKg: -0.03898 },
+  },
+  women: {
+    chestCm: { intercept: 99.0341, heightCm: -0.32916, weightKg: 0.72692 },
+    waistCm: { intercept: 101.4124, heightCm: -0.47172, weightKg: 0.90758 },
+    hipsCm: { intercept: 84.6892, heightCm: -0.17841, weightKg: 0.68609 },
+    inseamCm: { intercept: -20.5279, heightCm: 0.61992, weightKg: -0.03237 },
+  },
+};
+
+export const ESTIMATE_SD: Record<Sizing, Record<'chestCm' | 'waistCm', number>> = {
+  men: { chestCm: 3.2, waistCm: 4.4 },
+  women: { chestCm: 4.3, waistCm: 4.9 },
 };
 
 const clamp = (v: number, [min, max]: [number, number]) => Math.min(max, Math.max(min, v));
@@ -69,22 +89,22 @@ export function inRange(key: MeasureKey, value: number | null): value is number 
   return value !== null && Number.isFinite(value) && value >= LIMITS[key][0] && value <= LIMITS[key][1];
 }
 
-export function estimate(heightCm: number, weightKg: number): Record<OptionalKey, number> {
+export function estimate(heightCm: number, weightKg: number, sizing: Sizing = 'men'): Record<OptionalKey, number> {
   const out = {} as Record<OptionalKey, number>;
   for (const key of OPTIONAL) {
-    const e = ESTIMATE[key];
+    const e = ESTIMATE[sizing][key];
     out[key] = round1(clamp(e.intercept + heightCm * e.heightCm + weightKg * e.weightKg, LIMITS[key]));
   }
   return out;
 }
 
-export type SizingBody = BodySpec & { measured?: Partial<Record<OptionalKey, boolean>> };
+export type SizingBody = BodySpec & { measured?: Partial<Record<OptionalKey, boolean>>; sizing?: Sizing };
 
 export function sizingBody(p: Profile): SizingBody | null {
   const body = completeBody(p);
   if (!body) return null;
   const measured = Object.fromEntries(OPTIONAL.map((k) => [k, inRange(k, p[k])])) as Record<OptionalKey, boolean>;
-  return { ...body, measured };
+  return { ...body, measured, sizing: sizingOf(p) };
 }
 
 export interface SlotPrefs {
@@ -112,9 +132,13 @@ export function fitPrefs(p: Profile): FitPrefs {
   return { top, bottom };
 }
 
+export function sizingOf(p: Pick<Profile, 'sizing'>): Sizing {
+  return p.sizing === 'women' ? 'women' : 'men';
+}
+
 export function completeBody(p: Profile): BodySpec | null {
   if (!inRange('heightCm', p.heightCm) || !inRange('weightKg', p.weightKg)) return null;
-  const est = estimate(p.heightCm, p.weightKg);
+  const est = estimate(p.heightCm, p.weightKg, sizingOf(p));
   const pick = (k: OptionalKey) => (inRange(k, p[k]) ? round1(p[k]) : est[k]);
   return {
     heightCm: round1(p.heightCm),
@@ -178,6 +202,7 @@ export function parseProfile(data: unknown): Profile {
   const pref = (v: unknown): FitPref => ((FIT_PREFS as readonly unknown[]).includes(v) ? (v as FitPref) : 'regular');
   return {
     units: d.units === 'metric' ? 'metric' : 'imperial',
+    sizing: d.sizing === 'women' ? 'women' : 'men',
     heightCm: num('heightCm'),
     weightKg: num('weightKg'),
     chestCm: num('chestCm'),

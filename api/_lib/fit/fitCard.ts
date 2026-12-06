@@ -1,6 +1,6 @@
 import { CM_PER_IN, type SizingBody, type SlotPrefs, type Units } from './profile';
 import type { CatalogItem, SizeSpec } from './catalogItem';
-import { easeFor, formatSize, overCm } from './sizing';
+import { easeFor, estimateSd, formatSize, garmentFitsUpTo, overCm } from './sizing';
 
 export interface FitCell {
   main: string;
@@ -49,7 +49,11 @@ function roomCell(item: CatalogItem, size: string, room: number, body: SizingBod
     const spec = item.sizeChart?.[size];
     const over = spec ? overCm(item, spec, body) : null;
     if (over !== null && over <= 0) return { main: `stretches ${formatLength(-room, units)}`, sub: 'snug by design' };
-    return { main: `${formatLength(-room, units)} tight`, sub: 'close' };
+    const key = item.slot === 'top' ? 'chestCm' : 'hipsCm';
+    const g = spec?.garment?.[key];
+    const upTo = spec ? garmentFitsUpTo(item, spec, key) : undefined;
+    const stretch = typeof g === 'number' && upTo !== undefined && upTo > g && !spec?.body ? `stretches to ${formatLength(upTo, units)}` : 'close';
+    return { main: `${formatLength(-room, units)} tight`, sub: stretch };
   }
   return { main: formatLength(Math.max(0, room), units), sub: ease };
 }
@@ -70,9 +74,22 @@ function pantsLength(spec: SizeSpec, body: SizingBody, units: Units): FitCell | 
   return { main: formatLength(inseam, units), sub };
 }
 
-function waistCell(spec: SizeSpec, body: SizingBody, units: Units): FitCell | null {
+function garmentWaistCell(item: CatalogItem, spec: SizeSpec, body: SizingBody, units: Units): FitCell | null {
+  const g = spec.garment?.waistCm;
+  const upTo = garmentFitsUpTo(item, spec, 'waistCm');
+  if (typeof g !== 'number' || upTo === undefined) return null;
+  const sub =
+    body.waistCm > upTo
+      ? `snug by ${formatLength(body.waistCm - upTo, units)}`
+      : spec.stretches && body.waistCm > g
+        ? `stretches to fit (to ${formatLength(upTo, units)})`
+        : 'fits your waist';
+  return { main: formatLength(g, units), sub };
+}
+
+function waistCell(item: CatalogItem, spec: SizeSpec, body: SizingBody, units: Units): FitCell | null {
   const range = spec.body?.waistCm ?? (spec.waistCm ? ([spec.waistCm, spec.waistCm] as [number, number]) : undefined);
-  if (!range) return null;
+  if (!range) return garmentWaistCell(item, spec, body, units);
   const [min, max] = range;
   const tolerance = min === max ? 1.5 : 0;
   const sub =
@@ -106,15 +123,16 @@ export function fitCard(item: CatalogItem, sizes: string[], body: SizingBody, un
   const rows: (FitRow | null)[] = [];
   const notes: string[] = [];
 
+  const bust = body.sizing === 'women' ? 'bust' : 'chest';
   if (item.slot === 'top') {
     rows.push(
       row(
-        'Chest room',
+        `${bust === 'bust' ? 'Bust' : 'Chest'} room`,
         specs.map((spec, i) =>
           spec.garment?.chestCm
             ? roomCell(item, sizes[i], spec.garment.chestCm - body.chestCm, body, units)
             : spec.body?.chestCm
-              ? { main: rangeText(spec.body.chestCm, units), sub: 'body chest' }
+              ? { main: rangeText(spec.body.chestCm, units), sub: `body ${bust}` }
               : null,
         ),
       ),
@@ -138,10 +156,13 @@ export function fitCard(item: CatalogItem, sizes: string[], body: SizingBody, un
         ),
       );
     }
-    if (body.measured?.chestCm === false) notes.push('Room is against your estimated chest (±3 cm); measure it for exact numbers.');
+    if (body.measured?.chestCm === false) {
+      const sd = units === 'imperial' ? `±${Math.round(estimateSd(body).chestCm / CM_PER_IN * 2) / 2} in` : `±${Math.round(estimateSd(body).chestCm)} cm`;
+      notes.push(`Room is against your estimated ${bust} (${sd}); measure it for exact numbers.`);
+    }
   } else {
     rows.push(
-      row('Waist', specs.map((spec) => waistCell(spec, body, units))),
+      row('Waist', specs.map((spec) => waistCell(item, spec, body, units))),
       row(
         'Hip room',
         specs.map((spec, i) => (spec.garment?.hipsCm ? roomCell(item, sizes[i], spec.garment.hipsCm - body.hipsCm, body, units) : null)),
