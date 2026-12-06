@@ -1,6 +1,6 @@
 {
  "source": "bananarepublic.gap.com: Gap Inc. search API listings (women T-Shirts & Tanks, women Tops & Shirts, women Sweaters, women Dresses & Jumpsuits, women Pants, women Jeans, women Shorts, women Skirts, men T-Shirts, men Polos, men Casual Shirts, men Sweaters, men Chinos & Casual Pants, men Jeans, men Shorts), each product's page and size chart, pulled 2026-12-06; image URLs only, colours sampled from the brand's swatch images",
- "generatedAt": "2026-12-06T20:12:07.896Z",
+ "generatedAt": "2026-12-06T20:41:47.962Z",
  "key": "br",
  "brand": "Banana Republic",
  "items": [
@@ -1104,46 +1104,27 @@
    "gender": "women"
   },
   {
-   "id": "br:851210",
-   "name": "Cotton Slub Boyfriend Crew-Neck T-Shirt",
-   "price": 50,
-   "salePrice": 28.97,
+   "id": "br:872939",
+   "name": "Airy Cotton Elbow-Sleeve T-Shirt",
+   "price": 55,
+   "salePrice": 18.97,
    "slot": "top",
    "shape": "tee",
    "fabric": "jersey",
-   "fit": "relaxed",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=851210",
-   "image": "https://bananarepublic.gap.com/webcontent/0060/814/608/cn60814608.png",
+   "fit": "slim",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=872939",
+   "image": "https://bananarepublic.gap.com/webcontent/0061/678/758/cn61678758.png",
    "colors": [
     {
-     "code": "851210002",
+     "code": "872939022",
      "name": "Black",
-     "hex": "#18171a",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0060/814/456/cn60814456.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0060/814/608/cn60814608.png"
-    },
-    {
-     "code": "851210022",
-     "name": "White",
-     "hex": "#f4f6f7",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0060/559/768/cn60559768.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0060/826/694/cn60826694.png",
+     "hex": "#1a191b",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0061/678/336/cn61678336.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0061/678/758/cn61678758.png",
      "alts": [
-      "https://bananarepublic.gap.com/webcontent/0060/559/776/cn60559776.png",
-      "https://bananarepublic.gap.com/webcontent/0060/826/675/cn60826675.png",
-      "https://bananarepublic.gap.com/webcontent/0060/856/896/cn60856896.png"
-     ]
-    },
-    {
-     "code": "851210062",
-     "name": "Tie Dye Multi",
-     "hex": "#a7bfe1",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/589/316/cn62589316.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/589/420/cn62589420.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0062/589/478/cn62589478.png",
-      "https://bananarepublic.gap.com/webcontent/0062/589/490/cn62589490.png",
-      "https://bananarepublic.gap.com/webcontent/0062/885/727/cn62885727.png"
+      "https://bananarepublic.gap.com/webcontent/0061/678/492/cn61678492.png",
+      "https://bananarepublic.gap.com/webcontent/0061/678/493/cn61678493.png",
+      "https://bananarepublic.gap.com/webcontent/0061/809/099/cn61809099.png"
      ]
     }
    ],
@@ -1295,42 +1276,47 @@
    "gender": "women"
   },
   {
-   "id": "br:888812",
-   "name": "Cotton Slub Crew-Neck T-Shirt",
+   "id": "br:851210",
+   "name": "Cotton Slub Boyfriend Crew-Neck T-Shirt",
    "price": 50,
-   "salePrice": 26.97,
+   "salePrice": 28.97,
    "slot": "top",
    "shape": "tee",
    "fabric": "jersey",
    "fit": "relaxed",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=888812",
-   "image": "https://bananarepublic.gap.com/webcontent/0063/564/643/cn63564643.png",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=851210",
+   "image": "https://bananarepublic.gap.com/webcontent/0060/814/608/cn60814608.png",
    "colors": [
     {
-     "code": "888812102",
-     "name": "Navy Blue & White Stripe",
-     "hex": "#a19fa6",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0063/564/430/cn63564430.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0063/564/643/cn63564643.png"
+     "code": "851210002",
+     "name": "Black",
+     "hex": "#18171a",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0060/814/456/cn60814456.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0060/814/608/cn60814608.png"
     },
     {
-     "code": "888812142",
-     "name": "Crepe Stripe Clay",
-     "hex": "#a8342c",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0064/100/680/cn64100680.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0064/100/795/cn64100795.png",
+     "code": "851210022",
+     "name": "White",
+     "hex": "#f4f6f7",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0060/559/768/cn60559768.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0060/826/694/cn60826694.png",
      "alts": [
-      "https://bananarepublic.gap.com/webcontent/0064/101/045/cn64101045.png",
-      "https://bananarepublic.gap.com/webcontent/0064/100/813/cn64100813.png",
-      "https://bananarepublic.gap.com/webcontent/0064/133/687/cn64133687.png"
+      "https://bananarepublic.gap.com/webcontent/0060/559/776/cn60559776.png",
+      "https://bananarepublic.gap.com/webcontent/0060/826/675/cn60826675.png",
+      "https://bananarepublic.gap.com/webcontent/0060/856/896/cn60856896.png"
      ]
     },
     {
-     "code": "888812152",
-     "name": "Off-White",
-     "hex": "#f4ede7",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0063/088/083/cn63088083.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0063/088/306/cn63088306.png"
+     "code": "851210062",
+     "name": "Tie Dye Multi",
+     "hex": "#a7bfe1",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/589/316/cn62589316.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/589/420/cn62589420.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0062/589/478/cn62589478.png",
+      "https://bananarepublic.gap.com/webcontent/0062/589/490/cn62589490.png",
+      "https://bananarepublic.gap.com/webcontent/0062/885/727/cn62885727.png"
+     ]
     }
    ],
    "sizes": [
@@ -1759,197 +1745,6 @@
      "hex": "#fdf4dd",
      "swatch": "https://bananarepublic.gap.com/webcontent/0056/287/770/cn56287770.jpg",
      "image": "https://bananarepublic.gap.com/webcontent/0056/456/653/cn56456653.png"
-    }
-   ],
-   "sizes": [
-    "XXS",
-    "XS",
-    "S",
-    "M",
-    "L",
-    "XL",
-    "XXL"
-   ],
-   "sizeChart": {
-    "XXS": {
-     "body": {
-      "chestCm": [
-       76.8,
-       79.4
-      ],
-      "waistCm": [
-       59.7,
-       62.2
-      ],
-      "hipsCm": [
-       84.5,
-       87
-      ]
-     },
-     "chestCm": 79.4,
-     "waistCm": 62.2,
-     "hipsCm": 87
-    },
-    "XS": {
-     "body": {
-      "chestCm": [
-       81.9,
-       84.5
-      ],
-      "waistCm": [
-       64.8,
-       67.3
-      ],
-      "hipsCm": [
-       89.5,
-       92.1
-      ]
-     },
-     "chestCm": 84.5,
-     "waistCm": 67.3,
-     "hipsCm": 92.1
-    },
-    "S": {
-     "body": {
-      "chestCm": [
-       87,
-       89.5
-      ],
-      "waistCm": [
-       69.9,
-       72.4
-      ],
-      "hipsCm": [
-       94.6,
-       97.2
-      ]
-     },
-     "chestCm": 89.5,
-     "waistCm": 72.4,
-     "hipsCm": 97.2
-    },
-    "M": {
-     "body": {
-      "chestCm": [
-       92.1,
-       94.6
-      ],
-      "waistCm": [
-       74.9,
-       77.5
-      ],
-      "hipsCm": [
-       99.7,
-       102.2
-      ]
-     },
-     "chestCm": 94.6,
-     "waistCm": 77.5,
-     "hipsCm": 102.2
-    },
-    "L": {
-     "body": {
-      "chestCm": [
-       98.4,
-       102.2
-      ],
-      "waistCm": [
-       81.3,
-       85.1
-      ],
-      "hipsCm": [
-       106,
-       109.9
-      ]
-     },
-     "chestCm": 102.2,
-     "waistCm": 85.1,
-     "hipsCm": 109.9
-    },
-    "XL": {
-     "body": {
-      "chestCm": [
-       107.3,
-       112.4
-      ],
-      "waistCm": [
-       90.2,
-       95.3
-      ],
-      "hipsCm": [
-       114.9,
-       120
-      ]
-     },
-     "chestCm": 112.4,
-     "waistCm": 95.3,
-     "hipsCm": 120
-    },
-    "XXL": {
-     "body": {
-      "chestCm": [
-       117.5,
-       117.5
-      ],
-      "waistCm": [
-       100.3,
-       100.3
-      ],
-      "hipsCm": [
-       125.1,
-       125.1
-      ]
-     },
-     "chestCm": 117.5,
-     "waistCm": 100.3,
-     "hipsCm": 125.1
-    }
-   },
-   "brand": "Banana Republic",
-   "gender": "women"
-  },
-  {
-   "id": "br:872943",
-   "name": "Minimalist Cotton Tank",
-   "price": 50,
-   "salePrice": 29.99,
-   "slot": "top",
-   "shape": "tank",
-   "fabric": "jersey",
-   "fit": "regular",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=872943",
-   "image": "https://bananarepublic.gap.com/webcontent/0061/377/539/cn61377539.png",
-   "colors": [
-    {
-     "code": "872943012",
-     "name": "Black",
-     "hex": "#1a171c",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/377/495/cn61377495.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/377/539/cn61377539.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0061/377/569/cn61377569.png",
-      "https://bananarepublic.gap.com/webcontent/0061/377/605/cn61377605.png",
-      "https://bananarepublic.gap.com/webcontent/0061/403/686/cn61403686.png"
-     ]
-    },
-    {
-     "code": "872943052",
-     "name": "White",
-     "hex": "#e9e9f3",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0063/180/573/cn63180573.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0063/181/159/cn63181159.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0063/181/155/cn63181155.png",
-      "https://bananarepublic.gap.com/webcontent/0063/181/157/cn63181157.png",
-      "https://bananarepublic.gap.com/webcontent/0063/181/147/cn63181147.png"
-     ]
-    },
-    {
-     "code": "872943092",
-     "name": "Olive Green",
-     "hex": "#8c826a",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/890/248/cn62890248.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/890/360/cn62890360.png"
     }
    ],
    "sizes": [
@@ -2995,6 +2790,178 @@
      "image": "https://bananarepublic.gap.com/webcontent/0061/962/896/cn61962896.png",
      "alts": [
       "https://bananarepublic.gap.com/webcontent/0061/809/174/cn61809174.png"
+     ]
+    }
+   ],
+   "sizes": [
+    "XXS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeChart": {
+    "XXS": {
+     "body": {
+      "chestCm": [
+       76.8,
+       79.4
+      ],
+      "waistCm": [
+       59.7,
+       62.2
+      ],
+      "hipsCm": [
+       84.5,
+       87
+      ]
+     },
+     "chestCm": 79.4,
+     "waistCm": 62.2,
+     "hipsCm": 87
+    },
+    "XS": {
+     "body": {
+      "chestCm": [
+       81.9,
+       84.5
+      ],
+      "waistCm": [
+       64.8,
+       67.3
+      ],
+      "hipsCm": [
+       89.5,
+       92.1
+      ]
+     },
+     "chestCm": 84.5,
+     "waistCm": 67.3,
+     "hipsCm": 92.1
+    },
+    "S": {
+     "body": {
+      "chestCm": [
+       87,
+       89.5
+      ],
+      "waistCm": [
+       69.9,
+       72.4
+      ],
+      "hipsCm": [
+       94.6,
+       97.2
+      ]
+     },
+     "chestCm": 89.5,
+     "waistCm": 72.4,
+     "hipsCm": 97.2
+    },
+    "M": {
+     "body": {
+      "chestCm": [
+       92.1,
+       94.6
+      ],
+      "waistCm": [
+       74.9,
+       77.5
+      ],
+      "hipsCm": [
+       99.7,
+       102.2
+      ]
+     },
+     "chestCm": 94.6,
+     "waistCm": 77.5,
+     "hipsCm": 102.2
+    },
+    "L": {
+     "body": {
+      "chestCm": [
+       98.4,
+       102.2
+      ],
+      "waistCm": [
+       81.3,
+       85.1
+      ],
+      "hipsCm": [
+       106,
+       109.9
+      ]
+     },
+     "chestCm": 102.2,
+     "waistCm": 85.1,
+     "hipsCm": 109.9
+    },
+    "XL": {
+     "body": {
+      "chestCm": [
+       107.3,
+       112.4
+      ],
+      "waistCm": [
+       90.2,
+       95.3
+      ],
+      "hipsCm": [
+       114.9,
+       120
+      ]
+     },
+     "chestCm": 112.4,
+     "waistCm": 95.3,
+     "hipsCm": 120
+    },
+    "XXL": {
+     "body": {
+      "chestCm": [
+       117.5,
+       117.5
+      ],
+      "waistCm": [
+       100.3,
+       100.3
+      ],
+      "hipsCm": [
+       125.1,
+       125.1
+      ]
+     },
+     "chestCm": 117.5,
+     "waistCm": 100.3,
+     "hipsCm": 125.1
+    }
+   },
+   "brand": "Banana Republic",
+   "gender": "women"
+  },
+  {
+   "id": "br:875271",
+   "name": "Cotton Canvas Tank",
+   "price": 90,
+   "salePrice": 39.97,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "slim",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=875271",
+   "image": "https://bananarepublic.gap.com/webcontent/0061/809/415/cn61809415.png",
+   "colors": [
+    {
+     "code": "875271012",
+     "name": "Tree Moss Green",
+     "hex": "#a48846",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0061/809/192/cn61809192.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0061/809/415/cn61809415.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0061/809/479/cn61809479.png",
+      "https://bananarepublic.gap.com/webcontent/0061/809/495/cn61809495.png",
+      "https://bananarepublic.gap.com/webcontent/0062/149/254/cn62149254.png"
      ]
     }
    ],
@@ -9772,525 +9739,6 @@
    "gender": "women"
   },
   {
-   "id": "br:875328",
-   "name": "Embroidered Cotton Poplin Split-Neck Tunic",
-   "price": 150,
-   "salePrice": 109.97,
-   "slot": "bottom",
-   "shape": "shorts",
-   "fabric": "woven",
-   "fit": "relaxed",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=875328",
-   "image": "https://bananarepublic.gap.com/webcontent/0061/649/934/cn61649934.png",
-   "colors": [
-    {
-     "code": "875328002",
-     "name": "Cream White",
-     "hex": "#f1eded",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/649/908/cn61649908.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/649/934/cn61649934.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0061/649/958/cn61649958.png",
-      "https://bananarepublic.gap.com/webcontent/0061/654/551/cn61654551.png",
-      "https://bananarepublic.gap.com/webcontent/0061/905/836/cn61905836.png",
-      "https://bananarepublic.gap.com/webcontent/0061/665/304/cn61665304.png"
-     ]
-    }
-   ],
-   "sizes": [
-    "XXS",
-    "XS",
-    "S",
-    "M",
-    "L",
-    "XL",
-    "XXL"
-   ],
-   "sizeChart": {
-    "XXS": {
-     "body": {
-      "chestCm": [
-       76.8,
-       79.4
-      ],
-      "waistCm": [
-       59.7,
-       62.2
-      ],
-      "hipsCm": [
-       84.5,
-       87
-      ]
-     },
-     "chestCm": 79.4,
-     "waistCm": 62.2,
-     "hipsCm": 87
-    },
-    "XS": {
-     "body": {
-      "chestCm": [
-       81.9,
-       84.5
-      ],
-      "waistCm": [
-       64.8,
-       67.3
-      ],
-      "hipsCm": [
-       89.5,
-       92.1
-      ]
-     },
-     "chestCm": 84.5,
-     "waistCm": 67.3,
-     "hipsCm": 92.1
-    },
-    "S": {
-     "body": {
-      "chestCm": [
-       87,
-       89.5
-      ],
-      "waistCm": [
-       69.9,
-       72.4
-      ],
-      "hipsCm": [
-       94.6,
-       97.2
-      ]
-     },
-     "chestCm": 89.5,
-     "waistCm": 72.4,
-     "hipsCm": 97.2
-    },
-    "M": {
-     "body": {
-      "chestCm": [
-       92.1,
-       94.6
-      ],
-      "waistCm": [
-       74.9,
-       77.5
-      ],
-      "hipsCm": [
-       99.7,
-       102.2
-      ]
-     },
-     "chestCm": 94.6,
-     "waistCm": 77.5,
-     "hipsCm": 102.2
-    },
-    "L": {
-     "body": {
-      "chestCm": [
-       98.4,
-       102.2
-      ],
-      "waistCm": [
-       81.3,
-       85.1
-      ],
-      "hipsCm": [
-       106,
-       109.9
-      ]
-     },
-     "chestCm": 102.2,
-     "waistCm": 85.1,
-     "hipsCm": 109.9
-    },
-    "XL": {
-     "body": {
-      "chestCm": [
-       107.3,
-       112.4
-      ],
-      "waistCm": [
-       90.2,
-       95.3
-      ],
-      "hipsCm": [
-       114.9,
-       120
-      ]
-     },
-     "chestCm": 112.4,
-     "waistCm": 95.3,
-     "hipsCm": 120
-    },
-    "XXL": {
-     "body": {
-      "chestCm": [
-       117.5,
-       117.5
-      ],
-      "waistCm": [
-       100.3,
-       100.3
-      ],
-      "hipsCm": [
-       125.1,
-       125.1
-      ]
-     },
-     "chestCm": 117.5,
-     "waistCm": 100.3,
-     "hipsCm": 125.1
-    }
-   },
-   "brand": "Banana Republic",
-   "gender": "women"
-  },
-  {
-   "id": "br:883947",
-   "name": "Ribbed Elbow-Sleeve Polo",
-   "price": 60,
-   "salePrice": 27.99,
-   "slot": "bottom",
-   "shape": "shorts",
-   "fabric": "rib_knit",
-   "fit": "regular",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=883947",
-   "image": "https://bananarepublic.gap.com/webcontent/0061/441/884/cn61441884.png",
-   "colors": [
-    {
-     "code": "883947002",
-     "name": "White",
-     "hex": "#e9f0fa",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/441/831/cn61441831.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/441/884/cn61441884.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0061/441/946/cn61441946.png",
-      "https://bananarepublic.gap.com/webcontent/0061/441/949/cn61441949.png",
-      "https://bananarepublic.gap.com/webcontent/0061/432/491/cn61432491.png"
-     ]
-    }
-   ],
-   "sizes": [
-    "XXS",
-    "XS",
-    "S",
-    "M",
-    "L",
-    "XL",
-    "XXL"
-   ],
-   "sizeChart": {
-    "XXS": {
-     "body": {
-      "chestCm": [
-       76.8,
-       79.4
-      ],
-      "waistCm": [
-       59.7,
-       62.2
-      ],
-      "hipsCm": [
-       84.5,
-       87
-      ]
-     },
-     "chestCm": 79.4,
-     "waistCm": 62.2,
-     "hipsCm": 87
-    },
-    "XS": {
-     "body": {
-      "chestCm": [
-       81.9,
-       84.5
-      ],
-      "waistCm": [
-       64.8,
-       67.3
-      ],
-      "hipsCm": [
-       89.5,
-       92.1
-      ]
-     },
-     "chestCm": 84.5,
-     "waistCm": 67.3,
-     "hipsCm": 92.1
-    },
-    "S": {
-     "body": {
-      "chestCm": [
-       87,
-       89.5
-      ],
-      "waistCm": [
-       69.9,
-       72.4
-      ],
-      "hipsCm": [
-       94.6,
-       97.2
-      ]
-     },
-     "chestCm": 89.5,
-     "waistCm": 72.4,
-     "hipsCm": 97.2
-    },
-    "M": {
-     "body": {
-      "chestCm": [
-       92.1,
-       94.6
-      ],
-      "waistCm": [
-       74.9,
-       77.5
-      ],
-      "hipsCm": [
-       99.7,
-       102.2
-      ]
-     },
-     "chestCm": 94.6,
-     "waistCm": 77.5,
-     "hipsCm": 102.2
-    },
-    "L": {
-     "body": {
-      "chestCm": [
-       98.4,
-       102.2
-      ],
-      "waistCm": [
-       81.3,
-       85.1
-      ],
-      "hipsCm": [
-       106,
-       109.9
-      ]
-     },
-     "chestCm": 102.2,
-     "waistCm": 85.1,
-     "hipsCm": 109.9
-    },
-    "XL": {
-     "body": {
-      "chestCm": [
-       107.3,
-       112.4
-      ],
-      "waistCm": [
-       90.2,
-       95.3
-      ],
-      "hipsCm": [
-       114.9,
-       120
-      ]
-     },
-     "chestCm": 112.4,
-     "waistCm": 95.3,
-     "hipsCm": 120
-    },
-    "XXL": {
-     "body": {
-      "chestCm": [
-       117.5,
-       117.5
-      ],
-      "waistCm": [
-       100.3,
-       100.3
-      ],
-      "hipsCm": [
-       125.1,
-       125.1
-      ]
-     },
-     "chestCm": 117.5,
-     "waistCm": 100.3,
-     "hipsCm": 125.1
-    }
-   },
-   "brand": "Banana Republic",
-   "gender": "women"
-  },
-  {
-   "id": "br:899784",
-   "name": "Ribbed Boatneck Top",
-   "price": 50,
-   "salePrice": 34.99,
-   "slot": "bottom",
-   "shape": "shorts",
-   "fabric": "rib_knit",
-   "fit": "regular",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=899784",
-   "image": "https://bananarepublic.gap.com/webcontent/0062/463/000/cn62463000.png",
-   "colors": [
-    {
-     "code": "899784002",
-     "name": "Campground Green",
-     "hex": "#9b7f64",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/462/607/cn62462607.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/463/000/cn62463000.png"
-    },
-    {
-     "code": "899784032",
-     "name": "White",
-     "hex": "#efedf4",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/420/353/cn62420353.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/420/417/cn62420417.png"
-    }
-   ],
-   "sizes": [
-    "XXS",
-    "XS",
-    "S",
-    "M",
-    "L",
-    "XL",
-    "XXL"
-   ],
-   "sizeChart": {
-    "XXS": {
-     "body": {
-      "chestCm": [
-       76.8,
-       79.4
-      ],
-      "waistCm": [
-       59.7,
-       62.2
-      ],
-      "hipsCm": [
-       84.5,
-       87
-      ]
-     },
-     "chestCm": 79.4,
-     "waistCm": 62.2,
-     "hipsCm": 87
-    },
-    "XS": {
-     "body": {
-      "chestCm": [
-       81.9,
-       84.5
-      ],
-      "waistCm": [
-       64.8,
-       67.3
-      ],
-      "hipsCm": [
-       89.5,
-       92.1
-      ]
-     },
-     "chestCm": 84.5,
-     "waistCm": 67.3,
-     "hipsCm": 92.1
-    },
-    "S": {
-     "body": {
-      "chestCm": [
-       87,
-       89.5
-      ],
-      "waistCm": [
-       69.9,
-       72.4
-      ],
-      "hipsCm": [
-       94.6,
-       97.2
-      ]
-     },
-     "chestCm": 89.5,
-     "waistCm": 72.4,
-     "hipsCm": 97.2
-    },
-    "M": {
-     "body": {
-      "chestCm": [
-       92.1,
-       94.6
-      ],
-      "waistCm": [
-       74.9,
-       77.5
-      ],
-      "hipsCm": [
-       99.7,
-       102.2
-      ]
-     },
-     "chestCm": 94.6,
-     "waistCm": 77.5,
-     "hipsCm": 102.2
-    },
-    "L": {
-     "body": {
-      "chestCm": [
-       98.4,
-       102.2
-      ],
-      "waistCm": [
-       81.3,
-       85.1
-      ],
-      "hipsCm": [
-       106,
-       109.9
-      ]
-     },
-     "chestCm": 102.2,
-     "waistCm": 85.1,
-     "hipsCm": 109.9
-    },
-    "XL": {
-     "body": {
-      "chestCm": [
-       107.3,
-       112.4
-      ],
-      "waistCm": [
-       90.2,
-       95.3
-      ],
-      "hipsCm": [
-       114.9,
-       120
-      ]
-     },
-     "chestCm": 112.4,
-     "waistCm": 95.3,
-     "hipsCm": 120
-    },
-    "XXL": {
-     "body": {
-      "chestCm": [
-       117.5,
-       117.5
-      ],
-      "waistCm": [
-       100.3,
-       100.3
-      ],
-      "hipsCm": [
-       125.1,
-       125.1
-      ]
-     },
-     "chestCm": 117.5,
-     "waistCm": 100.3,
-     "hipsCm": 125.1
-    }
-   },
-   "brand": "Banana Republic",
-   "gender": "women"
-  },
-  {
    "id": "br:875545",
    "name": "High-Rise 3\" Linen Short",
    "price": 90,
@@ -10833,178 +10281,6 @@
    "gender": "women"
   },
   {
-   "id": "br:851683",
-   "name": "Stretch-Cotton Volume-Sleeve Top",
-   "price": 120,
-   "salePrice": 39.97,
-   "slot": "bottom",
-   "shape": "shorts",
-   "fabric": "woven",
-   "fit": "regular",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=851683",
-   "image": "https://bananarepublic.gap.com/webcontent/0060/916/044/cn60916044.png",
-   "colors": [
-    {
-     "code": "851683022",
-     "name": "Mini Ivory Rope Print",
-     "hex": "#cdcbce",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0060/915/724/cn60915724.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0060/916/044/cn60916044.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0060/916/197/cn60916197.png",
-      "https://bananarepublic.gap.com/webcontent/0060/916/206/cn60916206.png",
-      "https://bananarepublic.gap.com/webcontent/0060/916/587/cn60916587.png"
-     ]
-    }
-   ],
-   "sizes": [
-    "XXS",
-    "XS",
-    "S",
-    "M",
-    "L",
-    "XL",
-    "XXL"
-   ],
-   "sizeChart": {
-    "XXS": {
-     "body": {
-      "chestCm": [
-       76.8,
-       79.4
-      ],
-      "waistCm": [
-       59.7,
-       62.2
-      ],
-      "hipsCm": [
-       84.5,
-       87
-      ]
-     },
-     "chestCm": 79.4,
-     "waistCm": 62.2,
-     "hipsCm": 87
-    },
-    "XS": {
-     "body": {
-      "chestCm": [
-       81.9,
-       84.5
-      ],
-      "waistCm": [
-       64.8,
-       67.3
-      ],
-      "hipsCm": [
-       89.5,
-       92.1
-      ]
-     },
-     "chestCm": 84.5,
-     "waistCm": 67.3,
-     "hipsCm": 92.1
-    },
-    "S": {
-     "body": {
-      "chestCm": [
-       87,
-       89.5
-      ],
-      "waistCm": [
-       69.9,
-       72.4
-      ],
-      "hipsCm": [
-       94.6,
-       97.2
-      ]
-     },
-     "chestCm": 89.5,
-     "waistCm": 72.4,
-     "hipsCm": 97.2
-    },
-    "M": {
-     "body": {
-      "chestCm": [
-       92.1,
-       94.6
-      ],
-      "waistCm": [
-       74.9,
-       77.5
-      ],
-      "hipsCm": [
-       99.7,
-       102.2
-      ]
-     },
-     "chestCm": 94.6,
-     "waistCm": 77.5,
-     "hipsCm": 102.2
-    },
-    "L": {
-     "body": {
-      "chestCm": [
-       98.4,
-       102.2
-      ],
-      "waistCm": [
-       81.3,
-       85.1
-      ],
-      "hipsCm": [
-       106,
-       109.9
-      ]
-     },
-     "chestCm": 102.2,
-     "waistCm": 85.1,
-     "hipsCm": 109.9
-    },
-    "XL": {
-     "body": {
-      "chestCm": [
-       107.3,
-       112.4
-      ],
-      "waistCm": [
-       90.2,
-       95.3
-      ],
-      "hipsCm": [
-       114.9,
-       120
-      ]
-     },
-     "chestCm": 112.4,
-     "waistCm": 95.3,
-     "hipsCm": 120
-    },
-    "XXL": {
-     "body": {
-      "chestCm": [
-       117.5,
-       117.5
-      ],
-      "waistCm": [
-       100.3,
-       100.3
-      ],
-      "hipsCm": [
-       125.1,
-       125.1
-      ]
-     },
-     "chestCm": 117.5,
-     "waistCm": 100.3,
-     "hipsCm": 125.1
-    }
-   },
-   "brand": "Banana Republic",
-   "gender": "women"
-  },
-  {
    "id": "br:875571",
    "name": "The Soho 4\" Short in Linen",
    "price": 90,
@@ -11180,6 +10456,623 @@
      },
      "waistCm": 95.3,
      "hipsCm": 120
+    }
+   },
+   "brand": "Banana Republic",
+   "gender": "women"
+  },
+  {
+   "id": "br:875706",
+   "name": "The Getaway 4\" Short in Linen",
+   "price": 80,
+   "salePrice": 29.97,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "woven",
+   "fit": "relaxed",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=875706",
+   "image": "https://bananarepublic.gap.com/webcontent/0061/476/551/cn61476551.png",
+   "colors": [
+    {
+     "code": "875706012",
+     "name": "Fresh Olive Green",
+     "hex": "#6c654b",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0061/476/407/cn61476407.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0061/476/551/cn61476551.png"
+    },
+    {
+     "code": "875706022",
+     "name": "Black",
+     "hex": "#24232a",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0061/366/311/cn61366311.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0061/366/371/cn61366371.png"
+    },
+    {
+     "code": "875706032",
+     "name": "Natural",
+     "hex": "#dccdc8",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/363/002/cn62363002.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/363/056/cn62363056.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0062/363/120/cn62363120.png",
+      "https://bananarepublic.gap.com/webcontent/0062/363/135/cn62363135.png",
+      "https://bananarepublic.gap.com/webcontent/0062/412/581/cn62412581.png",
+      "https://bananarepublic.gap.com/webcontent/0062/369/027/cn62369027.png"
+     ]
+    },
+    {
+     "code": "875706042",
+     "name": "Deauville Mauve",
+     "hex": "#e5c8d0",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/421/608/cn62421608.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/426/017/cn62426017.png"
+    }
+   ],
+   "sizes": [
+    "XXS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeChart": {
+    "XXS": {
+     "body": {
+      "waistCm": [
+       59.7,
+       62.2
+      ],
+      "hipsCm": [
+       84.5,
+       87
+      ]
+     },
+     "waistCm": 62.2,
+     "hipsCm": 87
+    },
+    "XS": {
+     "body": {
+      "waistCm": [
+       64.8,
+       67.3
+      ],
+      "hipsCm": [
+       90.2,
+       92.1
+      ]
+     },
+     "waistCm": 67.3,
+     "hipsCm": 92.1
+    },
+    "S": {
+     "body": {
+      "waistCm": [
+       69.9,
+       72.4
+      ],
+      "hipsCm": [
+       94.6,
+       97.2
+      ]
+     },
+     "waistCm": 72.4,
+     "hipsCm": 97.2,
+     "inseamCm": 10.2,
+     "garment": {
+      "inseamCm": 10.2
+     }
+    },
+    "M": {
+     "body": {
+      "waistCm": [
+       74.9,
+       77.5
+      ],
+      "hipsCm": [
+       99.7,
+       102.2
+      ]
+     },
+     "waistCm": 77.5,
+     "hipsCm": 102.2
+    },
+    "L": {
+     "body": {
+      "waistCm": [
+       81.3,
+       85.1
+      ],
+      "hipsCm": [
+       106,
+       109.9
+      ]
+     },
+     "waistCm": 85.1,
+     "hipsCm": 109.9
+    },
+    "XL": {
+     "body": {
+      "waistCm": [
+       90.2,
+       95.3
+      ],
+      "hipsCm": [
+       114.9,
+       120
+      ]
+     },
+     "waistCm": 95.3,
+     "hipsCm": 120
+    },
+    "XXL": {
+     "body": {
+      "waistCm": [
+       100.3,
+       100.3
+      ],
+      "hipsCm": [
+       125.1,
+       125.1
+      ]
+     },
+     "waistCm": 100.3,
+     "hipsCm": 125.1
+    }
+   },
+   "brand": "Banana Republic",
+   "gender": "women"
+  },
+  {
+   "id": "br:901572",
+   "name": "3.5\" Paperbag-Waist Pull-On Linen Short",
+   "price": 80,
+   "salePrice": 23.97,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "woven",
+   "fit": "slim",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=901572",
+   "image": "https://bananarepublic.gap.com/webcontent/0062/364/681/cn62364681.png",
+   "colors": [
+    {
+     "code": "901572002",
+     "name": "Magnolia Flower Ivory",
+     "hex": "#f3f0f3",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/364/443/cn62364443.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/364/681/cn62364681.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0062/364/766/cn62364766.png",
+      "https://bananarepublic.gap.com/webcontent/0062/364/774/cn62364774.png",
+      "https://bananarepublic.gap.com/webcontent/0062/412/787/cn62412787.png",
+      "https://bananarepublic.gap.com/webcontent/0062/364/775/cn62364775.png"
+     ]
+    },
+    {
+     "code": "901572032",
+     "name": "Reddish Brown",
+     "hex": "#45241e",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/367/799/cn62367799.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/368/016/cn62368016.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0062/368/073/cn62368073.png",
+      "https://bananarepublic.gap.com/webcontent/0062/368/089/cn62368089.png",
+      "https://bananarepublic.gap.com/webcontent/0062/412/822/cn62412822.png",
+      "https://bananarepublic.gap.com/webcontent/0062/368/093/cn62368093.png"
+     ]
+    }
+   ],
+   "sizes": [
+    "XXS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeChart": {
+    "XXS": {
+     "body": {
+      "waistCm": [
+       59.7,
+       62.2
+      ],
+      "hipsCm": [
+       84.5,
+       87
+      ]
+     },
+     "waistCm": 62.2,
+     "hipsCm": 87
+    },
+    "XS": {
+     "body": {
+      "waistCm": [
+       64.8,
+       67.3
+      ],
+      "hipsCm": [
+       90.2,
+       92.1
+      ]
+     },
+     "waistCm": 67.3,
+     "hipsCm": 92.1
+    },
+    "S": {
+     "body": {
+      "waistCm": [
+       69.9,
+       72.4
+      ],
+      "hipsCm": [
+       94.6,
+       97.2
+      ]
+     },
+     "waistCm": 72.4,
+     "hipsCm": 97.2,
+     "inseamCm": 8.9,
+     "garment": {
+      "inseamCm": 8.9
+     }
+    },
+    "M": {
+     "body": {
+      "waistCm": [
+       74.9,
+       77.5
+      ],
+      "hipsCm": [
+       99.7,
+       102.2
+      ]
+     },
+     "waistCm": 77.5,
+     "hipsCm": 102.2
+    },
+    "L": {
+     "body": {
+      "waistCm": [
+       81.3,
+       85.1
+      ],
+      "hipsCm": [
+       106,
+       109.9
+      ]
+     },
+     "waistCm": 85.1,
+     "hipsCm": 109.9
+    },
+    "XL": {
+     "body": {
+      "waistCm": [
+       90.2,
+       95.3
+      ],
+      "hipsCm": [
+       114.9,
+       120
+      ]
+     },
+     "waistCm": 95.3,
+     "hipsCm": 120
+    },
+    "XXL": {
+     "body": {
+      "waistCm": [
+       100.3,
+       100.3
+      ],
+      "hipsCm": [
+       125.1,
+       125.1
+      ]
+     },
+     "waistCm": 100.3,
+     "hipsCm": 125.1
+    }
+   },
+   "brand": "Banana Republic",
+   "gender": "women"
+  },
+  {
+   "id": "br:899637",
+   "name": "Embroidered Linen 4\" Pull-On Short",
+   "price": 90,
+   "salePrice": 48.99,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=899637",
+   "image": "https://bananarepublic.gap.com/webcontent/0062/176/824/cn62176824.png",
+   "colors": [
+    {
+     "code": "899637002",
+     "name": "Bright Clay Red",
+     "hex": "#d85e3b",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/176/661/cn62176661.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/176/824/cn62176824.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0062/176/935/cn62176935.png",
+      "https://bananarepublic.gap.com/webcontent/0062/176/960/cn62176960.png",
+      "https://bananarepublic.gap.com/webcontent/0062/292/026/cn62292026.png",
+      "https://bananarepublic.gap.com/webcontent/0062/590/975/cn62590975.png",
+      "https://bananarepublic.gap.com/webcontent/0062/269/051/cn62269051.png"
+     ]
+    }
+   ],
+   "sizes": [
+    "XXS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeChart": {
+    "XXS": {
+     "body": {
+      "waistCm": [
+       59.7,
+       62.2
+      ],
+      "hipsCm": [
+       84.5,
+       87
+      ]
+     },
+     "waistCm": 62.2,
+     "hipsCm": 87
+    },
+    "XS": {
+     "body": {
+      "waistCm": [
+       64.8,
+       67.3
+      ],
+      "hipsCm": [
+       90.2,
+       92.1
+      ]
+     },
+     "waistCm": 67.3,
+     "hipsCm": 92.1
+    },
+    "S": {
+     "body": {
+      "waistCm": [
+       69.9,
+       72.4
+      ],
+      "hipsCm": [
+       94.6,
+       97.2
+      ]
+     },
+     "waistCm": 72.4,
+     "hipsCm": 97.2,
+     "inseamCm": 10.2,
+     "garment": {
+      "inseamCm": 10.2
+     }
+    },
+    "M": {
+     "body": {
+      "waistCm": [
+       74.9,
+       77.5
+      ],
+      "hipsCm": [
+       99.7,
+       102.2
+      ]
+     },
+     "waistCm": 77.5,
+     "hipsCm": 102.2
+    },
+    "L": {
+     "body": {
+      "waistCm": [
+       81.3,
+       85.1
+      ],
+      "hipsCm": [
+       106,
+       109.9
+      ]
+     },
+     "waistCm": 85.1,
+     "hipsCm": 109.9
+    },
+    "XL": {
+     "body": {
+      "waistCm": [
+       90.2,
+       95.3
+      ],
+      "hipsCm": [
+       114.9,
+       120
+      ]
+     },
+     "waistCm": 95.3,
+     "hipsCm": 120
+    },
+    "XXL": {
+     "body": {
+      "waistCm": [
+       100.3,
+       100.3
+      ],
+      "hipsCm": [
+       125.1,
+       125.1
+      ]
+     },
+     "waistCm": 100.3,
+     "hipsCm": 125.1
+    }
+   },
+   "brand": "Banana Republic",
+   "gender": "women"
+  },
+  {
+   "id": "br:875542",
+   "name": "5\" Linen Paperbag Short",
+   "price": 90,
+   "salePrice": 49.97,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "woven",
+   "fit": "slim",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=875542",
+   "image": "https://bananarepublic.gap.com/webcontent/0061/476/562/cn61476562.png",
+   "colors": [
+    {
+     "code": "875542002",
+     "name": "Brownstone",
+     "hex": "#362c29",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0061/476/384/cn61476384.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0061/476/562/cn61476562.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0061/475/299/cn61475299.png",
+      "https://bananarepublic.gap.com/webcontent/0061/475/317/cn61475317.png",
+      "https://bananarepublic.gap.com/webcontent/0061/939/824/cn61939824.png"
+     ]
+    }
+   ],
+   "sizes": [
+    "00",
+    "0",
+    "2",
+    "4",
+    "6",
+    "8",
+    "10",
+    "12"
+   ],
+   "sizeChart": {
+    "0": {
+     "body": {
+      "waistCm": [
+       64.8,
+       64.8
+      ],
+      "hipsCm": [
+       90.2,
+       90.2
+      ]
+     },
+     "waistCm": 64.8,
+     "hipsCm": 90.2
+    },
+    "2": {
+     "body": {
+      "waistCm": [
+       67.3,
+       67.3
+      ],
+      "hipsCm": [
+       92.1,
+       92.1
+      ]
+     },
+     "waistCm": 67.3,
+     "hipsCm": 92.1
+    },
+    "4": {
+     "body": {
+      "waistCm": [
+       69.9,
+       69.9
+      ],
+      "hipsCm": [
+       94.6,
+       94.6
+      ]
+     },
+     "waistCm": 69.9,
+     "hipsCm": 94.6
+    },
+    "6": {
+     "body": {
+      "waistCm": [
+       72.4,
+       72.4
+      ],
+      "hipsCm": [
+       97.2,
+       97.2
+      ]
+     },
+     "waistCm": 72.4,
+     "hipsCm": 97.2,
+     "inseamCm": 12.7,
+     "garment": {
+      "inseamCm": 12.7
+     }
+    },
+    "8": {
+     "body": {
+      "waistCm": [
+       74.9,
+       74.9
+      ],
+      "hipsCm": [
+       99.7,
+       99.7
+      ]
+     },
+     "waistCm": 74.9,
+     "hipsCm": 99.7
+    },
+    "10": {
+     "body": {
+      "waistCm": [
+       77.5,
+       77.5
+      ],
+      "hipsCm": [
+       102.2,
+       102.2
+      ]
+     },
+     "waistCm": 77.5,
+     "hipsCm": 102.2
+    },
+    "12": {
+     "body": {
+      "waistCm": [
+       81.3,
+       81.3
+      ],
+      "hipsCm": [
+       106,
+       106
+      ]
+     },
+     "waistCm": 81.3,
+     "hipsCm": 106
+    },
+    "00": {
+     "body": {
+      "waistCm": [
+       62.2,
+       62.2
+      ],
+      "hipsCm": [
+       87,
+       87
+      ]
+     },
+     "waistCm": 62.2,
+     "hipsCm": 87
     }
    },
    "brand": "Banana Republic",
@@ -12665,6 +12558,229 @@
    "gender": "men"
   },
   {
+   "id": "br:811423",
+   "name": "Luxury-Touch Polo",
+   "price": 60,
+   "salePrice": 29.97,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=811423",
+   "image": "https://bananarepublic.gap.com/webcontent/0056/253/477/cn56253477.png",
+   "colors": [
+    {
+     "code": "811423002",
+     "name": "Dark Charcoal Gray",
+     "hex": "#858580",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0054/227/994/cn54227994.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0056/253/477/cn56253477.png"
+    },
+    {
+     "code": "811423012",
+     "name": "Optic White",
+     "hex": "#f7f5fc",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0063/335/491/cn63335491.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0063/335/509/cn63335509.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0063/335/520/cn63335520.png",
+      "https://bananarepublic.gap.com/webcontent/0063/335/525/cn63335525.png",
+      "https://bananarepublic.gap.com/webcontent/0063/466/449/cn63466449.png"
+     ]
+    },
+    {
+     "code": "811423022",
+     "name": "Navy Blue",
+     "hex": "#2b3047",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/398/056/cn62398056.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/398/130/cn62398130.png"
+    },
+    {
+     "code": "811423032",
+     "name": "Black",
+     "hex": "#1a191b",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0057/117/469/cn57117469.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/382/254/cn62382254.png"
+    },
+    {
+     "code": "811423042",
+     "name": "Heather Camel",
+     "hex": "#ece7da",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0063/221/543/cn63221543.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0063/245/161/cn63245161.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0063/245/198/cn63245198.png",
+      "https://bananarepublic.gap.com/webcontent/0063/245/201/cn63245201.png",
+      "https://bananarepublic.gap.com/webcontent/0063/319/367/cn63319367.png"
+     ]
+    },
+    {
+     "code": "811423512",
+     "name": "Dark Cherry Red",
+     "hex": "#7b3038",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/617/879/cn62617879.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/618/406/cn62618406.png"
+    },
+    {
+     "code": "811423522",
+     "name": "Burnt Sienna Brown",
+     "hex": "#a95f3e",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/828/522/cn62828522.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/829/258/cn62829258.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0062/829/397/cn62829397.png",
+      "https://bananarepublic.gap.com/webcontent/0062/829/343/cn62829343.png",
+      "https://bananarepublic.gap.com/webcontent/0062/926/588/cn62926588.png"
+     ]
+    },
+    {
+     "code": "811423532",
+     "name": "Yellow Mustard",
+     "hex": "#e8a53a",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0063/908/164/cn63908164.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0063/927/679/cn63927679.png"
+    },
+    {
+     "code": "811423542",
+     "name": "Sheltered Earth Brown",
+     "hex": "#4f4c46",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/874/030/cn62874030.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/874/152/cn62874152.png"
+    },
+    {
+     "code": "811423552",
+     "name": "Frozen Loch Blue",
+     "hex": "#9faed0",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0063/466/049/cn63466049.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0063/466/381/cn63466381.png"
+    },
+    {
+     "code": "811423562",
+     "name": "Orange Stripe",
+     "hex": "#d28574",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0063/834/771/cn63834771.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0063/835/099/cn63835099.png"
+    },
+    {
+     "code": "811423592",
+     "name": "Acorn Brown",
+     "hex": "#896648",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0063/834/811/cn63834811.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0063/835/117/cn63835117.png"
+    },
+    {
+     "code": "811423602",
+     "name": "Chocolate Brown",
+     "hex": "#2f2422",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/985/218/cn62985218.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/985/311/cn62985311.png"
+    },
+    {
+     "code": "811423612",
+     "name": "Orange Rust",
+     "hex": "#793029",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/935/879/cn62935879.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/936/066/cn62936066.png"
+    }
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeChart": {
+    "XS": {
+     "body": {
+      "waistCm": [
+       68.6,
+       71.1
+      ],
+      "chestCm": [
+       86.4,
+       88.9
+      ]
+     },
+     "chestCm": 88.9,
+     "waistCm": 71.1
+    },
+    "S": {
+     "body": {
+      "waistCm": [
+       73.7,
+       78.7
+      ],
+      "chestCm": [
+       91.4,
+       94
+      ]
+     },
+     "chestCm": 94,
+     "waistCm": 78.7
+    },
+    "M": {
+     "body": {
+      "waistCm": [
+       81.3,
+       83.8
+      ],
+      "chestCm": [
+       96.5,
+       101.6
+      ]
+     },
+     "chestCm": 101.6,
+     "waistCm": 83.8
+    },
+    "L": {
+     "body": {
+      "waistCm": [
+       86.4,
+       88.9
+      ],
+      "chestCm": [
+       104.1,
+       111.8
+      ]
+     },
+     "chestCm": 111.8,
+     "waistCm": 88.9
+    },
+    "XL": {
+     "body": {
+      "waistCm": [
+       91.4,
+       94
+      ],
+      "chestCm": [
+       114.3,
+       121.9
+      ]
+     },
+     "chestCm": 121.9,
+     "waistCm": 94
+    },
+    "XXL": {
+     "body": {
+      "waistCm": [
+       96.5,
+       99.1
+      ],
+      "chestCm": [
+       124.5,
+       132.1
+      ]
+     },
+     "chestCm": 132.1,
+     "waistCm": 99.1
+    }
+   },
+   "brand": "Banana Republic",
+   "gender": "men"
+  },
+  {
    "id": "br:811427",
    "name": "Luxury-Touch V-Neck T-Shirt",
    "price": 50,
@@ -13390,184 +13506,23 @@
    "gender": "men"
   },
   {
-   "id": "br:894445",
-   "name": "Midweight Cotton Slub Henley T-Shirt",
-   "price": 60,
-   "salePrice": 30.97,
+   "id": "br:897411",
+   "name": "Luxury-Touch Johnny Collar Polo",
+   "price": 70,
+   "salePrice": 38.97,
    "slot": "top",
    "shape": "tee",
-   "fabric": "rib_knit",
+   "fabric": "jersey",
    "fit": "regular",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=894445",
-   "image": "https://bananarepublic.gap.com/webcontent/0062/074/186/cn62074186.png",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=897411",
+   "image": "https://bananarepublic.gap.com/webcontent/0062/614/955/cn62614955.png",
    "colors": [
     {
-     "code": "894445012",
-     "name": "Iced Vanilla Ivory",
-     "hex": "#f7f3f3",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/073/937/cn62073937.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/074/186/cn62074186.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0062/074/230/cn62074230.png",
-      "https://bananarepublic.gap.com/webcontent/0062/074/234/cn62074234.png",
-      "https://bananarepublic.gap.com/webcontent/0062/215/409/cn62215409.png"
-     ]
-    },
-    {
-     "code": "894445022",
-     "name": "Black",
-     "hex": "#212328",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/267/893/cn62267893.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/268/321/cn62268321.png"
-    },
-    {
-     "code": "1180036002",
-     "name": "Light Khaki Beige",
-     "hex": "#d7cbba",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/806/396/cn62806396.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/806/768/cn62806768.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0062/806/878/cn62806878.png",
-      "https://bananarepublic.gap.com/webcontent/0062/806/899/cn62806899.png",
-      "https://bananarepublic.gap.com/webcontent/0063/032/555/cn63032555.png",
-      "https://bananarepublic.gap.com/webcontent/0062/831/639/cn62831639.png"
-     ]
-    },
-    {
-     "code": "1180036012",
-     "name": "Sheltered Earth Green",
-     "hex": "#7e7e7e",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/843/731/cn62843731.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/843/751/cn62843751.png"
-    },
-    {
-     "code": "1180036022",
-     "name": "Navy Blue",
-     "hex": "#758298",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/849/176/cn62849176.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/849/544/cn62849544.png"
-    }
-   ],
-   "sizes": [
-    "XS",
-    "S",
-    "M",
-    "L",
-    "XL",
-    "XXL"
-   ],
-   "sizeChart": {
-    "XS": {
-     "body": {
-      "waistCm": [
-       68.6,
-       71.1
-      ],
-      "chestCm": [
-       86.4,
-       88.9
-      ]
-     },
-     "chestCm": 88.9,
-     "waistCm": 71.1
-    },
-    "S": {
-     "body": {
-      "waistCm": [
-       73.7,
-       78.7
-      ],
-      "chestCm": [
-       91.4,
-       94
-      ]
-     },
-     "chestCm": 94,
-     "waistCm": 78.7
-    },
-    "M": {
-     "body": {
-      "waistCm": [
-       81.3,
-       83.8
-      ],
-      "chestCm": [
-       96.5,
-       101.6
-      ]
-     },
-     "chestCm": 101.6,
-     "waistCm": 83.8
-    },
-    "L": {
-     "body": {
-      "waistCm": [
-       86.4,
-       88.9
-      ],
-      "chestCm": [
-       104.1,
-       111.8
-      ]
-     },
-     "chestCm": 111.8,
-     "waistCm": 88.9
-    },
-    "XL": {
-     "body": {
-      "waistCm": [
-       91.4,
-       94
-      ],
-      "chestCm": [
-       114.3,
-       121.9
-      ]
-     },
-     "chestCm": 121.9,
-     "waistCm": 94
-    },
-    "XXL": {
-     "body": {
-      "waistCm": [
-       96.5,
-       99.1
-      ],
-      "chestCm": [
-       124.5,
-       132.1
-      ]
-     },
-     "chestCm": 132.1,
-     "waistCm": 99.1
-    }
-   },
-   "brand": "Banana Republic",
-   "gender": "men"
-  },
-  {
-   "id": "br:874355",
-   "name": "Archive Reissue Cotton Graphic T-Shirt",
-   "price": 60,
-   "salePrice": 17.97,
-   "slot": "top",
-   "shape": "tee",
-   "fabric": "rib_knit",
-   "fit": "regular",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=874355",
-   "image": "https://bananarepublic.gap.com/webcontent/0061/817/994/cn61817994.png",
-   "colors": [
-    {
-     "code": "906999002",
-     "name": "Zebra Black",
-     "hex": "#c7c5c2",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/817/776/cn61817776.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/817/994/cn61817994.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0061/817/986/cn61817986.png",
-      "https://bananarepublic.gap.com/webcontent/0061/818/006/cn61818006.png",
-      "https://bananarepublic.gap.com/webcontent/0061/818/029/cn61818029.png"
-     ]
+     "code": "897411022",
+     "name": "Blue Summer Nights",
+     "hex": "#8da4d6",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0062/614/944/cn62614944.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0062/614/955/cn62614955.png"
     }
    ],
    "sizes": [
@@ -15187,6 +15142,128 @@
    "gender": "men"
   },
   {
+   "id": "br:762184",
+   "name": "Standard-Fit Linen Shirt",
+   "price": 85,
+   "salePrice": 34.97,
+   "slot": "top",
+   "shape": "shirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://bananarepublic.gap.com/browse/product.do?pid=762184",
+   "image": "https://bananarepublic.gap.com/webcontent/0057/059/140/cn57059140.png",
+   "colors": [
+    {
+     "code": "804341032",
+     "name": "Natural Beige",
+     "hex": "#ece8e8",
+     "swatch": "https://bananarepublic.gap.com/webcontent/0057/058/959/cn57058959.jpg",
+     "image": "https://bananarepublic.gap.com/webcontent/0057/059/140/cn57059140.png",
+     "alts": [
+      "https://bananarepublic.gap.com/webcontent/0057/059/120/cn57059120.png",
+      "https://bananarepublic.gap.com/webcontent/0057/059/136/cn57059136.png",
+      "https://bananarepublic.gap.com/webcontent/0057/140/342/cn57140342.png"
+     ]
+    }
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "sizeChart": {
+    "XS": {
+     "body": {
+      "waistCm": [
+       68.6,
+       71.1
+      ],
+      "chestCm": [
+       86.4,
+       88.9
+      ]
+     },
+     "chestCm": 88.9,
+     "waistCm": 71.1
+    },
+    "S": {
+     "body": {
+      "waistCm": [
+       73.7,
+       78.7
+      ],
+      "chestCm": [
+       91.4,
+       94
+      ]
+     },
+     "chestCm": 94,
+     "waistCm": 78.7
+    },
+    "M": {
+     "body": {
+      "waistCm": [
+       81.3,
+       83.8
+      ],
+      "chestCm": [
+       96.5,
+       101.6
+      ]
+     },
+     "chestCm": 101.6,
+     "waistCm": 83.8
+    },
+    "L": {
+     "body": {
+      "waistCm": [
+       86.4,
+       88.9
+      ],
+      "chestCm": [
+       104.1,
+       111.8
+      ]
+     },
+     "chestCm": 111.8,
+     "waistCm": 88.9
+    },
+    "XL": {
+     "body": {
+      "waistCm": [
+       91.4,
+       94
+      ],
+      "chestCm": [
+       114.3,
+       121.9
+      ]
+     },
+     "chestCm": 121.9,
+     "waistCm": 94
+    },
+    "XXL": {
+     "body": {
+      "waistCm": [
+       96.5,
+       99.1
+      ],
+      "chestCm": [
+       124.5,
+       132.1
+      ]
+     },
+     "chestCm": 132.1,
+     "waistCm": 99.1
+    }
+   },
+   "brand": "Banana Republic",
+   "gender": "men"
+  },
+  {
    "id": "br:707158",
    "name": "Standard-Fit Oxford Shirt",
    "price": 70,
@@ -15728,256 +15805,6 @@
       "https://bananarepublic.gap.com/webcontent/0056/980/189/cn56980189.png",
       "https://bananarepublic.gap.com/webcontent/0057/197/834/cn57197834.png",
       "https://bananarepublic.gap.com/webcontent/0057/141/874/cn57141874.png"
-     ]
-    }
-   ],
-   "sizes": [
-    "XS",
-    "S",
-    "M",
-    "L",
-    "XL",
-    "XXL"
-   ],
-   "sizeChart": {
-    "XS": {
-     "body": {
-      "waistCm": [
-       68.6,
-       71.1
-      ],
-      "chestCm": [
-       86.4,
-       88.9
-      ]
-     },
-     "chestCm": 88.9,
-     "waistCm": 71.1
-    },
-    "S": {
-     "body": {
-      "waistCm": [
-       73.7,
-       78.7
-      ],
-      "chestCm": [
-       91.4,
-       94
-      ]
-     },
-     "chestCm": 94,
-     "waistCm": 78.7
-    },
-    "M": {
-     "body": {
-      "waistCm": [
-       81.3,
-       83.8
-      ],
-      "chestCm": [
-       96.5,
-       101.6
-      ]
-     },
-     "chestCm": 101.6,
-     "waistCm": 83.8
-    },
-    "L": {
-     "body": {
-      "waistCm": [
-       86.4,
-       88.9
-      ],
-      "chestCm": [
-       104.1,
-       111.8
-      ]
-     },
-     "chestCm": 111.8,
-     "waistCm": 88.9
-    },
-    "XL": {
-     "body": {
-      "waistCm": [
-       91.4,
-       94
-      ],
-      "chestCm": [
-       114.3,
-       121.9
-      ]
-     },
-     "chestCm": 121.9,
-     "waistCm": 94
-    },
-    "XXL": {
-     "body": {
-      "waistCm": [
-       96.5,
-       99.1
-      ],
-      "chestCm": [
-       124.5,
-       132.1
-      ]
-     },
-     "chestCm": 132.1,
-     "waistCm": 99.1
-    }
-   },
-   "brand": "Banana Republic",
-   "gender": "men"
-  },
-  {
-   "id": "br:893183",
-   "name": "Standard-Fit Linen Shirt",
-   "price": 100,
-   "salePrice": 35.97,
-   "slot": "top",
-   "shape": "shirt",
-   "fabric": "woven",
-   "fit": "regular",
-   "url": "https://bananarepublic.gap.com/browse/product.do?pid=893183",
-   "image": "https://bananarepublic.gap.com/webcontent/0061/413/002/cn61413002.png",
-   "colors": [
-    {
-     "code": "893186002",
-     "name": "Olive Green",
-     "hex": "#8d8878",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/412/952/cn61412952.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/413/002/cn61413002.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0061/412/985/cn61412985.png",
-      "https://bananarepublic.gap.com/webcontent/0061/413/000/cn61413000.png",
-      "https://bananarepublic.gap.com/webcontent/0061/469/084/cn61469084.png"
-     ]
-    },
-    {
-     "code": "893186012",
-     "name": "Lavender",
-     "hex": "#e0dbee",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/597/101/cn61597101.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/597/667/cn61597667.png"
-    },
-    {
-     "code": "893186022",
-     "name": "Natural",
-     "hex": "#e9e3e1",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/565/254/cn61565254.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/565/516/cn61565516.png"
-    },
-    {
-     "code": "893186032",
-     "name": "Blue",
-     "hex": "#6972a4",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/597/144/cn61597144.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/597/571/cn61597571.png"
-    },
-    {
-     "code": "893186042",
-     "name": "Light Green",
-     "hex": "#a2b2b6",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/597/211/cn61597211.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/597/644/cn61597644.png"
-    },
-    {
-     "code": "893186052",
-     "name": "Chocolate Brown",
-     "hex": "#40312a",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/792/630/cn61792630.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0063/646/749/cn63646749.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0063/646/735/cn63646735.png",
-      "https://bananarepublic.gap.com/webcontent/0063/646/573/cn63646573.png",
-      "https://bananarepublic.gap.com/webcontent/0061/810/016/cn61810016.png"
-     ]
-    },
-    {
-     "code": "893186062",
-     "name": "Dark Teal",
-     "hex": "#2b9ec0",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/597/357/cn61597357.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/597/666/cn61597666.png"
-    },
-    {
-     "code": "893186072",
-     "name": "Bright Berry Pink",
-     "hex": "#e98ca3",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/597/389/cn61597389.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/597/635/cn61597635.png"
-    },
-    {
-     "code": "893186082",
-     "name": "Light Gray",
-     "hex": "#dfe0eb",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/939/813/cn61939813.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/940/044/cn61940044.png"
-    },
-    {
-     "code": "893186092",
-     "name": "Pale Blue",
-     "hex": "#cddef7",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/556/367/cn61556367.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/556/727/cn61556727.png"
-    },
-    {
-     "code": "893186112",
-     "name": "White",
-     "hex": "#e7e6f0",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/939/864/cn61939864.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/940/064/cn61940064.png"
-    },
-    {
-     "code": "893186132",
-     "name": "Khaki Sand",
-     "hex": "#b49573",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/597/480/cn61597480.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/597/790/cn61597790.png"
-    },
-    {
-     "code": "893186142",
-     "name": "Navy Blue",
-     "hex": "#2e2f41",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0062/139/243/cn62139243.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0062/139/348/cn62139348.png"
-    },
-    {
-     "code": "893186152",
-     "name": "Light Pink",
-     "hex": "#f9e4f9",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/681/190/cn61681190.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/681/424/cn61681424.png"
-    },
-    {
-     "code": "893186162",
-     "name": "Black",
-     "hex": "#1d1b22",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0061/753/531/cn61753531.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0061/753/587/cn61753587.png"
-    },
-    {
-     "code": "893186182",
-     "name": "Royal Blue",
-     "hex": "#6b8fdf",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0063/094/838/cn63094838.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0063/094/853/cn63094853.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0063/094/896/cn63094896.png",
-      "https://bananarepublic.gap.com/webcontent/0063/094/906/cn63094906.png",
-      "https://bananarepublic.gap.com/webcontent/0063/196/445/cn63196445.png"
-     ]
-    },
-    {
-     "code": "893186192",
-     "name": "Berry Pink",
-     "hex": "#b64565",
-     "swatch": "https://bananarepublic.gap.com/webcontent/0063/837/785/cn63837785.jpg",
-     "image": "https://bananarepublic.gap.com/webcontent/0063/837/916/cn63837916.png",
-     "alts": [
-      "https://bananarepublic.gap.com/webcontent/0063/838/191/cn63838191.png",
-      "https://bananarepublic.gap.com/webcontent/0063/838/198/cn63838198.png",
-      "https://bananarepublic.gap.com/webcontent/0063/896/782/cn63896782.png",
-      "https://bananarepublic.gap.com/webcontent/0063/896/798/cn63896798.png"
      ]
     }
    ],

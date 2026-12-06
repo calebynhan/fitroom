@@ -59,6 +59,20 @@ describe('mapShape', () => {
     expect(mapShape('Dresses & Jumpsuits', 'Linen Blend Jumpsuit')).toBeNull();
   });
 
+  it('reads a top, polo or tunic by its name when the page files it under a bottom or a dress, not over a top category', () => {
+    expect(mapShape('Women · Shorts', 'Ribbed Boatneck Top')?.shape).toBe('tee');
+    expect(mapShape('Women · Shorts', 'Ribbed Elbow-Sleeve Polo')?.shape).toBe('tee');
+    expect(mapShape('Women · Shorts', 'Embroidered Cotton Poplin Split-Neck Tunic')?.slot).toBe('top');
+    expect(mapShape('Women · Shorts', 'Linen Long-Sleeve Top')?.shape).toBe('sweater');
+    expect(mapShape('Dresses', 'Smocked Top', 'sleeveless')?.shape).toBe('tank');
+    expect(mapShape('New Arrivals', 'Volume-Sleeve Top')?.shape).toBe('tee');
+    expect(mapShape('Tanks', 'Ribbed Square-Neck Top')?.shape).toBe('tank');
+    expect(mapShape('Shirts & Tops', 'Satin Bow Top')?.shape).toBe('shirt');
+    expect(mapShape('Polo Shirts', 'Dry Pique Polo')?.shape).toBe('shirt');
+    expect(mapShape('Women · Shorts', 'Top-Stitched Linen Short')?.shape).toBe('shorts');
+    expect(mapShape('Jeans', 'Top-Stitched Wide-Leg Jean')?.shape).toBe('pants');
+  });
+
   it('falls back to the product name when the category is a collection or technology line', () => {
     expect(mapShape('Uniqlo U', 'AIRism Cotton T-Shirt | Long Sleeve', 'long')).toEqual({ shape: 'sweater', slot: 'top', fabric: 'jersey' });
     expect(mapShape('AIRism Tops', 'AIRism T-Shirt')?.shape).toBe('tee');

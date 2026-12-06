@@ -370,7 +370,8 @@
     return [h('div', { class: 'grid' }, r.items.map(function (p) {
       return h('article', { class: 'card' }, [
         p.image ? h('img', { src: p.image, alt: p.name + ' in ' + p.color.name, loading: 'lazy' }) : null,
-        h('h2', { text: p.name }),
+        h('p', { class: 'eyebrow', style: 'margin:8px 0 0', text: brandOf(p) + (p.gender === 'women' ? ' · Women’s' : p.gender === 'men' ? ' · Men’s' : '') }),
+        h('h2', { style: 'margin-top:2px', text: p.name }),
         h('div', { class: 'small muted' }, [p.color.name + ' · ', priceLine(p)]),
         h('div', { class: 'swatches', 'aria-label': (p.colors || []).length + ' colours' }, (p.colors || []).slice(0, 10).map(function (c) {
           return h('span', { class: 'swatch', title: c.name, style: 'background:' + (/^#[0-9a-f]{3,8}$/i.test(c.hex) ? c.hex : '#ccc') });

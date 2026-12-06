@@ -8,6 +8,7 @@ process.env.MCP_EVENT_LOGS = '0';
 import { completeBody, EMPTY_PROFILE, sizingBody, type Profile } from './_lib/fit/profile';
 import { sizeAdvice } from './_lib/fit/sizing';
 import { DELETE, GET, OPTIONS, POST } from './mcp';
+import { productUrlForId } from './_lib/brands/hosts';
 import { catalogItems, resolveProduct } from './_lib/mcp/catalog';
 import { readStats } from './_lib/mcp/metrics';
 import { memoryStore } from './_lib/mcp/quota';
@@ -167,10 +168,45 @@ describe('/api/mcp over HTTP', () => {
       expect(p.shape).toBe('pants');
       expect(p.color.name.toLowerCase()).toContain('black');
       expect(p.salePrice ?? p.price).toBeLessThanOrEqual(50);
-      expect(p.url).toContain(p.id);
+      if (p.id.includes(':')) expect(p.url).toMatch(/^https:\/\/[a-z.]+\.(gap|brandymelville)\.com\//);
+      else expect(p.url).toContain(p.id);
     }
     const tees = await call(client, 'find_clothes', { query: 'supima tee' });
     expect(sc(tees).items[0].id).toBe('E455365-000');
+  });
+
+  it("browses the brand catalogues by brand, gender and garment, with IDs recommend_size takes", async () => {
+    const client = await httpClient();
+    const { tools } = await client.listTools();
+    const find = tools.find((t) => t.name === 'find_clothes')!;
+    expect(find.title).toBe('Browse clothes');
+    expect(find.description).toContain('UNIQLO, Banana Republic, Gap, Old Navy, Athleta and Brandy Melville');
+    expect((find.inputSchema.properties as any).kind.enum).toEqual(['tee', 'sweater', 'tank', 'shirt', 'dress', 'pants', 'shorts', 'skirt', 'top', 'bottom']);
+
+    const r = await call(client, 'find_clothes', { brand: 'Banana Republic', gender: 'women', kind: 'dress', limit: 4 });
+    const items = sc(r).items as any[];
+    expect(sc(r)).toMatchObject({ kind: 'catalog', brand: 'Banana Republic', gender: 'women' });
+    expect(items).toHaveLength(4);
+    for (const p of items) {
+      expect(p).toMatchObject({ brand: 'Banana Republic', gender: 'women', shape: 'dress', slot: 'top' });
+      expect(p.id).toMatch(/^br:\d+$/);
+      expect(p.image).toMatch(/^https:\/\/bananarepublic\.gap\.com\/webcontent\//);
+      expect(p.url).toMatch(/^https:\/\/bananarepublic\.gap\.com\//);
+      expect(text(r)).toContain(`${p.id} Banana Republic ${p.name} (women's dress)`);
+    }
+    for (const p of items) expect(productUrlForId(p.id)).toBe(`https://bananarepublic.gap.com/browse/product.do?pid=${p.id.slice(3)}`);
+
+    const womens = await call(client, 'find_clothes', { query: "women's crew neck" });
+    expect(sc(womens).status).toBeUndefined();
+    expect((sc(womens).items as any[]).length).toBeGreaterThan(0);
+    for (const p of sc(womens).items as any[]) expect(['women', 'unisex']).toContain(p.gender);
+
+    const mixed = sc(await call(client, 'find_clothes', { kind: 'tee' })).items as any[];
+    expect(new Set(mixed.map((p) => p.brand)).size).toBeGreaterThanOrEqual(5);
+
+    const nike = await call(client, 'find_clothes', { brand: 'Nike' });
+    expect(sc(nike)).toMatchObject({ status: 'no_catalogue', items: [] });
+    expect(text(nike)).toContain('FitRoom has no Nike catalogue to browse');
   });
 
   it("try_on says it isn't switched on without a FASHN key", async () => {
@@ -191,6 +227,8 @@ describe('/api/mcp HTTP surface', () => {
     const body = await info.json();
     expect(body.mcp).toBe('https://fitroom.test/api/mcp');
     expect(body.catalogItems).toBe(catalogItems().length);
+    expect(body.catalogues.UNIQLO).toBe(catalogItems().length);
+    expect(body.catalogues['Banana Republic']).toBeGreaterThan(50);
 
     const sse = await GET(new Request('https://fitroom.test/api/mcp', { headers: { Accept: 'text/event-stream' } }));
     expect(sse.status).toBe(405);

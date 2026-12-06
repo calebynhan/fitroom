@@ -184,5 +184,10 @@ Brandy's shirts (3), dresses (2) and shorts (6) with a chart. Found on the way a
 them too): an Old Navy page groups sibling styles (`primary_style_id`) and the link could load another product;
 Athleta's and Gap's women's bottoms charts label sizes as ranges ("0 - 2") and pairs ("00/24"), and the inch-waist
 fallback had read women's 24 and 26 as inches; "Legging" (singular) passed as pants and halter tops weren't tanks. Open:
-the "choose a brand" screen itself, find_clothes in the plugin over these catalogues, Quince and Nike (no size data),
-a nightly re-run (stock and prices move; the files say when they were pulled).
+the "choose a brand" screen itself, Quince and Nike (no size data), a nightly re-run (stock and prices move; the files
+say when they were pulled). The plugin's find_clothes searches these catalogues since 2026-12-06 (brand and gender read
+from the arguments or the query, every garment type, brands interleaved); building it showed four Banana Republic tops
+("Ribbed Boatneck Top", "Ribbed Elbow-Sleeve Polo", "Stretch-Cotton Volume-Sleeve Top", a tunic) filed as shorts, because
+their names held no garment word FitRoom knew and the category was women's shorts. A name that says only top, polo or
+tunic is now a top unless the category names a top kind, and the Banana Republic file was rebuilt (women's shorts now 8
+real shorts).

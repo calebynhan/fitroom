@@ -98,12 +98,14 @@ the last step for every item is the same check on the live URL, on desktop and a
       photos, sizes; a size only when the page gives size data, which neither does, so "can't recommend a size"), tested
       on saved pages (api/_lib/brands/jsonld.test.ts) and loaded from live links in a local build (desktop and Pixel 7);
       not yet tried on in a browser, nor checked on the live URL.
-- [x] Brand catalogues (2026-12-06, data only): every supported brand has a browsable catalogue like UNIQLO's, for a
+- [x] Brand catalogues (2026-12-06): every supported brand has a browsable catalogue like UNIQLO's, for a
       "choose a brand" screen next to paste-a-link: web/public/catalogs/<key>.json (Banana Republic 107, Gap 105, Old
       Navy 99, Athleta 57, Brandy Melville 51 items; up to 8 per gender and garment type, men's and women's, every item
       with a size chart) and web/public/catalogs/index.json (UNIQLO first), built by `npm run catalog:brands` from the
-      brands' own listings (Brand listings, below; all five answer a cloud session). Not yet: a screen that offers them
-      (parseBrandIndex is ready for it), the plugin's find_clothes over them, Quince and Nike (no size data to keep).
+      brands' own listings (Brand listings, below; all five answer a cloud session). The ChatGPT plugin's find_clothes
+      searches all six (brand, gender, every garment type; tested over MCP with the committed files, not yet in ChatGPT).
+      Not yet: a screen in the app that offers them (parseBrandIndex is ready for it), Quince and Nike (no size data to
+      keep).
 
 **Experience**
 - [x] Mix tops and bottoms.
@@ -164,13 +166,15 @@ Swatch: `https://image.uniqlo.com/UQ/ST3/WesternCommon/imagesgoods/<num>/chip/go
 (<num> = ID without E and -000). Product URL: /us/en/products/E453754-000/00 -> ID = E453754-000.
 Shape mapping (api/_lib/uniqlo.ts `kindOf`, for UNIQLO and other brands alike; the name first, then the category): dresses
 -> dress (slot top, a one-piece: `isOnePiece`), skirts -> skirt, shorts -> shorts, pants/jeans/chinos/bottoms -> pants,
-tanks/camis (or the `sleeveless` tag) -> tank, tees/knits/sweatshirts -> top, button-ups/blouses -> shirt; for a top the
-sleeve decides: short -> tee, long -> sweater (size chart's garment sleeve length < 65 cm from centre back = short, else
+tanks/camis (or the `sleeveless` tag) -> tank, tees/knits/sweatshirts -> top, button-ups/blouses -> shirt; a name that
+says only "Top", "Polo" or "Tunic" is a top (a tank when sleeveless) unless the category names a top kind, which then
+decides (Banana Republic files tops under women's shorts: `GENERIC_TOP`); for a top the sleeve decides: short -> tee, long -> sweater (size chart's garment sleeve length < 65 cm from centre back = short, else
 the sleeve tag, else the name). Fabric: corduroy -> twill before denim/chambray -> denim; shirts woven or jersey; dresses,
 skirts and shorts rib_knit / jersey / twill / woven. Tights, leggings, underwear, socks, bras, swimwear, jackets, coats,
 parkas, blazers, shackets, puffers, vests, hoodies, full-zips and cardigans -> "not supported yet"; jumpsuits, rompers
-and overalls are judged on the name only (a "Dresses & Jumpsuits" category holds dresses). The ChatGPT plugin covers
-tee / sweater / pants only (api/_lib/mcp/catalog.ts PLUGIN_SHAPES; other shapes are "not covered").
+and overalls are judged on the name only (a "Dresses & Jumpsuits" category holds dresses). The ChatGPT plugin sizes and
+tries on every shape from a link or a catalogue ID, finds UNIQLO's tees, sweaters and pants by name, and browses every
+shape in the catalogues (find_clothes).
 
 Current hero items: SUPIMA Cotton T-Shirt E455365-000 (tee), Crew Neck T-Shirt E422992-000 (tee), Washable Milano
 Ribbed Sweater E453754-000 (sweater), Cashmere Sweater E450543-000 (sweater), Ultra Stretch Pants E475598-000
@@ -296,7 +300,8 @@ A brand that doesn't answer keeps its catalogue as it was, and the script prints
                           request (page, product JSON, size charts, swatches) follows redirects by hand, same host and
                           https only, at most 4; bodies capped at 8 MB a page, 2 MB of JSON, 500 KB a swatch; cached
                           per link, so a Gap Inc. colour link keeps its colour first)
-      _lib/mcp/           the plugin: server.ts (tools, widget resource), catalog.ts, sizing.ts (body input -> advice),
+      _lib/mcp/           the plugin: server.ts (tools, widget resource), catalog.ts (products by name, link or ID; the
+                          catalogues find_clothes searches), sizing.ts (body input -> advice),
                           tryOn.ts (FASHN API), quota.ts (free photos per ChatGPT user; the daily cap), store.ts
                           (Upstash or memory), metrics.ts (usage counts), fitReports.ts (did-it-fit tallies), accounts.ts
                           (paid try-ons on: the linked FitRoom account's try-ons), widget.html (the card)
@@ -724,7 +729,9 @@ host and image hosts, slot matching shape, a size chart for at least half its si
 `--per-shape` (8) items per gender and garment type: women tee, tank, sweater, shirt, dress, pants, shorts, skirt; men
 tee, tank, sweater, shirt, pants, shorts. Gap Inc. takes the most reviewed styles first, Brandy the store's own order
 (newest first) with pieces in stock first; one name once per gender and type (a tall copy, the same piece in two
-categories). Long-sleeve tees are `sweater`, as everywhere (UNIQLO data, shape mapping).
+categories). Long-sleeve tees are `sweater`, as everywhere (UNIQLO data, shape mapping). Read by the plugin's find_clothes
+(api/_lib/mcp/catalog.ts `catalogues()`: index.json, then each file, in index order) from web/public on Vercel
+(includeFiles) and in tests.
 
 **POST /api/product** `{ url }` -> catalog item (with fit + sizeChart), or `{ error, code }`: 400 bad_input,
 404 not_found, 422 unsupported, 429 rate_limited (30/min per IP, `Retry-After`), 500 internal, 502 blocked
@@ -783,11 +790,11 @@ cookie count, ignored by the client.
 
 **ChatGPT plugin: /api/mcp** (api/mcp.ts, api/_lib/mcp/; plan and rules: docs/chatgpt-plugin.md)
 MCP over Streamable HTTP, stateless (a server per request, `enableJsonResponse`, no sessions); POST JSON-RPC; GET from a
-browser = a JSON description (tools, catalogItems, widgetBytes, tryOn on/off); GET ?stats=<MCP_STATS_TOKEN> = usage
+browser = a JSON description (tools, catalogItems, catalogues { brand: items }, widgetBytes, tryOn on/off); GET ?stats=<MCP_STATS_TOKEN> = usage
 (per day: distinct users, calls by tool:outcome, mean ms, top products; week: users, active days per user; 404 without
 the token); GET with `Accept: text/event-stream` and
 DELETE = 405; CORS `*`; 600 req/min per IP (ChatGPT calls from OpenAI's IPs). vercel.json: maxDuration 60, includeFiles
-catalog.json + widget.html (read from disk). Connect (ChatGPT web, Nov 2026; no Developer mode toggle any more): Plugins >
+catalog.json + catalogs/*.json + widget.html (read from disk; the brand files only when find_clothes runs). Connect (ChatGPT web, Nov 2026; no Developer mode toggle any more): Plugins >
 Add > Add custom MCP server > https://<host>/api/mcp; no authentication while paid try-ons are off, OAuth while they are
 on (Accounts in the ChatGPT plugin, below); @FitRoom tags one message; previews sit behind Vercel Authentication, so use
 production or a bypass. First run in ChatGPT: docs/plugin-kit/test-run-2026-11-11.md. Tools are listed only when they
@@ -801,7 +808,8 @@ commit as any change to what the plugin or site keeps.
   Gap, Old Navy, Athleta, Brandy Melville, Quince, Nike) or a brand id (`br:811426`) goes through the website's
   importProduct (same allowlist and fetch rules; its 422 = not covered, its 404 / 502 messages as they are); any other
   host is never fetched. Then UNIQLO IDs, links and catalog names as before. The catalog by name stays UNIQLO men's
-  tees, sweaters and pants; every M3 shape (tank, shirt, dress, shorts, skirt) is sized and tried on from a link.
+  tees, sweaters and pants; every M3 shape (tank, shirt, dress, shorts, skirt) is sized and tried on from a link, or
+  from the ID find_clothes lists (a brand id goes through importProduct like its link: live price and chart).
 - `recommend_size` { product (ID, link or catalog name), color?, units? imperial|metric, sizing? men|women, height (in
   or cm), weight (lb or kg), chest?, bust? (= chest), waist?, hips?, inseam?, fit? close|regular|relaxed, size? (one
   they're considering), ownGarment? { chestFlat, length, hipsFlat, inseam } } -> text for the model (advice, fit card
@@ -832,14 +840,25 @@ commit as any change to what the plugin or site keeps.
   just the given chest (tops) / waist (pants). Without a product: every catalog item of that slot voted per size (the
   most common body range), pants as two charts (letter sizes, inch sizes). For "true to size / runs small / size up /
   what does a medium measure / which size for a 32 waist"; the routing probes that missed in the first run.
-- `find_clothes` { query?, kind? tee|sweater|pants|top|bottom, color?, maxPrice?, limit? (1-12, default 8) } ->
-  `{ kind: "catalog", items: [ProductCard + colors[]] }`.
-- Not covered (catalog.ts notCoveredMessage, on recommend_size / size_chart names and find_clothes queries): jackets,
+- `find_clothes` { query?, kind? tee|sweater|tank|shirt|dress|pants|shorts|skirt|top|bottom (top = any top but a dress,
+  bottom = pants, shorts, skirts), brand?, gender? men|women, color?, maxPrice?, limit? (1-12, default 8) } ->
+  `{ kind: "catalog", items: [ProductCard + gender (men|women|unisex; UNIQLO's catalog.json = men) + colors[]], brand,
+  gender }` (catalog.ts searchCatalog). Searches catalog.json and every brand file in web/public/catalogs/index.json
+  (UNIQLO, Banana Republic, Gap, Old Navy, Athleta, Brandy Melville). `brand` matches a name ("banana republic",
+  "Brandy"); without it a brand named in the query narrows the search and leaves the words ("Old Navy dresses"; "navy
+  tee" is a colour). A gender in the query does the same ("women's linen shorts"); unisex pieces come with either.
+  Scoring as before (name, shape, fabric, fit, slot words 1, a colour word 0.5), plus 0.5 when the word is the item's
+  own shape ("dresses" puts dresses before a dress shirt). Ties are interleaved: each brand's first match (per gender)
+  before any brand's second. A brand FitRoom knows without a catalogue (Quince, Nike) or doesn't know (Zara) = `status:
+  "no_catalogue"` and noCatalogueMessage, never another brand's pieces. Text lines: `<id> <brand> <name> (women's
+  dress), price, colours, fit`; the IDs go to recommend_size and try_on.
+- Not covered (catalog.ts notCoveredMessage, on recommend_size / size_chart names; find_clothes queries only the
+  unsupported and kids' half, `browseNotCovered`): jackets,
   coats, puffers, parkas, hoodies, cardigans, vests, jumpsuits, swimwear, underwear, accessories (uniqlo.ts
   unsupportedGarmentText + a few words), and kids' items -> "FitRoom sizes men's and women's T-shirts, tanks, ... It
   can't size that item yet, so don't guess a size". The model made up a puffer size before this. A women's item, or a
   shirt, dress, shorts, skirt or tank, by name (not in the catalog) gets "paste the product link (UNIQLO, Banana
-  Republic, ...)", not a refusal.
+  Republic, ...) or pick one with find_clothes", not a refusal.
 - `try_on` { photo: { download_url, file_id?, ... } (`openai/fileParams`), top?: { product, color? }, bottom?: {...} } ->
   `{ kind: "tryon", status: ok|partial|limit|unavailable|photo|busy|error, message, items, remaining, resetsAt }`, the
   image in `_meta["fitroom/photo"]` (data URI). A dress (`top`) goes on alone, one pass with category `one-pieces`;
@@ -864,7 +883,8 @@ commit as any change to what the plugin or site keeps.
   name, hex }, image, url (colour link: UNIQLO's with AFFILIATE_URL_TEMPLATE applied; other brands' via brandColorUrl,
   never wrapped), sizes }`.
 - Widget `ui://fitroom/fitting-room-v3.html` (v2: chart view, recommended size as headline; v3, 2026-12-06: the brand's
-  name on every link and label, its photo hosts in the CSP), `text/html;profile=mcp-app` (MCP Apps), tools point at it with
+  name on every link and label, its photo hosts in the CSP; catalogue cards also show "Brand · Women's" over the name,
+  a compatible change), `text/html;profile=mcp-app` (MCP Apps), tools point at it with
   `_meta.ui.resourceUri` and `openai/outputTemplate`; CSP resourceDomains image.uniqlo.com + BRAND_IMAGE_ORIGINS (hosts.ts:
   the Gap Inc. sites, cdn.shopify.com and the Shopify stores, the JSON-LD stores' image hosts) + Google Fonts, no
   connectDomains, no `ui.domain`. Talks MCP Apps postMessage (ui/initialize, tool-input/result, size-changed, open-link,
@@ -1005,6 +1025,7 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Athleta bottoms sized 0-2 / 4-6 had no chart; women's 24 and 26 read as a 24" and 26" waist; Gap women's denim 23-35 unsized | the charts label columns with ranges ("0 - 2") or two names ("00/24"), and the inch-waist fallback took any two-digit size | a range or a pair names each size in it; the inch fallback only when every numeric size is 24 or more (brands/gapinc.ts labelKeys, soldByWaist) |
 | Gap women's catalogue empty | every women's webProductType in the search API reads "petite ..." | tall / petite / maternity / plus judged on the name only (scripts/catalog/brands.ts listedShape) |
 | Athleta "Legging" sized as pants; "Halter Top" not supported | the unsupported list said "leggings" only; tanks had no halter | `leggings?`, `halter tops?` (uniqlo.ts; Shopify type "Halter" too) |
+| Banana Republic "Ribbed Boatneck Top", "Elbow-Sleeve Polo" and a tunic loaded as shorts (4 of the women's shorts catalogue) | their names hold no garment word FitRoom knew, so the category (women's shorts) decided | a name that says only top, polo or tunic is a top unless the category names a top kind (uniqlo.ts `GENERIC_TOP`) |
 
 ## Commands
     cd web && npm run dev          # frontend + /api (vite serves api/*.ts; reads OPENAI_API_KEY from ../.env.local)

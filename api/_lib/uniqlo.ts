@@ -89,18 +89,27 @@ const LONG_BY_DEFAULT = /\bsweaters?\b|\bknit|\bsweatshirts?\b|\bpullovers?\b|\b
 const SHORT_SLEEVE_TAGS = new Set(['short', 'half', 'half-sleeve', 'french']);
 const NO_SLEEVE_TAGS = new Set(['sleeveless', 'no-sleeve', 'none']);
 
+const GENERIC_TOP = /\btops?\b(?![- ]?stitch)|\bpolos?\b|\btunics?\b/i;
+const TOP_KINDS = new Set<Shape | 'top'>(['top', 'tank', 'shirt']);
+
+function namedKind(text: string, sleeveless: boolean): Shape | 'top' | null {
+  if (DRESS.test(text)) return 'dress';
+  if (SKIRT.test(text)) return 'skirt';
+  if (SHORTS.test(text)) return 'shorts';
+  if (PANTS.test(text)) return 'pants';
+  if (TANK.test(text) || (sleeveless && (TOP.test(text) || SHIRT.test(text)))) return 'tank';
+  if (TOP.test(text)) return 'top';
+  if (SHIRT.test(text)) return 'shirt';
+  return null;
+}
+
 function kindOf(categoryText: string, name: string, sleeve?: string): Shape | 'top' | null {
   const sleeveless = !!sleeve && NO_SLEEVE_TAGS.has(sleeve);
-  for (const text of [name, categoryText]) {
-    if (DRESS.test(text)) return 'dress';
-    if (SKIRT.test(text)) return 'skirt';
-    if (SHORTS.test(text)) return 'shorts';
-    if (PANTS.test(text)) return 'pants';
-    if (TANK.test(text) || (sleeveless && (TOP.test(text) || SHIRT.test(text)))) return 'tank';
-    if (TOP.test(text)) return 'top';
-    if (SHIRT.test(text)) return 'shirt';
-  }
-  return null;
+  const named = namedKind(name, sleeveless);
+  if (named) return named;
+  const listed = namedKind(categoryText, sleeveless);
+  if (GENERIC_TOP.test(name) && !(listed && TOP_KINDS.has(listed))) return sleeveless ? 'tank' : 'top';
+  return listed;
 }
 
 function isLongSleeve(categoryText: string, name: string, sleeve?: string): boolean {
