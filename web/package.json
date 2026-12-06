@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "verify": "node e2e/verify.mjs",
-    "verify:live": "node e2e/verify.mjs --live"
+    "verify:live": "node e2e/verify.mjs --live",
+    "truth": "node e2e/truth.mjs"
   },
   "dependencies": {
     "@gradio/client": "^2.7.2",

@@ -160,10 +160,11 @@ export function canRetryTryOn(key: string): boolean {
   return inputs.get(key)?.version === useApp.getState().photoVersion;
 }
 
-function garmentPhoto(url: string, alts: string[] = []): Promise<GarmentPhoto> {
-  let photo = garmentPhotos.get(url);
+function garmentPhoto(url: string, alts: string[] = [], hex?: string, top = false): Promise<GarmentPhoto> {
+  const cacheKey = `${url}|${hex ?? ''}|${top}`;
+  let photo = garmentPhotos.get(cacheKey);
   if (!photo) {
-    photo = loadGarmentPhoto(url, { alts }).then(
+    photo = loadGarmentPhoto(url, { alts, hex, top }).then(
       (p) => {
         if (!p) throw new SpaceError("The shop has no photo of this item to try on.", false, false, url);
         return p;
@@ -172,8 +173,8 @@ function garmentPhoto(url: string, alts: string[] = []): Promise<GarmentPhoto> {
         throw new SpaceError("Couldn't load the product photo. Check your connection and try again.", true, false, err instanceof Error ? err.message : null);
       },
     );
-    photo.catch(() => garmentPhotos.delete(url));
-    garmentPhotos.set(url, photo);
+    photo.catch(() => garmentPhotos.delete(cacheKey));
+    garmentPhotos.set(cacheKey, photo);
   }
   return photo;
 }
@@ -214,7 +215,7 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
   try {
     for (const [i, garment] of input.garments.entries()) {
       if (i < reused) continue;
-      const g = await within(garmentPhoto(garment.image, garment.alts), GARMENT_WAIT_MS, signal, () => new SpaceError("Couldn't load the product photo. Try again.", true));
+      const g = await within(garmentPhoto(garment.image, garment.alts, garment.hex, garment.category === 'tops'), GARMENT_WAIT_MS, signal, () => new SpaceError("Couldn't load the product photo. Try again.", true));
       const landmarks = await within(body, BODY_WAIT_MS + 1000, signal, () => new Error('no body')).catch(rethrowCancel);
       found = landmarks;
       const keepTop = view === 'front' && garment.category === 'bottoms' && top !== undefined;

@@ -191,7 +191,10 @@ removed from it by hand on 2026-11-10).
                           flat-lay vs model judged from the top-centre backdrop and skin in the upper third (light or
                           deep tones; on the photo as the shop framed it); a model shot gives way to the first of the
                           colour's other photos (`alts`) with no person in it (nothing in the top-centre band, skin
-                          <= 0.2%), sent as flat-lay; then cropped to the garment (frame.ts)
+                          <= 0.2%), sent as flat-lay; failing that, a dark top on a deep-skinned model (`unpeople`:
+                          every channel <= 70, >= 60% of the upper skin deep, >= 85% of the rest the garment) has the
+                          skin painted into the backdrop and goes as flat-lay (the model had taken the arms for the
+                          tee: tattoos); then cropped to the garment (frame.ts)
       photos/body.ts      body landmarks on the device: MediaPipe Pose Landmarker lite (Apache-2.0), WASM from
                           @mediapipe/tasks-vision (lazy chunk, `?url` assets), model web/public/pose/ (5.8 MB); loaded
                           after a front photo is added (not with Save-Data), cached per photo; any failure = null
@@ -966,6 +969,7 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Dress over bare legs: the model's redrawn bed and rug below the hem | the hem was read wherever changed dark pixels were, including background beside the legs | read the hem only inside the body and legs (composite.ts hemRowOf with limbMask) |
 | Beige trousers come out salmon (real model only; the mock Space can't show it) | the leg recolour sampled and recoloured the new trousers as invented skin once skin keeping stayed on for skin-coloured garments | leave the garment's colour out of toneGains and matchSkin; check bottoms with `verify --server` |
 | A step in a long-sleeved top's hem beside the arm once trousers are added | keepTop left a hanging sleeve to the pass, and its column walk stopped at the background between a curved-in waist and the hip | keep hanging sleeves whole; above the hem, walk over gaps up to 5% of the torso (keepTop.ts sleeveEnd, WAIST_GAP) |
+| Banana Republic black tee tried on with tattoos on the arms and chest | its only photo is worn by a deep-skinned model; the model took the dark arms for part of the black tee | paint that skin into the backdrop and send it as flat-lay, only for dark tops on deep skin (tryon/garment.ts unpeople); everywhere, it broke UNIQLO model shots (flat-lay = the whole photo is the garment) |
 | Test files in api/ deployed as functions (Hobby allows 12 per deployment) | Vercel makes every file in api/ a function | .vercelignore excludes api/**/*.test.ts |
 
 ## Commands
@@ -1017,6 +1021,11 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # is shown as information, no target (only a measurement lowers it; "Between S and M" is gated). Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
                                    # only for a change that is meant: refused while a failure count isn't 0 or a gate is
                                    # worse, unless named (`--accept-worse <id>,<id>`)
+    cd web && VITE_TRYON_URL=<server> npm run truth -- --collect   # ground truth (docs/ground-truth.md): real photos of
+                                   # a person in two sizes, in a private folder (../fitroom-truth or FITROOM_TRUTH, never
+                                   # the repo); try-ons only on our own server; then `npm run eval` scores it per brand
+                                   # (size right, hem, size-step errors) against fitroom-truth/baseline.json; no folder
+                                   # (a cloud session) = "Ground truth: none", nothing gated
     npm run no-comments            # (repo root, ~2 s) every code comment in the repo; `-- --fix` removes them
     npm run formal                 # (repo root, < 1 min, Java 11+) TLA+ model check of the try-on run (TLC, pinned, downloaded
                                    # once): every order of photo changes, Cancel and retries against each await of a run;
