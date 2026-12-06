@@ -46,8 +46,8 @@ Then, from the folder holding `bodym/`:
   (`FITROOM_DEV`, default http://localhost:5173) with Playwright; from a cloud session Chromium needs `HTTPS_PROXY`.
 - `panel.mjs` + web/e2e/research/panel.ts (N12): a panel of people x tops through the app's own top pass on our
   try-on server (`VITE_TRYON_URL`) and the shipped top lock at every size; a case with `primeHex` runs primed
-  (tryon/prime.ts); `--relock` locks saved results again after a change to the locks (no GPU); `--shoulders` adds
-  the research shoulder lock (N17, web/e2e/research/shoulderLock.ts); each case prints roomier between the chart size
+  (tryon/prime.ts); `--relock` locks saved results again after a change to the locks (no GPU); `--no-shoulders` leaves
+  out the shoulder lock (N17, tryon/shoulderLock.ts); each case prints roomier between the chart size
   and one size up. `width/rows.mjs <cases.json> <panel out dir>` (widthWhy.ts) says per case why the sides and
   sleeves can or can't be read.
 - `trousers.mjs <cases.json> <twopass out dir>` + web/e2e/research/trouserLength.ts (N18): where the drawn trousers end

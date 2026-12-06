@@ -1,8 +1,8 @@
-import type { Body } from '../../src/photos/body';
-import { isSkin } from '../../src/tryon/composite';
-import { cmPerPx, encodeJpeg, followFabric, garmentParts, pixelsOf, shadowOf } from '../../src/tryon/hemLock';
-import { frontal, MIN_FRONTAL } from '../../src/tryon/sleeveLock';
-import { armX, lockWidth, type WidthPlan } from '../../src/tryon/widthLock';
+import type { Body } from '../photos/body';
+import { isSkin } from './composite';
+import { followFabric, shadowOf } from './hemLock';
+import { frontal, MIN_FRONTAL } from './sleeveLock';
+import { armX, type WidthPlan } from './widthLock';
 
 export const SHOULDER_ZONE = 0.5;
 const VISIBLE = 0.5;
@@ -130,11 +130,11 @@ export function planShoulders(
   if (!cmPx || !col || !torsoOf(body, w, h)) return { skipped: 'no landmarks' };
   const fr = frontal(body, w, h);
   if (fr === null || fr < MIN_FRONTAL) return { skipped: 'turned' };
-  if (Math.abs(moveCm) < MIN_MOVE_CM) return { skipped: 'same width' };
   if (Math.abs(moveCm) > MAX_MOVE_CM) return { skipped: 'too far' };
+  const same = Math.abs(moveCm) < MIN_MOVE_CM;
   const sides = measureShoulders(after, w, h, body, cmPx, col);
   if (!sides) return { skipped: 'no landmarks' };
-  const move = moveCm / cmPx;
+  const move = same ? 0 : moveCm / cmPx;
   const keep = KEEP_CM / cmPx;
   const out: WidthPlan['rows'] = [];
   const shown = sides.filter((s) => !(s.zone > 0 && s.framed >= FRAMED_SHARE * s.zone));
@@ -161,24 +161,6 @@ export function planShoulders(
     });
   }
   if (out.length === 0) return { skipped: 'hidden' };
+  if (same) return { skipped: 'same width' };
   return { rows: out, movedCm: Math.round(moveCm * 10) / 10 };
-}
-
-export async function applyShoulders(
-  image: string,
-  photo: string,
-  measureOn: string,
-  body: Body,
-  statureCm: number,
-  moveCm: number,
-): Promise<{ image: string; movedCm: number } | { skipped: ShoulderSkip }> {
-  const bmp = await createImageBitmap(await (await fetch(image)).blob());
-  const [W, H] = [bmp.width, bmp.height];
-  bmp.close();
-  const k = Math.min(1, 640 / W);
-  const [w, h] = [Math.round(W * k), Math.round(H * k)];
-  const [before, after, small] = await Promise.all([pixelsOf(photo, w, h), pixelsOf(measureOn, w, h), pixelsOf(image, w, h)]);
-  const plan = planShoulders(small, w, h, body, cmPerPx(body, w, h, statureCm), garmentParts(before, after, w, h, body)?.col ?? null, moveCm);
-  if ('skipped' in plan) return plan;
-  return { image: await encodeJpeg(lockWidth(await pixelsOf(image, W, H), W, H, plan, k), W, H), movedCm: plan.movedCm };
 }

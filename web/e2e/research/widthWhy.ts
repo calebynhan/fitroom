@@ -1,7 +1,7 @@
 import { bodyOf } from '../../src/photos/body';
 import { cmPerPx, garmentParts } from '../../src/tryon/hemLock';
 import { armX, measureWidth } from '../../src/tryon/widthLock';
-import { measureShoulders } from './shoulderLock';
+import { measureShoulders } from '../../src/tryon/shoulderLock';
 import { isSkin } from '../../src/tryon/composite';
 
 async function dataUrl(src: string): Promise<string> {

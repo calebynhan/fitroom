@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const { startVite } = await import(join(WEB, 'e2e', 'lib', 'vite.mjs'));
 
 const relock = process.argv.includes('--relock');
-const shoulders = process.argv.includes('--shoulders');
+const noShoulders = process.argv.includes('--no-shoulders');
 const [casesFile, outDir, only] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!casesFile || !outDir) throw new Error('usage: panel.mjs <cases.json> <out dir> [id,id] [--relock]');
 if (!relock && !process.env.VITE_TRYON_URL) throw new Error('set VITE_TRYON_URL to our try-on server: a panel would use up the Space allowance');
@@ -40,7 +40,7 @@ try {
         heightCm: c.heightCm,
         weightKg: c.weightKg,
         ...(relock ? { result: '/research-file/result' } : {}),
-        ...(shoulders ? { shoulders: true } : {}),
+        ...(noShoulders ? { shoulders: false } : {}),
         ...(c.primeHex ? { primeHex: c.primeHex, ...(relock ? { primedResult: '/research-file/primed' } : {}) } : {}),
       });
       if (!relock) await writeFile(join(outDir, `${c.id}.jpg`), decode(r.image));

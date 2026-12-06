@@ -4,7 +4,6 @@ import { chartSizes, pickSize, TOP_TAPER_CM } from '../../src/fit/sizing';
 import { bodyOf } from '../../src/photos/body';
 import { poseTips } from '../../src/photos/poseCheck';
 import { lockTopHem, type TopWidth } from '../../src/tryon/hemLock';
-import { applyShoulders, shoulderMoveCm } from './shoulderLock';
 import { SHORT_SLEEVE_CM } from '../../src/tryon/sleeveLock';
 import { standingPass } from './standingPass';
 
@@ -114,26 +113,20 @@ export async function panelCase(input: PanelInput): Promise<PanelResult> {
     const anchorShoulderCm = chart ? item.sizeChart?.[chart]?.garment?.shoulderCm : undefined;
     const width: TopWidth | undefined =
       chestCm && anchorChestCm
-        ? { body: { chestCm: person.chestCm, waistCm: person.waistCm, hipsCm: person.hipsCm }, garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular }, anchorChestCm }
+        ? { body: { chestCm: person.chestCm, waistCm: person.waistCm, hipsCm: person.hipsCm }, garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular }, anchorChestCm, ...(input.shoulders !== false && shoulderCm && anchorShoulderCm ? { shoulderCm, anchorShoulderCm } : {}) }
         : undefined;
-    const move = input.shoulders && shoulderCm && anchorShoulderCm ? shoulderMoveCm(shoulderCm, anchorShoulderCm) : null;
-    const shoulders = async (image: string) => (move === null ? null : applyShoulders(image, primedPhoto ?? photo, primedImage ?? pass.image, body, input.heightCm, move));
     const locked = await lockTopHem(pass.image, primedPhoto ?? photo, body, input.heightCm, lengthCm, primedImage ?? pass.image, sleeve !== undefined && sleeve < SHORT_SLEEVE_CM ? sleeve : undefined, width);
     if ('skipped' in locked) {
-      const sh = await shoulders(pass.image);
-      const lock = `as drawn: ${locked.skipped}${locked.widthSkip ? `, sides ${locked.widthSkip}` : ''}`;
-      if (sh && 'image' in sh) locks.push({ size, lock: `${lock}, shoulders ${sh.movedCm > 0 ? '+' : ''}${sh.movedCm} cm`, hem: false, sleeves: false, sidesCm: null, shouldersCm: sh.movedCm, image: sh.image });
-      else locks.push({ size, lock: `${lock}${sh ? `, shoulders ${sh.skipped}` : ''}`, hem: false, sleeves: false, sidesCm: null });
+      locks.push({ size, lock: `as drawn: ${locked.skipped}${locked.widthSkip ? `, sides ${locked.widthSkip}` : ''}${locked.shoulderSkip ? `, shoulders ${locked.shoulderSkip}` : ''}`, hem: false, sleeves: false, sidesCm: null });
       continue;
     }
-    const sh = await shoulders(locked.image);
     const parts = [
       locked.hem ? `hem ${locked.movedCm > 0 ? '+' : ''}${locked.movedCm} cm` : `hem as drawn (${locked.hemSkip})`,
       locked.sleeves ? 'sleeves' : 'sleeves as drawn',
       locked.widthCm !== null ? `sides ${locked.widthCm > 0 ? '+' : ''}${locked.widthCm} cm` : `sides as drawn (${locked.widthSkip ?? '?'})`,
-      ...(sh ? ['image' in sh ? `shoulders ${sh.movedCm > 0 ? '+' : ''}${sh.movedCm} cm` : `shoulders as drawn (${sh.skipped})`] : []),
+      locked.shoulderCm !== null ? `shoulders ${locked.shoulderCm > 0 ? '+' : ''}${locked.shoulderCm} cm` : `shoulders as drawn (${locked.shoulderSkip ?? '-'})`,
     ];
-    locks.push({ size, lock: parts.join(', '), hem: locked.hem, sleeves: locked.sleeves, sidesCm: locked.widthCm, shouldersCm: sh && 'image' in sh ? sh.movedCm : null, image: sh && 'image' in sh ? sh.image : locked.image });
+    locks.push({ size, lock: parts.join(', '), hem: locked.hem, sleeves: locked.sleeves, sidesCm: locked.widthCm, shouldersCm: locked.shoulderCm, image: locked.image });
   }
   const roomy = await roomierOf(locks, chart, item, photo, pass.image, body, input.heightCm);
   return { image: pass.image, roomier: roomy, primedPhoto, primed: primedImage, seconds: pass.seconds, landmarks: Boolean(body), tips, chart, locks };
