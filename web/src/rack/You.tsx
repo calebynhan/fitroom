@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { fromDisplay, inRange, toDisplay, type MeasureKey } from '../body/profile';
 import { PhotoError, preparePhoto } from '../photos/prepare';
+import { useAccount } from '../account/store';
 import { useApp } from '../state/store';
 import { onRadioKeys, rovingTab } from '../ui/radioKeys';
 import { Camera, Cross } from './Icons';
 import { likelySize } from './hooks';
 import { MAX_PIECES } from './line';
+import { freeLineFor } from './pay';
 import { pieceColour, pieceImage, useRack } from './rack';
 import { Back } from './Shop';
 import { rackTime } from './time';
@@ -224,6 +226,7 @@ export function TryOnBar({ short }: { short?: boolean }) {
   const start = useRack((s) => s.start);
   const go = useRack((s) => s.go);
   const view = useRack((s) => s.view);
+  const account = useAccount((s) => s.view);
   const { ready, missing } = useReady();
   if (n === 0) return null;
   if (hasRun) {
@@ -235,6 +238,7 @@ export function TryOnBar({ short }: { short?: boolean }) {
       </div>
     );
   }
+  const note = ready ? freeLineFor(account, n) : missing;
   const onward = () => {
     if (ready) {
       start();
@@ -248,7 +252,7 @@ export function TryOnBar({ short }: { short?: boolean }) {
       <button type="button" className="rk-btn rk-btn-ink" onClick={onward}>
         {short ? `Try on ${n}` : `Try on ${n} · ${rackTime(n)}`}
       </button>
-      {!short && !ready && <p className="rk-bar-note">{missing}</p>}
+      {!short && note && <p className="rk-bar-note">{note}</p>}
     </div>
   );
 }

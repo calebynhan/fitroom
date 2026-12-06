@@ -51,8 +51,8 @@ describe('GET /api/account', () => {
   it('shows the signed-in person and their free looks', async () => {
     await charge();
     const view = await (await getAccount(request('/api/account', { method: 'GET' }))).json();
-    expect(view).toMatchObject({ billing: true, googleClientId: CLIENT_ID, freeLooks: 5, pack: null });
-    expect(view.user).toEqual({ email: ME.email, exempt: false, freeUsed: 1, credits: 0, left: 4 });
+    expect(view).toMatchObject({ billing: true, googleClientId: CLIENT_ID, freeLooks: 8, pack: null });
+    expect(view.user).toEqual({ email: ME.email, exempt: false, freeUsed: 1, credits: 0, left: 7 });
   });
 
   it('shows nobody for a forged or missing cookie', async () => {
@@ -79,7 +79,7 @@ describe('POST /api/account', () => {
   it('signs in with a Google credential and sets an HttpOnly session cookie', async () => {
     const res = await postAccount(request('/api/account', { user: null, body: { action: 'signin', credential: googleToken() } }));
     expect(res.status).toBe(200);
-    expect((await res.json()).user).toMatchObject({ email: ME.email, left: 5 });
+    expect((await res.json()).user).toMatchObject({ email: ME.email, left: 8 });
     expect(res.headers.get('set-cookie')).toMatch(new RegExp(`^${SESSION_COOKIE}=.+HttpOnly`));
   });
 
@@ -139,12 +139,12 @@ describe('POST /api/credits', () => {
     expect(await res.json()).toMatchObject({ code: 'signin' });
   });
 
-  it('charges five free looks, the same look only once, then asks for payment', async () => {
-    for (let i = 0; i < 5; i += 1) expect((await (await charge(`${'L'.repeat(40)}-${i}`)).json()).charged).toBe(true);
+  it('charges eight free looks, the same look only once, then asks for payment', async () => {
+    for (let i = 0; i < 8; i += 1) expect((await (await charge(`${'L'.repeat(40)}-${i}`)).json()).charged).toBe(true);
     expect(await (await charge(`${'L'.repeat(40)}-0`)).json()).toMatchObject({ ok: true, charged: false, account: { user: { left: 0 } } });
-    const res = await charge(`${'L'.repeat(40)}-5`);
+    const res = await charge(`${'L'.repeat(40)}-8`);
     expect(res.status).toBe(402);
-    expect(await res.json()).toMatchObject({ code: 'payment', error: "You've used your 5 free try-ons.", account: { user: { left: 0 } } });
+    expect(await res.json()).toMatchObject({ code: 'payment', error: "You've used your 8 free try-ons.", account: { user: { left: 0 } } });
   });
 
   it('never charges an exempt account', async () => {
@@ -158,7 +158,7 @@ describe('POST /api/credits', () => {
   it('gives back a look that made no photo', async () => {
     await charge();
     const res = await postCredits(request('/api/credits', { body: { action: 'refund', look: LOOK } }));
-    expect(await res.json()).toMatchObject({ ok: true, account: { user: { freeUsed: 0, left: 5 } } });
+    expect(await res.json()).toMatchObject({ ok: true, account: { user: { freeUsed: 0, left: 8 } } });
   });
 
   it("can't name a look the server charged (the paid generator's)", async () => {
@@ -207,7 +207,7 @@ describe('checkout', () => {
 
   it('adds the pack once when the shopper comes back, and the webhook does not add it again', async () => {
     const confirm = () => postCheckout(request('/api/checkout', { body: { action: 'confirm', sessionId: SESSION_ID } }));
-    expect(await (await confirm()).json()).toMatchObject({ added: 20, account: { user: { credits: 20, left: 25 } } });
+    expect(await (await confirm()).json()).toMatchObject({ added: 20, account: { user: { credits: 20, left: 28 } } });
     expect(await (await confirm()).json()).toMatchObject({ added: 0, account: { user: { credits: 20 } } });
     const event = JSON.stringify({
       type: 'checkout.session.completed',

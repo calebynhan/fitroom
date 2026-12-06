@@ -23,12 +23,20 @@ export const IGNORED_CONSOLE = [
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export function watch(page, appOrigin) {
+  const expected = [];
   const seen = { consoleErrors: [], pageErrors: [], failedRequests: [], dialogs: [] };
+  Object.defineProperty(seen, 'expect', { value: (rule) => expected.push({ ...rule, seen: 0 }) });
+  const expectedFor = (url, status, take) => {
+    const rule = expected.find((r) => r.status === status && r.url.test(url) && (!take || r.seen < r.times));
+    if (rule && take) rule.seen += 1;
+    return rule?.reason ?? null;
+  };
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const where = msg.location();
     const text = msg.text();
-    const ignored = IGNORED_CONSOLE.find((rule) => rule.text.test(text))?.reason ?? null;
+    const status = Number(/status of (\d{3})/.exec(text)?.[1]);
+    const ignored = IGNORED_CONSOLE.find((rule) => rule.text.test(text))?.reason ?? (status && where?.url ? expectedFor(where.url, status, false) : null);
     seen.consoleErrors.push({ text: text.slice(0, 500), url: where?.url || null, line: where?.lineNumber ?? null, ...(ignored ? { ignored } : {}) });
   });
   page.on('pageerror', (err) => seen.pageErrors.push(String(err?.stack ?? err).slice(0, 800)));
@@ -39,7 +47,8 @@ export function watch(page, appOrigin) {
   });
   page.on('response', (res) => {
     if (res.status() < 400) return;
-    seen.failedRequests.push({ url: res.url().slice(0, 300), method: res.request().method(), failure: `HTTP ${res.status()}`, sameOrigin: res.url().startsWith(appOrigin) });
+    const reason = expectedFor(res.url(), res.status(), true);
+    seen.failedRequests.push({ url: res.url().slice(0, 300), method: res.request().method(), failure: `HTTP ${res.status()}`, sameOrigin: res.url().startsWith(appOrigin), ...(reason ? { expected: reason } : {}) });
   });
   page.on('dialog', (dialog) => {
     seen.dialogs.push({ type: dialog.type(), message: dialog.message().slice(0, 300) });

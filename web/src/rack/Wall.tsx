@@ -1,9 +1,13 @@
+import { useEffect } from 'react';
+import { startCheckout } from '../account/checkout';
+import { useAccount } from '../account/store';
 import { useApp } from '../state/store';
 import { useLooks, type Look } from '../state/looks';
 import { useNow } from './hooks';
 import { Plus } from './Icons';
 import { cardState, lineKeys, phaseOf, type Line } from './line';
 import { entryName, entryOf, entrySizes, EntryPhoto, KeepButton, openLabel, type Entry } from './Piece';
+import { packLabel, PAYWALL_TITLE } from './pay';
 import { pieceImage, useRack } from './rack';
 import { lineLeft, PIECE_S, roughly, secondsLeft } from './time';
 
@@ -133,7 +137,14 @@ export function Wall() {
   const resume = useRack((s) => s.resume);
   const go = useRack((s) => s.go);
   const store = useRack((s) => s.store);
+  const paywall = useRack((s) => s.paywall);
+  const account = useAccount((s) => s.view);
+  const pending = useAccount((s) => s.pending);
+  const openDialog = useAccount((s) => s.openDialog);
   const clock = useLineClock(run);
+  useEffect(() => {
+    if (paywall) document.getElementById('rk-wall-title')?.scrollIntoView({ block: 'nearest' });
+  }, [paywall]);
   if (!run) return null;
   const phase = phaseOf(run);
   const entries = lineKeys(run)
@@ -155,9 +166,15 @@ export function Wall() {
           {phase === 'stopped' && (
             <>
               <h1 id="rk-wall-title" className="rk-h1">
-                Stopped
+                {paywall ? PAYWALL_TITLE[paywall] : 'Stopped'}
               </h1>
-              <p className="rk-meta">{run.line.filter((k) => shown.has(k)).length} not tried</p>
+              <p className="rk-meta">
+                {paywall === 'signin' && account?.freeLooks
+                  ? `${account.freeLooks} free try-ons`
+                  : paywall === 'buy' && !account?.pack
+                    ? "More aren't on sale yet"
+                    : `${run.line.filter((k) => shown.has(k)).length} not tried`}
+              </p>
             </>
           )}
           {phase === 'done' && (
@@ -175,9 +192,19 @@ export function Wall() {
               Stop
             </button>
           )}
-          {phase === 'stopped' && (
+          {phase === 'stopped' && !paywall && (
             <button type="button" className="rk-btn rk-btn-ink rk-btn-small" onClick={resume}>
               Resume
+            </button>
+          )}
+          {phase === 'stopped' && paywall === 'signin' && (
+            <button type="button" className="rk-btn rk-btn-ink rk-btn-small" onClick={() => openDialog({ kind: 'signin' })}>
+              Sign in
+            </button>
+          )}
+          {phase === 'stopped' && paywall === 'buy' && packLabel(account) && (
+            <button type="button" className="rk-btn rk-btn-ink rk-btn-small" disabled={pending} onClick={() => void startCheckout()}>
+              {packLabel(account)}
             </button>
           )}
           <button type="button" className="rk-btn rk-btn-outline rk-btn-small rk-btn-square" aria-label="Add pieces" onClick={() => go(store ? (store.file ? 'store' : 'links') : 'stores')}>

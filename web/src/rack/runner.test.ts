@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogItem } from '../catalog/types';
+import type { AccountView } from '@api/accountTypes';
+import { useAccount } from '../account/store';
 import { useApp } from '../state/store';
+import { makeTryOnLook, tryOnInput } from '../tryon/shoot';
 import { useRack } from './rack';
-import { resetRunner, runnerState, setPieceRunner, startRunner, type PieceOutcome, type Target } from './runner';
+import { resetRunner, runnerState, setPieceRunner, startRunner, tryOnPiece, type PieceOutcome, type Target } from './runner';
 
 vi.mock('../tryon/shoot', () => ({ cancelTryOn: vi.fn(), makeTryOnLook: vi.fn(), tryOnInput: vi.fn() }));
 
@@ -47,7 +50,8 @@ beforeEach(() => {
   setVisibility('visible');
   startRunner(page);
   const pieces = ['a', 'b', 'c'].map((id) => ({ key: `${id}.09`, store: 'uniqlo', item: item(id), colorCode: '09' }));
-  useRack.setState({ pieces, run: null, looks: {}, errors: {}, view: 'you', toast: '' });
+  useRack.setState({ pieces, run: null, looks: {}, errors: {}, view: 'you', toast: '', paywall: null });
+  useAccount.setState({ view: null, dialog: null });
 });
 
 afterEach(() => useRack.setState({ run: null }));
@@ -140,6 +144,54 @@ describe('the rack runner', () => {
     useRack.setState({ run: { cur: null, line: ['a.09+p.09'], fin: [], failed: [], stopped: true, last: null, first: null } });
     useRack.getState().resume();
     expect(target).toMatchObject({ key: 'a.09+p.09', top: { key: 'a.09' }, bottom: { key: 'p.09' } });
+  });
+
+  it('a refused charge stops the line with the piece back in front, never "Didn\'t work", and closes the buy dialog', async () => {
+    useRack.getState().start();
+    useAccount.getState().openDialog({ kind: 'buy' });
+    calls[0].resolve({ kind: 'paywall', need: 'buy' });
+    await flush();
+    expect(useRack.getState().run).toMatchObject({ cur: null, line: ['a.09', 'b.09', 'c.09'], failed: [], stopped: true });
+    expect(useRack.getState()).toMatchObject({ paywall: 'buy', toast: 'No try-ons left' });
+    expect(useAccount.getState().dialog).toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('a refused charge in a hidden tab stops the line too, and nothing runs when the tab is back', async () => {
+    useRack.getState().start();
+    setVisibility('hidden');
+    calls[0].resolve({ kind: 'paywall', need: 'signin' });
+    await flush();
+    setVisibility('visible');
+    expect(useRack.getState()).toMatchObject({ paywall: 'signin', run: { stopped: true, failed: [] } });
+    expect(calls).toHaveLength(1);
+  });
+
+  it('goes on by itself once the account can pay: after signing in, or after buying', async () => {
+    const view: AccountView = { billing: true, googleClientId: 'cid', freeLooks: 8, pack: { looks: 20, price: '$4.99' }, user: null };
+    const signedIn = (left: number) => ({ ...view, user: { email: 'a@b.c', exempt: false, freeUsed: 8 - Math.min(8, left), credits: Math.max(0, left - 8), left } });
+    useAccount.setState({ view });
+    useRack.getState().start();
+    calls[0].resolve({ kind: 'paywall', need: 'signin' });
+    await flush();
+    useAccount.getState().setView(signedIn(0));
+    expect(useRack.getState()).toMatchObject({ paywall: 'buy', run: { stopped: true } });
+    useAccount.getState().setView(signedIn(20));
+    expect(useRack.getState()).toMatchObject({ paywall: null, run: { stopped: false, cur: 'a.09' } });
+    expect(calls.map((c) => c.key)).toEqual(['a.09', 'a.09']);
+    useAccount.setState({ view: null });
+  });
+
+  it('tryOnPiece reads a sign-in or buy dialog opened by the charge as a paywall, not a failure', async () => {
+    vi.mocked(tryOnInput).mockReturnValue({ ready: true, key: 'k' } as unknown as ReturnType<typeof tryOnInput>);
+    vi.mocked(makeTryOnLook).mockImplementation(async () => {
+      useAccount.getState().openDialog({ kind: 'buy' });
+    });
+    const target: Target = { key: 'a.09', top: useRack.getState().pieces[0], bottom: null };
+    await expect(tryOnPiece(target).done).resolves.toEqual({ kind: 'paywall', need: 'buy' });
+    vi.mocked(makeTryOnLook).mockImplementation(async () => undefined);
+    await expect(tryOnPiece(target).done).resolves.toMatchObject({ kind: 'failed' });
+    useAccount.setState({ dialog: null });
   });
 
   it('a key that no longer names a piece is finished as not tried, and the line goes on', async () => {

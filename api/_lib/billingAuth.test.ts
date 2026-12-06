@@ -26,12 +26,12 @@ describe('billing config', () => {
     vi.restoreAllMocks();
   });
 
-  it('defaults to 5 free looks and a pack of 20 for $4.99, all overridable', () => {
+  it('defaults to 8 free looks and a pack of 20 for $4.99, all overridable', () => {
     const c = billingConfig(full);
-    expect([c.freeLooks, c.pack.looks, c.pack.amount, c.pack.currency]).toEqual([5, 20, 499, 'usd']);
+    expect([c.freeLooks, c.pack.looks, c.pack.amount, c.pack.currency]).toEqual([8, 20, 499, 'usd']);
     const d = billingConfig({ ...full, FREE_LOOKS: '0', PACK_LOOKS: '10', PACK_PRICE_CENTS: '300', PACK_CURRENCY: 'EUR', STRIPE_PRICE_ID: 'price_1' });
     expect([d.freeLooks, d.pack.looks, d.pack.amount, d.pack.currency, d.pack.priceId]).toEqual([0, 10, 300, 'eur', 'price_1']);
-    expect(billingConfig({ ...full, FREE_LOOKS: 'many', PACK_LOOKS: '-2' }).freeLooks).toBe(5);
+    expect(billingConfig({ ...full, FREE_LOOKS: 'many', PACK_LOOKS: '-2' }).freeLooks).toBe(8);
     expect(formatPrice({ amount: 499, currency: 'usd' })).toBe('$4.99');
   });
 
@@ -43,11 +43,11 @@ describe('billing config', () => {
 
   it('counts free and paid looks left; unlimited for exempt accounts', () => {
     const c = billingConfig(full);
-    expect(looksLeft(c, { freeUsed: 2, credits: 0 }, false)).toBe(3);
-    expect(looksLeft(c, { freeUsed: 5, credits: 7 }, false)).toBe(7);
-    expect(looksLeft(c, { freeUsed: 5, credits: 0 }, true)).toBeNull();
-    const view = accountView(c, { email: 'a@b.c', balance: { freeUsed: 9, credits: -1 } });
-    expect(view.user).toEqual({ email: 'a@b.c', exempt: false, freeUsed: 5, credits: 0, left: 0 });
+    expect(looksLeft(c, { freeUsed: 2, credits: 0 }, false)).toBe(6);
+    expect(looksLeft(c, { freeUsed: 8, credits: 7 }, false)).toBe(7);
+    expect(looksLeft(c, { freeUsed: 8, credits: 0 }, true)).toBeNull();
+    const view = accountView(c, { email: 'a@b.c', balance: { freeUsed: 11, credits: -1 } });
+    expect(view.user).toEqual({ email: 'a@b.c', exempt: false, freeUsed: 8, credits: 0, left: 0 });
     expect(view.pack).toBeNull();
     expect(accountView({ ...c, stripeKey: 'sk' }, null).pack).toEqual({ looks: 20, price: '$4.99' });
     expect(accountView(billingConfig({}), null)).toMatchObject({ billing: false, user: null, googleClientId: null });

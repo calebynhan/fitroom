@@ -4,7 +4,7 @@ import { ledgerConfigured } from './ledger';
 
 export type { AccountUser, AccountView, Balance } from './accountTypes';
 
-export const DEFAULT_FREE_LOOKS = 5;
+export const DEFAULT_FREE_LOOKS = 8;
 export const DEFAULT_PACK_LOOKS = 20;
 export const DEFAULT_PACK_CENTS = 499;
 const DEFAULT_CURRENCY = 'usd';

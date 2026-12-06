@@ -1,8 +1,10 @@
 import { create } from 'zustand';
+import { useAccount } from '../account/store';
 import { safeStorage } from '../body/profile';
 import { colorLabel, findColor, isOnePiece, parseCatalog, productImage, type CatalogItem } from '../catalog/types';
 import { useApp } from '../state/store';
 import { addToLine, finishInLine, firstInLine, hasKey, isLook, lookKey, MAX_PIECES, nextInLine, partsOf, removeFromLine, resumeLine, retryInLine, startLine, stopLine, type Line } from './line';
+import { canGoOn, PAYWALL_TOAST, type Need } from './pay';
 import type { Store } from './stores';
 
 export type RackView = 'stores' | 'store' | 'links' | 'rack' | 'you' | 'wall' | 'piece' | 'compare' | 'kept';
@@ -32,6 +34,7 @@ interface RackState {
   open: string | null;
   other: string | null;
   kept: string[];
+  paywall: Need | null;
   setStores: (stores: Store[]) => void;
   openStore: (store: Store) => void;
   setShelf: (store: string, shelf: Shelf) => void;
@@ -47,6 +50,7 @@ interface RackState {
   retry: (key: string) => void;
   started: (key: string, look: string) => void;
   finished: (key: string, ok: boolean, error?: string) => void;
+  paywalled: (key: string, need: Need) => void;
   dropRun: (toast: string) => void;
   say: (toast: string) => void;
   openPiece: (key: string) => void;
@@ -169,6 +173,7 @@ export const useRack = create<RackState>()((set, get) => ({
   open: null,
   other: null,
   kept: loadKept(),
+  paywall: null,
   setStores: (stores) => set({ stores }),
   openStore: (store) => set({ store, view: store.file ? 'store' : 'links', tab: 'all', toast: '' }),
   setShelf: (store, shelf) => set((s) => ({ shelves: { ...s.shelves, [store]: shelf } })),
@@ -208,10 +213,10 @@ export const useRack = create<RackState>()((set, get) => ({
     set((s) => {
       if (s.run) return { view: 'wall', toast: '' };
       if (s.pieces.length === 0) return {};
-      return { run: startLine(s.pieces.map((p) => p.key)), looks: {}, errors: {}, view: 'wall', toast: '' };
+      return { run: startLine(s.pieces.map((p) => p.key)), looks: {}, errors: {}, view: 'wall', toast: '', paywall: null };
     }),
   stop: () => set((s) => (s.run ? { run: stopLine(s.run) } : {})),
-  resume: () => set((s) => (s.run ? { run: resumeLine(s.run) } : {})),
+  resume: () => set((s) => (s.run ? { run: resumeLine(s.run), paywall: null } : {})),
   next: (key) => set((s) => (s.run ? { run: nextInLine(s.run, key) } : {})),
   retry: (key) =>
     set((s) => {
@@ -229,8 +234,9 @@ export const useRack = create<RackState>()((set, get) => ({
       else errors[key] = error ?? '';
       return { run: finishInLine(s.run, key, ok), errors };
     }),
+  paywalled: (key, need) => set((s) => (s.run && s.run.cur === key ? { run: stopLine(s.run), paywall: need, toast: PAYWALL_TOAST[need] } : {})),
   dropRun: (toast) =>
-    set((s) => ({ run: null, looks: {}, errors: {}, open: null, other: null, view: ['wall', 'piece', 'compare', 'kept'].includes(s.view) ? 'you' : s.view, toast })),
+    set((s) => ({ run: null, looks: {}, errors: {}, open: null, other: null, paywall: null, view: ['wall', 'piece', 'compare', 'kept'].includes(s.view) ? 'you' : s.view, toast })),
   say: (toast) => set({ toast }),
   openPiece: (key) => set({ open: key, view: 'piece', toast: '' }),
   closePiece: () => set({ open: null, view: 'wall', toast: '' }),
@@ -262,6 +268,16 @@ export const useRack = create<RackState>()((set, get) => ({
 
 useRack.subscribe((s, prev) => {
   if (s.kept !== prev.kept) saveKept(s.kept);
+});
+
+useAccount.subscribe((a, prev) => {
+  if (a.view === prev.view) return;
+  const { paywall, run, resume } = useRack.getState();
+  if (!paywall || !run?.stopped) return;
+  if (canGoOn(a.view, paywall)) {
+    if (paywall === 'signin' && !canGoOn(a.view, 'buy')) useRack.setState({ paywall: 'buy' });
+    else resume();
+  }
 });
 
 useRack.subscribe((s, prev) => {

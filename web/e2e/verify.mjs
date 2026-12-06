@@ -102,7 +102,7 @@ function failuresOf(record) {
   if (!record.ok && out.length === 0) out.push('the run stopped before the last step');
   out.push(...record.consoleErrors.filter((e) => !e.ignored).map((e) => `console error: ${e.text}`));
   out.push(...record.pageErrors.map((e) => `uncaught: ${e.split('\n')[0]}`));
-  out.push(...record.failedRequests.filter((r) => r.sameOrigin).map((r) => `request ${r.method} ${r.url}: ${r.failure}`));
+  out.push(...record.failedRequests.filter((r) => r.sameOrigin && !r.expected).map((r) => `request ${r.method} ${r.url}: ${r.failure}`));
   out.push(...record.dialogs.map((d) => `unexpected ${d.type} dialog: ${d.message}`));
   for (const run of record.axe) out.push(...run.violations.map((v) => `axe (${run.label}) ${v.impact} ${v.id}: ${v.help} [${v.nodeCount} node(s)]`));
   out.push(...(record.spaceMock?.problems ?? []));

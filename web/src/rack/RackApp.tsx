@@ -1,7 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
-import { loadAccount } from '../account/store';
+import { useAccountLoader } from '../account/loader';
 import { useLooks } from '../state/looks';
 import { useApp } from '../state/store';
+import { AccountDialog } from '../ui/AccountDialog';
 import { useLeaveWarning, useWakeLock, useWide } from './hooks';
 import { Cross, Hanger } from './Icons';
 import { phaseOf } from './line';
@@ -171,8 +172,8 @@ export default function RackApp() {
       setStores(stores);
       return openRackLink(stores);
     });
-    void loadAccount();
   }, [setStores]);
+  useAccountLoader();
   const phase = run ? phaseOf(run) : 'none';
   useWakeLock(phase === 'running');
   useLeaveWarning(Boolean(photo) || Object.keys(looks).length > 0);
@@ -180,6 +181,7 @@ export default function RackApp() {
     <div className="rk-app" data-view={view} data-run={phase} data-wide={wide ? 'true' : 'false'}>
       <TopBar />
       {wide ? <Desk view={view} /> : <Phone view={view} />}
+      <AccountDialog onward=" Your try-ons carry on." />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { handleCheckoutReturn } from './account/checkout';
-import { loadAccount } from './account/store';
+import { useAccountLoader } from './account/loader';
 import { TRY_ON } from './look/engine';
 import { parseCatalog } from './catalog/types';
 import { loadOutfitFromUrl } from './outfit/load';
@@ -36,22 +35,6 @@ function useCatalogLoader(): string | null {
       .finally(() => void loadOutfitFromUrl());
   }, [setCatalog]);
   return error;
-}
-
-const ACCOUNT_REFRESH_MS = 60_000;
-
-function useAccountLoader(): void {
-  useEffect(() => {
-    let last = Date.now();
-    void loadAccount().then(() => handleCheckoutReturn());
-    const onVisible = () => {
-      if (document.visibilityState !== 'visible' || Date.now() - last < ACCOUNT_REFRESH_MS) return;
-      last = Date.now();
-      void loadAccount();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
 }
 
 function useLeaveWarning(): void {

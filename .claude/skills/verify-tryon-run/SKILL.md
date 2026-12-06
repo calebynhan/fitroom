@@ -138,6 +138,7 @@ together, step 3) is one more key in the same line.
 | `ChargedHasPhoto` | When nothing runs, every charged look made a photo. | A piece paid for nothing. |
 | `NoStall` | While the line has a current piece, the tab is visible and nothing runs, a try-on starts. | The wall says "1 of 3" for ever. |
 | `NoHiddenFailure` | A try-on that failed while the tab was hidden is not counted as failed (it runs again when the tab is back). | Phones cut connections in the background: every piece left running in a pocket would read "Didn't work". |
+| `RefusedNotFailed` | A piece whose charge was refused (signed out, no try-ons left) is never marked "Didn't work": the line stops with it back in front. | Every piece after the last free one reads "Didn't work" and each one asks to pay again. |
 
 | Model | Code |
 |---|---|
@@ -146,7 +147,7 @@ together, step 3) is one more key in the same line.
 | `Apply` (after every change of the line or pieces) | runner.ts's `useRack.subscribe` -> `reconcile` (cancel the active run when its piece is no longer current) -> `pump`; the model's `nCur \in nPieces` is runner.ts `targetOf` (a key whose pieces are gone is finished as not tried, never left current) |
 | `ChangePhoto` | shoot.ts's subscription (aborts a running pass) and rack.ts's `useApp.subscribe` (`dropRun`) |
 | `Hide`, `Show` | runner.ts `onVisibility` (`active.hidden`, `pump`) |
-| `ChargeAnswered`, `ChargeRefused` | makeTryOnLook's `ticketFor` + `stillCurrent` (not abortable: `cancelTryOn` only aborts `running`) |
+| `ChargeAnswered`, `ChargeRefused` | makeTryOnLook's `ticketFor` + `stillCurrent` (not abortable: `cancelTryOn` only aborts `running`); a refusal is `admit` returning null, which opens the sign-in or buy dialog: runner.ts `tryOnPiece` watches `useAccount`'s dialog during the run and answers `{ kind: 'paywall', need }` (`run.refused`) |
 | `PassEnds` | `shootViews` (abortable; a photo only if not aborted) |
 | `Settle` | `settle` (refund when nothing was made), `exclusive`'s `finally`, then runner.ts's handler in the same microtasks |
 
@@ -157,6 +158,7 @@ together, step 3) is one more key in the same line.
 | `ResetOnPhotoChange` | rack.ts `useApp.subscribe`: `dropRun` when photoVersion changes | TRUE |
 | `RetryWhenHidden` | runner.ts handler: a failure with `mine.hidden \|\| hidden()` sets `waitVisible` and keeps the piece current | TRUE |
 | `PumpOnVisible` | runner.ts `onVisibility`: `pump()` when the tab is visible again | TRUE |
+| `StopOnRefusal` | runner.ts handler: `if (outcome.kind === 'paywall')` (before the hidden-tab check) -> rack.ts `paywalled` (`stopLine`, `paywall`); rack.ts's `useAccount.subscribe` resumes once the account can pay (`ResumeRun`) | TRUE |
 
 `npm run formal` runs it after the try-on model: `code` (every property, about 2.6 million states) and one
 `broken-*` case per guard, each expected to break the property that guard keeps (without `ResetOnPhotoChange` the
@@ -167,7 +169,7 @@ change, 2 adds or removes. When runner.ts, line.ts or rack.ts change, check the 
 as the run's (`git diff <sync commit> -- web/src/rack/runner.ts web/src/rack/line.ts web/src/rack/rack.ts`).
 
 Not covered by the queue model: what happens inside a run (the model above), the wall's own rendering, other tabs,
-and the paywall's stop (step 4 of the rack).
+and how the account comes to pay again (signing in, buying: the model's `ResumeRun` stands for the resume that follows).
 
 Known, by design: Stop, Next-away or Remove during a run's charge can't cancel it (`running` is set after the
 charge); the run finishes with its photo, keeps its charge, the rack ignores the result, and the piece's next run
@@ -197,7 +199,8 @@ replaced before it was shown"; `broken-no-partial-check` shows the model still r
 - Rack queue: formal/rack/RackQueue.tla + formal/rack/check.sh; files web/src/rack/runner.ts (reconcile, pump, the
   handler, onVisibility, targetOf), line.ts (firstInLine), rack.ts (start, stop, resume, next, retry, toggle,
   addPieces, wearWith, remove, finished, dropRun).
-  Sync commit: step 3 of the rack (2026-12-06: `WearWith` added; before that 3053b1c, step 2).
+  Sync commit: step 4 of the rack (2026-12-06: `StopOnRefusal`, `RefusedNotFailed`; step 3 added `WearWith`; 3053b1c,
+  step 2, the first).
 - Sync commit: 4f106cc536beab5ae7f2dafee5107a0a93a65070 (the own-top preset, 2026-12-06: prepareTop in primePhoto's place; the model was checked against the code
   there). Before that: ab68e56 (priming, 2026-12-06: primePhoto before the top pass's crop and the restore after its composite,
   both non-abortable and in the same waits as the model's `crop` and `composite`; the model was checked against the

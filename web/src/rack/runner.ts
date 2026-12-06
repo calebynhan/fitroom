@@ -1,11 +1,13 @@
+import { useAccount } from '../account/store';
 import type { Selection } from '../catalog/types';
 import { useLooks } from '../state/looks';
 import { useApp } from '../state/store';
 import { cancelTryOn, makeTryOnLook, tryOnInput } from '../tryon/shoot';
 import { partsOf } from './line';
+import { needOf, type Need } from './pay';
 import { slotPieces, useRack, type Piece } from './rack';
 
-export type PieceOutcome = { kind: 'done' } | { kind: 'failed'; message: string } | { kind: 'cancelled' };
+export type PieceOutcome = { kind: 'done' } | { kind: 'failed'; message: string } | { kind: 'cancelled' } | { kind: 'paywall'; need: Need };
 
 export interface PieceRun {
   look: string | null;
@@ -49,11 +51,18 @@ export const tryOnPiece: PieceRunner = (target) => {
   useApp.setState({ outfit: { top: selectionOf(target.top), bottom: selectionOf(target.bottom) } });
   const input = tryOnInput(useApp.getState());
   if (!input.ready) return { look: null, done: Promise.resolve({ kind: 'failed', message: NOT_STARTED }) };
-  const done = makeTryOnLook().then((): PieceOutcome => {
-    const view = useLooks.getState().looks[input.key]?.views.front;
-    if (view?.kind === 'done') return { kind: 'done' };
-    return { kind: 'failed', message: view?.kind === 'error' ? view.message : NOT_STARTED };
+  let need: Need | null = null;
+  const unwatch = useAccount.subscribe((s, prev) => {
+    if (s.dialog !== prev.dialog) need = needOf(s.dialog?.kind) ?? need;
   });
+  const done = makeTryOnLook()
+    .then((): PieceOutcome => {
+      const view = useLooks.getState().looks[input.key]?.views.front;
+      if (view?.kind === 'done') return { kind: 'done' };
+      if (need) return { kind: 'paywall', need };
+      return { kind: 'failed', message: view?.kind === 'error' ? view.message : NOT_STARTED };
+    })
+    .finally(unwatch);
   return { look: input.key, done };
 };
 
@@ -124,6 +133,11 @@ function pump(): void {
       const now = useRack.getState().run;
       if (mine.cancelled || outcome.kind === 'cancelled' || now?.cur !== mine.key) {
         reconcile();
+        return;
+      }
+      if (outcome.kind === 'paywall') {
+        useRack.getState().paywalled(mine.key, outcome.need);
+        if (outcome.need === 'buy') useAccount.getState().closeDialog();
         return;
       }
       if (outcome.kind === 'failed' && (mine.hidden || hidden())) {

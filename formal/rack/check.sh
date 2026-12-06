@@ -6,7 +6,7 @@ OUT="$HERE/out"
 source "$HERE/../tlc.sh"
 mkdir -p "$OUT"
 
-CODE="WaitForRunEnd=TRUE IgnoreCancelledResult=TRUE ResetOnPhotoChange=TRUE RetryWhenHidden=TRUE PumpOnVisible=TRUE"
+CODE="WaitForRunEnd=TRUE IgnoreCancelledResult=TRUE ResetOnPhotoChange=TRUE RetryWhenHidden=TRUE PumpOnVisible=TRUE StopOnRefusal=TRUE"
 
 failures=0
 printf '%-26s %-40s %-18s %-18s %s\n' CASE PROPERTIES EXPECTED GOT NOTE
@@ -47,7 +47,7 @@ case_() {
   printf '%-26s %-40s %-18s %-18s %s%s\n' "$name" "$props" "$expect" "$got" "$note${states:+ ($states states)}" "$mark"
 }
 
-ALL="NoSwallowedStart,CancelledNotFailed,NoStaleResult,ChargedHasPhoto,NoStall,NoHiddenFailure"
+ALL="NoSwallowedStart,CancelledNotFailed,NoStaleResult,ChargedHasPhoto,NoStall,NoHiddenFailure,RefusedNotFailed"
 case_ code "$ALL" pass "the code"
 case_ broken-no-wait "$ALL" NoSwallowedStart "a new try-on while a cancelled one ends" WaitForRunEnd=FALSE
 case_ broken-no-ignore "$ALL" CancelledNotFailed "the result of a cancelled try-on recorded" IgnoreCancelledResult=FALSE
@@ -55,6 +55,7 @@ case_ broken-no-reset "$ALL" CancelledNotFailed "the line kept when the photo ch
 case_ broken-no-reset-stale NoStaleResult NoStaleResult "the line kept when the photo changes: an old photo's result shown" ResetOnPhotoChange=FALSE
 case_ broken-no-hidden-retry "$ALL" NoHiddenFailure "a try-on that failed in a hidden tab counted" RetryWhenHidden=FALSE
 case_ broken-no-visible-pump "$ALL" NoStall "nothing started when the tab comes back" PumpOnVisible=FALSE
+case_ broken-no-paywall-stop "$ALL" RefusedNotFailed "a refused charge counted as a failed try-on" StopOnRefusal=FALSE
 
 if ((failures > 0)); then
   echo "$failures case(s) not as expected." >&2

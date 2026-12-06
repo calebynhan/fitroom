@@ -13,9 +13,10 @@ export const RACK_STEPS = [
   { id: 'arrivals', name: 'the results arrive one by one, in rack order', screens: ['wall-done'] },
   { id: 'piece', name: 'open a piece', screens: ['piece'] },
   { id: 'keep', name: 'keep it: the kept list', screens: ['kept'] },
+  { id: 'pay', name: 'out of try-ons: the line stops for a pack', screens: [], shot: 'out of try-ons' },
 ];
 
-export const RACK_REQUIRED = ['stores', 'rack', 'you', 'try-on', 'arrivals', 'piece', 'keep'];
+export const RACK_REQUIRED = ['stores', 'rack', 'you', 'try-on', 'arrivals', 'piece', 'keep', 'pay'];
 
 export const RACK_GATES = {
   firstResultS: 10,

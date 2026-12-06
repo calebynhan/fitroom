@@ -75,7 +75,7 @@ describe('try_on with FitRoom accounts', () => {
     const { c, runs } = await client();
     const r = await tryOn(c);
     expect(r.isError).toBeFalsy();
-    expect(sc(r)).toMatchObject({ status: 'ok', remaining: 4, remainingText: '4 try-ons left on your FitRoom account.', resetsAt: null });
+    expect(sc(r)).toMatchObject({ status: 'ok', remaining: 7, remainingText: '7 try-ons left on your FitRoom account.', resetsAt: null });
     expect(await ledger().balance(ME.sub)).toEqual({ freeUsed: 1, credits: 0 });
     await tryOn(c);
     expect(await ledger().balance(ME.sub)).toEqual({ freeUsed: 2, credits: 0 });
@@ -103,7 +103,7 @@ describe('try_on with FitRoom accounts', () => {
     const { c } = await client({ fail: true });
     const r = await tryOn(c);
     expect(r.isError).toBe(true);
-    expect(sc(r)).toMatchObject({ remaining: 5, remainingText: '5 try-ons left on your FitRoom account.' });
+    expect(sc(r)).toMatchObject({ remaining: 8, remainingText: '8 try-ons left on your FitRoom account.' });
     expect(await ledger().balance(ME.sub)).toEqual({ freeUsed: 0, credits: 0 });
   });
 

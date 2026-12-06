@@ -9,10 +9,11 @@ CONSTANTS
     IgnoreCancelledResult,
     ResetOnPhotoChange,
     RetryWhenHidden,
-    PumpOnVisible
+    PumpOnVisible,
+    StopOnRefusal
 
 ASSUME Pieces \subseteq Nat /\ 0 \notin Pieces /\ MaxVersion \in Nat /\ MaxEdits \in Nat
-ASSUME \A g \in {WaitForRunEnd, IgnoreCancelledResult, ResetOnPhotoChange, RetryWhenHidden, PumpOnVisible} :
+ASSUME \A g \in {WaitForRunEnd, IgnoreCancelledResult, ResetOnPhotoChange, RetryWhenHidden, PumpOnVisible, StopOnRefusal} :
           g \in BOOLEAN
 
 Versions == 0..MaxVersion
@@ -39,14 +40,15 @@ VARIABLES
     made,
     swallowed,
     cancelledFailed,
-    hiddenFailed
+    hiddenFailed,
+    refusedFailed
 
 vars == <<pv, hidden, pieces, edits, runOn, cur, q, fin, failed, stopped, doneV, active, waitVisible,
-          run, charged, admitted, made, swallowed, cancelledFailed, hiddenFailed>>
+          run, charged, admitted, made, swallowed, cancelledFailed, hiddenFailed, refusedFailed>>
 
 NoActive == [p |-> 0, cancelled |-> FALSE, hidden |-> FALSE]
 NoRun == [p |-> 0, v |-> 0, phase |-> "none", aborted |-> FALSE, ticket |-> "none", madeIt |-> FALSE,
-          hiddenSeen |-> FALSE]
+          hiddenSeen |-> FALSE, refused |-> FALSE]
 
 Busy == run.phase /= "none"
 
@@ -67,7 +69,7 @@ TypeOK ==
     /\ run.p \in Pieces \cup {0} /\ run.v \in Versions /\ run.phase \in Phases
     /\ run.ticket \in {"none", "free", "paid"}
     /\ charged \subseteq Looks /\ admitted \subseteq Looks /\ made \subseteq Looks
-    /\ swallowed \in BOOLEAN /\ cancelledFailed \in BOOLEAN /\ hiddenFailed \in BOOLEAN
+    /\ swallowed \in BOOLEAN /\ cancelledFailed \in BOOLEAN /\ hiddenFailed \in BOOLEAN /\ refusedFailed \in BOOLEAN
 
 -----------------------------------------------------------------------------
 
@@ -111,7 +113,7 @@ AddPiece ==
           LET l == IF runOn THEN AddLine(k) ELSE <<cur, q>>
           IN Keep(pieces \cup {k}, runOn, l[1], l[2], fin, failed, stopped)
     /\ edits' = edits + 1
-    /\ UNCHANGED <<charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 RemovePiece ==
     /\ edits < MaxEdits
@@ -123,7 +125,7 @@ RemovePiece ==
              THEN Keep(pieces \ {k}, runOn, nCur, nq2, fin \ {k}, failed \ {k}, stopped)
              ELSE Keep(pieces \ {k}, runOn, cur, q, fin, failed, stopped)
     /\ edits' = edits + 1
-    /\ UNCHANGED <<charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 WearWith ==
     /\ runOn /\ edits < MaxEdits
@@ -131,28 +133,28 @@ WearWith ==
           LET l == FirstLine(k)
           IN Keep(pieces \cup {k}, runOn, l[1], l[2], fin, failed, stopped)
     /\ edits' = edits + 1
-    /\ UNCHANGED <<charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 StartRun ==
     /\ ~runOn /\ pieces /= {}
     /\ LET s == SeqOf(pieces)
        IN Keep(pieces, TRUE, Head(s), Tail(s), {}, {}, FALSE)
-    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 StopRun ==
     /\ runOn /\ ~stopped
     /\ Keep(pieces, runOn, 0, IF cur = 0 THEN q ELSE <<cur>> \o q, fin, failed, TRUE)
-    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 ResumeRun ==
     /\ runOn /\ stopped
     /\ Keep(pieces, runOn, HeadOr(q), TailOr(q), fin, failed, FALSE)
-    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 NextPiece ==
     /\ runOn
     /\ \E k \in Range(q) : Keep(pieces, runOn, cur, <<k>> \o Without(q, k), fin, failed, stopped)
-    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 RetryPiece ==
     /\ runOn
@@ -160,7 +162,7 @@ RetryPiece ==
           IF cur /= 0 \/ stopped
           THEN Keep(pieces, runOn, cur, <<k>> \o q, fin \ {k}, failed \ {k}, stopped)
           ELSE Keep(pieces, runOn, k, q, fin \ {k}, failed \ {k}, stopped)
-    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 ChangePhoto ==
     /\ pv < MaxVersion
@@ -168,7 +170,7 @@ ChangePhoto ==
        IN IF ResetOnPhotoChange /\ runOn
           THEN Apply(pv + 1, hidden, pieces, FALSE, 0, <<>>, {}, {}, FALSE, doneV, active, waitVisible, rn)
           ELSE Apply(pv + 1, hidden, pieces, runOn, cur, q, fin, failed, stopped, doneV, active, waitVisible, rn)
-    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 Hide ==
     /\ ~hidden
@@ -176,7 +178,7 @@ Hide ==
     /\ active' = IF active.p /= 0 THEN [active EXCEPT !.hidden = TRUE] ELSE active
     /\ run' = IF Busy THEN [run EXCEPT !.hiddenSeen = TRUE] ELSE run
     /\ UNCHANGED <<pv, pieces, edits, runOn, cur, q, fin, failed, stopped, doneV, waitVisible,
-                   charged, admitted, made, swallowed, cancelledFailed, hiddenFailed>>
+                   charged, admitted, made, swallowed, cancelledFailed, hiddenFailed, refusedFailed>>
 
 Show ==
     /\ hidden
@@ -185,7 +187,7 @@ Show ==
        ELSE /\ hidden' = FALSE
             /\ UNCHANGED <<pv, pieces, runOn, cur, q, fin, failed, stopped, doneV, active, waitVisible,
                            run, swallowed>>
-    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed>>
+    /\ UNCHANGED <<edits, charged, admitted, made, cancelledFailed, hiddenFailed, refusedFailed>>
 
 -----------------------------------------------------------------------------
 
@@ -198,13 +200,13 @@ ChargeAnswered ==
           /\ run' = [run EXCEPT !.ticket = IF paid THEN "paid" ELSE "free",
                                 !.phase = IF run.v = pv THEN "pass" ELSE "settle"]
     /\ UNCHANGED <<pv, hidden, pieces, edits, runOn, cur, q, fin, failed, stopped, doneV, active, waitVisible,
-                   made, swallowed, cancelledFailed, hiddenFailed>>
+                   made, swallowed, cancelledFailed, hiddenFailed, refusedFailed>>
 
 ChargeRefused ==
     /\ run.phase = "charge"
-    /\ run' = [run EXCEPT !.phase = "settle"]
+    /\ run' = [run EXCEPT !.phase = "settle", !.refused = TRUE]
     /\ UNCHANGED <<pv, hidden, pieces, edits, runOn, cur, q, fin, failed, stopped, doneV, active, waitVisible,
-                   charged, admitted, made, swallowed, cancelledFailed, hiddenFailed>>
+                   charged, admitted, made, swallowed, cancelledFailed, hiddenFailed, refusedFailed>>
 
 PassEnds ==
     /\ run.phase = "pass"
@@ -213,21 +215,25 @@ PassEnds ==
           IN /\ run' = [run EXCEPT !.phase = "settle", !.madeIt = photo]
              /\ made' = IF photo THEN made \cup {<<run.p, run.v>>} ELSE made
     /\ UNCHANGED <<pv, hidden, pieces, edits, runOn, cur, q, fin, failed, stopped, doneV, active, waitVisible,
-                   charged, admitted, swallowed, cancelledFailed, hiddenFailed>>
+                   charged, admitted, swallowed, cancelledFailed, hiddenFailed, refusedFailed>>
 
 Settle ==
     /\ run.phase = "settle"
     /\ LET look == <<run.p, run.v>>
            refund == run.ticket = "paid" /\ ~run.madeIt
            ignore == IgnoreCancelledResult /\ (active.cancelled \/ ~runOn \/ cur /= run.p)
-           later == ~ignore /\ ~run.madeIt /\ RetryWhenHidden /\ (active.hidden \/ hidden)
-           finish == ~ignore /\ ~later /\ runOn /\ cur = run.p
+           paywall == StopOnRefusal /\ ~ignore /\ run.refused /\ runOn /\ cur = run.p
+           later == ~ignore /\ ~paywall /\ ~run.madeIt /\ RetryWhenHidden /\ (active.hidden \/ hidden)
+           finish == ~ignore /\ ~paywall /\ ~later /\ runOn /\ cur = run.p
            nq == q
        IN /\ charged' = IF refund THEN charged \ {look} ELSE charged
           /\ admitted' = IF refund THEN admitted \ {look} ELSE admitted
           /\ cancelledFailed' = (cancelledFailed \/ (finish /\ ~run.madeIt /\ (run.aborted \/ active.cancelled)))
           /\ hiddenFailed' = (hiddenFailed \/ (finish /\ ~run.madeIt /\ run.hiddenSeen))
-          /\ IF finish
+          /\ refusedFailed' = (refusedFailed \/ (finish /\ run.refused))
+          /\ IF paywall
+             THEN Apply(pv, hidden, pieces, runOn, 0, <<run.p>> \o q, fin, failed, TRUE, doneV, NoActive, waitVisible, NoRun)
+             ELSE IF finish
              THEN Apply(pv, hidden, pieces, runOn, HeadOr(nq), TailOr(nq), fin \cup {run.p},
                         IF run.madeIt THEN failed \ {run.p} ELSE failed \cup {run.p}, stopped,
                         [doneV EXCEPT ![run.p] = run.v], NoActive, waitVisible, NoRun)
@@ -243,7 +249,7 @@ Init ==
     /\ doneV = [k \in Pieces |-> 0]
     /\ active = NoActive /\ waitVisible = FALSE /\ run = NoRun
     /\ charged = {} /\ admitted = {} /\ made = {}
-    /\ swallowed = FALSE /\ cancelledFailed = FALSE /\ hiddenFailed = FALSE
+    /\ swallowed = FALSE /\ cancelledFailed = FALSE /\ hiddenFailed = FALSE /\ refusedFailed = FALSE
 
 Next ==
     \/ AddPiece \/ WearWith \/ RemovePiece \/ StartRun \/ StopRun \/ ResumeRun \/ NextPiece \/ RetryPiece
@@ -259,6 +265,8 @@ NoSwallowedStart == ~swallowed
 CancelledNotFailed == ~cancelledFailed
 
 NoHiddenFailure == ~hiddenFailed
+
+RefusedNotFailed == ~refusedFailed
 
 NoStaleResult == \A k \in fin \ failed : doneV[k] = pv
 

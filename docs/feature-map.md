@@ -428,7 +428,7 @@ Tests: `analytics.test.ts`.
 
 **Reach:** only when the server has `GOOGLE_CLIENT_ID` and `SESSION_SECRET` (32+ chars) and a ledger (in memory under
 vite dev). Then: a "Sign in" chip in the header (`a.account-chip` -> `#account`), a "Your account" rail section, a
-line under the checklist ("Sign in to try it on. Your first 5 try-ons are free."), and pressing "Try It On" signed
+line under the checklist ("Sign in to try it on. Your first 8 try-ons are free."), and pressing "Try It On" signed
 out opens the dialog "Sign in to try it on" instead of running.
 
 **Control:**
@@ -437,7 +437,7 @@ out opens the dialog "Sign in to try it on" instead of running.
   `BILLING_DISABLED=1` turns it all off; `FREE_LOOKS`, `PACK_LOOKS`, `PACK_PRICE_CENTS` set the numbers.
 - Dialog: `.account-dialog` (`role="dialog"`, title `#account-dialog-title`: "Sign in to try it on", "More try-ons",
   "Finish paying in the new tab", "Thank you", "Payment cancelled"); "Close" or Escape.
-- Rail: `#account` ("Buy 20 · $4.99", "Signed in as …", "Sign out"). Notes: `CreditNote` ("Uses 1 of your 5 free
+- Rail: `#account` ("Buy 20 · $4.99", "Signed in as …", "Sign out"). Notes: `CreditNote` ("Uses 1 of your 8 free
   try-ons.").
 - Stripe's return: `/?checkout=done&session_id=…` (confirmed, then stripped).
 - State-changing POSTs need `Content-Type: application/json` and no cross-site `Sec-Fetch-Site` (403 otherwise).
@@ -491,7 +491,7 @@ deployments sit behind Vercel Authentication. No selling or upsell wording in an
 at 178 cm / 72 kg (M, same advice as the website), stats 404, OAuth metadata 404 off and 200 on. [not checked]
 inside ChatGPT, `try_on` (no FASHN key; `api/mcp.test.ts`).
 
-## The rack (behind `VITE_RACK=1`; being built)
+## The rack (behind `VITE_RACK=1`)
 
 **Reach:** a build with `VITE_RACK=1` and `VITE_TRYON_URL` set (our own try-on server; without one the flag stays off and
 today's flow shows). `/` opens "Pick a store" instead of today's page. Design: docs/design/rack/ (copies of the
@@ -506,7 +506,12 @@ the size to buy, hem-locked for tees and sweaters; "Your size: M" or "Likely M";
 $price"; Compare when two or more are done; "Wear with" / "Wear under": the other slot's done pieces, one tap puts
 that look first in line and the top's finished pass is reused, so it costs one pass; ♡ Keep; Remove), Compare (two
 photos side by side, the first fit row of each), the kept list (Buy per piece, Total, Share = the `?rack=` link, Save
-photos, "Photos go when you close this tab."). Step 4 (paid try-ons, 8 free) follows.
+photos, "Photos go when you close this tab."). Step 4, paid try-ons (when they are on): each piece, and each Wear with
+look, is one look, charged as its try-on starts and given back if it makes no photo; under "Try on n · time" the line
+"Uses 3 of your 8 free try-ons" (or "Uses your 2 free try-ons + 1 from a pack", "Enough try-ons for 2 of 3", "No
+try-ons left", "Sign in for 8 free try-ons"); a refused charge stops the line with that piece back at the front: the
+wall reads "No try-ons left" with the pack's button ("20 for $4.99", Stripe Checkout as on today's page) or "Sign in",
+the toast says so, and the line carries on by itself once the account can pay.
 
 **Control:**
 - Which screen: `.rk-app[data-view]` = `stores`, `store` (a store with a catalogue), `links` (a link-only store),
@@ -540,6 +545,11 @@ photos, "Photos go when you close this tab."). Step 4 (paid try-ons, 8 free) fol
   (`{ brands: [{ key, brand, file, items }] }`, from the catalogue work in another branch), else UNIQLO's
   `/catalog.json`; then every link-only brand in `BRAND_NAMES` (api/_lib/brands/hosts.ts). A new catalogue file or
   brand shows without code changes.
+- Paid try-ons: the free line is `.rk-bar-note` under the Try on button (web/src/rack/pay.ts `freeLineFor`); the
+  paywall is `.rk-app[data-run="stopped"]` with the heading "No try-ons left" (or "Sign in") and the button "20 for
+  $4.99" (or "Sign in"); `useRack.getState().paywall` = `buy` | `signin` | null. The sign-in, waiting and thanks
+  dialogs are today's `.account-dialog` ("Your try-ons carry on." in the rack). In verify, billing is mocked per
+  context (web/e2e/lib/billing-mock.mjs: `GET /api/account`, `POST /api/credits`; `out = true` refuses the next charge).
 - Back: `[data-back]`. Product and brand names carry `data-catalog` (not counted as words).
 
 **Traps:** vite dev serves index.html for a missing `/catalogs/index.json`, so the list checks the content type and
@@ -554,14 +564,21 @@ photo drops the line ("Photo removed, and its try-ons") and the kept list. Line 
 looks (`<top key>+<bottom key>`); a wall card's `data-card` is that key. Removing a piece removes the looks made with
 it. The mock answers a look's bottoms pass with the photo unchanged, so a mocked look shows the top only. A try-on that fails while the tab is hidden is tried again
 when the tab is back, not shown as "Didn't work". The wake lock (screen stays on) is held only while the line runs.
+A refused charge (gate.ts `admit` opens the account dialog and makeTryOnLook returns with no photo) is read by the runner
+from that dialog, so a piece that fails for another reason while a dialog happens to open would read as the paywall:
+the line stops instead of "Didn't work", and Resume / the account changing carries on. The buy dialog is closed in the
+rack (the wall carries the pack's button); the sign-in dialog stays, since signing in is in it. The "Out of free GPU"
+caveats of today's page are hidden with our own server (`METERED` false), there and in the rack.
 
 **Checked:** [verify] the rack journey on three devices (`<device>-rack-NN-*.png`): stores, a store's grid with three
 pieces added, You, the first result (9 taps, ~3 s mocked), all three in rack order one pass apart and never two at
 once, open a piece, keep it, the kept list; words and a way forward on every screen (web/e2e/lib/rack-journey.mjs
-`RACK_REQUIRED`: all seven steps). [verify --server] the same on Pixel 7 against tryon-server/server.py `--fake --no-cache` (a real
+`RACK_REQUIRED`: all eight steps; billing mocked: "Uses 3 of your 8 free try-ons", three charges, none given back,
+then "out of try-ons": a Wear with refused, the line stopped, "No try-ons left" in view, "20 for $4.99", no "Didn't
+work", the dialog closed). [verify --server] the same on Pixel 7 against tryon-server/server.py `--fake --no-cache` (a real
 gradio server). [formal] `npm run formal`, formal/rack/RackQueue.tla. [unit] web/src/rack/line.test.ts,
 runner.test.ts (order, Stop/Resume, a cancelled run waited for, Next, a photo change, a hidden tab, a look, a key whose
-pieces are gone), rack.test.ts (Wear with, remove with its looks, keep, sizes), link.test.ts (`?rack=` round trip).
+pieces are gone, a refused charge stops the line, carrying on once the account can pay), pay.test.ts (the free line), rack.test.ts (Wear with, remove with its looks, keep, sizes), link.test.ts (`?rack=` round trip).
 
 ## Try-on eval page (dev only)
 

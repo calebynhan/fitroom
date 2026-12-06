@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { BILLING, mockBilling } from './billing-mock.mjs';
 import { runAxe, shooter, watch } from './flow.mjs';
 import { RACK_GATES, RACK_JOURNEY, RACK_REQUIRED, RACK_STEPS } from './rack-journey.mjs';
 import { screenWords, wordBudget } from './words.mjs';
@@ -120,6 +121,9 @@ const STEPS = {
     await tap(j, () => page.getByRole('textbox', { name: /^Weight/ }).fill(RACK_JOURNEY.body.weightKg));
     const start = page.getByRole('button', { name: new RegExp(`^Try on ${RACK_JOURNEY.pieces.length}\\b`) }).first();
     await page.waitForFunction((el) => !el.disabled, await start.elementHandle());
+    const freeLine = `Uses ${RACK_JOURNEY.pieces.length} of your ${BILLING.freeLooks} free try-ons`;
+    await need(page.getByText(freeLine, { exact: true }), `"${freeLine}" under Try on`);
+    await j.shot('free try-ons', { here: true });
     await page.evaluate(() => {
       const arrivals = [];
       const seen = new Set();
@@ -157,6 +161,9 @@ const STEPS = {
     j.rack.arrivals = arrivals;
     j.rack.maxPassesAtOnce = j.mocks.space?.stats.maxAtOnce ?? null;
     const problems = arrivalProblems({ arrivals, pieces: RACK_JOURNEY.pieces, passMs: j.ctx.passMs, mocked: j.mocked, maxAtOnce: j.rack.maxPassesAtOnce });
+    j.rack.charges = { charged: j.billing.charges, refunded: j.billing.refunds };
+    if (j.billing.charges !== n) problems.push(`${j.billing.charges} try-ons charged for ${n} pieces, expected one each`);
+    if (j.billing.refunds !== 0) problems.push(`${j.billing.refunds} try-ons given back, though every piece made a photo`);
     j.axe.push(await runAxe(page, 'rack results'));
     await measure(page, j, 'wall-done');
     if (problems.length) throw new Error(problems.join('; '));
@@ -187,6 +194,37 @@ const STEPS = {
     j.axe.push(await runAxe(page, 'rack kept'));
     return measure(page, j, 'kept');
   },
+  async pay(page, j) {
+    const before = { charged: j.billing.charges, refunded: j.billing.refunds };
+    j.billing.out = true;
+    j.seen.expect({ url: /\/api\/credits$/, status: 402, times: 1, reason: 'the refused charge this step asks for (out of try-ons)' });
+    if (j.kind !== 'desktop') {
+      await (await need(page.locator(`${APP} [data-back]`), 'the way back to the wall')).click();
+      await view(page, 'wall');
+    }
+    await (await need(page.getByRole('button', { name: `Open ${RACK_JOURNEY.pieces[0]}`, exact: true }), `"Open ${RACK_JOURNEY.pieces[0]}"`)).click();
+    const wear = await need(button(page, new RegExp(`^Wear with ${escape(RACK_JOURNEY.pieces[1])}, `)), `"Wear with ${RACK_JOURNEY.pieces[1]}, <colour>"`);
+    await wear.click();
+    await view(page, 'wall');
+    await need(page.locator(`${APP}[data-run="stopped"]`), 'the line stopped when the charge was refused', 15_000);
+    await need(page.getByRole('heading', { name: 'No try-ons left', exact: true }), 'the heading "No try-ons left"');
+    await need(page.locator('.rk-toast', { hasText: 'No try-ons left' }), 'the notice "No try-ons left"');
+    if (!(await page.getByRole('heading', { name: 'No try-ons left', exact: true }).isVisible()) || !(await page.locator('#rk-wall-title').evaluate((h) => { const r = h.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }))) throw new Error('"No try-ons left" is off screen: the wall did not bring it into view');
+    const pack = `${BILLING.pack.looks} for ${BILLING.pack.price}`;
+    await need(button(page, pack), `a "${pack}" button`);
+    const problems = [];
+    const failed = await page.locator(`${APP} [data-card][data-state="failed"]`).count();
+    if (failed) problems.push(`${failed} card(s) read "Didn't work" after a refused charge`);
+    if (await page.locator('[role="dialog"]').count()) problems.push('the buy dialog stayed open over the wall');
+    if (j.billing.refused !== 1) problems.push(`${j.billing.refused} charges refused, expected 1`);
+    if (j.billing.charges !== before.charged || j.billing.refunds !== before.refunded) problems.push('a try-on was charged or given back after the refusal');
+    const ways = await page.evaluate(waysForward);
+    if (!ways.includes(pack)) problems.push(`"${pack}" is not a way forward on the wall: ${ways.join(', ')}`);
+    j.rack.paywall = { refused: j.billing.refused, charged: j.billing.charges, refunded: j.billing.refunds, failedCards: failed };
+    j.axe.push(await runAxe(page, 'rack out of try-ons'));
+    if (problems.length) throw new Error(problems.join('; '));
+    return j.rack.paywall;
+  },
 };
 
 export async function runRack(ctx) {
@@ -197,10 +235,11 @@ export async function runRack(ctx) {
   const context = await browser.newContext({ ...device.options, acceptDownloads: true, locale: 'en-US', timezoneId: 'America/Los_Angeles' });
   context.setDefaultTimeout(15_000);
   const mocks = await ctx.prepare(context);
+  const billing = await mockBilling(context);
   const page = await context.newPage();
   const seen = watch(page, new URL(baseUrl).origin);
   const shot = shooter(page, outDir, device.id, record);
-  const j = { ctx, kind: device.kind, mocks, mocked: device.space === 'mock', taps: 0, rack, axe: record.axe };
+  const j = { ctx, kind: device.kind, mocks, billing, seen, shot, mocked: device.space === 'mock', taps: 0, rack, axe: record.axe };
   let reached = true;
   try {
     for (const step of RACK_STEPS) {
@@ -214,7 +253,7 @@ export async function runRack(ctx) {
       try {
         const detail = await STEPS[step.id](page, j);
         record.steps.push({ name: step.name, id: step.id, status: 'pass', ok: true, ms: Date.now() - started, ...(detail ? { detail } : {}) });
-        await shot(step.screens.at(-1).replace('-', ' '), { here: true });
+        await shot(step.shot ?? step.screens.at(-1).replace('-', ' '), { here: true });
         if (step.id === 'piece') await shot('piece sizes', { at: '.rk-chips' });
       } catch (err) {
         const error = err.message.split('\n')[0];
