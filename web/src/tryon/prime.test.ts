@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
-import { applyPrime, primeMask, restorePrimed } from './prime';
+import { applyPrime, primeMask, restorePrimed, sameDarkHue } from './prime';
 
 const W = 100;
 const H = 200;
@@ -61,6 +61,14 @@ describe('primeMask', () => {
     const mask = primeMask(px, W, H, body(), BLACK)!;
     expect(mask[150 * W + 50]).toBe(0);
     expect(mask[150 * W + 45]).toBe(1);
+  });
+
+  it("near-black trousers under the catalog's black, whatever the brightness gap (a real photo: 5, 5, 10 under #2f2d34)", () => {
+    expect(primeMask(photo([200, 200, 200], [5, 5, 10]), W, H, body(), '#2f2d34')).not.toBeNull();
+    expect(sameDarkHue([5, 5, 10], [47, 45, 52])).toBe(true);
+    expect(sameDarkHue([20, 20, 110], [47, 45, 52])).toBe(false);
+    expect(sameDarkHue([60, 30, 20], [30, 30, 34])).toBe(false);
+    expect(sameDarkHue([5, 5, 10], [120, 118, 125])).toBe(false);
   });
 
   it('navy over navy trousers too', () => {

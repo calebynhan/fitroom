@@ -149,6 +149,41 @@ describe('keeping the top through the trousers pass', () => {
     expect(topKeep(base, a, W, H, body())).toBeNull();
   });
 
+  it('keeps a top the model drew short, ending a little above the hips (two real photos: 0.10 and 0.14 of the torso)', () => {
+    const keep = topKeep(photo(), wearing(188), W, H, body());
+    expect(keep).not.toBeNull();
+    expect(keep![150 * W + 100]).toBe(1);
+    expect(keep![192 * W + 100]).toBe(0);
+  });
+
+  it('keeps a dark tee over a dark top of their own, changed or not, down to its hem', () => {
+    const before = photo();
+    rect(before, 70, 90, 130, 240, [40, 40, 46]);
+    rect(before, 90, 120, 110, 140, [80, 80, 85]);
+    rect(before, 72, 240, 128, H, [135, 135, 145]);
+    const after = new Uint8ClampedArray(before);
+    rect(after, 70, 90, 130, 260, [26, 26, 34]);
+    rect(after, 70, 205, 85, 215, [48, 50, 58]);
+    const keep = topKeep(before, after, W, H, body());
+    expect(keep).not.toBeNull();
+    for (const x of [72, 78, 100, 127]) {
+      expect(keep![230 * W + x]).toBe(1);
+      expect(keep![256 * W + x]).toBe(1);
+      expect(keep![264 * W + x]).toBe(0);
+    }
+  });
+
+  it("keeps nothing when a dark tee seems to end where their own unlifted dark trousers turn to the lifted grey (a real photo: a strip of jeans left under the tee)", () => {
+    const before = photo();
+    rect(before, 70, 90, 130, 240, [40, 40, 46]);
+    rect(before, 90, 120, 110, 140, [80, 80, 85]);
+    rect(before, 72, 240, 128, 262, [24, 26, 36]);
+    rect(before, 72, 262, 128, H, [135, 135, 145]);
+    const after = new Uint8ClampedArray(before);
+    rect(after, 70, 90, 130, 250, [26, 26, 34]);
+    expect(topKeep(before, after, W, H, body())).toBeNull();
+  });
+
   it('keeps nothing when the top is tucked in, or was not drawn', () => {
     expect(topKeep(photo(), wearing(180), W, H, body())).toBeNull();
     expect(topKeep(photo(), photo(), W, H, body())).toBeNull();
