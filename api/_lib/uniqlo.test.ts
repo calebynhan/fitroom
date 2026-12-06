@@ -37,6 +37,10 @@ describe('mapShape', () => {
     expect(mapShape('Bottoms Shorts', 'Chino Shorts | 8.5"')).toEqual({ shape: 'shorts', slot: 'bottom', fabric: 'twill' });
     expect(mapShape('Bottoms Sweatpants', 'Wide Sweat Shorts')).toEqual({ shape: 'shorts', slot: 'bottom', fabric: 'jersey' });
     expect(mapShape('Bottoms Jeans', 'Jorts | 13"')).toEqual({ shape: 'shorts', slot: 'bottom', fabric: 'denim' });
+    expect(mapShape('Skirts & Shorts · Shorts', '5" Linen Paperbag Short')?.shape).toBe('shorts');
+    expect(mapShape('Pants · Bottoms', 'Jacquard Pull-On Short')?.shape).toBe('shorts');
+    expect(mapShape('Shirts · Tops', 'Linen Short-Sleeve Shirt')?.shape).toBe('shirt');
+    expect(mapShape('Dresses', 'Short Wrap Dress')?.shape).toBe('dress');
     expect(mapShape('Bottoms Leggings & Tights', 'HEATTECH Tights')).toBeNull();
     expect(mapShape('Sweaters & Knitwear Sweaters & Cardigans', 'Knitted Vest')).toBeNull();
     expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts', 'DRY Color Ribbed Tank Top')).toEqual({ shape: 'tank', slot: 'top', fabric: 'jersey' });

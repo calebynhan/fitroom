@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chartFileFor, GAP_BRANDS, parseGapChart, parseGapPage, parseGapPid } from './gapinc';
+import { chartFileFor, GAP_BRANDS, gapStyleId, parseGapChart, parseGapPage, parseGapPid, withGapChart } from './gapinc';
 import { parseMeasurements, parseShopifyProduct, type ShopifyStore } from './shopify';
 import { parseInches } from './types';
 
@@ -131,6 +131,33 @@ describe('Gap Inc. (Banana Republic)', () => {
     });
     const page = parseGapPage(`<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`, BR, '811426012')!;
     expect(page.product.colors[0].image).toBe('https://bananarepublic.gap.com/webcontent/1/2.jpg');
+  });
+
+  it("shorts: the measured size's inseam; a skirt's length", () => {
+    const page = (bullets: string[]) =>
+      parseGapPage(
+        `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify({ styles: { '875542': { description: 'Short', copy_headers: [{ id: 'fitAndSizing', bullets }] } }, variants: { REGULAR: { dimensions: [], customer_choices: { '875542002': { customer_choice_id: '875542002', description: 'Navy' } } } } }))}])</script>`,
+        BR,
+        '875542002',
+      )!;
+    const shorts = page(['Model wears size 2.', 'Measurements (taken from size 6):', 'Front rise: 13.5"', 'Petite inseam: 4"', 'Regular inseam: 5"']);
+    expect(shorts.measuredSize).toEqual({ size: '6', inseamCm: 12.7 });
+    expect(withGapChart(shorts, { '6': { waistCm: 74 } }).sizeChart!['6'].garment).toEqual({ inseamCm: 12.7 });
+    expect(page(['Measurements (from size S):', 'Petite length: 26"', 'Regular length: 28"']).measuredSize).toEqual({ size: 'S', lengthCm: 71.1 });
+  });
+
+  it('a newer product: a seven-digit style in a ten-digit pid', () => {
+    const flight = JSON.stringify({
+      styles: { '1182098': { description: 'Strappy Linen Mini Dress', copy_headers: [] } },
+      variants: { REGULAR: { dimensions: [], customer_choices: { '1182098002': { customer_choice_id: '1182098002', description: 'Natural', largeImagePath: '/webcontent/1/2.jpg' } } } },
+    });
+    const page = parseGapPage(`<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`, BR, '1182098002')!;
+    expect(page.product.id).toBe('br:1182098');
+    expect(page.product.name).toBe('Strappy Linen Mini Dress');
+    expect(parseGapPage(`<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`, BR, '1182098')?.product.id).toBe('br:1182098');
+    expect(gapStyleId('811426012')).toBe('811426');
+    expect(gapStyleId('1182098002')).toBe('1182098');
+    expect(gapStyleId('811426')).toBe('811426');
   });
 
   it('nothing from a page without the style', () => {

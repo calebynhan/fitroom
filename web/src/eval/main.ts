@@ -88,7 +88,7 @@ async function run(): Promise<void> {
         log(`${file.name} x ${label} (${photo.type}, ${framing})...`);
         const hex = item.colors.find((c) => c.code === code)?.hex;
         const category = item.slot === 'top' ? 'tops' : 'bottoms';
-        const pass = { blob: photo.blob, type: photo.type, category, skinTone: skinColouredHex(hex) } as const;
+        const pass = { blob: photo.blob, type: photo.type, category, skinTone: skinColouredHex(hex), hex } as const;
         const { image: shown, box } = await dressPass(person.dataUrl, person.dataUrl, body, pass, runSpace, () => undefined);
         row.box = box ? `${box.w}x${box.h} at ${box.x},${box.y}` : 'whole photo';
         row.seconds = Math.round((performance.now() - t0) / 100) / 10;

@@ -16,6 +16,7 @@ import {
   SHARPEN,
   sharpenAmount,
   skinColouredHex,
+  garmentLooksLikeSkin,
   hueDeg,
   isSkinLike,
   limbMask,
@@ -139,6 +140,12 @@ describe("keeping the shopper's own skin", () => {
     expect(skinColouredHex('#1f2a44')).toBe(false);
     expect(skinColouredHex('#808080')).toBe(false);
     expect(skinColouredHex(undefined)).toBe(false);
+    expect(skinColouredHex('#362c29')).toBe(true);
+    expect(garmentLooksLikeSkin('#362c29', [190, 140, 110])).toBe(false);
+    expect(garmentLooksLikeSkin('#362c29', [70, 50, 40])).toBe(true);
+    expect(garmentLooksLikeSkin('#c0997c', [205, 160, 135])).toBe(true);
+    expect(garmentLooksLikeSkin('#c0997c', null)).toBe(true);
+    expect(garmentLooksLikeSkin('#1f2a44', [190, 140, 110])).toBe(false);
   });
 
   it('keeps skin that is in the same place in both, not skin the new garment now covers', () => {

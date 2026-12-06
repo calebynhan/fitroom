@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
-import { bodyInBox, topKeep } from './keepTop';
+import { bodyInBox, ownTopKeep, topKeep } from './keepTop';
 
 const W = 200;
 const H = 400;
@@ -195,5 +195,37 @@ describe('keeping the top through the trousers pass', () => {
     expect(inBox[0].x).toBeCloseTo((448 - 176) / 510, 6);
     expect(inBox[0].y).toBeCloseTo((768 - 515) / 765, 6);
     expect(inBox[0].v).toBe(0.9);
+  });
+});
+
+describe("keeping the shopper's own top when only bottoms are tried on", () => {
+  const SKIN: [number, number, number] = [196, 140, 108];
+  function own(topTo: number, trousers: [number, number, number] | 'same' = KHAKI, top: [number, number, number] = BLUE): Uint8ClampedArray {
+    const a = new Uint8ClampedArray(W * H * 4);
+    rect(a, 0, 0, W, H, WALL);
+    if (trousers === 'same') return own(H, KHAKI, top);
+    rect(a, 72, 200, 128, H, trousers);
+    for (let x = 70; x < 130; x += 1) {
+      const lit = Math.round(((x - 70) / 59) * 60);
+      rect(a, x, 90, x + 1, topTo, [top[0] - 60 + lit, top[1] - 60 + lit, top[2] - 60 + lit]);
+    }
+    return a;
+  }
+
+  it('keeps the top down to its hem across its width, lit side and shaded side alike', () => {
+    const keep = ownTopKeep(own(215), W, H, body());
+    expect(keep).not.toBeNull();
+    const at = (x: number, y: number) => keep![y * W + x];
+    for (const x of [72, 100, 127]) {
+      expect(at(x, 150)).toBe(1);
+      expect(at(x, 212)).toBe(1);
+      expect(at(x, 222)).toBe(0);
+      expect(at(x, 300)).toBe(0);
+    }
+  });
+
+  it('keeps nothing when the top runs on into trousers of its own colour, or reads as skin', () => {
+    expect(ownTopKeep(own(215, 'same'), W, H, body())).toBeNull();
+    expect(ownTopKeep(own(215, KHAKI, SKIN), W, H, body())).toBeNull();
   });
 });

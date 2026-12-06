@@ -1,6 +1,6 @@
 import { chipHex } from '../chipColor';
 import type { SizeChart } from '../sizeChart';
-import { chartFileFor, chartFilePath, chartIndexPath, GAP_BRANDS, parseGapChart, parseGapPage, parseGapPid, withGapChart, type GapBrand } from './gapinc';
+import { chartFileFor, chartFilePath, chartIndexPath, GAP_BRANDS, gapStyleId, parseGapChart, parseGapPage, parseGapPid, withGapChart, type GapBrand } from './gapinc';
 import { BRAND_NAMES, canonicalHost, JSONLD_STORES, SHOPIFY_STORES } from './hosts';
 import { jsonLdId, parseJsonLdPage, type JsonLdStore } from './jsonld';
 import { parseShopifyProduct, type ShopifyProduct, type ShopifyStore } from './shopify';
@@ -41,7 +41,7 @@ export function brandRef(input: string): BrandRef | null {
   const gap = GAP_BRANDS[host];
   if (gap) {
     const pid = parseGapPid(url);
-    return pid ? { kind: 'gap', brand: gap, pid, id: `${gap.key}:${pid.slice(0, 6)}`, cacheKey: `${gap.key}:${pid}` } : null;
+    return pid ? { kind: 'gap', brand: gap, pid, id: `${gap.key}:${gapStyleId(pid)}`, cacheKey: `${gap.key}:${pid}` } : null;
   }
   const store = SHOPIFY_STORES[host];
   if (store) {

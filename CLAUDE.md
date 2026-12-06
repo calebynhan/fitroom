@@ -221,6 +221,9 @@ removed from it by hand on 2026-11-10).
                           (KAPPA_W from physics + UNIQLO's model photos), only the difference from the chart size (taken
                           as what the try-on drew), each side moved row by row into or out of the background beside it;
                           only where that background can be seen (arms away from the body), never the arms or hands
+      tryon/hemlineLock.ts a dress, skirt or shorts hem at the size's length (docs/any-brand-roadmap.md M4): one scale
+                          from the torso and the legs, the hem read along both legs, longer = the fabric stretched
+                          down, shorter = the shopper's own bare legs shown (<= 15 cm) or the legs stretched (<= 8 cm)
       tryon/hemShown.ts   the photo as shown: front try-on photos with the top's hem at the size the shopper would buy
                           (hand-picked or recommended) and their height; worked out when shown (cached per photo, length
                           and height; warmed in shoot.ts before a new photo appears), so a size change re-locks in ~0.2 s
@@ -283,7 +286,7 @@ Env (Vercel + .env.local): VITE_TRYON_URL (build time, in web/.env.local: our ow
 http://localhost:7860; set = every try-on goes there and to no Space, no allowance counted; Photo engines, "Own
 server"), VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
 FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_SLEEVE_LOCK (build time:
-`0` = sleeves as drawn, the hem lock stays), VITE_WIDTH_LOCK (build time: `0` = width as drawn, the hem and sleeve locks
+`0` = sleeves as drawn, the hem lock stays), VITE_HEMLINE_LOCK (build time: `0` = dress, skirt and shorts hems as drawn), VITE_WIDTH_LOCK (build time: `0` = width as drawn, the hem and sleeve locks
 stay), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
 below), OPENAI_API_KEY (only for the openai engine), OPENAI_IMAGE_MODEL (default gpt-image-1.5),
 OPENAI_IMAGE_QUALITY (default medium), PHOTOREAL_DAILY_CAP (photos per warm instance per day, default 200),
@@ -441,6 +444,23 @@ all within 1 cm.
 Not covered: one photo and one outfit only, light tops, a real sweater or patterned top (the fabric walk stops at a
 stripe and the band falls back to the single-colour run), the live URL. The trousers pass still redraws hands when the
 trousers are skin-coloured (beige: skin keeping is off for them).
+Hemline lock (2026-12-06, M4, tryon/hemlineLock.ts, docs/any-brand-roadmap.md): a dress, skirt or shorts in a front
+photo is moved to where the size ends on the shopper: a dress from the shoulder landmarks (EPS, as a top's body length),
+a skirt from the waist (0.615 x stature; the hip landmark sits at 0.476), shorts from the floor (body inseam - garment
+inseam), at the ankle at most (caption "at the ankle"). cm per px = the geometric mean of the torso's (TAU) and the
+legs'; the two must agree within 0.8-1.18 (else `pose`). The hem is read per leg (fabric = changed and near the
+garment's colour or not skin, gaps up to 9 cm: a sash). Longer: the fabric stretches down (<= 30 cm); shorter: where the
+shopper's own photo shows bare legs (>= 70% skin) those rows become their photo (<= 15 cm, cut faded over 0.4% of the
+width), else the legs below are stretched (<= 8 cm). Skips: no landmarks, pose, no hem (also over their own skirt of the
+garment's colour), uneven (> 3 cm between the legs), hands at the hem, too far. A chart length that contradicts the name
+(Brandy's "Midi" at 32 cm; `lengthMatchesName`) is not used; Banana Republic skirts give no length ("Midi length."), so
+they show as drawn. Not locked: trousers length (the model invents turn-ups) and long sleeves (they end at the wrist in
+every size). The compositor, for bottoms and one-pieces: the new garment's colour never counts as skin to keep (a brown
+skirt is not skin), bare legs under the new hem keep the photo (`photoBelow`), and a skin-coloured skirt or dress is
+read by the fabric across the centre line between the legs (`centreHemRow`: the model drew the legs in its colour).
+A bottoms pass with no top pass first keeps the shopper's own top, found by colour in the photo (keepTop.ts
+`ownTopKeep`). Eval: a drawn scene (web/src/eval/hemlineScene.ts: 3 shapes x longer / shorter / shorter over covered
+legs), gated: all 9 locked, worst 0.64 cm, no pixel changed off the legs.
 Size comparison from the one pass (2026-12-02): under the photos, the top's size panel shows the same photo twice,
 cropped from under the chin to mid-thigh (`torsoCrop`), with the hem at the size on screen ("Size S · yours") and at
 the fit card's other size ("Size M · 3 cm longer, 4 cm wider"); no GPU; hidden when neither the length (both hems
@@ -921,6 +941,11 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | ChatGPT answers UNIQLO sizing from web search (routing 2/10) | the only sizing tool required height and weight; item questions had no tool | size_chart (no body needed) + descriptions that claim those questions |
 | Card said "YOUR SIZE: M" over "You're an S" | `size` was the size asked about | `size` = recommended, `asked` labelled separately |
 | ChatGPT routing probes skewed | ChatGPT memory carries earlier test answers into new chats | run probes in temporary chats / memory off |
+| Legs pale under a dark brown skirt; the skirt's hem read at the ankles | the garment's colour was skin-like, so skin keeping went off; the model drew the legs brown | exclude the garment's colour from the skin masks, keep the photo under the hem, read a skin-coloured skirt between the legs (composite.ts dropGarment, photoBelow, centreHemRow) |
+| Shorts or a dress with a sash read `no hem` | the walk down the leg stopped at the sash's gap | walk over gaps up to 9 cm (hemlineLock.ts WALK_GAP_CM) |
+| Shortened shorts stretch the legs 19% | shortening always stretched the rows below | show the shopper's own bare legs in the rows given up (hemlineLock.ts revealHemline) |
+| A shorts pass cropped the shopper's own sweater | keepTop only knew a top from FitRoom's top pass | find their own top by colour (keepTop.ts ownTopKeep) |
+| Brandy "Midi" skirt locked to a mini | the description's length (32 cm) contradicted the name | `lengthMatchesName` drops it (fit/sizing.ts) |
 | Test files in api/ deployed as functions (Hobby allows 12 per deployment) | Vercel makes every file in api/ a function | .vercelignore excludes api/**/*.test.ts |
 
 ## Commands

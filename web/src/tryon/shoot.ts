@@ -216,7 +216,7 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
       const landmarks = await within(body, BODY_WAIT_MS + 1000, signal, () => new Error('no body')).catch(rethrowCancel);
       found = landmarks;
       const keepTop = view === 'front' && garment.category === 'bottoms' && top !== undefined;
-      const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, keepTop, ...(keepTop && primedTop ? { keepFrom: primedTop } : {}) };
+      const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, hex: garment.hex, shape: garment.shape, keepTop, keepOwnTop: view === 'front' && garment.category === 'bottoms' && top === undefined, ...(keepTop && primedTop ? { keepFrom: primedTop } : {}) };
       const primed = view === 'front' && i === 0 && topFirst && LOCKED_SHAPES.has(garment.shape) ? await primePhoto(photo, landmarks, garment.hex) : null;
       if (signal.aborted) throw cancelledError();
       const made = (await dressPass(primed?.photo ?? base, primed?.photo ?? photo, landmarks, pass, run, (s) => working(describeStatus(s)), signal)).image;
