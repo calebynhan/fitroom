@@ -370,3 +370,54 @@ input[type='text']:focus, textarea:focus { outline: 1px solid var(--ink); outlin
 .look-thumb-name { display: flex; flex-direction: column; font: 400 11px/1.35 var(--sans); color: var(--graphite); }
 .look-thumb-name > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .look-thumb.current .look-thumb-name { color: var(--ink); font-weight: 500; }
+
+.brand-row { display: flex; flex-direction: column; gap: 8px; }
+.brand-row-label { margin: 0; font: 500 12px var(--sans); }
+.brand-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.brand-chip { height: 32px; padding: 0 16px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--paper); font: 400 12px var(--sans); white-space: nowrap; }
+.brand-chip:hover { border-color: var(--ink); }
+.brand-row .msg:empty { margin: 0; min-height: 0; }
+
+.dialog-backdrop.brand-backdrop { align-items: flex-start; padding: 24px; }
+.brand-screen { width: min(1120px, 100%); display: flex; flex-direction: column; gap: 16px; padding: 0 24px 24px; background: var(--paper); border: 1px solid var(--hairline); }
+.brand-screen-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 0 8px; background: var(--paper); }
+.brand-screen-title { margin: 0; font: 500 40px/1.05 var(--serif); letter-spacing: -0.01em; }
+.brand-screen-title:focus { outline: none; }
+.brand-filters { display: flex; flex-direction: column; gap: 8px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 32px; padding: 0 14px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--paper); font: 400 12px var(--sans); white-space: nowrap; }
+.chip:hover:not(.active) { border-color: var(--ink); }
+.chip.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.chip-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip.active .chip-count { color: var(--stone); }
+.chip-row.brand-tabs { flex-wrap: nowrap; gap: 24px; overflow-x: auto; border-bottom: 1px solid var(--hairline); scrollbar-width: none; }
+.brand-tabs .chip { height: auto; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); font: 500 10px var(--sans); letter-spacing: 0.18em; text-transform: uppercase; }
+.brand-tabs .chip.active { background: none; color: var(--ink); border-bottom-color: var(--ink); }
+.brand-tabs .chip:hover:not(.active) { color: var(--graphite); }
+.brand-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px 16px; }
+.piece { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.piece-photo { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3 / 4; margin-bottom: 4px; background: var(--bone); overflow: hidden; }
+.piece-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.piece-photo-none { font: 400 11px var(--sans); color: var(--muted); }
+.piece:hover .piece-photo img { opacity: 0.92; }
+.piece.worn .piece-photo { outline: 1px solid var(--ink); outline-offset: 3px; }
+.piece-worn { position: absolute; top: 8px; left: 8px; padding: 4px 8px; background: var(--ink); color: var(--paper); font: 500 10px var(--sans); letter-spacing: 0.18em; text-transform: uppercase; }
+.piece-name { font: 500 18px/1.2 var(--serif); text-wrap: pretty; }
+.piece-price { font: 400 12px var(--sans); font-variant-numeric: tabular-nums; }
+.piece-price s { color: var(--muted); margin-right: 4px; }
+.piece-sale { color: var(--sale); }
+.piece-meta { font: 400 11px var(--sans); color: var(--muted); }
+.piece-size { font: 500 11px var(--sans); color: var(--ink); }
+.piece-size.yours::before { content: ''; display: inline-block; width: 4px; height: 4px; margin: 0 6px 2px 0; border-radius: 999px; background: var(--khaki); }
+.piece-size.warn { color: var(--sale); }
+.piece-size.none { font-weight: 400; color: var(--muted); }
+@media (max-width: 900px), (pointer: coarse) {
+  .brand-chip, .chip-row:not(.brand-tabs) .chip { height: 40px; }
+}
+@media (max-width: 700px) {
+  .dialog-backdrop.brand-backdrop { padding: 0; }
+  .brand-screen { min-height: 100%; padding: 0 16px 32px; border: 0; }
+  .brand-screen-title { font-size: 32px; }
+  .brand-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 8px; }
+  .piece-name { font-size: 16px; }
+}

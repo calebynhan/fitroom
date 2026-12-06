@@ -98,14 +98,18 @@ the last step for every item is the same check on the live URL, on desktop and a
       photos, sizes; a size only when the page gives size data, which neither does, so "can't recommend a size"), tested
       on saved pages (api/_lib/brands/jsonld.test.ts) and loaded from live links in a local build (desktop and Pixel 7);
       not yet tried on in a browser, nor checked on the live URL.
-- [x] Brand catalogues (2026-12-06): every supported brand has a browsable catalogue like UNIQLO's, for a
+- [x] Brand catalogues (2026-12-06): every supported brand has a browsable catalogue like UNIQLO's, offered by a
       "choose a brand" screen next to paste-a-link: web/public/catalogs/<key>.json (Banana Republic 107, Gap 105, Old
       Navy 99, Athleta 57, Brandy Melville 51 items; up to 8 per gender and garment type, men's and women's, every item
       with a size chart) and web/public/catalogs/index.json (UNIQLO first), built by `npm run catalog:brands` from the
       brands' own listings (Brand listings, below; all five answer a cloud session). The ChatGPT plugin's find_clothes
       searches all six (brand, gender, every garment type; tested over MCP with the committed files, not yet in ChatGPT).
-      Not yet: a screen in the app that offers them (parseBrandIndex is ready for it), Quince and Nike (no size data to
-      keep).
+      The screen (2026-12-06, ui/BrandScreen.tsx, catalog/brands.ts): "Choose a brand" pills at the top of Outfit open
+      a brand's pieces by department (the shopper's "Size me as" first) and garment type, each with its photo, price and
+      the shopper's size; a tap wears it (verify: standing fixture, three devices, worn and tried on with the mocked
+      Space; checked in a local build with live photos). Not yet: a piece picked there on the real model (it is the
+      same item as its pasted link), the live URL, keeping a worn catalogue piece over a reload (as for pasted ones),
+      Quince and Nike (no size data to keep).
 
 **Experience**
 - [x] Mix tops and bottoms.
@@ -277,20 +281,25 @@ A brand that doesn't answer keeps its catalogue as it was, and the script prints
                           new tab, return tab, BroadcastChannel), api.ts
       analytics.ts        Vercel Web Analytics (production builds only) + try-on outcome and account step events; never
                           photos, outfits or emails
+      catalog/brands.ts   the choose-a-brand screen's data: index.json and brand files fetched on demand and cached,
+                          departments and garment types from the items (`shelf`), card photos (`sizedPhoto`), the
+                          per-piece size line (`sizeLine`: your size, a range when estimated, runs small, no chart)
       ui/                 Header (Make my shots, How it works), Lookbook (4 frames + Lightbox + Compare sizes), FitTable,
                           BeforeAfter (lightbox: drag between the shopper's photo and the try-on; done.before),
                           LooksStrip ("Your try-ons": every outfit tried on these photos; one tap goes back, free),
                           Photo/Measure/Fit/Outfit/Scene/About sections, SavedOutfits,
                           TryOnBudget (allowance note, credit note, "Try your side photo too"), AccountSection (rail),
-                          AccountDialog (sign in / buy / waiting / thanks), GoogleButton
+                          AccountDialog (sign in / buy / waiting / thanks), GoogleButton, BrandScreen ("Choose a
+                          brand" pills in Outfit + the brand's screen: tabs, department, garment chips, a grid that
+                          wears a piece on tap; state in `useBrowse`)
     api/       Vercel functions: /api/product, /api/photoreal (shared contract: api/_lib/look.ts), /api/mcp (ChatGPT plugin),
                /api/account, /api/credits, /api/checkout, /api/stripe (paid try-ons), /api/oauth (FitRoom accounts in
                the plugin)
       _lib/fit/           profile, sizing, fitCard, catalogItem, garmentPhoto: pure code shared by web (via @api) and api
       _lib/productLookup.ts  UNIQLO product by ID (cache, dedupe), used by /api/product and the plugin
       _lib/brands/        other brands' links -> catalog items (/api/product and the plugin): hosts.ts (the allowlist, ids
-                          <key>:<id>, productUrlForId, brandColorUrl, linkColorCode, BRAND_IMAGE_ORIGINS; no I/O, web
-                          imports it), gapinc.ts (Banana Republic, Gap, Old Navy,
+                          <key>:<id>, productUrlForId, brandColorUrl, linkColorCode, BRAND_IMAGE_ORIGINS, sizedPhoto:
+                          Gap Inc. `?imwidth=` / Shopify `width=` for card-sized photos; no I/O, web imports it), gapinc.ts (Banana Republic, Gap, Old Navy,
                           Athleta: the page's Next.js payload + the brand's size-chart files), shopify.ts (any store's
                           /products/<handle>.js; Brandy Melville), jsonld.ts (the fallback for allowlisted stores with no
                           adapter: the page's schema.org Product / ProductGroup JSON-LD; Quince, Nike), toCatalogItem.ts
@@ -741,7 +750,10 @@ tee, tank, sweater, shirt, pants, shorts. Gap Inc. takes the most reviewed style
 (newest first) with pieces in stock first; one name once per gender and type (a tall copy, the same piece in two
 categories). Long-sleeve tees are `sweater`, as everywhere (UNIQLO data, shape mapping). Read by the plugin's find_clothes
 (api/_lib/mcp/catalog.ts `catalogues()`: index.json, then each file, in index order) from web/public on Vercel
-(includeFiles) and in tests.
+(includeFiles) and in tests, and by the app's choose-a-brand screen (web/src/catalog/brands.ts: `/catalogs/index.json`
+when Outfit first shows, a brand's file when its screen opens; every entry's `file`, UNIQLO's `/catalog.json` too). The
+screen wears the file's item as it is (no /api/product call): its prices and colours are the file's, and the screen
+says the file's `generatedAt` date.
 
 **POST /api/product** `{ url }` -> catalog item (with fit + sizeChart), or `{ error, code }`: 400 bad_input,
 404 not_found, 422 unsupported, 429 rate_limited (30/min per IP, `Retry-After`), 500 internal, 502 blocked
@@ -1037,7 +1049,9 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Athleta bottoms sized 0-2 / 4-6 had no chart; women's 24 and 26 read as a 24" and 26" waist; Gap women's denim 23-35 unsized | the charts label columns with ranges ("0 - 2") or two names ("00/24"), and the inch-waist fallback took any two-digit size | a range or a pair names each size in it; the inch fallback only when every numeric size is 24 or more (brands/gapinc.ts labelKeys, soldByWaist) |
 | Gap women's catalogue empty | every women's webProductType in the search API reads "petite ..." | tall / petite / maternity / plus judged on the name only (scripts/catalog/brands.ts listedShape) |
 | Athleta "Legging" sized as pants; "Halter Top" not supported | the unsupported list said "leggings" only; tanks had no halter | `leggings?`, `halter tops?` (uniqlo.ts; Shopify type "Halter" too) |
-| Brand cards in the plugin's widget blank for seconds, a grid of 8 about 25 MB | Gap Inc.'s product photos are 2-9 MB full-size images | the widget asks for `?imwidth=480` (widget.html photoAt); the server and try-on keep the full photo |
+| Brand cards in the plugin's widget blank for seconds, a grid of 8 about 25 MB | Gap Inc.'s product photos are 2-9 MB full-size images | the widget asks for `?imwidth=480` (widget.html photoAt), the app the same through `sizedPhoto` (brands/hosts.ts: brand screen 480, outfit card 240; Shopify `width=`); the server and try-on keep the full photo |
+| axe: low contrast on the brand screen's text (ink read as #9a9a9a) | axe ran while the dialog was still fading in (`fade-in` 0.2 s): it measured half-transparent text | wait for the dialog's animations to finish before axe or a screenshot (flow.mjs browseBrand) |
+| The paste box still said "Added <dress> — now wearing" after a brand piece replaced it | the paste notice kept its last status whatever was worn later | each notice ("Added …", "Now wearing … from …") shows only while its item is worn (PasteLink, BrandScreen) |
 | Banana Republic "Ribbed Boatneck Top", "Elbow-Sleeve Polo" and a tunic loaded as shorts (4 of the women's shorts catalogue) | their names hold no garment word FitRoom knew, so the category (women's shorts) decided | a name that says only top, polo or tunic is a top unless the category names a top kind (uniqlo.ts `GENERIC_TOP`) |
 
 ## Commands
@@ -1070,6 +1084,9 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
                                    # then (standing, mock) a pasted dress link (e2e/fixtures/dress-item.json, a drawn
                                    # stand-in): the dress is the whole outfit, one one-pieces pass, no size caption,
+                                   # then the choose-a-brand screen (Banana Republic's real catalogue, its photos drawn
+                                   # stand-ins routed by flow.mjs): opens in Men's, Women's Dresses lists the file's 8
+                                   # with a size line each, Escape, reopen, axe, wear one, one one-pieces pass;
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
                                    # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
                                    # photos (e2e/lib/stand-ins.mjs; never UNIQLO's own, the repo is public) from

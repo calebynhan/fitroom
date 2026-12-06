@@ -4,6 +4,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { sniffImage } from './imaging.mjs';
 
 const DRESS = JSON.parse(await readFile(new URL('../fixtures/dress-item.json', import.meta.url), 'utf8'));
+const BRAND = { key: 'br', name: 'Banana Republic', host: 'bananarepublic.gap.com', proxy: 'br', department: 'Women’s', garment: 'Dresses', shape: 'dress' };
+const BRAND_FILE = JSON.parse(await readFile(new URL(`../../public/catalogs/${BRAND.key}.json`, import.meta.url), 'utf8'));
+const SIZE_LINE = /^(Your size \S+|Between \S+ and \S+|One size: fits you|Runs small for you|No size chart)$/;
 
 export const OUTFIT = {
   top: { name: 'Crew Neck T-Shirt', color: 'Black' },
@@ -246,13 +249,108 @@ async function shopperPath(page, { step, shot, ctx, record, mocks }) {
   await shot('dress', { at: '#outfit' });
   await step('try the dress on: one one-pieces pass', () => tryDress(page, ctx, mocks));
   await shot('dress result');
+  await step(`choose a brand: ${BRAND.name}, the shopper's department first, Escape closes`, () => openBrand(page, ctx.imaging));
+  const brand = await step(`${BRAND.department} ${BRAND.garment.toLowerCase()}: a size on every piece`, () => browseBrand(page));
+  record.axe.push(await step('axe on the brand screen', () => runAxe(page, 'brand screen')));
+  await shot('brand screen', { here: true });
+  await step(`wear a ${BRAND.name} dress from the screen`, () => wearFromBrand(page, brand.first));
+  await shot('brand worn', { at: '#outfit' });
+  await step(`try the ${BRAND.name} dress on: one one-pieces pass`, () => tryDress(page, ctx, mocks));
+  await shot('brand result');
+}
+
+async function standInPhotos(page, imaging) {
+  const byPhoto = new Map();
+  for (const item of BRAND_FILE.items) {
+    for (const color of item.colors) for (const url of [color.image, ...(color.alts ?? [])].filter(Boolean)) byPhoto.set(url, { shape: item.shape, hex: color.hex });
+    if (item.image && !byPhoto.has(item.image)) byPhoto.set(item.image, { shape: item.shape, hex: item.colors[0]?.hex });
+  }
+  const drawn = new Map();
+  const appOrigin = new URL(page.url()).origin;
+  const proxied = `/brand-img/${BRAND.proxy}/`;
+  await page.context().route(
+    (url) => (url.host === BRAND.host && url.pathname.startsWith('/webcontent/')) || (url.origin === appOrigin && url.pathname.startsWith(proxied)),
+    async (route) => {
+      const url = new URL(route.request().url());
+      const path = url.origin === appOrigin ? `/webcontent/${url.pathname.slice(proxied.length)}` : url.pathname;
+      const photo = byPhoto.get(`https://${BRAND.host}${path}`);
+      if (!photo) return route.fulfill({ status: 404, body: '' });
+      const hex = /^#[0-9a-f]{6}$/i.test(photo.hex ?? '') ? photo.hex : '#8a8a8a';
+      const key = `${photo.shape}${hex}`;
+      if (!drawn.has(key)) drawn.set(key, await imaging.drawStandIn({ kind: 'garment', shape: photo.shape, hex, width: 300, height: 400 }));
+      return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: drawn.get(key) });
+    },
+  );
+}
+
+async function openBrand(page, imaging) {
+  await standInPhotos(page, imaging);
+  const chip = page.locator('#outfit .brand-chips').getByRole('button', { name: BRAND.name, exact: true });
+  await chip.click();
+  const dialog = page.getByRole('dialog', { name: BRAND.name });
+  await dialog.waitFor();
+  const department = dialog.getByRole('radiogroup', { name: 'Department' });
+  const preferred = (await department.locator('[aria-checked="true"]').innerText()).trim();
+  if (preferred !== 'Men’s') throw new Error(`the screen opened on ${preferred}, not the shopper's own (men's) sizing`);
+  await department.getByRole('radio', { name: BRAND.department, exact: true }).click();
+  await dialog.getByRole('radiogroup', { name: 'Garment' }).getByRole('radio', { name: new RegExp(`^${BRAND.garment} \\d+$`) }).click();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'detached' });
+  const focused = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? null);
+  if (focused !== BRAND.name) throw new Error(`after Escape the focus is on "${focused}", not the ${BRAND.name} chip`);
+  await chip.click();
+  await dialog.waitFor();
+  return { opened: preferred };
+}
+
+async function browseBrand(page) {
+  const dialog = page.getByRole('dialog', { name: BRAND.name });
+  await page.locator('.brand-backdrop').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  const chosen = await dialog.locator('[role="radiogroup"] [aria-checked="true"]').allInnerTexts();
+  const want = [BRAND.name, BRAND.department, `${BRAND.garment} 8`];
+  if (chosen.map((t) => t.replace(/\s+/g, ' ').trim().toLowerCase()).join('|') !== want.join('|').toLowerCase()) {
+    throw new Error(`the screen reopened on ${JSON.stringify(chosen)}, not ${JSON.stringify(want)}`);
+  }
+  const pieces = dialog.locator('.brand-grid .piece');
+  const expected = BRAND_FILE.items.filter((i) => i.shape === BRAND.shape && i.gender === 'women');
+  await pieces.nth(expected.length - 1).waitFor();
+  const names = (await pieces.locator('.piece-name').allInnerTexts()).map((t) => t.trim());
+  if (names.join('|') !== expected.map((i) => i.name).join('|')) throw new Error(`the grid shows ${JSON.stringify(names)}, the catalogue ${JSON.stringify(expected.map((i) => i.name))}`);
+  const sizes = (await pieces.locator('.piece-size').allInnerTexts()).map((t) => t.trim());
+  const bad = sizes.filter((t) => !SIZE_LINE.test(t));
+  if (sizes.length !== names.length || bad.length) throw new Error(`size lines ${JSON.stringify(sizes)}`);
+  await dialog.locator('.piece-photo img').first().evaluate((img) => (img.complete ? null : new Promise((resolve) => img.addEventListener('load', resolve, { once: true }))));
+  const shown = await dialog.locator('.piece-photo img').first().evaluate((img) => ({ src: img.currentSrc, w: img.naturalWidth }));
+  if (!shown.w) throw new Error(`the first photo didn't load (${shown.src})`);
+  if (!/[?&]imwidth=\d+/.test(shown.src)) throw new Error(`the first photo is the full-size image (${shown.src})`);
+  return { pieces: names.length, sizes: [...new Set(sizes)], first: names[0] };
+}
+
+async function wearFromBrand(page, name) {
+  const dialog = page.getByRole('dialog', { name: BRAND.name });
+  await dialog.locator('.brand-grid .piece').filter({ has: page.locator('.piece-name', { hasText: name }) }).first().click();
+  await dialog.waitFor({ state: 'detached' });
+  const top = page.locator('#outfit .slot-group').nth(0);
+  await top.locator('.product .product-name', { hasText: name }).waitFor();
+  const meta = (await top.locator('.product-meta').textContent())?.replace(/\s+/g, ' ').trim();
+  if (!/^Dress/.test(meta ?? '')) throw new Error(`the worn card reads "${meta}"`);
+  const link = (await top.locator('a.uniqlo-link').innerText()).trim();
+  if (link !== `View on ${BRAND.name}`) throw new Error(`the card links "${link}"`);
+  const notice = (await page.locator('#outfit .brand-row .msg').innerText()).trim();
+  if (notice !== `Now wearing ${name} from ${BRAND.name}`) throw new Error(`the rail says "${notice}"`);
+  const pasted = (await page.locator('#outfit .paste .msg').innerText()).trim();
+  if (/^Added /.test(pasted)) throw new Error(`the paste box still says "${pasted}" after the dress was replaced`);
+  const thumb = top.locator('.thumb img');
+  await thumb.evaluate((img) => (img.complete ? null : new Promise((resolve) => img.addEventListener('load', resolve, { once: true }))));
+  if (!(await thumb.evaluate((img) => img.naturalWidth))) throw new Error('the worn dress has no photo on its card');
+  return { card: meta, notice };
 }
 
 async function wearDress(page, imaging) {
   const context = page.context();
   const drawn = await imaging.drawStandIn({ kind: 'garment', shape: 'dress', hex: DRESS.item.colors[0].hex, width: 750, height: 1000 });
   await context.route('**/api/product', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DRESS.item) }));
-  await context.route(DRESS.image, (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: drawn }));
+  await context.route((url) => url.href.startsWith(DRESS.image), (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: drawn }));
   const input = page.locator('#outfit .paste-input');
   await input.fill(DRESS.link);
   await input.press('Enter');

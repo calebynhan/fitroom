@@ -1,9 +1,11 @@
+import { sizedPhoto } from '@api/brands/hosts';
 import { useState } from 'react';
 import { fitPrefs, sizingBody } from '../body/profile';
 import { colorImage, isOnePiece, colorLabel, findColor, formatMoney, formatPrice, noChartText, type CatalogItem, type Selection, type Slot } from '../catalog/types';
 import { fitCard } from '../fit/fitCard';
 import { chartSizes, easeFor, fitSummary, formatSize, lengthFor, shortSize, sizeAdvice, sizePair } from '../fit/sizing';
 import { useApp } from '../state/store';
+import { BrandRow } from './BrandScreen';
 import { FitTable } from './FitTable';
 import { MeasureLink } from './measureLink';
 import { noAdviceText } from './noAdvice';
@@ -11,12 +13,13 @@ import { PasteLink } from './PasteLink';
 import { SavedOutfits } from './SavedOutfits';
 import { onRadioKeys, rovingTab } from './radioKeys';
 
+const THUMB_PX = 240;
 const CUT_LABEL: Record<CatalogItem['fit'], string> = { slim: 'Slim cut', regular: 'Regular cut', relaxed: 'Relaxed cut' };
 
 function Thumb({ item, code, slot }: { item: CatalogItem; code: string; slot: Slot }) {
   const [failures, setFailures] = useState<{ code: string; count: number }>({ code, count: 0 });
   const count = failures.code === code ? failures.count : 0;
-  const sources = [findColor(item, code).image ?? colorImage(item.image, code), item.image].filter(Boolean);
+  const sources = [findColor(item, code).image ?? colorImage(item.image, code), item.image].filter((s): s is string => !!s).map((s) => sizedPhoto(s, THUMB_PX));
   const src = sources[count];
   return (
     <div className="thumb">
@@ -171,6 +174,7 @@ export function OutfitSection({ loadError }: { loadError: string | null }) {
       <h2 className="eyebrow" id="outfit-title">
         Outfit
       </h2>
+      <BrandRow />
       <PasteLink />
       {loadError && <p className="msg error">{loadError}</p>}
       <SlotGroup slot="top" />

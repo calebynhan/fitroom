@@ -176,7 +176,7 @@ chart."); a 54 cm flat chest gives "11.5 cm of room … a regular fit" and "the 
 ## Outfit: items, colours, sizes (`#outfit`)
 
 **Reach:** rail, fourth section. One card for the top, one for the bottoms; under each, "Other tops (22)" / "Other
-bottoms (10)".
+bottoms (10)". Above them: "Choose a brand" and the product link box (both below).
 
 **Control:**
 - Slot: `page.locator('#outfit .slot-group').nth(0)` (top) / `.nth(1)` (bottoms). Worn item: `.product
@@ -201,6 +201,48 @@ applies, the hem) move. Two items can share words: match names exactly. With hei
 **Checked:** [verify] item and colour for both slots, the cards in screenshots. [browser] size chips, the fit card,
 the measure link, a size change keeping the photo.
 
+## Choose a brand (the brand catalogues)
+
+**Reach:** "Choose a brand" at the top of Outfit: one pill per brand in web/public/catalogs/index.json (UNIQLO, Banana
+Republic, Gap, Old Navy, Athleta, Brandy Melville). A pill opens the brand's screen (a dialog over the app, full screen
+under 700 px): brand tabs, the brand's name, Women's / Men's (or "Women's only" / "Men's only"), garment chips with
+counts ("Dresses 8"), then the pieces as a grid of photos with name, price (sale in red over the struck price), colour
+count and the shopper's size. Tapping a piece wears it in its first colour, closes the screen and says "Now wearing
+<name> from <brand>" under the pills; the outfit card is the same as for a pasted link of that piece.
+
+**Control:**
+- Pill: `page.locator('#outfit .brand-chips').getByRole('button', { name: 'Banana Republic', exact: true })`.
+- Screen: `getByRole('dialog', { name: '<brand>' })`; radiogroups `Brand`, `Department` (radios `Women’s`, `Men’s`,
+  with a curly apostrophe) and `Garment` (radios named with their count: `/^Dresses \d+$/`).
+- Pieces: `.brand-grid .piece` (a button; `.piece-name`, `.piece-price`, `.piece-meta`, `.piece-size`, `.piece-worn`
+  "Wearing" on the worn one). Close: the Close button, Escape or a click outside; focus goes back to the pill.
+- Notice: `#outfit .brand-row .msg`. State: web/src/ui/BrandScreen.tsx (`useBrowse`: brand, department, garment),
+  kept while the page is open, so a reopened screen shows the same shelf.
+
+The screen opens in the department of "Size me as" (Measurements) when the brand sells it, else the one it sells; the
+garment chosen stays when another brand has it. Each piece's size line: "Your size S", "Between M and L" (the deciding
+measurement is an estimate), "One size: fits you", "Runs small for you" or "No size chart"; nothing until height and
+weight are in (the screen says so). Catalogues load on demand (`/catalogs/<key>.json`, 50-510 KB) and are cached for
+the page; a failed one says "Couldn't load <brand>'s pieces. Check your connection and try again." with a retry.
+Photos are asked at card size: Gap Inc. `?imwidth=480` (the outfit card's thumb 240), Shopify `&width=480`
+(@api/brands/hosts `sizedPhoto`); UNIQLO's as they are.
+
+**Traps:** prices and colours are the catalogue's (the screen says the date: "as of Dec 6, 2026"), not today's; the
+product page has those. Wearing a piece is local: nothing is fetched from /api/product, so it works when the brand
+doesn't answer, and a share link to it loads through /api/product as any brand id does. A worn catalogue piece, like a
+pasted one, isn't kept over a reload (the saved outfit only finds catalog.json items). In verify (offline) the brand's
+photos are drawn stand-ins routed by the flow itself (`standInPhotos`, web/e2e/lib/flow.mjs), never fetched. The
+dialog fades in over 0.2 s: axe run during the fade reads the text as low-contrast; wait for its animations first.
+
+**Checked:** [verify] standing fixture, all three devices: Banana Republic opens in Men's (men's sizing), Women's +
+Dresses shows the catalogue's 8 dresses in order with a size line each and card-sized photos, Escape closes and
+refocuses the pill, the reopened screen keeps the shelf, axe clean, a tap wears the dress (card "Dress", "View on
+Banana Republic", the notice, a photo on the card) and a try-on of it (one one-pieces pass, mocked Space; its photo a
+drawn stand-in at `/brand-img/br/`). [browser] 2026-12-06, local dev with live photos: Banana Republic
+women's dresses at 1440 px, Brandy Melville and UNIQLO on Pixel 7 (the active brand tab scrolled into view). [unit]
+web/src/catalog/brands.test.ts, api/_lib/brands/hosts.test.ts. [not checked] a piece picked here on the real model (our
+server or the Space; the same item as its pasted link, tried on that way 2026-12-06), the live URL.
+
 ## Paste a product link (UNIQLO and other brands)
 
 **Reach:** the text box at the top of Outfit. Paste a product link (it submits on paste) or type and press Enter. UNIQLO,
@@ -208,7 +250,7 @@ Banana Republic, Gap, Old Navy, Athleta (`/browse/product.do?pid=…`) and Brand
 Quince (`/men/<slug>`, `/women/<slug>`) and Nike (`/t/<slug>/<style-colour>`) through the schema.org JSON-LD fallback.
 
 **Control:** `getByRole('textbox', { name: 'Product link' })`; status in `#outfit .paste .msg` ("Fetching the product…",
-"Added <name> — now wearing", or the error; idle it lists the brands). On `blocked` for a UNIQLO link only,
+"Added <name> — now wearing" while that item is worn, or the error; idle it lists the brands). On `blocked` for a UNIQLO link only,
 `details.fallback` opens with the console snippet, a "UNIQLO product JSON" textbox and "Add Item". A UNIQLO link's
 `colorDisplayCode=NN` picks the colour, a Gap Inc. `pid` of 9+ digits and Quince's `?color=<slug>` the same.
 Other brands' items show "View on <brand>" and "<brand>'s colour".
