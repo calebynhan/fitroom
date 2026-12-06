@@ -194,7 +194,7 @@ replaced before it was shown"; `broken-no-partial-check` shows the model still r
 - Model: formal/tryon/TryOnRun.tla; runner: formal/tryon/check.sh (TLC v1.7.4, jar sha256 pinned in formal/tlc.sh).
 - Rack queue: formal/rack/RackQueue.tla + formal/rack/check.sh; files web/src/rack/runner.ts (reconcile, pump, the
   handler, onVisibility), line.ts, rack.ts (start, stop, resume, next, retry, toggle, remove, finished, dropRun).
-  Sync commit: the commit that adds it (step 2 of the rack, 2026-12-06; recorded below once pushed).
+  Sync commit: 3053b1c (step 2 of the rack, 2026-12-06).
 - Sync commit: ab68e56cbb946418b8f643ddeef55be4ce62e0be (priming, 2026-12-06: primePhoto before the top pass's crop and the restore after its composite,
   both non-abortable and in the same waits as the model's `crop` and `composite`; the model was checked against the
   code there). Before that: 7910fd6 (the F1 fix).
