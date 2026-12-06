@@ -23,6 +23,7 @@ export interface TryOnGarment {
   name: string;
   category: TryOnCategory;
   image: string;
+  alts?: string[];
   skinTone?: boolean;
   hex?: string;
 }
@@ -56,6 +57,7 @@ export function tryOnInput(state: AppSnapshot): TryOnInput {
       name: `${item.name} in ${colorLabel(item, selection.colorCode)}`,
       category: isOnePiece(item) ? 'one-pieces' : slot === 'top' ? 'tops' : 'bottoms',
       image: garmentUrl(image),
+      alts: item.colors.find((c) => c.code === selection.colorCode)?.alts?.map(garmentUrl),
       skinTone: skinColouredHex(item.colors.find((c) => c.code === selection.colorCode)?.hex),
       hex: item.colors.find((c) => c.code === selection.colorCode)?.hex,
     });
@@ -158,12 +160,12 @@ export function canRetryTryOn(key: string): boolean {
   return inputs.get(key)?.version === useApp.getState().photoVersion;
 }
 
-function garmentPhoto(url: string): Promise<GarmentPhoto> {
+function garmentPhoto(url: string, alts: string[] = []): Promise<GarmentPhoto> {
   let photo = garmentPhotos.get(url);
   if (!photo) {
-    photo = loadGarmentPhoto(url).then(
+    photo = loadGarmentPhoto(url, { alts }).then(
       (p) => {
-        if (!p) throw new SpaceError("UNIQLO doesn't have a photo of this item to try on.", false, false, url);
+        if (!p) throw new SpaceError("The shop has no photo of this item to try on.", false, false, url);
         return p;
       },
       (err: unknown) => {
@@ -212,7 +214,7 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
   try {
     for (const [i, garment] of input.garments.entries()) {
       if (i < reused) continue;
-      const g = await within(garmentPhoto(garment.image), GARMENT_WAIT_MS, signal, () => new SpaceError("Couldn't load the product photo. Try again.", true));
+      const g = await within(garmentPhoto(garment.image, garment.alts), GARMENT_WAIT_MS, signal, () => new SpaceError("Couldn't load the product photo. Try again.", true));
       const landmarks = await within(body, BODY_WAIT_MS + 1000, signal, () => new Error('no body')).catch(rethrowCancel);
       found = landmarks;
       const keepTop = view === 'front' && garment.category === 'bottoms' && top !== undefined;

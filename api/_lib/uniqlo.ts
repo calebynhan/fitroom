@@ -14,6 +14,7 @@ export interface CatalogColor {
   hex: string;
   swatch: string;
   image?: string;
+  alts?: string[];
 }
 
 export interface CatalogItem {

@@ -20,6 +20,7 @@ export function parseGapPid(url: URL): string | null {
   return pid && /^\d{6,13}$/.test(pid) ? pid : null;
 }
 
+const MAX_ALTS = 6;
 export const chartIndexPath = (b: GapBrand) => `/Asset_Archive/AllBrands/sizeChart/v3/data/${b.chartCode}/us_charts.js`;
 export const chartFilePath = (b: GapBrand, file: string) => `/Asset_Archive/AllBrands/sizeChart/v3/data/${b.chartCode}/current/${file}`;
 
@@ -138,7 +139,8 @@ export function gapStyleId(pid: string): string {
 
 export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPage | null {
   const flight = flightText(html);
-  const styleId = gapStyleId(pid);
+  const asked = gapStyleId(pid);
+  const styleId = flight.includes(`"styles":{"${asked}"`) ? asked : (flight.match(/"styles":\{"(\d+)"/)?.[1] ?? asked);
   const styles = jsonAfter(flight, `"styles":{"${styleId}"`) as Record<string, GapStyle> | null;
   const style = styles?.[styleId];
   const variants = jsonAfter(flight, '"variants":{') as Record<string, GapVariant> | null;
@@ -155,11 +157,17 @@ export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPag
     const photo = c.images?.find((im) => im.legacy_placement === 'P01') ?? c.images?.[0];
     const path = photo?.pristine_url ?? c.largeImagePath;
     const at = (p: string | undefined) => (p ? `${brand.origin}/${p.replace(/^\//, '')}` : undefined);
+    const alts = (c.images ?? [])
+      .filter((im) => im !== photo && im.pristine_url)
+      .slice(0, MAX_ALTS)
+      .map((im) => at(im.pristine_url))
+      .filter((u): u is string => !!u);
     return {
       code: id,
       name: (c.description ?? first.description)?.trim() || 'As shown',
       image: at(path),
       swatch: at(c.swatchImage ?? first.swatchImage),
+      ...(alts.length ? { alts } : {}),
     };
   });
   colors.sort((a, b) => Number(b.code === pid) - Number(a.code === pid));

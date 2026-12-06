@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { garmentOnlyUrl, isModelShot, topCentreCoverage } from './garment';
+import { garmentOnlyUrl, isGarmentOnly, isModelShot, topCentreCoverage } from './garment';
+
+function image(fill: (x: number, y: number) => number[]): Uint8ClampedArray {
+  const px = new Uint8ClampedArray(60 * 80 * 4);
+  for (let y = 0; y < 80; y += 1) for (let x = 0; x < 60; x += 1) px.set([...fill(x, y), 255], (y * 60 + x) * 4);
+  return px;
+}
 
 describe('garment-only photos', () => {
   it("derives UNIQLO's garment-only shot from the catalogue photo", () => {
@@ -27,6 +33,23 @@ describe('garment-only photos', () => {
     expect(topCentreCoverage(worn, w, h)).toBeGreaterThan(0.05);
     expect(isModelShot(worn, w, h)).toBe(true);
     expect(isModelShot(flat, w, h)).toBe(false);
+  });
+
+  it('tells a model with deep skin from a garment on its own', () => {
+    for (const face of [[92, 60, 44], [70, 46, 34], [120, 82, 60]] as const) {
+      const px = image((x, y) => (x >= 24 && x < 36 && y < 20 ? [...face] : y >= 20 && y < 60 && x >= 12 && x < 48 ? [110, 120, 100] : [240, 238, 234]));
+      expect(isModelShot(px, 60, 80)).toBe(true);
+      expect(isGarmentOnly(px, 60, 80)).toBe(false);
+    }
+    const flat = image((x, y) => (y >= 18 && y < 70 && x >= 8 && x < 52 ? [110, 120, 100] : [240, 238, 234]));
+    expect(isModelShot(flat, 60, 80)).toBe(false);
+    expect(isGarmentOnly(flat, 60, 80)).toBe(true);
+    const farModel = image((x, y) => (x >= 28 && x < 32 && y >= 14 && y < 18 ? [200, 150, 120] : x >= 26 && x < 34 && y >= 18 && y < 60 ? [110, 120, 100] : [240, 238, 234]));
+    expect(isGarmentOnly(farModel, 60, 80)).toBe(false);
+    const brownPants = image((x, y) => (y >= 6 && y < 76 && x >= 15 && x < 45 ? [96, 86, 72] : [240, 238, 234]));
+    expect(isModelShot(brownPants, 60, 80)).toBe(false);
+    const shadedBrown = image((x, y) => (y >= 6 && y < 76 && x >= 15 && x < 45 ? [78, 65, 56] : [240, 238, 234]));
+    expect(isModelShot(shadedBrown, 60, 80)).toBe(false);
   });
 
   it('does not mistake tall pants laid out alone for a model (the waistband reaches the top band)', () => {
