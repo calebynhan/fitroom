@@ -5,7 +5,7 @@
 //   cases.json: [{ "id", "person": "<file>", "top": { "name", "colour" }, "bottom": { "name", "colour" }, "heightCm",
 //   "weightKg", "garments"?: { "<product number>": "<file>" } }]. Product photos come from "garments" when given, else
 //   from verify's drawn stand-ins (web/e2e/fixtures/network/uniqlo). Writes <id>-top.jpg, <id>-final.jpg,
-//   <id>-<size>.jpg and twopass.json. The people and garment photos stay out of the repo.
+//   <id>-<size>.jpg, <id>-keep.png (what the trousers pass keeps of the top) and twopass.json. The people and garment photos stay out of the repo.
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -56,6 +56,10 @@ try {
       await writeFile(join(outDir, `${c.id}-top.jpg`), decode(r.top));
       await writeFile(join(outDir, `${c.id}-final.jpg`), decode(r.final));
       for (const l of r.locks) if (l.image) await writeFile(join(outDir, `${c.id}-${l.size}.jpg`), decode(l.image));
+      if (r.diag.keepImage) {
+        await writeFile(join(outDir, `${c.id}-keep.png`), decode(r.diag.keepImage));
+        delete r.diag.keepImage;
+      }
       const row = { id: c.id, seconds: r.seconds, chart: r.chart, diag: r.diag, locks: r.locks.map(({ image: _image, ...l }) => l) };
       summary.push(row);
       console.log(`${c.id}: ${r.seconds.toFixed(0)} s, chart ${r.chart}, ${JSON.stringify(r.diag)}`);

@@ -90,6 +90,22 @@ describe('keeping the top through the trousers pass', () => {
     }
   });
 
+  it('keeps the tee across a dark print on the shopper\'s own top that matches it (unchanged, but still the tee)', () => {
+    // real run (2026-12-06): a navy tee drawn over the shopper's tee, whose dark print it matched; the columns through the
+    // print stopped there and the trousers pass bit a step out of the tee above its hem
+    const NAVY: [number, number, number] = [30, 32, 48];
+    const own = photo();
+    rect(own, 112, 233, 126, 240, NAVY); // the print, off the body's centre line, where the hem is read
+    const a = photo();
+    rect(a, 70, 90, 130, 250, NAVY);
+    const keep = topKeep(own, a, W, H, body());
+    expect(keep).not.toBeNull();
+    for (const x of [114, 120, 124]) {
+      expect(keep![246 * W + x]).toBe(1); // under the print, still the tee
+      expect(keep![256 * W + x]).toBe(0);
+    }
+  });
+
   it('keeps the dark strip between the tee and an arm, which the trousers pass filled with trousers, and never the arm', () => {
     // real run: 12 px of deep shadow beside the tee's lit edge, then the forearm; the same on the other side, where the
     // strip was as dark in the photo (not "changed") and the tee fades into it

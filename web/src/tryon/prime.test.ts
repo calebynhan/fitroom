@@ -51,6 +51,21 @@ describe('primeMask', () => {
     expect(primeMask(photo([200, 40, 40], [30, 30, 34]), W, H, body(), undefined)).toBeNull();
   });
 
+  it('none over bare legs (shorts): the thigh strips are mostly skin', () => {
+    // denim shorts to y 120, bare thighs below: the strips' median fell between the two and read as dark trousers
+    const px = photo([230, 230, 230], [32, 38, 60]);
+    for (let y = 120; y < 180; y += 1) for (let x = 35; x < 65; x += 1) px.set([120, 80, 60, 255], (y * W + x) * 4);
+    expect(primeMask(px, W, H, body(), BLACK)).toBeNull();
+  });
+
+  it('never lifts skin beside the trousers', () => {
+    const px = photo([200, 40, 40], [30, 30, 34]);
+    px.set([85, 55, 40, 255], (150 * W + 50) * 4); // a dark-skinned hand, near the trousers' colour
+    const mask = primeMask(px, W, H, body(), BLACK)!;
+    expect(mask[150 * W + 50]).toBe(0);
+    expect(mask[150 * W + 45]).toBe(1);
+  });
+
   it('navy over navy trousers too', () => {
     expect(primeMask(photo([200, 200, 200], [28, 34, 60]), W, H, body(), '#26304a')).not.toBeNull();
   });
@@ -73,6 +88,17 @@ describe('applyPrime / restorePrimed', () => {
     expect([...out.slice((105 * W + 50) * 4, (105 * W + 50) * 4 + 3)]).toEqual([25, 25, 25]); // the new top kept
     expect([...out.slice((150 * W + 50) * 4, (150 * W + 50) * 4 + 3)]).toEqual([30, 30, 34]); // their trousers back
     expect(out[(160 * W + 50) * 4]).toBe(20);
+  });
+
+  it('gives back a lifted pixel the model left alone, even where it now reads as skin', () => {
+    const px = photo([200, 40, 40], [30, 30, 34]);
+    px.set([60, 40, 30, 255], (150 * W + 50) * 4); // dark, warm, not skin; lifted to (185, 165, 155): skin
+    const mask = new Uint8Array(W * H);
+    mask[150 * W + 50] = 1;
+    const composite = applyPrime(px, mask);
+    composite.set([190, 160, 150], (150 * W + 50) * 4); // JPEG noise
+    const out = restorePrimed(px, composite, mask);
+    expect([...out.slice((150 * W + 50) * 4, (150 * W + 50) * 4 + 3)]).toEqual([60, 40, 30]);
   });
 
   it('leaves skin as the try-on drew it', () => {

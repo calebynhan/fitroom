@@ -65,9 +65,12 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
     let last = y;
     for (let yy = y + 1; yy <= far && yy - last <= GAP; yy += 1) {
       const i = yy * w + x;
-      if (!changed[i]) continue;
-      if (followFabric(wearing, i * 4, c)) last = yy;
-      else if (parts?.grown(x, yy)) {
+      // above the hem as read, the fabric goes on whether or not it differs from the photo: where the shopper's own top
+      // had a dark print the new navy tee matches it, and a column that stopped there kept a staircase above the hem
+      // (server, 2026-12-06). Below it only changed pixels count: unchanged ones there are the photo (a dark doorway
+      // beside the tee ran on past the hem, and those columns were dropped as a sleeve)
+      if ((changed[i] || yy <= hem.row) && followFabric(wearing, i * 4, c)) last = yy;
+      else if (changed[i] && parts?.grown(x, yy)) {
         // the garment as the hem lock reads it, grown along the fabric from any side (garmentParts): a lighter hem band
         // the walk down one column can't step onto is still the top, and the trousers pass must not redraw it (a server
         // run, 2026-12-06: kept without its 2.8 cm band, the finished tee came out that much shorter and read `redrawn`)

@@ -369,7 +369,9 @@ photo runs on the photo with the trousers lifted to mid grey (v -> 125 + v, only
 trousers' colour, only when the top's catalog hex and the trousers are both dark (max channel <= 90) and within 70 of
 each other). The locks read the hem there: `top` = the pass on the primed photo, `topBefore` = the primed photo (the
 done state; hemRequest's `photo`), the trousers pass finds the top on the same pair (PassGarment.keepFrom), and the
-shopper sees `restorePrimed`: the photo's own trousers wherever the composite is bright and not skin. Lifted to near
+shopper sees `restorePrimed`: the photo's own trousers wherever the composite is bright and not skin, and every lifted
+pixel the model left alone (within 24). Never over bare legs (more than 30% of the thigh strips skin: denim shorts were
+primed once and the legs came out pink-white), and skin is never lifted. Lifted to near
 white instead, the model drew the tee 2-4 cm longer (the length leak, I1). On our server: a black tee over charcoal
 trousers locked within 0.1-0.3 cm of the same person over khaki at every size, navy too; a black belt or skirt under
 a black top, or a top the shopper's own colour (white over white), still reads `no hem`.
@@ -378,7 +380,9 @@ grown along the fabric to changed neighbours (each `followFabric` from the one i
 or for a clearly coloured top its colour mixed with white: a lit side). On 16 try-ons one colour left a lit sleeve at
 12 cm of 22 and half a red tee out. keepTop takes the grown pixels too (never the one-colour ones, among which a dark
 top's shadow on trousers can fall): a hem band the model drew lighter than the tee was left to the trousers pass,
-which removed it, so the finished tee was 2.8 cm shorter and read `redrawn`.
+which removed it, so the finished tee was 2.8 cm shorter and read `redrawn`. Above the hem as read, keepTop's walk
+follows the fabric whether or not it changed (a dark print on the shopper's own tee, matched by a navy one, was
+unchanged and left a step in the kept top); below it only changed pixels count.
 Not covered: one photo and one outfit only, light tops, a real sweater or patterned top (the fabric walk stops at a
 stripe and the band falls back to the single-colour run), the live URL. The trousers pass still redraws hands when the
 trousers are skin-coloured (beige: skin keeping is off for them).
@@ -759,6 +763,8 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Width lock squeezed what closed a side's gap for a row (review, before shipping) | a hidden row inside a run took its gap end from its neighbours (interpolated, smoothed), past the arm | each row keeps its own gap end, none when hidden; moves are eroded over the smoothing window (widthLock.ts ownGaps) |
 | A lit sleeve or a lit side of a coloured top read short, no sleeve set (16-try-on panel, server) | the garment was its one colour +-40, and light from one side takes fabric outside it | garmentParts grows the mask along the fabric (hemLock.ts growFabric: followFabric, hue, colour + white for coloured tops) |
 | Finished tee 2.8 cm shorter than the top pass drew it, hem lock `redrawn` (server, two passes) | keepTop's walk down each column stopped at a lighter hem band the model drew; the trousers pass then removed it | keepTop also keeps the pixels grown along the fabric (garmentParts `grown`) |
+| A step bitten out of a navy tee just above its hem once trousers are added | the shopper's own tee had a dark print the new tee matched: unchanged pixels, so keepTop's columns stopped there | above the hem as read, the walk follows the fabric changed or not (keepTop.ts) |
+| Pink-white legs and feet after a dark top over denim shorts | priming took the thigh strips' mixed denim and skin for dark trousers, lifted the legs, and kept the lifted skin as "skin" | no priming over bare legs, skin never lifted, pixels the model left alone given back (prime.ts) |
 | Dark top over dark trousers: `no hem`; primed, still none at first | the hem was read against the shopper's photo, where the model's dark shadow under the tee on grey trousers counted as unchanged | read the primed pass against the primed photo (done.topBefore), never the original |
 | Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |

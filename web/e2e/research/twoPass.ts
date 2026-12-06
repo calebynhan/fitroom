@@ -9,7 +9,8 @@ import { bodyOf } from '../../src/photos/body';
 import { changedMask, skinColouredHex } from '../../src/tryon/composite';
 import { loadGarmentPhoto } from '../../src/tryon/garment';
 import { cmPerPx, garmentParts, lockTopHem, measureHem, sameHem, type TopWidth } from '../../src/tryon/hemLock';
-import { topKeep } from '../../src/tryon/keepTop';
+import { bodyInBox, topKeep } from '../../src/tryon/keepTop';
+import { frameFor } from '../../src/tryon/pass';
 import { dressPass } from '../../src/tryon/pass';
 import { primePhoto } from '../../src/tryon/prime';
 import { SHORT_SLEEVE_CM } from '../../src/tryon/sleeveLock';
@@ -73,8 +74,38 @@ export async function twoPass(input: TwoPassInput) {
     const cm = cmPerPx(body, b.w, b.h, input.heightCm)!;
     diag.hem = hem && { row: hem.row, x0: Math.round(hem.x0), x1: Math.round(hem.x1) };
     diag.cmPx = cm;
-    const keep = topKeep(b.px, t.px, b.w, b.h, body);
-    diag.keep = keep ? Math.round(keep.reduce((a, v) => a + v, 0)) : null;
+    // as the trousers pass runs it: the bottoms crop at the model's size (pass.ts topKeeper)
+    const box = await frameFor(base, photo, body, 'bottoms');
+    if (box) {
+      const cw = 576;
+      const chh = Math.round((cw * box.h) / box.w);
+      const crop = (src: { px: Uint8ClampedArray; w: number; h: number }) => {
+        const c = new OffscreenCanvas(src.w, src.h);
+        c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(src.px), src.w, src.h), 0, 0);
+        const d = new OffscreenCanvas(cw, chh);
+        const ctx = d.getContext('2d')!;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(c, box.x, box.y, box.w, box.h, 0, 0, cw, chh);
+        return ctx.getImageData(0, 0, cw, chh).data;
+      };
+      const inBox = bodyInBox(body, box, b.w, b.h);
+      const keep = topKeep(crop(b), crop(t), cw, chh, inBox);
+      diag.keepCrop = keep ? Math.round(keep.reduce((a, v) => a + v, 0)) : null;
+      if (keep) {
+        // the kept area over the top-only crop, for a look (red = kept)
+        const t2 = crop(t);
+        for (let i = 0; i < keep.length; i += 1) if (keep[i] > 0) t2[i * 4] = Math.min(255, t2[i * 4] + 120);
+        const c = new OffscreenCanvas(cw, chh);
+        c.getContext('2d')!.putImageData(new ImageData(t2, cw, chh), 0, 0);
+        const blob = await c.convertToBlob({ type: 'image/png' });
+        diag.keepImage = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.readAsDataURL(blob);
+        });
+      }
+      diag.hemCrop = measureHem(crop(b), crop(t), cw, chh, inBox);
+    }
     if (hem) {
       diag.same = sameHem(b.px, t.px, f.px, b.w, b.h, body, hem, cm);
       // the share of the garment's pixels in the 3 cm over the hem that the trousers pass changed (sameHem: <= 10%)

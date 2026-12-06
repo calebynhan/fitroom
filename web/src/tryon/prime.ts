@@ -21,11 +21,19 @@ const GAIN = 1;
 /** In the primed composite, a pixel at most this bright (max channel) is the new top; from TOP_TO up the trousers. */
 const TOP_AT = 80;
 const TOP_TO = 120;
+/** Legs whose thigh strips are more than this share skin are bare (shorts, a skirt): nothing to lift. */
+const SKIN_SHARE = 0.3;
+/** In the primed composite, a pixel within this (max channel) of the lifted photo is one the model left alone. */
+const LEFT_ALONE = 24;
 
 const hexRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-/** The trousers' colour: the median of the strips along both thighs (hip -> knee landmarks), or null when unseen. */
+/**
+ * The trousers' colour: the median of the strips along both thighs (hip -> knee landmarks), or null when unseen or
+ * mostly skin (shorts: the median of denim and bare thigh read as dark trousers, and the legs were lifted to pink).
+ */
 function legColour(px: Uint8ClampedArray, w: number, h: number, body: Body): number[] | null {
+  let skin = 0;
   const r: number[] = [];
   const g: number[] = [];
   const b: number[] = [];
@@ -40,13 +48,14 @@ function legColour(px: Uint8ClampedArray, w: number, h: number, body: Body): num
       for (let dx = -2; dx <= 2; dx += 1) {
         if (x + dx < 0 || x + dx >= w || y < 0 || y >= h) continue;
         const i = (y * w + x + dx) * 4;
+        if (isSkin(px[i], px[i + 1], px[i + 2])) skin += 1;
         r.push(px[i]);
         g.push(px[i + 1]);
         b.push(px[i + 2]);
       }
     }
   }
-  if (r.length < 20) return null;
+  if (r.length < 20 || skin > SKIN_SHARE * r.length) return null;
   const med = (v: number[]) => v.sort((p, q) => p - q)[v.length >> 1];
   return [med(r), med(g), med(b)];
 }
@@ -78,6 +87,7 @@ export function primeMask(px: Uint8ClampedArray, w: number, h: number, body: Bod
       const i = (y * w + x) * 4;
       if (Math.max(px[i], px[i + 1], px[i + 2]) > DARK + 20) continue;
       if (Math.hypot(px[i] - legs[0], px[i + 1] - legs[1], px[i + 2] - legs[2]) > SAME) continue;
+      if (isSkin(px[i], px[i + 1], px[i + 2])) continue; // a hand or a dark-skinned arm beside the trousers
       mask[y * w + x] = 1;
       n += 1;
     }
@@ -105,6 +115,13 @@ export function restorePrimed(original: Uint8ClampedArray, primed: Uint8ClampedA
   for (let p = 0; p < mask.length; p += 1) {
     if (!mask[p]) continue;
     const i = p * 4;
+    // what the model left as it was given is the photo's own: lifted skin reads as skin, and a pale shin once stayed
+    let alone = true;
+    for (let k = 0; k < 3 && alone; k += 1) alone = Math.abs(primed[i + k] - (LIFT + GAIN * original[i + k])) <= LEFT_ALONE;
+    if (alone) {
+      for (let k = 0; k < 3; k += 1) out[i + k] = original[i + k];
+      continue;
+    }
     // skin stays as the try-on drew it: a hand beside the hips drawn a pixel or two off the photo's left a dark fringe
     // of the photo's trousers around it
     if (isSkin(primed[i], primed[i + 1], primed[i + 2])) continue;
