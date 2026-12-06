@@ -10,7 +10,8 @@ import {
   type CallToolResult,
   type Tool,
 } from '@modelcontextprotocol/sdk/types.js';
-import { colorLabel } from '../fit/catalogItem';
+import { BRAND_IMAGE_ORIGINS, BRAND_NAMES } from '../brands/hosts';
+import { brandName, colorLabel, isOnePiece, type CatalogItem } from '../fit/catalogItem';
 import { createHash } from 'node:crypto';
 import { chartSizes, formatSize, shortSize } from '../fit/sizing';
 import { fromDisplay, LIMITS, type Units } from '../fit/profile';
@@ -25,23 +26,30 @@ import { defaultDeps, fetchShopperPhoto, tryOnOutfit, tryOnStatus, type Garment,
 
 export const SERVER_NAME = 'fitroom';
 export const SERVER_VERSION = '1.0.0';
-export const WIDGET_URI = 'ui://fitroom/fitting-room-v2.html';
+export const WIDGET_URI = 'ui://fitroom/fitting-room-v3.html';
 export const WIDGET_MIME = 'text/html;profile=mcp-app';
 const TRY_ON_BUDGET_MS = 48_000;
+const OTHER_BRANDS = BRAND_NAMES.filter((b) => b !== 'UNIQLO');
+const LINK_BRANDS = `${OTHER_BRANDS.slice(0, -1).join(', ')} and ${OTHER_BRANDS[OTHER_BRANDS.length - 1]}`;
+const LINK_BRANDS_OR = `${OTHER_BRANDS.slice(0, -1).join(', ')} or ${OTHER_BRANDS[OTHER_BRANDS.length - 1]}`;
 const PHOTO_META_KEY = 'fitroom/photo';
 
 export function instructionsFor(tools: Tool[]): string {
   const has = (name: string) => tools.some((t) => t.name === name);
   return [
-    "FitRoom answers UNIQLO sizing questions for men's T-shirts, sweaters, sweatshirts, jeans, chinos and other pants",
-    "from UNIQLO's own size charts: what size to buy for the shopper's height and weight (plus any measurements they",
-    'know) with how it will fit in numbers (recommend_size), and how an item is sized: true to size, runs small or big,',
-    "what a size measures, which size for a chest or waist (size_chart, no height or weight needed). Use these instead",
-    "of web search for UNIQLO sizing, and never guess a size FitRoom didn't give. If FitRoom says it doesn't cover an",
-    "item (jackets, coats, shorts, button-up shirts, women's or kids'), say so rather than guessing.",
+    "FitRoom answers sizing questions for men's and women's T-shirts, tanks, sweaters, sweatshirts, shirts, dresses,",
+    "jeans, chinos and other pants, shorts and skirts from the brand's own size chart: UNIQLO men's tees, sweaters and",
+    `pants by name, and any of these from a pasted product link (UNIQLO, ${LINK_BRANDS}).`,
+    "It gives the size to buy for the shopper's height and weight",
+    '(plus any measurements they know) with how it will fit in numbers (recommend_size), and how an item is sized: true',
+    'to size, runs small or big, what a size measures, which size for a chest, bust or waist (size_chart, no height or',
+    "weight needed). Size women's pieces, and anyone who asks to be sized that way, with sizing \"women\" (bust, natural",
+    'waist). Use these instead of web search, and never guess a size FitRoom didn\'t give. If FitRoom says a page gives',
+    "no size chart or it doesn't cover an item (jackets, coats, hoodies, cardigans, swimwear, kids'), say so rather than",
+    'guessing.',
     has('try_on') ? 'It can also put the clothes on a photo of the shopper themselves.' : null,
     'Repeat sizes and fit notes exactly as returned; when a size is marked as estimated or "between", say so.',
-    has('report_fit') ? 'When the user says how a UNIQLO item they bought fits, record it with report_fit.' : null,
+    has('report_fit') ? 'When the user says how an item they bought fits, record it with report_fit.' : null,
     'Never comment on how a person looks; describe only the clothes and the fit.',
   ]
     .filter(Boolean)
@@ -86,10 +94,10 @@ const MEASURE = (what: string) => ({ type: 'number', description: `${what}, in i
 
 const garmentSchema = (slot: string) => ({
   type: 'object',
-  description: `The ${slot} to put on, from the catalog or any UNIQLO US link.`,
+  description: `The ${slot} to put on: from the catalog, a UNIQLO US link, or a product link from another brand FitRoom reads.`,
   properties: {
-    product: { type: 'string', description: 'UNIQLO product ID (E453754-000), link, or catalog name.' },
-    color: { type: 'string', description: 'Colour name or UNIQLO colour code. Optional.' },
+    product: { type: 'string', description: 'UNIQLO product ID (E453754-000), catalog name, or a product link (as pasted).' },
+    color: { type: 'string', description: 'Colour name or code. Optional.' },
   },
   required: ['product'],
   additionalProperties: false,
@@ -100,24 +108,34 @@ export const TOOLS: Tool[] = [
     name: 'recommend_size',
     title: 'Find my size',
     description:
-      "The size to buy in a UNIQLO men's T-shirt, sweater, sweatshirt or pants (jeans, chinos, trousers) for this " +
-      "shopper, from UNIQLO's own size chart and their height and weight (chest, waist, hips, inseam make it exact; " +
-      'blanks are estimated), with a fit card comparing it with one other size in numbers (chest or hip room, where ' +
-      'the hem lands, shoulders, sleeve, inseam) and what earlier buyers of that size reported. Use whenever someone ' +
-      'asks what size to get at UNIQLO, S or M, whether a size will fit them, or how it will fit them; works for any ' +
-      "UNIQLO US product link in those categories. If you don't know their height and weight, ask for them (questions " +
-      'about the item itself go to size_chart). If the user pasted a UNIQLO link, pass that link as product, unchanged: ' +
-      'it carries the colour. Repeat the size and its caveats exactly; the size to buy is `size`, not the size asked about.',
+      "The size to buy in a men's or women's T-shirt, tank, sweater, sweatshirt, shirt, dress, pants (jeans, chinos, " +
+      "trousers), shorts or skirt for this shopper, from the brand's own size chart and their height and weight (chest " +
+      'or bust, waist, hips, inseam make it exact; blanks are estimated), with a fit card comparing it with one other ' +
+      'size in numbers (chest or bust room, where the hem lands, shoulders, sleeve, inseam) and what earlier buyers of ' +
+      'that size reported. Use whenever ' +
+      'someone asks what size to get, S or M, whether a size will fit them, or how it will fit them: UNIQLO by name or ' +
+      `link, and product links from ${LINK_BRANDS} (one-size pieces are judged on the garment's own measurements). ` +
+      "If you don't know their height and weight, ask for them " +
+      '(questions about the item itself go to size_chart). Pass a pasted link as product, unchanged: it carries the ' +
+      'colour. Repeat the size and its caveats exactly; the size to buy is `size`, not the size asked about. If the ' +
+      'page gives no size chart, say FitRoom can\'t recommend a size; never guess one.',
     inputSchema: {
       type: 'object',
       properties: {
-        product: { type: 'string', description: 'The UNIQLO US product link exactly as pasted (keeps the colour), else the product ID (E453754-000) or the item name.' },
-        color: { type: 'string', description: 'Colour name or UNIQLO colour code. Optional.' },
+        product: { type: 'string', description: 'The product link exactly as pasted (keeps the colour), else a UNIQLO product ID (E453754-000) or catalog name.' },
+        color: { type: 'string', description: 'Colour name or code. Optional.' },
         units: { type: 'string', enum: ['imperial', 'metric'], description: 'imperial = inches and pounds (default), metric = cm and kg.' },
+        sizing: {
+          type: 'string',
+          enum: ['men', 'women'],
+          description:
+            "Size the shopper as men's or women's: blank measurements are estimated from that sex's body proportions, and women's is worded bust and natural waist. From what the shopper says about themselves, not from the item; omitted = the item's line (women's items women's, else men's).",
+        },
         height: { type: 'number', description: "Height: total inches (5'10\" = 70) or cm." },
         weight: { type: 'number', description: 'Weight in pounds or kg.' },
         chest: MEASURE('Chest circumference'),
-        waist: MEASURE('Waist circumference'),
+        bust: MEASURE("Bust, round the fullest part (women's sizing; same as chest)"),
+        waist: MEASURE("Waist circumference (women's sizing: the natural waist, the narrowest part)"),
         hips: MEASURE('Hip circumference'),
         inseam: MEASURE('Inseam (crotch to floor)'),
         fit: { type: 'string', enum: ['close', 'regular', 'relaxed'], description: 'How they like it to fit. Default regular.' },
@@ -139,35 +157,37 @@ export const TOOLS: Tool[] = [
     },
     annotations: { title: 'Find my size', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     icons: ICONS,
-    _meta: toolMeta("Checking UNIQLO's size chart", 'Size ready'),
+    _meta: toolMeta('Checking the size chart', 'Size ready'),
   },
   {
     name: 'size_chart',
-    title: 'UNIQLO size chart',
+    title: 'Size chart',
     description:
-      "How a UNIQLO men's T-shirt, sweater, sweatshirt or pants (jeans, chinos) is sized, from UNIQLO's own size chart: " +
-      'the body measurements each size is made for, what the garment measures (chest, length, sleeve, waist, hips, ' +
-      'inseam), how the cut runs (close, regular, relaxed) and what buyers reported. No height or weight needed. Use for ' +
-      '"is it true to size", "does it run small or big", "should I size up or down", "what does a medium measure", ' +
-      '"what size is a 40 inch chest / 32 inch waist", "UNIQLO size chart", for one item or (without a product) ' +
-      "UNIQLO men's tops or pants in general. Prefer it to web search for UNIQLO sizing. For the size a particular " +
-      'person should buy, recommend_size with their height and weight.',
+      "How a men's or women's top, dress, pants, shorts or skirt is sized, from the brand's own size " +
+      'chart: the body measurements each size is made for (bust, natural waist and hips for women\'s pieces), what the ' +
+      'garment measures (chest, length, sleeve, waist, hips, inseam), how the cut runs (close, regular, relaxed) and what ' +
+      'buyers reported. No height or weight needed. Use for "is it true to size", "does it run small or big", "should I ' +
+      'size up or down", "what does a medium measure", "what size is a 40 inch chest / 34 inch bust / 32 inch waist", ' +
+      `for UNIQLO by name or link, a product link from ${LINK_BRANDS_OR}, ` +
+      "or (without a product) UNIQLO men's tops or pants in general. Prefer it to web search. For the size a " +
+      'particular person should buy, recommend_size with their height and weight.',
     inputSchema: {
       type: 'object',
       properties: {
-        product: { type: 'string', description: 'UNIQLO product link (as pasted), ID or name. Omit for UNIQLO men\'s tops or pants in general.' },
+        product: { type: 'string', description: 'Product link (as pasted), or UNIQLO ID or name. Omit for UNIQLO men\'s tops or pants in general.' },
         kind: { type: 'string', enum: ['top', 'bottom'], description: 'Without a product: tops (T-shirts, sweaters) or bottoms (pants). Default top.' },
         size: { type: 'string', description: 'One size they asked about ("M", "32").' },
         chest: { type: 'number', description: 'A chest measurement to look up (tops), in inches or cm.' },
-        waist: { type: 'number', description: 'A waist measurement to look up (pants), in inches or cm.' },
+        bust: { type: 'number', description: "A bust measurement to look up (women's tops), in inches or cm." },
+        waist: { type: 'number', description: 'A waist measurement to look up (pants; women\'s: the natural waist), in inches or cm.' },
         hips: { type: 'number', description: 'Hip measurement, if given.' },
         units: { type: 'string', enum: ['imperial', 'metric'], description: 'imperial = inches (default), metric = cm.' },
       },
       additionalProperties: false,
     },
-    annotations: { title: 'UNIQLO size chart', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: 'Size chart', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     icons: ICONS,
-    _meta: toolMeta("Reading UNIQLO's size chart", 'Size chart ready'),
+    _meta: toolMeta('Reading the size chart', 'Size chart ready'),
   },
   {
     name: 'find_clothes',
@@ -175,8 +195,9 @@ export const TOOLS: Tool[] = [
     description:
       "Search FitRoom's catalog of UNIQLO men's T-shirts, sweaters and pants: names, prices, colours and product " +
       'photos. Use when someone wants UNIQLO basics to choose from ("a black crew neck under $30", "chinos", "basics ' +
-      'for fall"), or to find the ID of an item to size or try on. FitRoom has no jackets, coats, hoodies, shorts, ' +
-      "button-up shirts, women's or kids' items: for those, say FitRoom can't help rather than guessing a size.",
+      'for fall"), or to find the ID of an item to size or try on. Women\'s pieces, other brands, shirts, dresses, ' +
+      'shorts and skirts aren\'t in it: size those from their product link with recommend_size. FitRoom has no ' +
+      "jackets, coats, hoodies or kids' items: for those, say FitRoom can't help rather than guessing a size.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -196,7 +217,8 @@ export const TOOLS: Tool[] = [
     name: 'try_on',
     title: 'Try it on me',
     description:
-      "Puts UNIQLO clothes on the user's own full-body photo: their photo, re-dressed in a top and/or pants, keeping " +
+      "Puts clothes (UNIQLO, or a product link FitRoom reads) on the user's own full-body photo: their photo, re-dressed " +
+      'in a top and/or bottoms (pants, shorts, a skirt), or in a dress on its own, keeping ' +
       'their face, body, pose and background. Only for photos of the user themselves: never other people, never ' +
       'children. Needs a photo attached in the chat. Takes about 10-20 seconds; free photos are limited per person per ' +
       "month. The photo shows the clothes as photographed, not in the user's size, so give the size from recommend_size.",
@@ -214,8 +236,8 @@ export const TOOLS: Tool[] = [
           },
           required: ['download_url'],
         },
-        top: garmentSchema('top (tee or sweater)'),
-        bottom: garmentSchema('pants'),
+        top: garmentSchema('top (tee, tank, sweater or shirt) or dress'),
+        bottom: garmentSchema('bottoms (pants, shorts or a skirt; none with a dress)'),
       },
       required: ['photo'],
       additionalProperties: false,
@@ -228,14 +250,14 @@ export const TOOLS: Tool[] = [
     name: 'report_fit',
     title: 'Tell FitRoom how it fit',
     description:
-      'Records how a UNIQLO item the user bought fits them ("the M was tight in the chest", "the 30 waist was perfect"), ' +
+      'Records how an item the user bought fits them ("the M was tight in the chest", "the 30 waist was perfect"), ' +
       'so recommend_size can tell later shoppers what buyers of that size found. Only when the user says it about an ' +
       'item they own; never guess or ask leading questions. Anonymous: no measurements are kept, one report per person ' +
       'per item.',
     inputSchema: {
       type: 'object',
       properties: {
-        product: { type: 'string', description: 'UNIQLO product ID, link, or catalog name.' },
+        product: { type: 'string', description: 'Product link, or UNIQLO product ID or catalog name.' },
         size: { type: 'string', description: 'The size they bought ("M", "30").' },
         fit: { type: 'string', enum: [...VERDICTS], description: 'too_small, just_right or too_big.' },
         where: { type: 'string', enum: [...WHERE], description: 'Where it was off, if they said. Default overall.' },
@@ -271,6 +293,13 @@ function failure(kind: string, message: string): CallToolResult {
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
+function kindWord(item: CatalogItem): string {
+  if (isOnePiece(item)) return 'a dress';
+  if (item.shape === 'skirt') return 'a skirt';
+  if (item.shape === 'shorts') return 'shorts';
+  return item.slot === 'top' ? 'a top' : 'pants';
+}
+
 function priceText(p: ProductCard): string {
   return p.salePrice != null && p.salePrice < p.price ? `$${p.salePrice.toFixed(2)} (was $${p.price.toFixed(2)})` : `$${p.price.toFixed(2)}`;
 }
@@ -290,7 +319,7 @@ async function recommendSize(args: Record<string, unknown>, ctx: ServerContext, 
   if (!product.ok) return failure('size', product.message);
   const item = product.item;
   const { color, matched } = resolveColor(item, str(args.color) ?? colorFromLink(str(args.product)));
-  const body = parseBody(args as BodyInput, item.slot);
+  const body = parseBody(args as BodyInput, item);
   if (!body.ok) return failure('size', body.message);
   const askedRaw = str(args.size);
   const asked = askedRaw ? matchSize(item, askedRaw) : null;
@@ -307,8 +336,11 @@ async function recommendSize(args: Record<string, unknown>, ctx: ServerContext, 
   if (askedRaw && !asked) lines.push(`"${askedRaw}" isn't one of its sizes (${card.sizes.map(formatSize).join(', ')}).`);
   if (!matched) lines.push(`No colour "${str(args.color)}"; showing ${card.color.name}.`);
   if (advice.card) lines.push(...cardLines(advice.card));
-  if (!advice.card && advice.estimated.length) lines.push(`Estimated from height and weight: ${advice.estimated.join(', ')}.`);
-  lines.push(`Buy at UNIQLO: ${card.url}${advice.sizeLabel ? ` (choose ${advice.sizeLabel})` : ''}`);
+  if (!advice.card && advice.size && advice.estimated.length) lines.push(`Estimated from height and weight: ${advice.estimated.join(', ')}.`);
+  if (!body.sizingSaid && body.sizing === 'women' && advice.size && advice.estimated.length) {
+    lines.push("Sized as women's (a women's piece), with estimates from women's body proportions; if the shopper wants men's sizing, pass sizing \"men\".");
+  }
+  lines.push(`Buy at ${card.brand}: ${card.url}${advice.sizeLabel ? ` (choose ${advice.sizeLabel})` : ''}`);
 
   return result(lines.join('\n'), {
     kind: 'size',
@@ -326,6 +358,7 @@ async function recommendSize(args: Record<string, unknown>, ctx: ServerContext, 
     card: advice.card,
     estimated: advice.estimated,
     units: advice.units,
+    sizing: advice.sizing,
     buyUrl: card.url,
     reports,
     reportText,
@@ -386,13 +419,18 @@ function measureCm(raw: unknown, key: 'chestCm' | 'waistCm' | 'hipsCm', units: U
 
 async function sizeChart(args: Record<string, unknown>, store: Store): Promise<CallToolResult> {
   const units: Units = args.units === 'metric' ? 'metric' : 'imperial';
-  const measure = { chestCm: measureCm(args.chest, 'chestCm', units), waistCm: measureCm(args.waist, 'waistCm', units), hipsCm: measureCm(args.hips, 'hipsCm', units) };
+  const measure = {
+    chestCm: measureCm(args.chest ?? args.bust, 'chestCm', units),
+    waistCm: measureCm(args.waist, 'waistCm', units),
+    hipsCm: measureCm(args.hips, 'hipsCm', units),
+  };
   const productText = str(args.product);
   const lines: string[] = [];
   const charts: { title: string; chart: NonNullable<ReturnType<typeof sizeChartFor>> }[] = [];
   let card: ProductCard | null = null;
   let fitLabel: string | null = null;
   let reportTexts: string[] = [];
+  let brand = 'UNIQLO';
 
   if (productText) {
     const product = await resolveProduct(productText);
@@ -400,10 +438,11 @@ async function sizeChart(args: Record<string, unknown>, store: Store): Promise<C
     const item = product.item;
     const { color } = resolveColor(item, colorFromLink(productText));
     card = productCard(item, color.code);
+    brand = brandName(item);
     const chart = sizeChartFor(item, units, measure);
-    if (!chart) return failure('chart', `UNIQLO publishes no size chart FitRoom can read for ${item.name}. Check the size guide on the product page: ${card.url}`);
+    if (!chart) return failure('chart', `${item.name}: ${brand}'s page gives no size chart FitRoom can read, so it can't say how it's sized. Check the size guide on the product page: ${card.url}`);
     charts.push({ title: item.name, chart });
-    fitLabel = `UNIQLO calls it a ${item.fit} fit`;
+    fitLabel = item.brand ? null : `UNIQLO calls it a ${item.fit} fit`;
     const tallies = await shownReports(store, item.id, chartSizes(item));
     reportTexts = Object.values(tallies)
       .map((r) => reportLine(r))
@@ -421,7 +460,7 @@ async function sizeChart(args: Record<string, unknown>, store: Store): Promise<C
 
   const askedSize = str(args.size);
   for (const { title, chart } of charts) {
-    lines.push(`${title}: UNIQLO's size chart (body = who each size is made for; garment = the item itself, measured all the way round):`);
+    lines.push(`${title}: ${brand}'s size chart (body = who each size is made for; garment = the item itself, measured all the way round):`);
     const rows = askedSize ? chart.rows.filter((r) => r.label.toLowerCase().replace('"', '') === askedSize.toLowerCase().replace(/["\s]|inch(es)?$/g, '') || r.size.toLowerCase() === askedSize.toLowerCase()) : [];
     lines.push(...chartLines(rows.length ? { ...chart, rows } : chart));
     if (chart.cut) lines.push(`How it runs: ${fitLabel ? `${fitLabel}; ` : ''}${chart.cut.roomText}, which reads as a ${chart.cut.ease} cut.`);
@@ -430,7 +469,7 @@ async function sizeChart(args: Record<string, unknown>, store: Store): Promise<C
   }
   lines.push(...reportTexts);
   lines.push("For the size a person should buy and how it fits them (room, where the hem lands), use recommend_size with their height and weight.");
-  if (card) lines.push(`UNIQLO page: ${card.url}`);
+  if (card) lines.push(`${brand} page: ${card.url}`);
 
   return result(lines.join('\n'), {
     kind: 'chart',
@@ -457,7 +496,7 @@ function findClothes(args: Record<string, unknown>): CallToolResult {
     colors: item.colors.map((c) => ({ code: c.code, name: colorLabel(item, c.code), hex: c.hex })),
   }));
   if (items.length === 0) {
-    const message = `Nothing in FitRoom's catalog matched. ${COVERAGE}; try a broader search or paste a UNIQLO US product link, and don't guess a size for anything else.`;
+    const message = `Nothing in FitRoom's catalog matched. ${COVERAGE}; try a broader search or paste a product link, and don't guess a size for anything else.`;
     return result(message, { kind: 'catalog', items: [], message });
   }
   const text = items
@@ -491,12 +530,16 @@ async function tryOn(args: Record<string, unknown>, ctx: ServerContext, user: st
     const product = await resolveProduct(str((g as Record<string, unknown>).product) ?? '');
     if (!product.ok) return tryOnFailure('error', product.message);
     if (product.item.slot !== slot) {
-      return tryOnFailure('error', `${product.item.name} is ${product.item.slot === 'top' ? 'a top' : 'pants'}; pass it as "${product.item.slot}".`);
+      return tryOnFailure('error', `${product.item.name} is ${kindWord(product.item)}; pass it as "${product.item.slot}".`);
     }
     const asked = str((g as Record<string, unknown>).color) ?? colorFromLink(str((g as Record<string, unknown>).product));
     garments.push({ item: product.item, colorCode: resolveColor(product.item, asked).color.code });
   }
-  if (garments.length === 0) return tryOnFailure('error', 'Say which top or pants to try on.');
+  if (garments.length === 0) return tryOnFailure('error', 'Say which top, dress or bottoms to try on.');
+  const dress = garments.find((g) => isOnePiece(g.item));
+  if (dress && garments.length > 1) {
+    return tryOnFailure('error', `${dress.item.name} is a dress: it's the whole outfit, so it goes on alone. Try it on without bottoms, or pick a top to wear with them.`);
+  }
 
   if (inFlightTryOns.has(user)) return tryOnFailure('busy', 'Your last try-on is still developing. Wait for it to finish.');
   inFlightTryOns.add(user);
@@ -563,7 +606,7 @@ async function tryOn(args: Record<string, unknown>, ctx: ServerContext, user: st
     const note = outcome.failed ? `The ${outcome.failed.garment.item.name} didn't go on: ${outcome.failed.failure.message}` : null;
     const text = [
       `The photo of you in the ${names.join(' and ')} is in the card above.`,
-      'It shows the clothes as UNIQLO photographed them, not in your size; recommend_size gives the size and how it fits.',
+      'It shows the clothes as photographed, not in your size; recommend_size gives the size and how it fits.',
       note,
       ticket.textFor(ticket.remaining),
     ]
@@ -588,10 +631,10 @@ async function tryOn(args: Record<string, unknown>, ctx: ServerContext, user: st
 }
 
 function widgetResourceMeta(): Record<string, unknown> {
-  const resourceDomains = ['https://image.uniqlo.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
+  const resourceDomains = ['https://image.uniqlo.com', ...BRAND_IMAGE_ORIGINS, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
   return {
     ui: { csp: { resourceDomains, connectDomains: [] }, prefersBorder: true },
-    'openai/widgetDescription': 'FitRoom: the size to buy, how it fits in numbers, and try-on photos of UNIQLO basics.',
+    'openai/widgetDescription': 'FitRoom: the size to buy, how it fits in numbers, and try-on photos, for UNIQLO and the brands FitRoom reads.',
     'openai/widgetPrefersBorder': true,
     'openai/widgetCSP': { resource_domains: resourceDomains, connect_domains: [] },
   };

@@ -1,4 +1,5 @@
 import { productImage } from '../fit/catalogItem';
+import { isOnePiece } from '../fit/catalogItem';
 import { garmentOnlyUrl } from '../fit/garmentPhoto';
 import type { CatalogItem } from '../uniqlo';
 
@@ -160,7 +161,7 @@ export function fashnMode(timeLeftMs: number, passesLeft: number): FashnMode {
 export async function fashnPass(
   person: string,
   garment: string,
-  category: 'tops' | 'bottoms',
+  category: 'tops' | 'bottoms' | 'one-pieces',
   key: string,
   deps: TryOnDeps,
   deadline: number,
@@ -239,7 +240,7 @@ export async function tryOnOutfit(photo: string, garments: Garment[], key: strin
     const garment = await fetchGarmentPhoto(g.item, g.colorCode, deps);
     const mode = fashnMode(deadline - deps.now(), ordered.length - i);
     const pass: { ok: true; image: string } | TryOnFailure = garment
-      ? await fashnPass(person, garment, g.item.slot === 'top' ? 'tops' : 'bottoms', key, deps, deadline, mode)
+      ? await fashnPass(person, garment, isOnePiece(g.item) ? 'one-pieces' : g.item.slot === 'top' ? 'tops' : 'bottoms', key, deps, deadline, mode)
       : { ok: false, kind: 'error', message: `UNIQLO's photo of the ${g.item.name} couldn't be loaded. Try again.` };
     if (!pass.ok) {
       if (done.length === 0) return pass;

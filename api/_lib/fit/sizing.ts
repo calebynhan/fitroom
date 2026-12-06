@@ -337,7 +337,7 @@ export function borderlineOf(item: CatalogItem, body: SizingBody, prefs: SlotPre
   if (seen.size < 2) return undefined;
   const idx = [...seen].map((s) => sizes.indexOf(s));
   const range = sizes.slice(Math.min(...idx), Math.max(...idx) + 1);
-  return { measure, label: measure === 'chestCm' ? 'chest' : 'waist', sizes: range };
+  return { measure, label: measure === 'waistCm' ? 'waist' : body.sizing === 'women' ? 'bust' : 'chest', sizes: range };
 }
 
 const sizeLabel = (s: string) => (/inch$/i.test(s) ? `${formatSize(s)} waist` : formatSize(s));

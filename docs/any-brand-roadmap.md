@@ -17,6 +17,9 @@ width moved to the size (calibrated on UNIQLO's model photos). Everything else a
 | Banana Republic (also Gap, Old Navy, Athleta) | Gap Inc. Next.js | JSON-LD + the page's embedded style object (colours, images, sizes, merchandise hierarchy WOMENS/WOVEN DRESSES, fit and fabric bullets, `size_chart_id`) | **body** chart per category (bust, natural waist, hip per size; regular and petite), JSON at /Asset_Archive/AllBrands/sizeChart/v3/data/br/ | yes |
 | Brandy Melville | Shopify | /products/<handle>.js (any Shopify store) | mostly **one size** ("XS/S"), with the **garment's** measurements in the description: "24.5" length, 15" bust" (flat) | yes |
 | Tommy Hilfiger | Salesforce Commerce Cloud (PVH) | JSON-LD expected | body charts expected | 403 (bot protection) from the cloud session; untested from Vercel |
+| Quince | Next.js, schema.org JSON-LD | ProductGroup with hasVariant Products (colour, size, image, offer per variant), BreadcrumbList with gender | none in the JSON-LD (the size guide is a separate widget); chinos are named "30X32" | yes |
+| Nike | Next.js, schema.org JSON-LD | Product per colourway (`/t/<slug>/<style-colour>`): name, colour, image, offers, sizes, audience | none in the JSON-LD | yes |
+| Everlane, J.Crew, Madewell, Abercrombie, Levi's, Lululemon, COS, H&M, Zara, Mango | various | | | 403 / bot challenge from the cloud session (2026-12-06); untested from Vercel |
 
 Three kinds of size data, so the sizing core must take all three: a garment chart per size (UNIQLO), a body chart per
 size (most brands), and one size with garment measurements (Brandy Melville and much of fast fashion).
@@ -70,7 +73,7 @@ ANSUR II regressions and residuals; one-size garments judged on the garment (str
 says bust, and shows a measured waist; the population test runs over a women's grid as well (BR women's tee, Brandy
 top and sweatpants, every UNIQLO item); `npm run eval` gains a brand sweep over 100 ANSUR II women and 100 men (height
 + weight alone vs the size their measured bust gives; women's estimates beat men's on women's pieces). Open: the
-stretch give per fabric is assumed (M6 measures it), the ChatGPT plugin still sizes men only (its catalog is men's).
+stretch give per fabric is assumed (M6 measures it).
 
 **M3 done** (2026-12-06): tanks, shirts, dresses, shorts and skirts load from any supported brand (`kindOf`), size
 (dresses by bust, waist and hips; skirts and shorts by waist and hips), and try on: a dress is one pass with category
@@ -83,4 +86,17 @@ size caption. Checked on our server (FASHN example photo, scratch only): the BR 
 skirt and shirt + shorts; it found bare legs redrawn pale, fixed by keeping the shopper's own skin tone (CLAUDE.md,
 Photo engines). `npm run verify` pastes a dress (drawn stand-in) and checks one one-pieces pass. Open: shorts and
 skirts over trousers in a dark or khaki colour (keeping and recolouring trust hue near the shopper's tone; brown
-trousers can pass), the plugin (still tees, sweaters, pants).
+trousers can pass).
+
+**Plugin and JSON-LD fallback** (2026-12-06): the ChatGPT plugin's recommend_size, size_chart and try_on take the same
+brand links as the website (importProduct, same allowlist), with the shopper's choice of men's or women's sizing
+(`sizing`; omitted = the item's line), bust and natural-waist wording, one-size garments judged on the garment, and
+M3's garment types (a dress tried on alone as one piece); the
+parity test runs the plugin against the website's sizeAdvice / fitCard for 4 women and 3 men on every catalog item and
+the saved brand pages (api/mcp.brands.test.ts). The schema.org JSON-LD fallback (api/_lib/brands/jsonld.ts) reads
+allowlisted stores with no adapter of their own: name, price (sale price from a strikethrough or list price), colours
+with photos, sizes, gender and category; a size chart only from SizeSpecification measurements (body ranges or garment
+measurements). Quince and Nike, the two reachable JSON-LD stores, publish no size data in it, so FitRoom loads and tries
+on their pieces and says plainly that it can't recommend a size. Parser tests on saved pages (two Quince men's, two
+Quince women's, one Nike). Open: a store whose JSON-LD carries SizeSpecification measurements (the parser handles them,
+tested on a synthetic page; none found yet), the stores that refuse cloud requests (try from Vercel), the live URL.

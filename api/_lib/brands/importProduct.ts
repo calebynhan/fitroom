@@ -1,12 +1,13 @@
 import { chipHex } from '../chipColor';
 import type { SizeChart } from '../sizeChart';
 import { chartFileFor, chartFilePath, chartIndexPath, GAP_BRANDS, parseGapChart, parseGapPage, parseGapPid, withGapChart, type GapBrand } from './gapinc';
-import { BRAND_NAMES, HOST_ALIASES, SHOPIFY_STORES } from './hosts';
+import { BRAND_NAMES, canonicalHost, JSONLD_STORES, SHOPIFY_STORES } from './hosts';
+import { jsonLdId, parseJsonLdPage, type JsonLdStore } from './jsonld';
 import { parseShopifyProduct, type ShopifyProduct, type ShopifyStore } from './shopify';
 import { brandToCatalogItem } from './toCatalogItem';
 import type { CatalogItem } from '../uniqlo';
 
-export { BRAND_NAMES, isBrandHost, productUrlForId } from './hosts';
+export { BRAND_NAMES, isBrandHost, linkColorCode, productUrlForId } from './hosts';
 
 const PAGE_TIMEOUT_MS = 9000;
 const SMALL_TIMEOUT_MS = 5000;
@@ -20,7 +21,8 @@ export type ImportResult = { ok: true; item: CatalogItem } | { ok: false; status
 
 type BrandRef =
   | { kind: 'gap'; brand: GapBrand; pid: string; id: string; cacheKey: string }
-  | { kind: 'shopify'; store: ShopifyStore; handle: string; id: string; cacheKey: string };
+  | { kind: 'shopify'; store: ShopifyStore; handle: string; id: string; cacheKey: string }
+  | { kind: 'jsonld'; store: JsonLdStore; id: string; url: string; cacheKey: string };
 
 function parseUrl(input: string): URL | null {
   const text = input.trim();
@@ -34,7 +36,8 @@ function parseUrl(input: string): URL | null {
 export function brandRef(input: string): BrandRef | null {
   const url = parseUrl(input);
   if (!url) return null;
-  const host = HOST_ALIASES[url.hostname.toLowerCase()] ?? url.hostname.toLowerCase();
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  const host = canonicalHost(url);
   const gap = GAP_BRANDS[host];
   if (gap) {
     const pid = parseGapPid(url);
@@ -44,6 +47,11 @@ export function brandRef(input: string): BrandRef | null {
   if (store) {
     const handle = url.pathname.match(/\/products\/([a-z0-9][a-z0-9-]{0,200})(?:\/|\.js|$)/i)?.[1]?.toLowerCase();
     return handle ? { kind: 'shopify', store, handle, id: `${store.key}:${handle}`, cacheKey: `${store.key}:${handle}` } : null;
+  }
+  const site = JSONLD_STORES[host];
+  if (site) {
+    const id = jsonLdId(site, url.pathname);
+    return id ? { kind: 'jsonld', store: site, id, url: `${site.origin}${url.pathname.replace(/\/+$/, '')}`, cacheKey: id } : null;
   }
   return null;
 }
@@ -190,6 +198,21 @@ async function importShopify(ref: Extract<BrandRef, { kind: 'shopify' }>): Promi
   return 'error' in mapped ? { ok: false, status: 422, body: { error: mapped.error, code: 'unsupported' } } : { ok: true, item: mapped.item };
 }
 
+async function importJsonLd(ref: Extract<BrandRef, { kind: 'jsonld' }>): Promise<ImportResult> {
+  const brand = ref.store.brand;
+  const res = await getPage(ref.url, PAGE_TIMEOUT_MS);
+  if (res.status === 404 || res.status === 410) return { ok: false, status: 404, body: { error: `No ${brand} product at that link.`, code: 'not_found' } };
+  if (!res.ok) return blocked(brand);
+  const html = await readText(res, MAX_PAGE_BYTES);
+  if (html === null) return blocked(brand);
+  const product = parseJsonLdPage(html, ref.store, ref.id, ref.url);
+  if (!product) return { ok: false, status: 404, body: { error: `That ${brand} page has no product FitRoom can read.`, code: 'not_found' } };
+  const mapped = brandToCatalogItem(product);
+  return 'error' in mapped ? { ok: false, status: 422, body: { error: mapped.error, code: 'unsupported' } } : { ok: true, item: mapped.item };
+}
+
+const brandOf = (ref: BrandRef) => (ref.kind === 'gap' ? ref.brand.brand : ref.store.brand);
+
 export async function importProduct(input: string): Promise<ImportResult> {
   const ref = brandRef(input);
   if (!ref) {
@@ -202,15 +225,14 @@ export async function importProduct(input: string): Promise<ImportResult> {
   const cached = items.get(ref.cacheKey);
   if (cached) return { ok: true, item: cached };
   try {
-    const result = ref.kind === 'gap' ? await importGap(ref) : await importShopify(ref);
+    const result = ref.kind === 'gap' ? await importGap(ref) : ref.kind === 'shopify' ? await importShopify(ref) : await importJsonLd(ref);
     if (result.ok) {
       if (items.size >= MAX_CACHED) items.clear();
       items.set(ref.cacheKey, result.item);
     }
     return result;
   } catch (err: unknown) {
-    const name = ref.kind === 'gap' ? ref.brand.brand : ref.store.brand;
-    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) return blocked(name);
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) return blocked(brandOf(ref));
     console.error('[brands] import failed', ref.id, err instanceof Error ? err.stack ?? err.message : err);
     return { ok: false, status: 500, body: { error: 'Something went wrong loading that product. Try again.', code: 'internal' } };
   }

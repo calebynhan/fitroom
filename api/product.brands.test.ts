@@ -17,6 +17,13 @@ function stubBrands(): string[] {
     [/\/data\/br\/current\/womenDresses\.js$/, () => new Response(fixture('br-chart-womenDresses.json'))],
     [/us\.brandymelville\.com\/products\/imogen-top\.js$/, () => new Response(fixture('brandy-imogen-top.json'))],
     [/us\.brandymelville\.com\/products\/taya-tank\.js$/, () => new Response(fixture('brandy-taya-tank.json'))],
+    [/www\.quince\.com\/men\/100-organic-cotton-crewneck-sweater$/, () => new Response(fixture('quince-men-sweater.html'))],
+    [/www\.quince\.com\/women\/responsible-down-long-puffer-jacket$/, () => new Response(fixture('quince-women-puffer.html'))],
+    [/www\.quince\.com\/men\/no-such-thing$/, () => new Response('<html></html>', { status: 404 })],
+    [/www\.quince\.com\/men\/a-page-without-data$/, () => new Response('<html><title>Quince</title></html>')],
+    [/www\.nike\.com\/t\/x\/DC5356-010$/, () => new Response('', { status: 302, headers: { location: '/t/acg-short-sleeve-t-shirt-7HdJMp/DC5356-010' } })],
+    [/www\.nike\.com\/t\/acg-short-sleeve-t-shirt-7HdJMp\/DC5356-010$/, () => new Response(fixture('nike-men-tee.html'))],
+    [/www\.nike\.com\/t\/elsewhere-1\/DC5356-010$/, () => new Response('', { status: 302, headers: { location: 'https://evil.example/t/x' } })],
   ];
   vi.stubGlobal(
     'fetch',
@@ -79,6 +86,29 @@ describe('POST /api/product with other brands', () => {
     expect(other.status).toBe(400);
     expect((await other.json()).error).toMatch(/Banana Republic/);
     expect(calls.some((u) => u.includes('example.com') || u.includes('category.do'))).toBe(false);
+  });
+
+  it("a Quince sweater from its schema.org data: colours, sizes and no size chart (the page gives none)", async () => {
+    const calls = stubBrands();
+    const res = await POST(post('https://www.quince.com/men/100-organic-cotton-crewneck-sweater?color=charcoal&utm_source=x'));
+    expect(res.status).toBe(200);
+    const item = await res.json();
+    expect(item).toMatchObject({ id: 'quince:men_100-organic-cotton-crewneck-sweater', brand: 'Quince', gender: 'men', shape: 'sweater', sizeChart: null });
+    expect(item.colors[0]).toMatchObject({ code: 'charcoal', name: 'Charcoal' });
+    expect(calls).toEqual(['https://www.quince.com/men/100-organic-cotton-crewneck-sweater']);
+  });
+
+  it('JSON-LD pages: redirects on the same host only; a puffer is 422; no product is 404', async () => {
+    stubBrands();
+    const nike = await POST(post('https://www.nike.com/t/x/DC5356-010'));
+    expect(nike.status).toBe(200);
+    expect((await nike.json()).id).toBe('nike:t_x_DC5356-010');
+    expect((await POST(post('https://www.nike.com/t/elsewhere-1/DC5356-010'))).status).toBe(502);
+    expect((await POST(post('https://www.quince.com/women/responsible-down-long-puffer-jacket'))).status).toBe(422);
+    expect((await POST(post('https://www.quince.com/men/no-such-thing'))).status).toBe(404);
+    const empty = await POST(post('https://www.quince.com/men/a-page-without-data'));
+    expect(empty.status).toBe(404);
+    expect((await empty.json()).error).toBe('That Quince page has no product FitRoom can read.');
   });
 
   it('only the brand hosts it knows, and ids that rebuild their links', () => {

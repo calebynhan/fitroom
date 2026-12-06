@@ -114,6 +114,21 @@ describe('importProduct', () => {
     expect(page.bytes).toBeLessThan(16 << 20);
   });
 
+  it('a JSON-LD store page: same host redirects only, at most 8 MB read', async () => {
+    const asked = network((url) => (url.startsWith('https://www.quince.com/men/moved-sweater') ? away() : undefined));
+    expect(await importProduct('https://www.quince.com/men/moved-sweater')).toMatchObject({ ok: false, status: 502 });
+    expect(asked).not.toContain(INSIDE);
+
+    const pulled = { bytes: 0 };
+    network((url) => (url.startsWith('https://www.nike.com/t/huge-tee') ? endless(pulled, 64 << 20) : undefined));
+    expect(await importProduct('https://www.nike.com/t/huge-tee')).toMatchObject({ ok: false, status: 502 });
+    expect(pulled.bytes).toBeLessThan(16 << 20);
+
+    network((url) => (url === 'https://www.quince.com/men/100-organic-cotton-crewneck-sweater' ? new Response('', { status: 301, headers: { location: '/men/organic-cotton-crewneck' } }) : url === 'https://www.quince.com/men/organic-cotton-crewneck' ? new Response(fixture('quince-men-sweater.html')) : undefined));
+    const moved = await importProduct('https://www.quince.com/men/100-organic-cotton-crewneck-sweater');
+    expect(moved.ok && moved.item.brand).toBe('Quince');
+  });
+
   it('a link to another colour of a style already loaded opens in that colour', async () => {
     network(bananaRepublic);
     const first = await importProduct('https://athleta.gap.com/browse/product.do?pid=811426');
