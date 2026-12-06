@@ -527,7 +527,7 @@ its saturation is at least 0.6 of the tone's (a warm-lit white tee is not), neit
 majority of 5 px luma spreads > 14: a plaid skirt, a patterned rug) and it lies within capsules round the visible
 limbs, torso and neck (`limbMask`); a 5 px majority filter, twice, drops specks. Skin the model invents (trousers to
 shorts) is recoloured towards the tone (`toneGains`, per channel 0.3-2x, only when that skin is smooth, inside the
-limbs and at least 1.5% of the crop; only for shapes that show the legs (shorts, skirts, dresses: pass.ts `revealsLegs`; on full-length trousers it took the model's lighter beige for skin and painted salmon patches on a real person, N14), and a pixel pushed past 255 is scaled down whole, keeping its hue and shading: on a tee pass it had recoloured the model's lit neck into a flat pink patch; never pixels of the new garment's colour: beige trousers had been recoloured salmon). The same saturation guard applies to the same-place rule when a tone is known
+limbs and at least 1.5% of the crop; only for shapes that show the legs (shorts, skirts, dresses: pass.ts `revealsLegs`; on full-length trousers it took the model's lighter beige for skin and painted salmon patches on a real person, docs/accuracy-research.md N15), and a pixel pushed past 255 is scaled down whole, keeping its hue and shading: on a tee pass it had recoloured the model's lit neck into a flat pink patch; never pixels of the new garment's colour: beige trousers had been recoloured salmon). The same saturation guard applies to the same-place rule when a tone is known
 (it had kept the old white tee in a V-neck). Off with skin keeping (skin-coloured new garments). Checked on our server
 with a FASHN example photo (scratch only): a tank + plaid skirt and a shirt + shorts keep her legs, the skirt and the
 room clean; the dress keeps her arms. On the owner's photos the model's output now covers 13-31% of the image (was
@@ -550,7 +550,8 @@ photo -> 0.20 garment cropped -> 0.35 photo cropped too (the rib hem, cuffs and 
 body never does: below what 576x864 can draw); Waffle T 0.59 -> 0.96 (drawn as vertical ribs, not a waffle grid);
 Baggy Jeans 0.41 -> 0.85; 50 steps 0.35 -> 0.41 (no visible change); WebP q80 keeps ~87% of a knit's fine detail.
 The eval page (/eval.html) has a framing switch (crop / whole photo) and a detail score to repeat this on real photos.
-Real knit texture needs a higher-resolution model (FASHN API: tryon-v1.6 at 864x1296, Try-On Max up to 4K).
+Real knit texture needs a higher-resolution model (FASHN API: tryon-v1.6 at 864x1296, Try-On Max up to 4K; open
+models on our own GPU: Other models below, docs/accuracy-research.md N14).
 Own server (2026-12-06, tryon-server/, not deployed): the daily limit is Hugging Face's ZeroGPU allowance, not the
 model's. `tryon-server/server.py` serves the same open model (pip `fashn-vton` from GitHub, weights from Hugging Face,
 ~2.3 GB) with the Space's `/try_on` endpoint on our own hardware (NVIDIA GPU, else Apple Silicon `mps`, else CPU, which
@@ -575,6 +576,15 @@ Tested on it the same day (N8-N10): masking the clothes first does not stop the 
 it, 0.72 masked); trousers come out full length even over shorts; painting the shopper's clothes to steer the length
 is unreliable and once left the paint in the photo (not shipped); lifting dark trousers to grey before a dark top's
 pass makes its hem readable (feasible, not built).
+Other models (2026-12-06, docs/accuracy-research.md N14, tryon-server/README.md):
+`server.py --model fashn|flux2-klein|qwen-edit` (and `--size` for FASHN) behind the same `/try_on`, plus `/stats` (the
+last pass's seconds and GPU memory), so the app needs no change. Only Apache-2.0 models: FLUX.2 [klein] 4B (a general
+image editor; 832x1232, 4 steps, 10.3 s a pass, 9.8 GB) draws rib, waffle and denim that FASHN can't (fine-detail score
+on its own grid: rib 3x, jeans 5x), but turned a crew neck into a V-neck and drifted colours (navy to mid blue); FASHN
+at 864x1296 (untrained there) drew garments skin-tight over a sculpted chest, at 3x the time; Qwen-Image-Edit-2511 (20B,
+~17 GB in 4-bit) doesn't fit beside another server on the A10G (not run). FASHN v1.5 at 576x864 stays; klein's gate is
+in N14. Measured with research/accuracy/texture/ (drawn stand-ins, the app's own pass via
+web/e2e/research/texturePass.ts, metrics.ts).
 **Generated (openai, paid)**: four views from /api/photoreal (below), size comparison shots, settings, 3 looks per visitor.
 
 ## Paid try-ons
