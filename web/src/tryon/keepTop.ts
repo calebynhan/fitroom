@@ -8,6 +8,7 @@ export function bodyInBox(body: Body, box: { x: number; y: number; w: number; h:
 
 const GAP = 3;
 const SIDE_REACH = 0.08;
+const WAIST_GAP = 0.05;
 
 function median(values: number[]): number {
   const v = [...values].sort((a, b) => a - b);
@@ -30,6 +31,7 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
   const far = Math.min(h - 1, Math.round(hem.row + SIDE_REACH * len));
   const edges: number[] = [];
   const past: boolean[] = [];
+  const waistGap = Math.max(GAP, Math.round(WAIST_GAP * len));
   const onTop = (x: number, y: number) => changed[y * w + x] || (parts !== null && y <= hem.row && shadeOf(wearing, (y * w + x) * 4, parts.col));
   for (let x = x0; x <= x1; x += 1) {
     let y = from;
@@ -43,7 +45,7 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
     let last = y;
     let kept = y;
     let theirs = false;
-    for (let yy = y + 1; yy <= far && yy - last <= GAP; yy += 1) {
+    for (let yy = y + 1; yy <= far && yy - last <= (yy <= hem.row ? waistGap : GAP); yy += 1) {
       const i = yy * w + x;
       let on = false;
       if ((changed[i] || yy <= hem.row) && followFabric(wearing, i * 4, c)) on = true;
@@ -87,6 +89,11 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
     edgeAt.push(edge);
     for (let y = 0; y < edge; y += 1) keep[y * w + x0 + a + i] = 1;
   }
+  for (let i = 0; i < edges.length; i += 1) {
+    if (i >= a && i <= b) continue;
+    const end = sleeveEnd(x0 + i, from, hem.row, wearing, w, h, changed, onTop, parts);
+    for (let y = 0; y <= end; y += 1) keep[y * w + x0 + i] = 1;
+  }
   const reach = Math.round(SIDE_REACH * len);
   for (const [start, dir, edge, beside] of [[x0 + a, -1, edgeAt[0], sleeve.left], [x0 + b, 1, edgeAt[edgeAt.length - 1], sleeve.right]] as const) {
     if (beside) continue;
@@ -101,7 +108,7 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
         end = at;
         for (let x = at + dir; x >= 0 && x < w && Math.abs(x - start) <= reach && Math.abs(x - end) <= GAP; x += dir) {
           const i = (y * w + x) * 4;
-          if (followFabric(wearing, i, c) || shadowOf(wearing, i, fabric)) end = x;
+          if (followFabric(wearing, i, c) || shadowOf(wearing, i, fabric) || (parts !== null && (shadeOf(wearing, i, parts.col) || (changed[y * w + x] && parts.grown(x, y))))) end = x;
         }
       }
       ends.push(end);
@@ -112,6 +119,33 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
     }
   }
   return keep;
+}
+
+function sleeveEnd(
+  x: number,
+  from: number,
+  hemRow: number,
+  wearing: Uint8ClampedArray,
+  w: number,
+  h: number,
+  changed: Uint8Array,
+  onTop: (x: number, y: number) => unknown,
+  parts: ReturnType<typeof garmentParts>,
+): number {
+  let y = from;
+  while (y < from + 4 && !onTop(x, y)) y += 1;
+  if (!onTop(x, y)) return -1;
+  const c = [0, 1, 2].map((k) => wearing[(y * w + x) * 4 + k]);
+  let last = y;
+  for (let yy = y + 1; yy < h && yy - last <= GAP; yy += 1) {
+    const i = yy * w + x;
+    if ((changed[i] || yy <= hemRow) && followFabric(wearing, i * 4, c)) last = yy;
+    else if (changed[i] && parts?.grown(x, yy)) {
+      last = yy;
+      for (let k = 0; k < 3; k += 1) c[k] = wearing[i * 4 + k];
+    }
+  }
+  return last;
 }
 
 const OWN_SEED_TOL = 170;

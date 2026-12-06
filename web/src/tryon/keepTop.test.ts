@@ -123,7 +123,7 @@ describe('keeping the top through the trousers pass', () => {
     expect(keep[261 * W + 125]).toBe(0);
   });
 
-  it('leaves a long sleeve hanging against the body to the pass, whole', () => {
+  it('keeps a long sleeve hanging against the body whole, down to its end, so the trousers pass neither cuts nor covers it', () => {
     const a = photo();
     rect(a, 60, 90, 140, 260, [30, 30, 40]);
     rect(a, 60, 260, 70, 320, [30, 30, 40]);
@@ -135,7 +135,10 @@ describe('keeping the top through the trousers pass', () => {
       expect(keep[250 * W + x]).toBe(1);
       expect(keep[262 * W + x]).toBe(0);
     }
-    for (const x of [62, 66, 133, 138]) for (const y of [200, 250, 258, 262, 300]) expect(keep[y * W + x]).toBe(0);
+    for (const x of [62, 66, 133, 138]) {
+      for (const y of [200, 250, 258, 262, 300, 318]) expect(keep[y * W + x]).toBe(1);
+      for (const y of [324, 340]) expect(keep[y * W + x]).toBe(0);
+    }
   });
 
   it('keeps nothing over trousers of the top\'s own colour, where the hem can\'t be read', () => {

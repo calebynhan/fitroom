@@ -393,7 +393,8 @@ trousers passed for tee) and moved every size from the wrong row under a caption
 the photo wearing the top stays wherever the top is, i.e. above its hem (followed down the fabric per column, so not
 the shadow under it), across the hem's columns and out to the top's own edge or the dark strip beside an arm (never
 skin); a long sleeve hanging against the body (fabric that runs on 4 cm past the hem at either end of its columns) is
-left to the pass whole, not cut across at the hem; tucked tops (a hem more than 0.17 torso lengths above the hip
+kept whole, down to where its fabric ends (2026-12-06: left to the pass, the trousers were drawn up over it), and above
+the hem a column's walk steps over up to 5% of the torso of background (a waist that curves in above a flared hip); tucked tops (a hem more than 0.17 torso lengths above the hip
 landmarks, `TUCK_SHARE`, also the hem lock's `tucked`) and unreadable hems keep nothing, nor does a base that
 no longer has the photo's framing. The same saved Space output composited again: the finished hem is the top pass's
 (row 518 = 518) and XS-XL land within 0.1 cm. (2) `pickHem` is gone: the hem is read only on the photo wearing the
@@ -456,7 +457,7 @@ garment's colour), uneven (> 3 cm between the legs), hands at the hem, too far. 
 (Brandy's "Midi" at 32 cm; `lengthMatchesName`) is not used; Banana Republic skirts give no length ("Midi length."), so
 they show as drawn. Not locked: trousers length (the model invents turn-ups) and long sleeves (they end at the wrist in
 every size). The compositor, for bottoms and one-pieces: the new garment's colour never counts as skin to keep (a brown
-skirt is not skin), bare legs under the new hem keep the photo (`photoBelow`), and a skin-coloured skirt or dress is
+skirt is not skin), bare legs under the new hem keep the photo (`photoBelow`; the hem read only inside the body and legs, `limbMask`: dark background the model redrew beside the legs had read as the dress, down to the feet), and a skin-coloured skirt or dress is
 read by the fabric across the centre line between the legs (`centreHemRow`: the model drew the legs in its colour).
 A bottoms pass with no top pass first keeps the shopper's own top, found by colour in the photo (keepTop.ts
 `ownTopKeep`). Eval: a drawn scene (web/src/eval/hemlineScene.ts: 3 shapes x longer / shorter / shorter over covered
@@ -521,7 +522,7 @@ its saturation is at least 0.6 of the tone's (a warm-lit white tee is not), neit
 majority of 5 px luma spreads > 14: a plaid skirt, a patterned rug) and it lies within capsules round the visible
 limbs, torso and neck (`limbMask`); a 5 px majority filter, twice, drops specks. Skin the model invents (trousers to
 shorts) is recoloured towards the tone (`toneGains`, per channel 0.3-2x, only when that skin is smooth, inside the
-limbs and at least 1.5% of the crop). The same saturation guard applies to the same-place rule when a tone is known
+limbs and at least 1.5% of the crop; bottoms and one-pieces only, where legs are revealed, and a pixel pushed past 255 is scaled down whole, keeping its hue and shading: on a tee pass it had recoloured the model's lit neck into a flat pink patch; never pixels of the new garment's colour: beige trousers had been recoloured salmon). The same saturation guard applies to the same-place rule when a tone is known
 (it had kept the old white tee in a V-neck). Off with skin keeping (skin-coloured new garments). Checked on our server
 with a FASHN example photo (scratch only): a tank + plaid skirt and a shirt + shorts keep her legs, the skirt and the
 room clean; the dress keeps her arms. On the owner's photos the model's output now covers 13-31% of the image (was
@@ -946,6 +947,10 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Shortened shorts stretch the legs 19% | shortening always stretched the rows below | show the shopper's own bare legs in the rows given up (hemlineLock.ts revealHemline) |
 | A shorts pass cropped the shopper's own sweater | keepTop only knew a top from FitRoom's top pass | find their own top by colour (keepTop.ts ownTopKeep) |
 | Brandy "Midi" skirt locked to a mini | the description's length (32 cm) contradicted the name | `lengthMatchesName` drops it (fit/sizing.ts) |
+| Flat pink or orange patch on the neck (and flecks along a sleeve) after a top pass | the invented-skin recolour (toneGains) ran on tops and clipped bright skin at 255 | recolour only for bottoms and one-pieces; scale a pixel down whole instead of clipping (composite.ts matchSkin) |
+| Dress over bare legs: the model's redrawn bed and rug below the hem | the hem was read wherever changed dark pixels were, including background beside the legs | read the hem only inside the body and legs (composite.ts hemRowOf with limbMask) |
+| Beige trousers come out salmon (real model only; the mock Space can't show it) | the leg recolour sampled and recoloured the new trousers as invented skin once skin keeping stayed on for skin-coloured garments | leave the garment's colour out of toneGains and matchSkin; check bottoms with `verify --server` |
+| A step in a long-sleeved top's hem beside the arm once trousers are added | keepTop left a hanging sleeve to the pass, and its column walk stopped at the background between a curved-in waist and the hip | keep hanging sleeves whole; above the hem, walk over gaps up to 5% of the torso (keepTop.ts sleeveEnd, WAIST_GAP) |
 | Test files in api/ deployed as functions (Hobby allows 12 per deployment) | Vercel makes every file in api/ a function | .vercelignore excludes api/**/*.test.ts |
 
 ## Commands

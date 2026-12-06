@@ -59,6 +59,16 @@ describe('where a new skirt or dress ends, for keeping bare legs below it', () =
     expect(Math.abs(row! - 179)).toBeLessThanOrEqual(2);
   });
 
+  it('ignores dark background the model redrew beside the legs, far below the hem', () => {
+    const after = dressed(NAVY, 180);
+    rect(after, 140, 150, 200, 262, [20, 22, 30]);
+    const changed = changedMask(photo(), after, W, H);
+    expect(hemRowOf(changed, after, W, H, { rgb: NAVY, tol: GARMENT_TOL })!).toBeGreaterThan(250);
+    const limbs = limbMask(body, W, H, BOX, W, H)!;
+    const row = hemRowOf(changed, after, W, H, { rgb: NAVY, tol: GARMENT_TOL }, limbs);
+    expect(Math.abs(row! - 179)).toBeLessThanOrEqual(2);
+  });
+
   it('reads a skin-coloured skirt by the fabric between the legs, not by legs the model drew in its colour', () => {
     const after = dressed(BROWN, 180, [100, 70, 48]);
     const changed = changedMask(photo(), after, W, H);

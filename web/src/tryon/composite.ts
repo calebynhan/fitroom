@@ -359,7 +359,7 @@ const HEM_ROW_SHARE = 0.04;
 const HEM_GAP = 0.03;
 const HEM_CLEAR = 0.01;
 
-export function hemRowOf(changed: Uint8Array, after: Uint8ClampedArray, width: number, height: number, garment: GarmentColour): number | null {
+export function hemRowOf(changed: Uint8Array, after: Uint8ClampedArray, width: number, height: number, garment: GarmentColour, limbs: Uint8Array | null = null): number | null {
   const need = Math.max(4, Math.round(HEM_ROW_SHARE * width));
   const gap = Math.max(3, Math.round(HEM_GAP * height));
   let last = -1;
@@ -367,7 +367,7 @@ export function hemRowOf(changed: Uint8Array, after: Uint8ClampedArray, width: n
     let n = 0;
     for (let x = 0; x < width; x += 1) {
       const i = y * width + x;
-      if (changed[i] && nearGarment(after, i * 4, { rgb: garment.rgb, tol: GARMENT_TOL })) n += 1;
+      if (changed[i] && (!limbs || limbs[i]) && nearGarment(after, i * 4, { rgb: garment.rgb, tol: GARMENT_TOL })) n += 1;
     }
     if (n >= need) last = y;
     else if (last >= 0 && y - last > gap) break;
@@ -515,13 +515,13 @@ export function majority(mask: Uint8Array, width: number, height: number, radius
   return out;
 }
 
-export function toneGains(after: Uint8ClampedArray, alpha: Float32Array, own: Uint8Array, width: number, height: number, tone: Tone, limbs: Uint8Array | null = null): Tone | null {
+export function toneGains(after: Uint8ClampedArray, alpha: Float32Array, own: Uint8Array, width: number, height: number, tone: Tone, limbs: Uint8Array | null = null, garment: GarmentColour | null = null): Tone | null {
   const channels: number[][] = [[], [], []];
   const textured = texturedArea(after, width, height);
   for (let i = 0; i < width * height; i += 1) {
     if (alpha[i] < 0.5 || own[i] || textured[i] || (limbs && !limbs[i])) continue;
     const k = i * 4;
-    if (!isSkin(after[k], after[k + 1], after[k + 2])) continue;
+    if (!isSkin(after[k], after[k + 1], after[k + 2]) || (garment && nearGarment(after, k, garment))) continue;
     for (let c = 0; c < 3; c += 1) channels[c].push(after[k + c]);
   }
   if (channels[0].length < MODEL_SKIN_MIN * width * height) return null;
@@ -530,7 +530,7 @@ export function toneGains(after: Uint8ClampedArray, alpha: Float32Array, own: Ui
   return gains.some((g) => Math.abs(g - 1) > TONE_GAIN_MIN_SHIFT) ? gains : null;
 }
 
-export function matchSkin(data: Uint8ClampedArray, gains: Tone, width = 0, height = 0, limbs?: { mask: Uint8Array; width: number; height: number }): void {
+export function matchSkin(data: Uint8ClampedArray, gains: Tone, width = 0, height = 0, limbs?: { mask: Uint8Array; width: number; height: number }, garment: GarmentColour | null = null): void {
   const textured = width && height ? texturedArea(data, width, height) : null;
   const inside = (i: number) => {
     if (!limbs || !width) return true;
@@ -539,10 +539,14 @@ export function matchSkin(data: Uint8ClampedArray, gains: Tone, width = 0, heigh
     return limbs.mask[y * limbs.width + x] === 1;
   };
   for (let k = 0; k < data.length; k += 4) {
-    if (textured?.[k >> 2] || !inside(k >> 2) || !isSkin(data[k], data[k + 1], data[k + 2])) continue;
-    data[k] = data[k] * gains[0];
-    data[k + 1] = data[k + 1] * gains[1];
-    data[k + 2] = data[k + 2] * gains[2];
+    if (textured?.[k >> 2] || !inside(k >> 2) || !isSkin(data[k], data[k + 1], data[k + 2]) || (garment && nearGarment(data, k, garment))) continue;
+    const r = data[k] * gains[0];
+    const g = data[k + 1] * gains[1];
+    const b = data[k + 2] * gains[2];
+    const fit = Math.min(1, 255 / Math.max(1, r, g, b));
+    data[k] = r * fit;
+    data[k + 1] = g * fit;
+    data[k + 2] = b * fit;
   }
 }
 
@@ -658,14 +662,14 @@ export async function compositePass(
           if (alpha && options.below && options.garment && options.tone && options.body) {
             const limbs = limbMask(options.body, OW, OH, B, W, H);
             const changedNow = changedMask(before, after, W, H);
-            const hemRow = !limbs ? null : options.between && options.garment.tol >= SKIN_GARMENT_TOL ? centreHemRow(changedNow, after, W, H, options.garment, options.body, OW, OH, B) : hemRowOf(changedNow, after, W, H, options.garment);
+            const hemRow = !limbs ? null : options.between && options.garment.tol >= SKIN_GARMENT_TOL ? centreHemRow(changedNow, after, W, H, options.garment, options.body, OW, OH, B) : hemRowOf(changedNow, after, W, H, options.garment, limbs);
             if (limbs && hemRow !== null && bareLegsBelow(before, W, H, hemRow, limbs, options.tone)) photoBelow(alpha, W, H, hemRow);
           }
           if (alpha && options.keepSkin !== false) {
             const limbs = options.body ? limbMask(options.body, OW, OH, B, W, H) : null;
             const own = options.tone && limbs ? ownSkin(before, after, W, H, options.tone, limbs) : null;
             if (own && options.garment) dropGarment(own, after, W * H, options.garment);
-            gains = own && options.tone ? toneGains(after, alpha, own, W, H, options.tone, limbs) : null;
+            gains = own && options.tone && options.below ? toneGains(after, alpha, own, W, H, options.tone, limbs, options.garment ?? null) : null;
             limbsKept = limbs;
             skin = sameSkin(before, after, W, H, options.tone ?? null);
             if (options.garment) dropGarment(skin, after, W * H, options.garment);
@@ -690,7 +694,7 @@ export async function compositePass(
       l.drawImage(output, 0, 0, B.w, B.h);
       if (gains) {
         const all = l.getImageData(0, 0, B.w, B.h);
-        matchSkin(all.data, gains, B.w, B.h, limbsKept ? { mask: limbsKept, width: W, height: H } : undefined);
+        matchSkin(all.data, gains, B.w, B.h, limbsKept ? { mask: limbsKept, width: W, height: H } : undefined, options.garment ?? null);
         l.putImageData(all, 0, 0);
       }
       const amount = sharpenAmount(B.w / W);
