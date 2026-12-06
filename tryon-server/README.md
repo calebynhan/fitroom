@@ -55,6 +55,45 @@ It prints `Running on public URL: https://<id>.gradio.live`. Put that in `web/.e
 restart `npm run dev`. The address changes every run and lasts while the notebook runs; anyone who has it can use the
 server, so don't post it. Photos go through gradio's relay to Kaggle's machine.
 
+## Other models (`--model`)
+
+The same `/try_on` endpoint can run another model, chosen when the server starts (research for roadmap M5: a model
+that draws knit, rib, waffle and denim, which 576x864 can't; results in docs/accuracy-research.md, N14):
+
+| `--model` | Model | Licence | Output | GPU memory |
+|---|---|---|---|---|
+| `fashn` (default) | FASHN VTON v1.5 | Apache-2.0 | 576x864 (`--size 864x1296` runs it larger, untrained there) | 3.0 GB peak (5.1 reserved); 4.1 (7.2) at 864x1296 |
+| `flux2-klein` | FLUX.2 [klein] 4B, a general image editor told what to change | Apache-2.0 | 832x1248 | 9.8 GB peak (11.3 reserved) |
+| `qwen-edit` | Qwen-Image-Edit-2511, quantised to 4-bit on load (bitsandbytes) | Apache-2.0 | 832x1248 | ~17 GB of 4-bit weights alone (not run: N14) |
+
+`flux2-klein` and `qwen-edit` take their own steps and guidance (`--steps`, `--guidance`; defaults 4 / 1.0 and 40 /
+true CFG 4.0) and ignore the request's (those are FASHN's); `qwen-edit --lora <repo>:<file>` loads a LoRA (a
+"Lightning" one also gets its scheduler: `--lora lightx2v/Qwen-Image-Edit-2511-Lightning:Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors --steps 8 --guidance 1`),
+`--offload` keeps idle parts in CPU memory. The prompt names what to change and what to keep (`edit_prompt`); klein's
+is encoded once at start and its text encoder freed. Output keeps the photo's aspect at about the `--size` area (a
+multiple of 16 or 32 px a side): the app composites any size into its crop.
+
+`/stats` (a second endpoint) answers the model, its size and steps, and the last pass's seconds and GPU memory (this
+process's peak, and the whole device's use), so a remote caller can measure a model without a shell on the machine.
+
+They need newer diffusers and transformers than FASHN; on the AWS image, in a venv of their own so the FASHN server's
+packages stay as they are. /opt/pytorch is itself a venv, so `--system-site-packages` doesn't see its PyTorch: a `.pth`
+file does, with `torch` pinned to the image's own build. The image's transformer_engine doesn't load next to newer
+packages (an undefined cuBLAS symbol, raised from peft's import), so an empty package of that name in the venv hides it:
+
+    /opt/pytorch/bin/python -m venv ~/venv-hires
+    /opt/pytorch/bin/python -c "import site; print(site.getsitepackages()[0])" > ~/venv-hires/lib/python3.13/site-packages/opt-pytorch.pth
+    mkdir ~/venv-hires/lib/python3.13/site-packages/transformer_engine && touch ~/venv-hires/lib/python3.13/site-packages/transformer_engine/__init__.py
+    . ~/venv-hires/bin/activate
+    echo "torch==$(python -c 'import torch; print(torch.__version__.split("+")[0])')" > ~/torch-pin.txt
+    pip install -U -c ~/torch-pin.txt diffusers transformers accelerate peft bitsandbytes sentencepiece
+    python -u server.py --model flux2-klein --port 7861 --share   # ~16 GB of weights on the first start
+
+`-u` matters with `--share` under tmux and a log file: Python buffers a redirected stdout, and the share address is
+printed, so without it the address only reaches the log when the buffer fills.
+
+`qwen-edit` downloads ~58 GB (bf16, quantised on load): check `df -h ~` first.
+
 ## Without any GPU
 
     python server.py --fake     # needs only `pip install gradio pillow`
