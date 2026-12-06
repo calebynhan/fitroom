@@ -13,6 +13,14 @@ export interface Selection {
   size?: string;
 }
 
+export function brandName(item: Pick<CatalogItem, 'brand'>): string {
+  return item.brand ?? 'UNIQLO';
+}
+
+export function noChartText(item: Pick<CatalogItem, 'brand'>): string {
+  return `FitRoom can't recommend a size: ${brandName(item)}'s page gives no size chart it can read. Check the size guide on the product page.`;
+}
+
 export function productImage(item: CatalogItem, code: string): string | undefined {
   return findColor(item, code).image ?? colorImage(item.image, code);
 }

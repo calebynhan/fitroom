@@ -1,4 +1,4 @@
-import { BRAND_NAMES, isBrandHost } from '@api/brands/hosts';
+import { BRAND_NAMES, isBrandHost, linkColorCode } from '@api/brands/hosts';
 import { parseProductId, toCatalogItem, type UniqloDetails } from '@api/uniqlo';
 import { useState, type ClipboardEvent, type FormEvent } from 'react';
 import { fetchProduct } from '../catalog/fetchProduct';
@@ -65,7 +65,7 @@ export function PasteLink() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
 
   const accept = (item: CatalogItem, source: string) => {
-    const linkColor = source.match(/colorDisplayCode=(\d{2})/)?.[1];
+    const linkColor = linkColorCode(source);
     addItem(item);
     wear(item, item.colors.some((c) => c.code === linkColor) ? linkColor : undefined);
     setLink('');

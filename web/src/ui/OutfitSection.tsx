@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fitPrefs, sizingBody } from '../body/profile';
-import { colorImage, colorLabel, findColor, formatMoney, formatPrice, type CatalogItem, type Selection, type Slot } from '../catalog/types';
+import { colorImage, colorLabel, findColor, formatMoney, formatPrice, noChartText, type CatalogItem, type Selection, type Slot } from '../catalog/types';
 import { fitCard } from '../fit/fitCard';
 import { chartSizes, easeFor, fitSummary, formatSize, lengthFor, shortSize, sizeAdvice, sizePair } from '../fit/sizing';
 import { useApp } from '../state/store';
@@ -37,7 +37,7 @@ function SizePicker({ item, selection }: { item: CatalogItem; selection: Selecti
   const pair = sizePair(selection.size, advice);
   const card = body && pair ? fitCard(item, pair.compare ? [pair.size, pair.compare] : [pair.size], body, profile.units, prefs) : null;
 
-  if (sizes.length === 0) return <p className="size-note">No size chart for this item, so the shots show your usual size.</p>;
+  if (sizes.length === 0) return <p className="size-note">{noChartText(item)}</p>;
   return (
     <div className="sizes">
       <div className="size-chips" role="radiogroup" aria-label={`${item.name} size`} onKeyDown={onRadioKeys}>

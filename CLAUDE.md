@@ -84,9 +84,14 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] Other brands' links (2026-12-06, M1 of docs/any-brand-roadmap.md): Banana Republic, Gap, Old Navy, Athleta (Gap Inc.
       pages + their body charts) and Brandy Melville (Shopify, one size measured in the description) load, size (Gap Inc.)
       and try on; checked in a local build with live links and our try-on server. Not yet: Tommy Hilfiger (403 to the cloud
-      session), dresses / tanks / skirts, the plugin (UNIQLO only). Women's sizing and one-size fit: M2 (2026-12-06,
+      session), dresses / tanks / skirts. Women's sizing and one-size fit: M2 (2026-12-06,
       below): "Size me as Men's | Women's" in Measurements (women's ANSUR II estimates, "Bust"), and one-size pieces
-      measured on the garment are judged by how far that garment gives (Size recommendation).
+      measured on the garment are judged by how far that garment gives (Size recommendation). Since 2026-12-06 also:
+      the ChatGPT plugin sizes and tries on the same links with women's sizing (Contracts, "ChatGPT plugin"), and a
+      schema.org JSON-LD fallback reads stores with no adapter of their own (Quince, Nike: name, price, colours,
+      photos, sizes; a size only when the page gives size data, which neither does, so "can't recommend a size"), tested
+      on saved pages (api/_lib/brands/jsonld.test.ts) and loaded from live links in a local build (desktop and Pixel 7);
+      not yet tried on in a browser, nor checked on the live URL.
 
 **Experience**
 - [x] Mix tops and bottoms.
@@ -237,10 +242,13 @@ removed from it by hand on 2026-11-10).
                the plugin)
       _lib/fit/           profile, sizing, fitCard, catalogItem, garmentPhoto: pure code shared by web (via @api) and api
       _lib/productLookup.ts  UNIQLO product by ID (cache, dedupe), used by /api/product and the plugin
-      _lib/brands/        other brands' links -> catalog items (/api/product; not the plugin): hosts.ts (the allowlist, ids
-                          <key>:<id>, productUrlForId; no I/O, web imports it), gapinc.ts (Banana Republic, Gap, Old Navy,
+      _lib/brands/        other brands' links -> catalog items (/api/product and the plugin): hosts.ts (the allowlist, ids
+                          <key>:<id>, productUrlForId, brandColorUrl, linkColorCode, BRAND_IMAGE_ORIGINS; no I/O, web
+                          imports it), gapinc.ts (Banana Republic, Gap, Old Navy,
                           Athleta: the page's Next.js payload + the brand's size-chart files), shopify.ts (any store's
-                          /products/<handle>.js; Brandy Melville), toCatalogItem.ts (mapShape, fit words, colour hex),
+                          /products/<handle>.js; Brandy Melville), jsonld.ts (the fallback for allowlisted stores with no
+                          adapter: the page's schema.org Product / ProductGroup JSON-LD; Quince, Nike), toCatalogItem.ts
+                          (mapShape, fit words, colour hex),
                           importProduct.ts (fetch: only allowlisted hosts, the URL rebuilt from the parsed id; caches)
       _lib/mcp/           the plugin: server.ts (tools, widget resource), catalog.ts, sizing.ts (body input -> advice),
                           tryOn.ts (FASHN API), quota.ts (free photos per ChatGPT user; the daily cap), store.ts
@@ -270,7 +278,7 @@ ChatGPT plugin (/api/mcp): FASHN_API_KEY (try-on photos; unset = try_on says it'
 (default 5 per ChatGPT user; only while paid try-ons are off), TRYON_DAILY_CAP (default 100 photos a day for everyone),
 TRYON_DISABLED=1 (kill switch), UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN or KV_REST_API_URL + KV_REST_API_TOKEN
 (shared counters; unset = in memory per warm instance, best effort; report_fit is only offered with a shared store),
-AFFILIATE_URL_TEMPLATE (wraps product links, `{url}` = the encoded UNIQLO URL; turning it on means updating "Buying
+AFFILIATE_URL_TEMPLATE (wraps UNIQLO product links only, `{url}` = the encoded UNIQLO URL; turning it on means updating "Buying
 clothes" in terms.html), MCP_STATS_TOKEN (opens GET /api/mcp?stats=<token>), MCP_EVENT_LOGS=0 (no per-call log lines),
 VITE_CHATGPT_PLUGIN_URL (build time: the Plugin Directory listing; set = About shows "Use FitRoom in ChatGPT").
 Paid try-ons (server, runtime; .env.example): GOOGLE_CLIENT_ID, SESSION_SECRET (32+ chars), KV_REST_API_URL +
@@ -592,6 +600,19 @@ waist only. Garment chest minus the user's chest = real ease, if you want to dri
 body ranges per size (`body`, + the page's one measured size's `lengthCm`); Brandy Melville's are one size with `garment`
 only, and `stretches: true` when the description says the garment stretches (sizing judges them on the garment: Size
 recommendation, "Garment-only sizes").
+JSON-LD stores (api/_lib/brands/jsonld.ts; JSONLD_STORES in hosts.ts, each with the product paths it accepts and the
+image hosts it may name): ids are the path's segments joined by `_` ("quince:men_100-organic-cotton-crewneck-sweater",
+"nike:t_acg-short-sleeve-t-shirt-7HdJMp_DC5356-010"), rebuilt into the link only through the store's path pattern
+(productUrlForId). The page's Product, or ProductGroup and its hasVariant Products: name, the lowest USD offer (a
+StrikethroughPrice / ListPrice above it = `salePrice`), colours as slugs of `color` (photo from the variant's `image`,
+only on the store's image hosts), sizes from `size` (a name or a SizeSpecification's `name`), gender from
+`audience.suggestedGender` or the first breadcrumb, category from the breadcrumbs. A size chart only from
+SizeSpecification measurements: `suggestedMeasurement` ranges = `body`, `hasMeasurement` values = `garment` (cm, mm or
+inches by unitCode / unitText; chest under 60 cm or waist / hips under 45 cm read as laid flat and doubled); a label
+such as "30X32" is a size name, not a chart. No chart = `sizeChart: null`, and every size answer says so ("FitRoom can't
+recommend a size: Quince's page gives no size chart it can read. Check the size guide on the product page.";
+catalogItem.ts noChartText). Same fetch rules as the other adapters: allowlisted hosts only, `Accept: text/html`, redirects
+followed on the same host only, pages up to 6 M characters.
 
 **POST /api/product** `{ url }` -> catalog item (with fit + sizeChart), or `{ error, code }`: 400 bad_input,
 404 not_found, 422 unsupported, 429 rate_limited (30/min per IP, `Retry-After`), 500 internal, 502 blocked
@@ -664,20 +685,35 @@ hashed user in a per-day HyperLogLog (a linked account is hashed too: `acct:` + 
 measurements, sizes, photos, emails or conversation text. Listing, test cases and submission steps: docs/plugin-kit/;
 launch plan and drafts: docs/launch-kit.md. Data handling is public in web/public/privacy.html: change it in the same
 commit as any change to what the plugin or site keeps.
-- `recommend_size` { product (ID, link or catalog name), color?, units? imperial|metric, height (in or cm), weight (lb
-  or kg), chest?, waist?, hips?, inseam?, fit? close|regular|relaxed, size? (one they're considering), ownGarment?
-  { chestFlat, length, hipsFlat, inseam } } -> text for the model (advice, fit card lines, buy link) + structuredContent
+- Products (every tool that takes one; catalog.ts resolveProduct): a link on a brand host (hosts.ts: Banana Republic,
+  Gap, Old Navy, Athleta, Brandy Melville, Quince, Nike) or a brand id (`br:811426`) goes through the website's
+  importProduct (same allowlist and fetch rules; its 422 = not covered, its 404 / 502 messages as they are); any other
+  host is never fetched. Then UNIQLO IDs, links and catalog names as before. The catalog by name stays UNIQLO men's.
+- `recommend_size` { product (ID, link or catalog name), color?, units? imperial|metric, sizing? men|women, height (in
+  or cm), weight (lb or kg), chest?, bust? (= chest), waist?, hips?, inseam?, fit? close|regular|relaxed, size? (one
+  they're considering), ownGarment? { chestFlat, length, hipsFlat, inseam } } -> text for the model (advice, fit card
+  lines, buy link) + structuredContent
   `{ kind: "size", product: ProductCard, size, sizeLabel, asked, askedLabel, askedSummary, pick, text, summary, compare,
-  borderline, card, estimated, units, buyUrl, reports, reportText, reportsOn, tryOn: { available, message? } }`. `size` is
+  borderline, card, estimated, units, sizing, buyUrl, reports, reportText, reportsOn, tryOn: { available, message? } }`.
+  `size` is
   always the size to buy; a different size they asked about is `asked` (card: recommended first, then the asked one). Same code as the website (parity test over
-  every catalog item). Names: an exact catalog name wins; else a unique close match; else "Which one: ..." with IDs. A
-  pasted link's `colorDisplayCode` is the colour unless `color` says otherwise. `reports` = buyer tallies for the sizes
+  every catalog item and the saved brand pages, men's and women's sizing: api/mcp.brands.test.ts). `sizing` = the
+  shopper's choice (Profile `sizing`: women's ANSUR estimates, "Bust", "your bust is estimated", "Bust room"); omitted =
+  the item's line (`gender` women = women's, else men's), and a women's piece sized from estimates says it was sized
+  as women's and how to ask for men's. One-size garment-only pieces (Brandy Melville) are judged on the garment, with
+  no second size on the card. No chart = no size (noChartText), never a guess. Names: an exact catalog name wins; else a unique close match; else "Which one: ..." with IDs. A
+  pasted link's colour (linkColorCode: UNIQLO `colorDisplayCode`, a Gap Inc. `pid` of 9+ digits, Quince's `color`) is
+  the colour unless `color` says otherwise. Buy line: "Buy at <brand>: <url>". `reports` = buyer tallies for the sizes
   on the card that have >= 5 (`reportText`: "Shoppers who bought the S: 3 of 5 say it fits; 2 say it runs small (chest).").
-- `size_chart` { product?, kind? top|bottom, size?, chest?, waist?, hips?, units? } -> UNIQLO's chart without the
-  shopper's body: `{ kind: "chart", product: ProductCard|null, fitLabel ("UNIQLO calls it a slim fit"), general,
+- `size_chart` { product?, kind? top|bottom, size?, chest?, bust?, waist?, hips?, units? } -> the brand's chart without
+  the shopper's body: `{ kind: "chart", product: ProductCard|null, fitLabel ("UNIQLO calls it a slim fit"; null for
+  other brands), general,
   charts: [{ title, columns, rows: [{ size, label, cells }], cut: { ease, roomText }|null, match: { size, label, fits,
   text }|null }], askedSize, reportTexts, note }`. Columns: tops Chest (body), Chest (garment), Length, Sleeve,
-  Shoulders; pants Waist (body), Hips (garment), Inseam, Thigh, Rise (empty columns dropped). `cut` = median over sizes of
+  Shoulders; pants Waist (body), Waist (garment), Hips (garment), Inseam, Thigh, Rise (empty columns dropped). A women's
+  item: tops Bust (body), Natural waist (body), Hips (body), Bust (garment), ...; pants Natural waist (body), Hips (body),
+  .... A garment-only one size: "fits the one size (S), going by the garment's own measurements" or "is more than the
+  one size fits". No chart: "<brand>'s page gives no size chart FitRoom can read". `cut` = median over sizes of
   garment chest (pants: hips) minus the size's largest body measurement, read with easeOfRoom. `match` = recommend() on
   just the given chest (tops) / waist (pants). Without a product: every catalog item of that slot voted per size (the
   most common body range), pants as two charts (letter sizes, inch sizes). For "true to size / runs small / size up /
@@ -686,13 +722,15 @@ commit as any change to what the plugin or site keeps.
   `{ kind: "catalog", items: [ProductCard + colors[]] }`.
 - Not covered (catalog.ts notCoveredMessage, on recommend_size / size_chart names and find_clothes queries): jackets,
   coats, puffers, parkas, hoodies, cardigans, vests, shorts, button-up shirts, polos, swimwear, underwear, accessories
-  (uniqlo.ts unsupportedGarmentText + a few words), and women's / kids' items -> "FitRoom sizes UNIQLO men's T-shirts,
-  sweaters, sweatshirts and pants... so don't guess a size". The model made up a puffer size before this.
+  (uniqlo.ts unsupportedGarmentText + a few words, tanks), and kids' items -> "FitRoom sizes men's and women's
+  T-shirts, sweaters, sweatshirts and pants... so don't guess a size". The model made up a puffer size before this.
+  A women's item by name (not in the catalog) gets "paste the product link ... with women's sizing", not a refusal.
 - `try_on` { photo: { download_url, file_id?, ... } (`openai/fileParams`), top?: { product, color? }, bottom?: {...} } ->
   `{ kind: "tryon", status: ok|partial|limit|unavailable|photo|busy|error, message, items, remaining, resetsAt }`, the
   image in `_meta["fitroom/photo"]` (data URI). Top first, then bottoms on that result (FASHN tryon-v1.6, mode quality
   while the time left covers 20 s for every pass still to run, else balanced (same 1 credit; fashnMode),
-  jpeg, conservative moderation, garment-only goods_* shot fetched by the server, else the catalogue photo); a failed
+  jpeg, conservative moderation, garment-only goods_* shot fetched by the server, else the catalogue photo, which for
+  other brands is the colour's photo on the brand's own image host); a failed
   second pass keeps the first (partial, counted). Budget 48 s. Photo links: https only, no IP literals or internal
   names, each redirect checked, <= 10 MB, JPEG/PNG/WebP sniffed. Quota: per hashed `openai/subject` (then
   `openai/session`, then IP), per calendar month (UTC); taken before the run, given back when nothing was made; the
@@ -706,10 +744,13 @@ commit as any change to what the plugin or site keeps.
   `fr:fit:<productId>` fields "<size>|<verdict>[|<where>]" (2 years) and one report per person per product
   (`fr:fitby:<productId>:<hashed user>`, 180 days; a second is `duplicate`). Only when the user says how an item they
   bought fits; never prompted by the model.
-- ProductCard `{ id, name, price, salePrice, slot, shape, fit, color: { code, name, hex }, image, url (colour link,
-  AFFILIATE_URL_TEMPLATE applied), sizes }`.
-- Widget `ui://fitroom/fitting-room-v2.html` (v2: chart view, recommended size as headline), `text/html;profile=mcp-app` (MCP Apps), tools point at it with
-  `_meta.ui.resourceUri` and `openai/outputTemplate`; CSP resourceDomains image.uniqlo.com + Google Fonts, no
+- ProductCard `{ id, name, brand ("UNIQLO" or the item's brand), price, salePrice, slot, shape, fit, color: { code,
+  name, hex }, image, url (colour link: UNIQLO's with AFFILIATE_URL_TEMPLATE applied; other brands' via brandColorUrl,
+  never wrapped), sizes }`.
+- Widget `ui://fitroom/fitting-room-v3.html` (v2: chart view, recommended size as headline; v3, 2026-12-06: the brand's
+  name on every link and label, its photo hosts in the CSP), `text/html;profile=mcp-app` (MCP Apps), tools point at it with
+  `_meta.ui.resourceUri` and `openai/outputTemplate`; CSP resourceDomains image.uniqlo.com + BRAND_IMAGE_ORIGINS (hosts.ts:
+  the Gap Inc. sites, cdn.shopify.com and the Shopify stores, the JSON-LD stores' image hosts) + Google Fonts, no
   connectDomains, no `ui.domain`. Talks MCP Apps postMessage (ui/initialize, tool-input/result, size-changed, open-link,
   message, tools/call), falls back to `window.openai` (toolOutput, toolResponseMetadata, openExternal,
   sendFollowUpMessage, callTool, uploadFile for the in-card "Try it on with your photo" in ChatGPT). The try-on block
@@ -718,7 +759,8 @@ commit as any change to what the plugin or site keeps.
   textContent only. Change the widget's behaviour incompatibly = bump the URI (hosts cache it).
 
 **Share link / saved outfits** (web/src/outfit/): `/?top=<ID>.<colour code>[.<size>]&bottom=...&scene=studio|city|night`,
-e.g. `?top=E453754-000.67.S&bottom=E475598-000.09` (other brands: `?top=br:811426.811427002.M`, `brandy:imogen-top.navy-blue`;
+e.g. `?top=E453754-000.67.S&bottom=E475598-000.09` (other brands: `?top=br:811426.811427002.M`, `brandy:imogen-top.navy-blue`,
+`quince:men_100-organic-cotton-crewneck-sweater.charcoal`; ids `[a-z]{2,8}:[A-Za-z0-9_-]{1,200}`;
 their items load from productUrlForId); the size only when hand-picked (the recipient gets their own). Never
 photos or measurements. On load (after the catalog) items outside catalog.json are fetched via /api/product, unknown
 colours fall back to the item's first, unknown sizes are dropped, and the params are stripped from the URL. Saved
@@ -757,7 +799,7 @@ Women's sizing (M2, 2026-12-06): Profile `sizing: "men" | "women"` (localStorage
 Measurements), carried to sizing as SizingBody.sizing. Women's blanks come from regressions fitted on ANSUR II's 1,986
 women (profile.ts ESTIMATE.women; residual SD chest 4.3, waist 4.9, hips 3.0, inseam 2.3 cm), and the borderline rule
 uses those SDs (`estimateSd`). The UI says Bust (fullest part) and Waist (narrowest part), the fit card "Bust room" and
-"±4 cm". The sizing follows the person, not the item: a man may pick a women's tee and the other way round.
+"±4 cm", the borderline advice "your bust is estimated" (the plugin the same, its size chart "Natural waist"). The sizing follows the person, not the item: a man may pick a women's tee and the other way round.
 Garment-only sizes (Brandy Melville: one size measured on the garment, no body chart): the largest body a size fits is
 `garmentFitsUpTo` = garment x (1 + give) when the description says it stretches (chest/waist 20%, hips 12%), a knit
 (jersey, rib, cashmere) x (1 + 12% chest, 10% waist, 8% hips), a woven garment minus the room a body needs (chest 6,

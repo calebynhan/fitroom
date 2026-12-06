@@ -240,6 +240,8 @@
 
   function money(n) { return '$' + Number(n).toFixed(2); }
 
+  function brandOf(p) { return (p && p.brand) || 'UNIQLO'; }
+
   function priceLine(p) {
     if (p.salePrice != null && p.salePrice < p.price) {
       return h('span', { class: 'price' }, [h('span', { class: 'sale', text: money(p.salePrice) }), ' ', h('s', { text: money(p.price) })]);
@@ -254,7 +256,7 @@
         h('h1', { text: p.name }),
         h('p', { class: 'muted', style: 'margin:4px 0 0' }, [p.color.name + ' · ', priceLine(p)]),
         h('p', { class: 'small muted', style: 'margin:4px 0 0' }, [
-          h('a', { href: p.url, onclick: function (e) { e.preventDefault(); openLink(p.url); }, text: 'View at UNIQLO' })
+          h('a', { href: p.url, onclick: function (e) { e.preventDefault(); openLink(p.url); }, text: 'View at ' + brandOf(p) })
         ])
       ])
     ]);
@@ -330,7 +332,7 @@
       );
     }
     parts.push(h('div', { class: 'actions' }, [
-      h('button', { onclick: function () { openLink(r.buyUrl || p.url); } }, [r.size ? 'Buy the ' + r.sizeLabel + ' at UNIQLO' : 'Open at UNIQLO'])
+      h('button', { onclick: function () { openLink(r.buyUrl || p.url); } }, [r.size ? 'Buy the ' + r.sizeLabel + ' at ' + brandOf(p) : 'Open at ' + brandOf(p)])
     ]));
     parts.push(tryOnBlock(r));
     if (r.size && r.reportsOn) parts.push(h('p', { class: 'small muted', style: 'margin-top:16px', text: 'Bought it? Tell ChatGPT how it fits, and FitRoom passes it on (anonymously) to the next shopper.' }));
@@ -345,7 +347,7 @@
       var matchSize = c.match ? c.match.size : null;
       var asked = (r.askedSize || '').toLowerCase().replace(/["\s]|inch(es)?$/g, '');
       parts.push(
-        h('p', { class: 'eyebrow', style: 'margin-top:16px', text: r.product ? 'UNIQLO size chart' : c.title }),
+        h('p', { class: 'eyebrow', style: 'margin-top:16px', text: r.product ? brandOf(r.product) + ' size chart' : c.title }),
         c.match ? h('p', { class: 'advice', text: c.match.text }) : null,
         h('div', { class: 'scroll' }, [h('table', { class: 'chart' }, [
           h('thead', {}, [h('tr', {}, [h('th', { scope: 'col', text: 'Size' })].concat(c.columns.map(function (col) { return h('th', { scope: 'col', text: col }); })))]),
@@ -359,7 +361,7 @@
     });
     (r.reportTexts || []).forEach(function (t) { parts.push(h('p', { class: 'note', text: t })); });
     parts.push(h('p', { class: 'small muted', style: 'margin-top:16px', text: 'For your own size and how it fits you, tell ChatGPT your height and weight.' }));
-    if (r.product) parts.push(h('div', { class: 'actions' }, [h('button', { class: 'secondary', onclick: function () { openLink(r.product.url); } }, ['Open at UNIQLO'])]));
+    if (r.product) parts.push(h('div', { class: 'actions' }, [h('button', { class: 'secondary', onclick: function () { openLink(r.product.url); } }, ['Open at ' + brandOf(r.product)])]));
     return parts;
   }
 
@@ -374,8 +376,8 @@
           return h('span', { class: 'swatch', title: c.name, style: 'background:' + (/^#[0-9a-f]{3,8}$/i.test(c.hex) ? c.hex : '#ccc') });
         })),
         h('div', { class: 'actions' }, [
-          h('button', { onclick: function () { sendMessage('What size should I get in the UNIQLO ' + p.name + ' (' + p.id + ', ' + p.color.name + ')?').catch(function () {}); } }, ['Find my size']),
-          h('button', { class: 'secondary', onclick: function () { openLink(p.url); } }, ['UNIQLO'])
+          h('button', { onclick: function () { sendMessage('What size should I get in the ' + brandOf(p) + ' ' + p.name + ' (' + p.id + ', ' + p.color.name + ')?').catch(function () {}); } }, ['Find my size']),
+          h('button', { class: 'secondary', onclick: function () { openLink(p.url); } }, [brandOf(p)])
         ])
       ]);
     }))];
@@ -387,7 +389,7 @@
     if (r.status === 'ok' || r.status === 'partial') {
       if (photo) parts.push(h('img', { class: 'photo', src: photo, alt: 'Your photo wearing ' + r.items.map(function (i) { return i.name; }).join(' and ') }));
       else parts.push(h('p', { class: 'error', text: 'The photo was made but this window couldn’t show it. Ask again to see it.' }));
-      parts.push(h('p', { class: 'small muted', style: 'margin:8px 0 0', text: 'Shows the clothes as UNIQLO photographed them, not in your size. Ask for your size to see how it will fit.' }));
+      parts.push(h('p', { class: 'small muted', style: 'margin:8px 0 0', text: 'Shows the clothes as photographed, not in your size. Ask for your size to see how it will fit.' }));
       if (r.message) parts.push(h('p', { class: 'note', text: r.message }));
       parts.push(h('div', { class: 'actions' }, r.items.map(function (p) {
         return h('button', { class: 'secondary', onclick: function () { openLink(p.url); } }, [p.name]);
@@ -402,7 +404,7 @@
 
   function viewLoading() {
     var i = state.input || {};
-    var label = i.photo ? 'Dressing your photo… about 20 seconds' : i.height || i.chest || i.waist || i.kind || i.size ? 'Checking UNIQLO’s size chart…' : 'Finding clothes…';
+    var label = i.photo ? 'Dressing your photo… about 20 seconds' : i.height || i.chest || i.waist || i.kind || i.size ? 'Checking the size chart…' : 'Finding clothes…';
     return [h('p', { class: 'muted', text: state.cancelled ? 'Cancelled.' : label }), h('div', { class: 'pulse' }), h('div', { class: 'pulse', style: 'width:60%' })];
   }
 

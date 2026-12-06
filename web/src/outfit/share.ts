@@ -3,7 +3,7 @@ import type { SceneId } from '../look/scenes';
 
 export type SharedOutfit = { outfit: Partial<Record<Slot, Selection>>; scene?: SceneId };
 
-const ID = /^(E\d{6}-\d{3}|[a-z]{2,8}:[a-z0-9-]{1,80})$/;
+const ID = /^(E\d{6}-\d{3}|[a-z]{2,8}:[A-Za-z0-9_-]{1,200})$/;
 const CODE = /^[A-Za-z0-9-]{1,40}$/;
 const SIZE = /^[A-Za-z0-9./ -]{1,16}$/;
 const SCENES: readonly string[] = ['studio', 'city', 'night'];
@@ -14,7 +14,7 @@ function encodeSelection(s: Selection): string {
 
 export function decodeSelection(value: string | null): Selection | null {
   if (!value) return null;
-  const m = value.trim().match(/^(E\d{6}-\d{3}|[a-z]{2,8}:[a-z0-9-]{1,80})\.([A-Za-z0-9-]{1,40})(?:\.(.{1,16}))?$/);
+  const m = value.trim().match(/^(E\d{6}-\d{3}|[a-z]{2,8}:[A-Za-z0-9_-]{1,200})\.([A-Za-z0-9-]{1,40})(?:\.(.{1,16}))?$/);
   if (!m || !ID.test(m[1]) || !CODE.test(m[2]) || (m[3] !== undefined && !SIZE.test(m[3]))) return null;
   return { itemId: m[1], colorCode: m[2], ...(m[3] ? { size: m[3] } : {}) };
 }

@@ -36,6 +36,8 @@ describe('share links', () => {
     expect(decodeSelection('evil.example:x.67')).toBeNull();
     expect(decodeSelection('br:811426.811426012.M')).toEqual({ itemId: 'br:811426', colorCode: '811426012', size: 'M' });
     expect(decodeSelection('brandy:imogen-top.dark-navy-blue.XS/S')).toEqual({ itemId: 'brandy:imogen-top', colorCode: 'dark-navy-blue', size: 'XS/S' });
+    expect(decodeSelection('nike:t_acg-short-sleeve-t-shirt-7HdJMp_DC5356-010.black.M')).toEqual({ itemId: 'nike:t_acg-short-sleeve-t-shirt-7HdJMp_DC5356-010', colorCode: 'black', size: 'M' });
+    expect(decodeSelection('quince:men_a/b.black')).toBeNull();
     expect(parseOutfitQuery('?bottom=E475598-000.09&scene=moon')).toEqual({ outfit: { bottom: { itemId: 'E475598-000', colorCode: '09' } } });
   });
 });
