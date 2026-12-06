@@ -1160,7 +1160,8 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); then the
                                    # rack journey (e2e/lib/rack.mjs; a second vite with VITE_RACK=1 and a mocked own server,
                                    # runs <device>-rack-NN-...; `--journeys shopper|rack`): choose a brand, add three
-                                   # pieces, try on, results one by one in rack order, open a piece, keep one, out of
+                                   # pieces, try on, results one by one in rack order, open a piece (its caption names
+                                   # what the locks set: "Hem, sleeves and width at M", as today's flow), keep one, out of
                                    # try-ons (billing mocked, e2e/lib/billing-mock.mjs: 8 free, "Uses 3 of your 8 free
                                    # try-ons", one charge a piece and none given back, then a refused charge (its 402 the
                                    # one expected failed request) stops the line: "No try-ons left", "20 for $4.99", no

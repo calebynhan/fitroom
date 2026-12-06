@@ -26,7 +26,8 @@ failed, 2 = it couldn't run. The last lines give the rack's progress and name th
 ### The rack journey and its gates
 
 The rack (docs/design/rack/) is checked by e2e/lib/rack.mjs against a second vite with `VITE_RACK=1` and a mocked own
-try-on server: choose a brand, add three pieces, try them on, the results arrive one by one, open a piece, keep one,
+try-on server: choose a brand, add three pieces, try them on, the results arrive one by one, open a piece (its caption
+must name what the locks set, "Hem, sleeves and width at M" on the mock), keep one,
 and run out of try-ons. Billing is mocked in every rack context (e2e/lib/billing-mock.mjs: signed in, 8 free, a pack of
 20 for $4.99).
 Each step is a row in `report.json` (`steps[].status`: pass, fail or pending) and the numbers are in `devices[].rack`

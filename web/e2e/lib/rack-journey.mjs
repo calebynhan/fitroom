@@ -22,4 +22,5 @@ export const RACK_GATES = {
   firstResultS: 10,
   arrivalGapShare: 0.5,
   maxPassesAtOnce: 1,
+  pieceCaption: { mock: /^Hem, sleeves and width at \S+$/, server: / at \S+$/ },
 };

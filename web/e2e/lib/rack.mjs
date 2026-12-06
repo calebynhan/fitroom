@@ -173,6 +173,12 @@ const STEPS = {
     await (await need(page.getByRole('button', { name: `Open ${RACK_JOURNEY.pieces[0]}`, exact: true }), `"Open ${RACK_JOURNEY.pieces[0]}"`)).click();
     await view(page, 'piece');
     await need(page.getByRole('radio', { name: /, your size$/ }), 'a size button "<size>, your size"');
+    const want = j.mocked ? RACK_GATES.pieceCaption.mock : RACK_GATES.pieceCaption.server;
+    const caption = page.locator(`${APP} .rk-piece .rk-caption`).first();
+    await caption.filter({ hasText: want }).waitFor({ timeout: 10000 }).catch(() => {});
+    const said = (await caption.count()) ? (await caption.innerText()).replace(/\s+/g, ' ').trim() : '';
+    if (!want.test(said)) throw new Error(`the piece's caption reads "${said}", expected ${want}: it should name what the locks set, as today's flow does`);
+    j.rack.pieceCaption = said;
     j.axe.push(await runAxe(page, 'rack piece'));
     return measure(page, j, 'piece');
   },

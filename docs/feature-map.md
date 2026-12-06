@@ -577,7 +577,8 @@ caveats of today's page are hidden with our own server (`METERED` false), there 
 
 **Checked:** [verify] the rack journey on three devices (`<device>-rack-NN-*.png`): stores, a store's grid with three
 pieces added, You, the first result (9 taps, ~3 s mocked), all three in rack order one pass apart and never two at
-once, open a piece, keep it, the kept list; words and a way forward on every screen (web/e2e/lib/rack-journey.mjs
+once, open a piece (its caption "Hem, sleeves and width at M": what the locks set, as in today's flow; the
+shoulder lock's width counts too, `RACK_GATES.pieceCaption`), keep it, the kept list; words and a way forward on every screen (web/e2e/lib/rack-journey.mjs
 `RACK_REQUIRED`: all eight steps; billing mocked: "Uses 3 of your 8 free try-ons", three charges, none given back,
 then "out of try-ons": a Wear with refused, the line stopped, "No try-ons left" in view, "20 for $4.99", no "Didn't
 work", the dialog closed). [verify --server] the same on Pixel 7 against tryon-server/server.py `--fake --no-cache` (a real

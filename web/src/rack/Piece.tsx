@@ -81,8 +81,9 @@ export function useEntryShot(look: Look, entry: Entry): { image: string | null; 
   const moved = at && at !== 'pending' && 'image' in at ? at : null;
   const image = moved?.image ?? shown?.image ?? null;
   let caption = '';
-  if (moved && topSize && (moved.hem || moved.sleeves || moved.widthCm !== null)) {
-    caption = `${cap(lockedParts({ hem: moved.hem, sleeves: moved.sleeves, width: moved.widthCm !== null }))} at ${formatSize(topSize)}`;
+  const width = moved !== null && (moved.widthCm !== null || moved.shoulderCm !== null);
+  if (moved && topSize && (moved.hem || moved.sleeves || width)) {
+    caption = `${cap(lockedParts({ hem: moved.hem, sleeves: moved.sleeves, width }))} at ${formatSize(topSize)}`;
   } else if (shown?.hemline) caption = cap(hemlineCaption(shown.hemline, formatSize));
   return { image, caption };
 }
