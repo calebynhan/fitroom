@@ -58,13 +58,13 @@ server, so don't post it. Photos go through gradio's relay to Kaggle's machine.
 ## Other models (`--model`)
 
 The same `/try_on` endpoint can run another model, chosen when the server starts (research for roadmap M5: a model
-that draws knit, rib, waffle and denim, which 576x864 can't; results in docs/accuracy-research.md, N13):
+that draws knit, rib, waffle and denim, which 576x864 can't; results in docs/accuracy-research.md, N14):
 
 | `--model` | Model | Licence | Output | GPU memory |
 |---|---|---|---|---|
-| `fashn` (default) | FASHN VTON v1.5 | Apache-2.0 | 576x864 (`--size 864x1296` runs it larger, untrained there) | see N13 |
-| `flux2-klein` | FLUX.2 [klein] 4B, a general image editor told what to change | Apache-2.0 | 832x1248 | see N13 |
-| `qwen-edit` | Qwen-Image-Edit-2511, quantised to 4-bit on load (bitsandbytes) | Apache-2.0 | 832x1248 | see N13 |
+| `fashn` (default) | FASHN VTON v1.5 | Apache-2.0 | 576x864 (`--size 864x1296` runs it larger, untrained there) | 3.0 GB peak (5.1 reserved); 4.1 (7.2) at 864x1296 |
+| `flux2-klein` | FLUX.2 [klein] 4B, a general image editor told what to change | Apache-2.0 | 832x1248 | 9.8 GB peak (11.3 reserved) |
+| `qwen-edit` | Qwen-Image-Edit-2511, quantised to 4-bit on load (bitsandbytes) | Apache-2.0 | 832x1248 | ~17 GB of 4-bit weights alone (not run: N14) |
 
 `flux2-klein` and `qwen-edit` take their own steps and guidance (`--steps`, `--guidance`; defaults 4 / 1.0 and 40 /
 true CFG 4.0) and ignore the request's (those are FASHN's); `qwen-edit --lora <repo>:<file>` loads a LoRA (a

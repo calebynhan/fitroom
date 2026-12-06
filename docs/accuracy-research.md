@@ -360,6 +360,7 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
 | A 2D hem lock can show each size from one pass | Residual 0.5-1.3 cm (tee), 0.1-0.4 cm (sweater), no visible seam | On for shoppers (N2) |
 | Short sleeves can be calibrated and locked like the hem | 31 arms: typical error 1.7 cm; lock within 0.8 cm of target XS-XL | On for shoppers (G3, N2) |
 | A size up can be shown wider from the same pass | Physics + 47 UNIQLO photos: KAPPA_W 0.90 (0.77-1.21); absolute 2.7 cm a side, so only size-to-size moves; drawn photo: sides within 0.22 cm of plan, chest ratio 1.27 | Width lock on for shoppers where sides can be seen (W1) |
+| An open model on our GPU draws knit and denim at a higher resolution | Klein 4B: yes (rib 3x the detail on its grid, fine rib 6x, jeans 5x, waffle 1.2-1.4x) but changes neckline and colour; FASHN at 864x1296: body and fit change; Qwen 20B: not run (memory) | Keep FASHN v1.5; klein gated (N14) |
 
 ## Next steps, by value
 
@@ -437,9 +438,9 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
 - **N4. Real fit outcomes.** The plugin's `report_fit` tallies (and returns, if UNIQLO's reviews can be read from a
   home connection: height, weight, size bought, "true to size") are the only ground truth for "the size that fits".
   Gate: S2's rule and the borderline label checked against >= 200 reports.
-- **N5. A higher-resolution or size-aware engine.** FASHN API tryon-v1.6 (864x1296) for texture; for size, a
-  mask-conditioned inpainting try-on would take the predicted outline directly (SiCo-style), which FASHN v1.5's Space
-  can't.
+- **N5. A higher-resolution or size-aware engine.** FASHN API tryon-v1.6 (864x1296) for texture (open models on our
+  own GPU: N14); for size, a mask-conditioned inpainting try-on would take the predicted outline directly
+  (SiCo-style), which FASHN v1.5's Space can't.
 
 - **N7. Say what the pose hides before the try-on (2026-12-06, shipped).** The locks' skips (`hidden`, `hands`,
   `turned`, a seated photo) were only known after the GPU pass. web/src/photos/poseCheck.ts reads the same conditions
@@ -547,6 +548,73 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   - *Not fixed*: the phone in the mirror photo is painted out (the hand holds nothing) and no tip says so; the model
     drew a necklace on a bare neck and left the sweater's flecks in the tee; the tucked shirt's belt is gone under the
     trousers pass; short tees over dark trousers stay short (I1).
+- **N14. A higher-resolution open model on our own GPU (2026-12-06; roadmap M5, resolution).** FASHN v1.5 draws at
+  576x864, below what rib, waffle and denim need (Image stage, "Texture"). The question: can an open model, with a
+  licence that allows a paid product, public weights and room on a 24 GB card, replace it behind the same `/try_on`?
+  tryon-server/server.py now takes `--model fashn|flux2-klein|qwen-edit` and `--size`, and answers `/stats` (seconds
+  and GPU memory of the last pass), so the app runs any of them unchanged (`VITE_TRYON_URL`).
+  - *Licences* (model cards and repos, 2026-12-06). Allowed: FASHN VTON v1.5 (Apache-2.0), FLUX.2 [klein] 4B
+    (Apache-2.0, a general image editor that takes reference images), Qwen-Image-Edit-2511 (Apache-2.0, 20B, with
+    lightx2v's Apache-2.0 Lightning LoRA). Unclear: Leffa (MIT code and weights, trained on non-commercial datasets,
+    with CMU OpenPose and OOTDiffusion's parsers). Non-commercial, by their own licence or their base model's: CatVTON,
+    IDM-VTON, OOTDiffusion, FitDiT, StableVITON, FastFit, catvton-flux and Any2AnyTryon (FLUX.1 dev), OmniTry (FLUX.1
+    Kontext dev), FLUX.2 [klein] 9B, Voost. Paid try-ons are built (Paid try-ons in CLAUDE.md), so only the first three
+    were run.
+  - *Method* (research/accuracy/texture/): drawn flat-lays, no product or real person (stand_ins.py: a navy rib sweater
+    at a 10 px and a 5 px period, an olive waffle tee at 20 px and 9 px cells, indigo baggy jeans with twill, slub,
+    fading and seams), the standing fixture at its own 832x1248 and Lanczos-doubled (a larger prepared photo: doubling
+    adds no detail, so its photo-scale scores fall while the model's grid holds), the app's own pass (texturePass.ts:
+    landmarks, garment framing, dressPass, the composite) against the server, one pass each, seed 42. Scores are the
+    eval's (metrics.ts): fine detail (mean |luma - 3x3 mean| where the try-on changed the photo) on the model's own
+    output against the crop it was given, both 832 px wide, and on the finished photo at 576 px wide (what a phone
+    shows); identity drift (mean change above the garment, flagged at 6); colour dE to the drawn fabric. AWS g5.xlarge
+    (A10G, 22 GB usable), shared with another session's FASHN server (4.2-5.5 GB).
+
+    | Standing fixture, 832x1248 | FASHN v1.5, 576x864 (shipped) | FASHN v1.5 at 864x1296 (untrained size) | FLUX.2 [klein] 4B, 832x1232 |
+    |---|---|---|---|
+    | Detail, model's grid: rib / fine rib / waffle / fine waffle / jeans | 1.97 / 1.29 / 2.91 / 5.01 / 0.79 | 2.64 / 1.10 / 2.13 / 4.71 / 0.73 | 6.38 / 7.48 / 4.15 / 5.86 / 4.29 |
+    | Detail, finished photo at 576 wide, same order | 4.29 / 1.96 / 6.18 / 8.22 / 2.16 | 4.82 / 1.95 / 5.11 / 6.66 / 2.27 | 5.25 / 4.14 / 4.75 / 6.02 / 4.28 |
+    | Identity drift (tops / jeans) | 0.26 / 0.37 | 0.27 / 0.35 | 0.43 / 0.70 |
+    | Colour dE: rib / waffle / jeans | 10.1 / 0.5 / 12.8 | 10.3 / 7.4 / 22.1 | 7.1 / 5.5 / 8.7 |
+    | Seconds a pass (server) | 21 | 64-71 (98 beside another job) | 10.3 |
+    | GPU memory, peak allocated / reserved | 3.0 / 5.1 GB | 4.1 / 7.2 GB | 9.8 / 11.3 GB |
+
+    The doubled photo reads the same on the model's grid (FASHN 1.79 / 1.12 / 2.67 / 4.37 / 0.74, klein 6.31 / 7.39 /
+    4.11 / 5.81 / 5.71). The score counts contrast at the finest scale, not whether it is the right texture (FASHN's
+    flat waffle grid scores high), so read it with the photos.
+  - *By eye.* FASHN at 576x864: the coarse rib as fine lines, the fine rib gone, the waffle as a flat printed grid, the
+    jeans smooth with no twill or fading. At 864x1296 (the network allows any multiple of 12; it was trained at
+    576x864): a crisper coarse rib, but the garment drawn skin-tight over a sculpted chest and thinner arms (against
+    "never slim or idealise"), a stray white mark on the waffle tee's chest in all 4 runs, the fine rib still gone, the
+    jeans darker (dE 22) and still smooth, at 3x the time. Klein: the knit has relief (rib channels, waffle cells with
+    depth) and the jeans have twill, fading, a fly and seams. But it edits rather than copies: the crew-neck sweater
+    became a V-neck in all 4 runs, the fine rib a waffle-like grid, the navy a mid blue, the olive drifted; it tints
+    the background bluish grey, which the composite takes in with the garment (a faint halo along the sleeves); the
+    face and hands are redrawn (the composite keeps the shopper's own above the garment). Neither drew the baggy cut.
+  - *Where the pixels go.* The app sends the part being dressed: on the fixture the top's crop is 513x769, and a
+    front photo is prepared at 1536 px tall (photos/prepare.ts), so about 630x950. FASHN's 576x864 fills that about
+    1:1; klein's 832x1232 is shrunk to 0.76x. Klein still wins at 576 wide on the rib (5.25 vs 4.29), the fine rib
+    (4.14 vs 1.96) and the jeans (4.28 vs 2.16), but most of its extra pixels only reach a shopper with a larger
+    prepared photo.
+  - *Qwen-Image-Edit-2511: not run.* Its 4-bit weights alone are about 17 GB (transformer 11.6, text encoder 5.1, the
+    sizes of a 4-bit copy on Hugging Face), before activations; the card had 16.5-18 GB free beside the other server,
+    which grows by about 2 GB during its own passes (FASHN's peak reserved here: 5.1 GB), and moving the parts in turn
+    to CPU memory needs about 12 GB of the 15 GB. Its text encoder reads the images, so its prompt can't be encoded
+    once at start as klein's is. `--model qwen-edit` (with `--lora` for Lightning, 8 steps) is ready for a card of its
+    own (an A10G alone, or 48 GB); at 20B it is about 5x klein's compute a step.
+  - *Decision.* No candidate replaces FASHN v1.5 today: 864x1296 changes the body and the fit, and klein, the one that
+    draws knit and denim (on its grid: rib 3x FASHN's detail, fine rib 6x, jeans 5x, waffle 1.2-1.4x; half the time,
+    10 GB, Apache-2.0), changes the neckline and the colour, which the product promises ("garment type and colour
+    right"). Klein is worth one more round, gated: colour dE within 2 of FASHN's after matching the drawn garment's
+    colour to the product's (the app knows the catalog hex and the changed region); neckline and cut right by eye on
+    real product photos of 6 catalog items (from a home connection; drawn stand-ins don't test copying a real
+    product); identity drift under 1 on 3 real people (the owner's photos, N13); the hem, sleeve and width locks on
+    its output; then a larger prepared front photo so its pixels arrive. If all pass, it runs on our own GPU only (`--model flux2-klein`), never on the free Space.
+    The paid route is unchanged: FASHN's API tryon-v1.6 at 864x1296 (N5).
+  - *Not covered*: real product photos (UNIQLO's host refuses cloud sessions), real people (one generated person), one
+    seed, lace and patterned tops, phones, the Space (all on our server). The photo-scale scores of the FASHN 864x1296
+    run came after a merge that changed the composite (main's compositor fixes): within 0.1 of the scores before it;
+    the model's-grid scores read the raw output and are unaffected.
 
 ## How to rerun
 
@@ -576,6 +644,10 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     # N12 (our server; cases.json lists the people, tees and sizes; photos stay out of the repo)
     VITE_TRYON_URL=<server> node research/accuracy/panel.mjs <cases.json> <dir>
     VITE_TRYON_URL=<server> node research/accuracy/twopass.mjs <two_cases.json> <dir> [id,id]
+    # N14 (our server, one model per start: `python -u server.py --model flux2-klein` or `--size 864x1296`; tryon-server/README.md)
+    python3 research/accuracy/texture/stand_ins.py web/e2e/fixtures/person-standing.png <dir>
+    VITE_TRYON_URL=<server> node research/accuracy/texture/run.mjs <dir>/cases.json <dir>/out <label>
+    node research/accuracy/texture/table.mjs <dir>/out <label> [label...] && python3 research/accuracy/texture/sheet.py <dir>/out <sheet.png> <label> [label...]
     # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
     node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
     node research/accuracy/twopass_rawpass.cjs <dir> beige_bottoms <dir>/appflow/beige_photo.img <dir>/appflow/beige_top.img <pants photo> bottoms
