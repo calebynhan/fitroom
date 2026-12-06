@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-06T22:06:59.282Z",
-  "commit": "4e14a0f",
+  "updatedAt": "2026-12-06T23:34:37.720Z",
+  "commit": "514014c",
   "metrics": {
     "tests.web.failed": 0,
-    "tests.web.passed": 375,
+    "tests.web.passed": 386,
     "tests.locks.failed": 0,
-    "tests.locks.passed": 56,
+    "tests.locks.passed": 59,
     "tests.root.failed": 0,
-    "tests.root.passed": 355,
+    "tests.root.passed": 404,
     "sizing.cases": 3400,
     "sizing.noAnswer": 0,
     "sizing.badCells": 0,
@@ -40,7 +40,7 @@
     "preset.spreadCm": 0,
     "capability.sizeUpRoomier": 0,
     "capability.sizeUpRoomier.drawn": 1.27,
-    "capability.sizeUpRoomier.standing": 0.27,
+    "capability.sizeUpRoomier.standing": 0.89,
     "capability.widthLock.standing": 0
   }
 }

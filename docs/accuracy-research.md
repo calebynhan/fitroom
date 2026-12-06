@@ -678,9 +678,11 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     try-on (no gated metric worse); no skin pixel changed (shoulder pass vs none, YCbCr skin box: 0 of 2,507 changed
     pixels at L). Photos with the width set at one size up: still **2 of 5** (me4 gains +0.8 cm at the shoulders; me5 has
     73 of the 76 rows it needs; me2's right arm has no landmarks; me3's curtain is the tee's colour).
-  - *Not shipped*: the gate was 3 of 5 photos at one size up and roomier clearly above 0.27; only the second holds.
-    Lowering the run share or bridging rows to pass me5 would be tuning on the panel itself. The lock stays as research
-    code (`panel.mjs --shoulders`).
+  - *Gate not met, shipped on the owner's call (2026-12-06)*: the gate was 3 of 5 photos at one size up and roomier
+    clearly above 0.27; only the second holds. Lowering the run share or bridging rows to pass me5 would be tuning on
+    the panel itself, so the thresholds are as measured. Shipped as tryon/shoulderLock.ts, applied last in lockTopHem;
+    the chart size counts as `same width` only once the sleeves were read (else a tucked photo's caption would claim a
+    width nothing checked). Tests: tryon/shoulderLock.test.ts (a drawn sleeve scene).
   - *Other ideas, not tried*: moving the torso's side under the arm changes nothing visible (the arm covers it), and
     over the arm would put fabric where a looser tee doesn't go; the hem's width below the hands is already the width
     lock's own rows (me4, standing). What would add photos: a garment/background edge for dark-on-dark (me3), and a

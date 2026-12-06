@@ -104,7 +104,7 @@ function widthFor(item: CatalogItem, size: string, input: PhotoEvalInput): TopWi
   const chestCm = item.sizeChart?.[size]?.garment?.chestCm;
   const anchorChestCm = chart ? item.sizeChart?.[chart]?.garment?.chestCm : undefined;
   if (!body || !chestCm || !anchorChestCm) return undefined;
-  return { body: { chestCm: body.chestCm, waistCm: body.waistCm, hipsCm: body.hipsCm }, garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular }, anchorChestCm };
+  return { body: { chestCm: body.chestCm, waistCm: body.waistCm, hipsCm: body.hipsCm }, garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular }, anchorChestCm, shoulderCm: item.sizeChart?.[size]?.garment?.shoulderCm, anchorShoulderCm: chart ? item.sizeChart?.[chart]?.garment?.shoulderCm : undefined };
 }
 
 async function shownAt(item: CatalogItem, size: string, input: PhotoEvalInput, person: Pixels, body: Body): Promise<ShownAt> {
