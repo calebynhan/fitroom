@@ -421,6 +421,9 @@ sleeves and width at size S". Not covered: the absolute width
 (only differences), KAPPA_W from catalogue photos with the body width assumed (N6: same-person photos in two sizes),
 arms hanging close to the body: on the eval's real standing try-on (2026-12-05) background shows beside the tee on
 ~3 cm of one side only (the other forearm drawn darker by the model ends the gap), under the 4 cm it needs, so `hidden`.
+A shoulder lock (the sleeve's outer edge moved by half the shoulder difference) lifted that photo's roomier from 0.27
+to 0.89 but set the width on no more of the panel's photos (2 of 5), so it is research only (docs/accuracy-research.md
+N17). Trousers are drawn to the shoe top at every size, 3-10 cm longer than the size; no lock without drawing ankles (N18).
 Hands (2026-12-02, a defect in the first hem lock): the band's columns are the garment's own run through the body's
 centre near the hem (`measureHem`), it fades out over 1% of the width (was 4%), and it stops 3.5 cm from each wrist
 landmark (`handLimits`). Before, any garment-coloured pixel in reach set the band: a few stray ones beside the arms
