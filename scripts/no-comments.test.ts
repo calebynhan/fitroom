@@ -79,6 +79,12 @@ describe('CSS', () => {
     expect(texts(src, 'css')).toEqual(['/* head */', '/* tail */']);
     expect(fixed(src, 'css')).toBe('a { content: "/* no */"; }\n');
   });
+
+  it('reads /* inside an unquoted url() as part of the address', () => {
+    const src = 'a { background: url(https://x.test/*.png); }\nb { color: red; } /* tail */\n';
+    expect(texts(src, 'css')).toEqual(['/* tail */']);
+    expect(fixed(src, 'css')).toBe('a { background: url(https://x.test/*.png); }\nb { color: red; }\n');
+  });
 });
 
 describe('HTML', () => {
@@ -152,6 +158,13 @@ describe('Python', () => {
     expect(out).toBe(
       ['#!/usr/bin/env python3', '# -*- coding: utf-8 -*-', 'import os  # noqa: F401', 'import sys  # noqa: F401', 'X = "# not a comment"', 'def f():', '    pass', 'def g():', '    return 1', ''].join('\n'),
     );
+  });
+
+  it('keeps two directives on one line, and a noqa code written without a space', () => {
+    const src = ['import a  # type: ignore  # noqa: F401', 'import b  # noqa:E402', 'import c  # noqa:E402  (reason)', ''].join('\n');
+    const found = pyFound(src);
+    expect(found.map((f) => f.text)).toEqual(['# noqa:E402  (reason)']);
+    expect(removeComments(src, found)).toBe(['import a  # type: ignore  # noqa: F401', 'import b  # noqa:E402', 'import c  # noqa:E402', ''].join('\n'));
   });
 
   it('counts columns in characters after non-ASCII text', () => {

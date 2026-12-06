@@ -10,6 +10,10 @@
   `npm run no-comments` lists them (`-- --fix` removes them); scripts/no-comments.test.ts fails `npm test` and
   `npm run eval` on any comment in a tracked or new file (fixtures/ and evidence/ excepted). How:
   scripts/no-comments/ (the TypeScript parser's comment ranges, Python's tokenize + ast, small scanners for the rest).
+  Directives it knows: `@ts-*`, `/// <reference>`, `eslint-disable/enable`, `@vite-ignore`, `#__PURE__`,
+  `@vitest-environment`; Python `type: ignore`, `noqa`, `pragma: no cover` (several on a line are kept); `shellcheck`.
+  Anything else (licence headers, `prettier-ignore`, `v8 ignore`, JSDoc types, `pylint`, `fmt: off`) counts as a comment
+  and `--fix` removes it: add the directive to scan.ts / python.py first.
 - **Before fixing a bug**, restate it in your own words (what the shopper sees, what should happen instead, where in
   the code), then check whether it has come up before: `git log` (`git log --oneline -- <file>`,
   `git log --oneline -S '<code>'`), past PRs (`gh pr list --state all --search '<words>'`), docs/quality-audit.md
@@ -256,7 +260,10 @@ removed from it by hand on 2026-11-10).
                           /products/<handle>.js; Brandy Melville), jsonld.ts (the fallback for allowlisted stores with no
                           adapter: the page's schema.org Product / ProductGroup JSON-LD; Quince, Nike), toCatalogItem.ts
                           (mapShape, fit words, colour hex),
-                          importProduct.ts (fetch: only allowlisted hosts, the URL rebuilt from the parsed id; caches)
+                          importProduct.ts (fetch: only allowlisted hosts, the URL rebuilt from the parsed id; every
+                          request (page, product JSON, size charts, swatches) follows redirects by hand, same host and
+                          https only, at most 4; bodies capped at 8 MB a page, 2 MB of JSON, 500 KB a swatch; cached
+                          per link, so a Gap Inc. colour link keeps its colour first)
       _lib/mcp/           the plugin: server.ts (tools, widget resource), catalog.ts, sizing.ts (body input -> advice),
                           tryOn.ts (FASHN API), quota.ts (free photos per ChatGPT user; the daily cap), store.ts
                           (Upstash or memory), metrics.ts (usage counts), fitReports.ts (did-it-fit tallies), accounts.ts
@@ -619,7 +626,10 @@ waist only. Garment chest minus the user's chest = real ease, if you want to dri
 "brandy:imogen-top"), colour codes the brand's ("811427002") or a slug of the name ("dark-navy-blue"). Gap Inc. charts are
 body ranges per size (`body`, + the page's one measured size's `lengthCm`); Brandy Melville's are one size with `garment`
 only, and `stretches: true` when the description says the garment stretches (sizing judges them on the garment: Size
-recommendation, "Garment-only sizes").
+recommendation, "Garment-only sizes"). Brandy writes a bust flat or all the way round without saying which
+(shopify.ts parseMeasurements): under 60 cm, or narrower than the garment is long, it is flat and doubled (Erica
+Sweatshirt: 28" length, 25" bust = 126 cm round; Athelia Top: 21" length, 32" bust = 82 cm round). Shopify photos reach
+the item only as https URLs.
 JSON-LD stores (api/_lib/brands/jsonld.ts; JSONLD_STORES in hosts.ts, each with the product paths it accepts and the
 image hosts it may name): ids are the path's segments joined by `_` ("quince:men_100-organic-cotton-crewneck-sweater",
 "nike:t_acg-short-sleeve-t-shirt-7HdJMp_DC5356-010"), rebuilt into the link only through the store's path pattern
@@ -632,7 +642,7 @@ inches by unitCode / unitText; chest under 60 cm or waist / hips under 45 cm rea
 such as "30X32" is a size name, not a chart. No chart = `sizeChart: null`, and every size answer says so ("FitRoom can't
 recommend a size: Quince's page gives no size chart it can read. Check the size guide on the product page.";
 catalogItem.ts noChartText). Same fetch rules as the other adapters: allowlisted hosts only, `Accept: text/html`, redirects
-followed on the same host only, pages up to 6 M characters.
+followed by hand on the same host and https only, pages up to 8 MB.
 
 **POST /api/product** `{ url }` -> catalog item (with fit + sizeChart), or `{ error, code }`: 400 bad_input,
 404 not_found, 422 unsupported, 429 rate_limited (30/min per IP, `Retry-After`), 500 internal, 502 blocked
@@ -881,6 +891,9 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Bare legs under a new skirt or shorts redrawn pale over the shopper's darker skin, their own ankles left below (a "sock" line) | the model repaints skin; the strict skin box stops at luma 40 and the same-place rule at a difference of 48 | the shopper's tone from the landmarks; their own skin kept near the limbs by hue, saturation and smoothness; invented skin recoloured (composite.ts ownSkin, limbMask, toneGains) |
 | Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
+| Brandy Melville oversized sweatshirt or sweater: "Runs small for you: one size, 63 cm round the bust" | a bust of 60 cm or more was read as all the way round; Brandy measures those flat too | flat when under 60 cm or narrower than the garment is long (brands/shopify.ts parseMeasurements) |
+| A Gap Inc. link to one colour opens in another (and "View on" links to it) | imports were cached per style, with the first requester's colour first | cached per link (brands/importProduct.ts cacheKey) |
+| ChatGPT plugin sized a women's UNIQLO item with men's estimates | M2 let women's items load everywhere; only names were checked for "women's" | the plugin sizes by `sizing` (men / women), and when the shopper doesn't say, by the item's line (mcp/sizing.ts sizingFor; refused for a while before the plugin had women's sizing) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
 | Banana Republic link: "That Banana Republic page has no product FitRoom can read." (curl reads it fine) | Gap Inc. answers a request that doesn't ask for HTML with a cookie and a 302 to itself; fetch follows it without the cookie and lands on /CookieFailure.do | ask for `text/html` and carry the cookies through same-host redirects (brands/importProduct.ts getPage) |
 | /uniqlo/ and /brand-img/ images 500 in `npm run dev` from a cloud session | vite's dev proxy doesn't use HTTPS_PROXY (Vercel's rewrites are unaffected) | in Playwright, `page.route` those paths and `route.fetch` the upstream (the browser goes through the proxy) |

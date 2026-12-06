@@ -53,7 +53,7 @@ export const COVERAGE =
 const LINK_HINT = `paste the product link (UNIQLO, ${brandList(OTHER_BRANDS)})`;
 const NOT_COVERED_EXTRA = /\bpuffers?\b|\bouterwear\b|(?<!button[- ]?)\bdown\b|\bswim\w*|\bunderwear\b|\bhats?\b|\bcaps?\b|\bshoes?\b|\bsneakers?\b|\bbags?\b|\bbras?\b|\bscarf|\bscarves\b|\bgloves?\b|\bbelts?\b/i;
 const BY_LINK =
-  /\b(button[- ]?(up|down)s?|oxfords?|flannels?|dress shirts?|linen shirts?|denim shirts?|blouses?|polos?|shorts|jorts|bermudas?|skirts?|skorts?|gowns?|tanks?|sleeveless|camis?(soles?)?)\b|\bdress(es)?\b(?! ?(pants|trousers|shoes))/i;
+  /\b(button[- ]?(up|down)s?|oxfords?|overshirts?|flannels?|dress shirts?|linen shirts?|denim shirts?|blouses?|polos?|shorts|jorts|bermudas?|skirts?|skorts?|gowns?|tanks?|sleeveless|camis?(soles?)?)\b|\bdress(es)?\b(?! ?(pants|trousers|shoes))/i;
 const KIDS = /\bgirls?\b|\bkids?\b|\bboys?\b|\bbab(y|ies)\b|\btoddlers?\b/i;
 const WOMENS = /\bwomen'?s?\b|\bwomens\b|\bladies\b/i;
 

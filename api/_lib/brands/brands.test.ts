@@ -48,6 +48,21 @@ describe('Shopify (Brandy Melville)', () => {
     expect(parseMeasurements('Measurements: 28" (71cm) waist (stretches)')?.stretches).toBe(true);
     expect(parseMeasurements('Fabrics: cotton')).toBeNull();
   });
+
+  it('a bust narrower than the garment is long was measured flat, however wide (an oversized sweatshirt)', () => {
+    expect(parseMeasurements('Measurements: 28" (70cm) length, 25" (63cm) bust')?.garment).toEqual({ lengthCm: 70, chestCm: 126 });
+    expect(parseMeasurements('Measurements: 25" (63cm) bust, 28" (70cm) length')?.garment).toEqual({ chestCm: 126, lengthCm: 70 });
+    expect(parseMeasurements('Measurements: 21" (53cm) length, 32" (82cm) bust')?.garment).toEqual({ lengthCm: 53, chestCm: 82 });
+  });
+
+  it('only https photos reach the item', () => {
+    const product = JSON.parse(fixture('brandy-imogen-top.json'));
+    product.featured_image = 'javascript:alert(1)';
+    product.images = ['http://example.test/a.jpg'];
+    for (const v of product.variants) v.featured_image = { src: 'data:text/html,x' };
+    const p = parseShopifyProduct(product, BRANDY)!;
+    expect(p.colors.map((c) => c.image)).toEqual([undefined, undefined, undefined]);
+  });
 });
 
 describe('Gap Inc. (Banana Republic)', () => {
