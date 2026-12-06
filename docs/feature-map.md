@@ -218,7 +218,10 @@ and its image proxies fail there (route `/brand-img/**` and `/uniqlo/**` in Play
 `page.route('**/api/product', …)`. 30 requests a minute per IP. Sizes follow "Size me as" (M2), not the item: a
 women's item with Men's sizing uses men's estimates. A one-size Brandy Melville piece says whether it fits ("One size
 (S), made to stretch: it fits you." / "Runs small for you: one size (XS/S), 72 cm round the bust (stretches to about
-80.5 cm); your bust is about 88 cm.").
+80.5 cm); your bust is about 88 cm."). A Brandy bust under 60 cm, or narrower than the garment is long, is
+read as measured flat (an oversized sweatshirt's 25" is 126 cm round). A Gap Inc. link to a colour opens in that
+colour, also when the style was loaded before in another. The server follows a brand's redirects only on the same
+host and reads at most 8 MB of a page. [unit] for these three (api/_lib/brands tests, 2026-12-06).
 
 **Checked:** [browser] a non-link, the blocked fallback, a mocked 422; 2026-12-06 with live links and our try-on server:
 Banana Republic Luxury-Touch T-Shirt (sized "Between S and M", tried on, 52 s), Brandy Melville Imogen Top (one size

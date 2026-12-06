@@ -5,7 +5,8 @@ import re
 import sys
 import tokenize
 
-DIRECTIVE = re.compile(r"^#\s*(type: ignore(\[[\w, -]+\])?|noqa(: [A-Z]+[0-9]+(, ?[A-Z]+[0-9]+)*)?|pragma: no cover)")
+ONE = r"(?:type: ignore(?:\[[\w, -]+\])?|noqa(?:: ?[A-Z]+[0-9]+(?:, ?[A-Z]+[0-9]+)*)?|pragma: no cover)"
+DIRECTIVE = re.compile(r"^#\s*(" + ONE + r"(?:\s+#\s*" + ONE + r")*)")
 CODING = re.compile(r"^#.*coding[:=]\s*[-\w.]+")
 
 

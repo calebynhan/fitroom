@@ -29,13 +29,20 @@ export function centerMedianHex(data: Uint8Array, width: number, height: number)
   return toHex(channels.map(median));
 }
 
+export function chipHex(bytes: Uint8Array): string | null {
+  try {
+    const img = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true });
+    return centerMedianHex(img.data, img.width, img.height);
+  } catch {
+    return null;
+  }
+}
+
 export async function sampleChipHex(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(CHIP_TIMEOUT_MS) });
     if (!res.ok) return null;
-    const buf = new Uint8Array(await res.arrayBuffer());
-    const img = jpeg.decode(buf, { useTArray: true, formatAsRGBA: true });
-    return centerMedianHex(img.data, img.width, img.height);
+    return chipHex(new Uint8Array(await res.arrayBuffer()));
   } catch {
     return null;
   }
