@@ -38,6 +38,16 @@ export function ownTopKeeper(body: Body): KeepBase {
   return async (before, width, height, box, baseWidth, baseHeight) => ownTopKeep(before, width, height, bodyInBox(body, box, baseWidth, baseHeight));
 }
 
+export const RESTORED_GAP = 24;
+
+export function dropRestored(kept: Float32Array, shown: Uint8ClampedArray, primed: Uint8ClampedArray): void {
+  for (let i = 0; i < kept.length; i += 1) {
+    if (!kept[i]) continue;
+    const k = i * 4;
+    if (Math.max(Math.abs(shown[k] - primed[k]), Math.abs(shown[k + 1] - primed[k + 1]), Math.abs(shown[k + 2] - primed[k + 2])) > RESTORED_GAP) kept[i] = 0;
+  }
+}
+
 export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase {
   return async (before, width, height, box, baseWidth, baseHeight) => {
     const bitmap = await createImageBitmap(await (await fetch(photo)).blob());
@@ -64,7 +74,9 @@ export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase
         wearingPart = ctx.getImageData(0, 0, width, height).data;
       }
       const inBox = bodyInBox(body, box, baseWidth, baseHeight);
-      return topKeep(photoPart, wearingPart, width, height, inBox) ?? ownTopKeep(wearingPart, width, height, inBox);
+      const kept = topKeep(photoPart, wearingPart, width, height, inBox) ?? ownTopKeep(wearingPart, width, height, inBox);
+      if (kept && worn) dropRestored(kept, before, wearingPart);
+      return kept;
     } finally {
       bitmap.close();
       worn?.close();
@@ -98,6 +110,12 @@ export async function toneOf(photo: string, body: Body | null): Promise<Tone | n
   }
 }
 
+const REVEALING: ReadonlySet<string> = new Set(['shorts', 'skirt', 'dress']);
+
+export function revealsLegs(shape: string | undefined): boolean {
+  return REVEALING.has(shape ?? '');
+}
+
 export async function dressPass(
   base: string,
   photo: string,
@@ -122,6 +140,6 @@ export async function dressPass(
   const colour = rgb ? { rgb, tol: garmentLooksLikeSkin(garment.hex, measured) ? SKIN_GARMENT_TOL : GARMENT_TOL } : null;
   const skinLike = colour ? false : Boolean(garment.skinTone);
   const tone = skinLike ? null : measured;
-  const image = await compositePass(base, result, box, await blobToDataUrl(result), { keepSkin: !skinLike, keep, tone, body, garment: colour, below: garment.category !== 'tops', between: garment.shape === 'skirt' || garment.shape === 'dress' });
+  const image = await compositePass(base, result, box, await blobToDataUrl(result), { keepSkin: !skinLike, keep, tone, body, garment: colour, below: garment.category !== 'tops', reveals: revealsLegs(garment.shape), between: garment.shape === 'skirt' || garment.shape === 'dress' });
   return { image, box };
 }
