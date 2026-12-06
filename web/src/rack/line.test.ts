@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addToLine, cardState, doneKeys, finishInLine, lineKeys, nextInLine, phaseOf, removeFromLine, resumeLine, retryInLine, startLine, stopLine } from './line';
+import { addToLine, cardState, doneKeys, finishInLine, firstInLine, hasKey, isLook, lineKeys, lookKey, nextInLine, partsOf, phaseOf, removeFromLine, resumeLine, retryInLine, startLine, stopLine } from './line';
 import { lineLeft, rackTime, roughly, secondsLeft } from './time';
 
 describe('the line', () => {
@@ -78,5 +78,29 @@ describe('rack time', () => {
     expect(secondsLeft(60_000)).toBe(1);
     expect(lineLeft(10_000, 2)).toBe(59);
     expect(lineLeft(null, 1)).toBe(23);
+  });
+});
+
+describe('looks in the line', () => {
+  it('names a look by its top and bottoms, and splits it back', () => {
+    const key = lookKey('E1.09', 'E2.32');
+    expect(isLook(key)).toBe(true);
+    expect(isLook('E1.09')).toBe(false);
+    expect(partsOf(key)).toEqual(['E1.09', 'E2.32']);
+  });
+
+  it('puts a new look first: next while one runs, now when nothing does', () => {
+    const running = startLine(['a', 'b', 'c']);
+    expect(firstInLine(running, 'a+x')).toMatchObject({ cur: 'a', line: ['a+x', 'b', 'c'] });
+    const idle = { ...startLine([]), fin: ['a'] };
+    expect(firstInLine(idle, 'a+x')).toMatchObject({ cur: 'a+x', line: [] });
+    const stopped = stopLine(running);
+    expect(firstInLine(stopped, 'a+x')).toMatchObject({ cur: null, stopped: true, line: ['a+x', 'a', 'b', 'c'] });
+  });
+
+  it('never adds a look twice', () => {
+    const r = firstInLine(startLine(['a']), 'a+x');
+    expect(firstInLine(r, 'a+x')).toBe(r);
+    expect(hasKey(r, 'a+x')).toBe(true);
   });
 });

@@ -1,17 +1,18 @@
 import { create } from 'zustand';
 import { safeStorage } from '../body/profile';
-import { colorLabel, findColor, parseCatalog, productImage, type CatalogItem } from '../catalog/types';
+import { colorLabel, findColor, isOnePiece, parseCatalog, productImage, type CatalogItem } from '../catalog/types';
 import { useApp } from '../state/store';
-import { addToLine, finishInLine, MAX_PIECES, nextInLine, removeFromLine, resumeLine, retryInLine, startLine, stopLine, type Line } from './line';
+import { addToLine, finishInLine, firstInLine, hasKey, isLook, lookKey, MAX_PIECES, nextInLine, partsOf, removeFromLine, resumeLine, retryInLine, startLine, stopLine, type Line } from './line';
 import type { Store } from './stores';
 
-export type RackView = 'stores' | 'store' | 'links' | 'rack' | 'you' | 'wall' | 'piece' | 'kept';
+export type RackView = 'stores' | 'store' | 'links' | 'rack' | 'you' | 'wall' | 'piece' | 'compare' | 'kept';
 
 export interface Piece {
   key: string;
   store: string;
   item: CatalogItem;
   colorCode: string;
+  size?: string;
 }
 
 export type Shelf = { kind: 'loading' } | { kind: 'ready'; items: CatalogItem[] } | { kind: 'error' };
@@ -28,6 +29,9 @@ interface RackState {
   looks: Record<string, string>;
   errors: Record<string, string>;
   toast: string;
+  open: string | null;
+  other: string | null;
+  kept: string[];
   setStores: (stores: Store[]) => void;
   openStore: (store: Store) => void;
   setShelf: (store: string, shelf: Shelf) => void;
@@ -45,9 +49,17 @@ interface RackState {
   finished: (key: string, ok: boolean, error?: string) => void;
   dropRun: (toast: string) => void;
   say: (toast: string) => void;
+  openPiece: (key: string) => void;
+  closePiece: () => void;
+  setSize: (key: string, size: string) => void;
+  keep: (key: string) => void;
+  compare: (other?: string) => void;
+  wearWith: (a: string, b: string) => void;
+  addPieces: (pieces: Piece[], toast: string) => void;
 }
 
 const RACK_KEY = 'fitroom.rack.v1';
+const KEPT_KEY = 'fitroom.kept.v1';
 
 export const pieceKey = (itemId: string, code: string): string => `${itemId}.${code}`;
 
@@ -69,7 +81,7 @@ export function canTryOn(item: CatalogItem): boolean {
 
 function isPiece(v: unknown): v is Piece {
   const p = v as Partial<Piece> | null;
-  return !!p && typeof p.key === 'string' && typeof p.store === 'string' && typeof p.colorCode === 'string' && parseCatalog([p.item]).length === 1;
+  return !!p && typeof p.key === 'string' && typeof p.store === 'string' && typeof p.colorCode === 'string' && (p.size === undefined || typeof p.size === 'string') && parseCatalog([p.item]).length === 1;
 }
 
 export function loadPieces(storage: Pick<Storage, 'getItem'> | null = safeStorage()): Piece[] {
@@ -77,7 +89,14 @@ export function loadPieces(storage: Pick<Storage, 'getItem'> | null = safeStorag
     const raw = storage?.getItem(RACK_KEY);
     const list: unknown = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return [];
-    return list.filter(isPiece).slice(0, MAX_PIECES).map((p) => ({ ...p, colorCode: findColor(p.item, p.colorCode).code, key: pieceKey(p.item.id, findColor(p.item, p.colorCode).code) }));
+    return list
+      .filter(isPiece)
+      .slice(0, MAX_PIECES)
+      .map((p) => {
+        const code = findColor(p.item, p.colorCode).code;
+        const size = p.size && p.item.sizes.includes(p.size) ? { size: p.size } : {};
+        return { key: pieceKey(p.item.id, code), store: p.store, item: p.item, colorCode: code, ...size };
+      });
   } catch {
     return [];
   }
@@ -89,6 +108,39 @@ function savePieces(pieces: Piece[]): void {
   } catch {
     return;
   }
+}
+
+export function loadKept(storage: Pick<Storage, 'getItem'> | null = safeStorage()): string[] {
+  try {
+    const raw = storage?.getItem(KEPT_KEY);
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list)) return [];
+    return [...new Set(list.filter((k): k is string => typeof k === 'string' && k.length > 0 && k.length < 600))].slice(0, MAX_PIECES * 4);
+  } catch {
+    return [];
+  }
+}
+
+function saveKept(kept: string[]): void {
+  try {
+    safeStorage()?.setItem(KEPT_KEY, JSON.stringify(kept));
+  } catch {
+    return;
+  }
+}
+
+export function slotPieces(keys: string[], pieces: Piece[]): { top: Piece | null; bottom: Piece | null } | null {
+  const parts = keys.map((k) => pieces.find((p) => p.key === k));
+  if (parts.length === 0 || parts.length > 2 || parts.some((p) => !p)) return null;
+  const top = parts.find((p) => p!.item.slot === 'top') ?? null;
+  const bottom = parts.find((p) => p!.item.slot === 'bottom') ?? null;
+  if (parts.length === 2 && (!top || !bottom || isOnePiece(top.item))) return null;
+  return { top, bottom };
+}
+
+export function keysWith(r: Line | null, piece: string): string[] {
+  if (!r) return [];
+  return [...new Set([...r.fin, ...(r.cur ? [r.cur] : []), ...r.line])].filter((k) => isLook(k) && partsOf(k).includes(piece));
 }
 
 function withCatalog(pieces: Piece[]): void {
@@ -114,6 +166,9 @@ export const useRack = create<RackState>()((set, get) => ({
   looks: {},
   errors: {},
   toast: '',
+  open: null,
+  other: null,
+  kept: loadKept(),
   setStores: (stores) => set({ stores }),
   openStore: (store) => set({ store, view: store.file ? 'store' : 'links', tab: 'all', toast: '' }),
   setShelf: (store, shelf) => set((s) => ({ shelves: { ...s.shelves, [store]: shelf } })),
@@ -135,14 +190,20 @@ export const useRack = create<RackState>()((set, get) => ({
   },
   remove: (key) =>
     set((s) => {
+      const gone = [key, ...(isLook(key) ? [] : keysWith(s.run, key))];
       const looks = { ...s.looks };
-      delete looks[key];
       const errors = { ...s.errors };
-      delete errors[key];
-      const view = s.view === 'piece' ? 'wall' : s.view;
-      return { pieces: s.pieces.filter((p) => p.key !== key), run: s.run ? removeFromLine(s.run, key) : null, looks, errors, view, toast: 'Removed' };
+      let run = s.run;
+      for (const k of gone) {
+        delete looks[k];
+        delete errors[k];
+        if (run) run = removeFromLine(run, k);
+      }
+      const view = s.view === 'piece' || s.view === 'compare' ? 'wall' : s.view;
+      const pieces = isLook(key) ? s.pieces : s.pieces.filter((p) => p.key !== key);
+      return { pieces, run, looks, errors, view, open: null, kept: s.kept.filter((k) => !gone.includes(k)), toast: 'Removed' };
     }),
-  go: (view) => set({ view, toast: '' }),
+  go: (view) => set((s) => ({ view, toast: '', open: view === 'piece' || view === 'compare' ? s.open : null })),
   start: () =>
     set((s) => {
       if (s.run) return { view: 'wall', toast: '' };
@@ -169,9 +230,39 @@ export const useRack = create<RackState>()((set, get) => ({
       return { run: finishInLine(s.run, key, ok), errors };
     }),
   dropRun: (toast) =>
-    set((s) => ({ run: null, looks: {}, errors: {}, view: ['wall', 'piece', 'kept'].includes(s.view) ? 'you' : s.view, toast })),
+    set((s) => ({ run: null, looks: {}, errors: {}, open: null, other: null, view: ['wall', 'piece', 'compare', 'kept'].includes(s.view) ? 'you' : s.view, toast })),
   say: (toast) => set({ toast }),
+  openPiece: (key) => set({ open: key, view: 'piece', toast: '' }),
+  closePiece: () => set({ open: null, view: 'wall', toast: '' }),
+  setSize: (key, size) => set((s) => ({ pieces: s.pieces.map((p) => (p.key === key && p.item.sizes.includes(size) ? { ...p, size } : p)) })),
+  keep: (key) => set((s) => ({ kept: s.kept.includes(key) ? s.kept.filter((k) => k !== key) : [...s.kept, key] })),
+  compare: (other) =>
+    set((s) => {
+      const done = s.run ? s.run.fin.filter((k) => !s.run!.failed.includes(k) && k !== s.open) : [];
+      const pick = other && done.includes(other) ? other : s.other && done.includes(s.other) ? s.other : done[0];
+      return pick ? { other: pick, view: 'compare', toast: '' } : {};
+    }),
+  wearWith: (a, b) =>
+    set((s) => {
+      const parts = slotPieces([a, b], s.pieces);
+      if (!s.run || !parts?.top || !parts.bottom) return {};
+      const key = lookKey(parts.top.key, parts.bottom.key);
+      if (hasKey(s.run, key)) return s.run.fin.includes(key) ? { open: key, view: 'piece', toast: '' } : { open: null, view: 'wall', toast: '' };
+      return { run: firstInLine(s.run, key), open: null, view: 'wall', toast: 'Next in line' };
+    }),
+  addPieces: (more, toast) =>
+    set((s) => {
+      const have = new Set(s.pieces.map((p) => p.key));
+      const fresh = more.filter((p) => !have.has(p.key) && have.add(p.key)).slice(0, Math.max(0, MAX_PIECES - s.pieces.length));
+      let run = s.run;
+      for (const p of fresh) if (run) run = addToLine(run, p.key);
+      return { pieces: [...s.pieces, ...fresh], run, toast };
+    }),
 }));
+
+useRack.subscribe((s, prev) => {
+  if (s.kept !== prev.kept) saveKept(s.kept);
+});
 
 useRack.subscribe((s, prev) => {
   if (s.pieces === prev.pieces) return;
@@ -184,6 +275,7 @@ useApp.subscribe((state, prev) => {
   const removed = !state.photos.front && Boolean(prev.photos.front);
   const { run } = useRack.getState();
   if (run || Object.keys(useRack.getState().looks).length) useRack.getState().dropRun(removed && run ? 'Photo removed, and its try-ons' : '');
+  if (removed) useRack.setState({ kept: [] });
 });
 
 export async function loadShelf(store: Store, fetcher: typeof fetch = fetch, again = false): Promise<void> {

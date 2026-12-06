@@ -98,6 +98,11 @@ AddLine(k) ==
     ELSE IF cur = 0 /\ ~stopped THEN <<k, q>>
     ELSE <<cur, Append(q, k)>>
 
+FirstLine(k) ==
+    IF k = cur \/ k \in Range(q) \/ k \in fin THEN <<cur, q>>
+    ELSE IF cur = 0 /\ ~stopped THEN <<k, q>>
+    ELSE <<cur, <<k>> \o q>>
+
 -----------------------------------------------------------------------------
 
 AddPiece ==
@@ -117,6 +122,14 @@ RemovePiece ==
           IN IF runOn
              THEN Keep(pieces \ {k}, runOn, nCur, nq2, fin \ {k}, failed \ {k}, stopped)
              ELSE Keep(pieces \ {k}, runOn, cur, q, fin, failed, stopped)
+    /\ edits' = edits + 1
+    /\ UNCHANGED <<charged, admitted, made, cancelledFailed, hiddenFailed>>
+
+WearWith ==
+    /\ runOn /\ edits < MaxEdits
+    /\ \E k \in Pieces \ pieces :
+          LET l == FirstLine(k)
+          IN Keep(pieces \cup {k}, runOn, l[1], l[2], fin, failed, stopped)
     /\ edits' = edits + 1
     /\ UNCHANGED <<charged, admitted, made, cancelledFailed, hiddenFailed>>
 
@@ -233,7 +246,7 @@ Init ==
     /\ swallowed = FALSE /\ cancelledFailed = FALSE /\ hiddenFailed = FALSE
 
 Next ==
-    \/ AddPiece \/ RemovePiece \/ StartRun \/ StopRun \/ ResumeRun \/ NextPiece \/ RetryPiece
+    \/ AddPiece \/ WearWith \/ RemovePiece \/ StartRun \/ StopRun \/ ResumeRun \/ NextPiece \/ RetryPiece
     \/ ChangePhoto \/ Hide \/ Show
     \/ ChargeAnswered \/ ChargeRefused \/ PassEnds \/ Settle
 

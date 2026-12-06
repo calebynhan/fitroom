@@ -128,6 +128,58 @@
 .rk-aside .rk-photo, .rk-aside .rk-row-photo { background: var(--paper); }
 .rk-aside .rk-photo { width: 96px; height: 168px; }
 
+.rk-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.rk-open img { width: 100%; height: 100%; object-fit: cover; }
+.rk-heart { position: absolute; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: var(--paper); color: var(--ink); }
+.rk-heart-small { right: 6px; bottom: 6px; width: 44px; height: 44px; background: transparent; }
+.rk-heart-small svg { width: 30px; height: 30px; padding: 6px; border-radius: 999px; background: var(--paper); }
+.rk-tile-done .rk-heart-small { right: 2px; bottom: 2px; }
+.rk-text { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 13px var(--sans); text-decoration: underline; text-underline-offset: 3px; }
+.rk-text svg { flex: none; }
+
+.rk-piece { gap: 16px; }
+.rk-piece-rail { position: relative; display: flex; flex-direction: column; gap: 16px; }
+.rk-rail-head { display: flex; justify-content: flex-end; margin: -12px -12px -8px; }
+.rk-piece-photo { position: relative; align-self: center; width: min(100%, calc(66vh * 9 / 16)); aspect-ratio: 9 / 16; background: var(--bone); overflow: hidden; }
+.rk-piece-photo img { width: 100%; height: 100%; object-fit: cover; }
+.rk-save { right: 8px; top: 8px; }
+.rk-caption { margin: -8px 0 0; color: var(--graphite); font: 400 12px var(--sans); }
+.rk-piece-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rk-piece-head > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rk-piece-head .rk-heart { position: static; flex: none; border: 1px solid var(--hairline); }
+.rk-advice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rk-advice { margin: 0; font: 600 15px var(--sans); }
+.rk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rk-chip { position: relative; min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid var(--hairline); border-radius: 2px; background: var(--paper); color: var(--ink); font: 500 13px var(--sans); }
+.rk-chip[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.rk-chip-yours::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 999px; background: var(--khaki); }
+.rk-fit { width: 100%; border-collapse: collapse; font: 400 13px/1.35 var(--sans); font-variant-numeric: tabular-nums; }
+.rk-fit th, .rk-fit td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
+.rk-fit thead th { font-weight: 600; }
+.rk-fit tbody th { font-weight: 500; color: var(--graphite); width: 34%; }
+.rk-fit td span { color: var(--muted); font-size: 12px; }
+.rk-buys { display: flex; flex-wrap: wrap; gap: 8px; }
+.rk-buys .rk-btn { flex: 1 1 auto; }
+.rk-wear { display: flex; flex-direction: column; gap: 8px; }
+.rk-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.rk-thumb { flex: none; width: 60px; height: 80px; padding: 0; border: 1px solid var(--hairline); background: var(--bone); }
+.rk-thumb[aria-pressed='true'] { border: 2px solid var(--ink); }
+.rk-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.rk-remove { align-self: flex-start; color: var(--muted); }
+
+.rk-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rk-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rk-col .rk-tile img { width: 100%; height: 100%; object-fit: cover; }
+
+.rk-section-head { display: flex; align-items: baseline; gap: 12px; }
+.rk-count { color: var(--muted); font: 500 13px var(--sans); font-variant-numeric: tabular-nums; }
+.rk-kept-rail { display: flex; flex-direction: column; gap: 16px; }
+.rk-kept-photo { padding: 0; border: 0; cursor: pointer; }
+.rk-kept-buy { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rk-kept-buy .rk-text { min-height: 32px; }
+.rk-total { display: flex; justify-content: space-between; margin: 0; font: 600 14px var(--sans); font-variant-numeric: tabular-nums; }
+.rk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
 @media (min-width: 600px) {
   .rk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

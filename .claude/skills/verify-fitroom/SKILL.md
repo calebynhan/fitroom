@@ -21,7 +21,7 @@ scroll. It needs no network: Google Fonts and drawn stand-ins for UNIQLO's produ
 of pants in the colourway's colour) come from e2e/fixtures/network/, and any other request outside localhost is refused
 and counted as a failure. Then it runs the rack journey on the same three devices (below). Exit 0 = pass, 1 = a check
 failed, 2 = it couldn't run. The last lines give the rack's progress and name the folder:
-`rack 3/3 devices · 5 of 7 steps required · pending: ...` and `PASS: 12/12 devices · evidence/<time>/report.json`.
+`rack 3/3 devices · 7 of 7 steps required` (while steps are still being built, `· pending: ...`) and `PASS: 12/12 devices · evidence/<time>/report.json`.
 
 ### The rack journey and its gates
 
@@ -88,7 +88,11 @@ iphone13 and pixel7 (start, photo, measurements, outfit, developing, result; the
 - nothing is cut off, overlapping, unstyled or blank (images still loading, empty space to scroll into);
 - the three devices agree wherever your change could make them differ;
 - the rack's screens match the design's (docs/design/rack/: the phone and desktop prototypes, the states board): the
-  same few words, one button at the bottom on a phone, nothing a shopper could read as a dead end.
+  same few words, one button at the bottom on a phone, nothing a shopper could read as a dead end;
+- the piece screen (`*-rack-NN-piece.png`) shows the photo whole (the person head to feet, no letterbox bars), the
+  size to buy marked in the chips, and the fit rows; the kept list (`*-rack-NN-kept.png`; on desktop the rail beside
+  the wall) has the kept piece with its Buy link, the Total, Share and Save photos. The mocked server draws the same
+  black tee for every top and leaves bottoms as they were: judge the flow there, the garments with `verify --server`.
 
 A passing report with a wrong-looking screenshot is a failure.
 

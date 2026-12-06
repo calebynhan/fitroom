@@ -172,8 +172,16 @@ const STEPS = {
   async keep(page, j) {
     await (await need(page.getByRole('button', { name: 'Keep', exact: true }), '"Keep"')).click();
     await need(page.getByRole('button', { name: 'Kept', exact: true }), '"Kept" after tapping Keep');
-    await (await need(button(page, /^Kept · 1$/), '"Kept · 1"')).click();
-    await view(page, 'kept');
+    if (j.kind === 'desktop') {
+      await (await need(page.getByRole('button', { name: 'Close', exact: true }), '"Close" on the open piece')).click();
+      await view(page, 'wall');
+      await need(page.locator(`${APP} aside [data-kept]`), 'the kept list beside the wall');
+    } else {
+      await (await need(page.locator(`${APP} [data-back]`), 'the way back to the wall')).click();
+      await view(page, 'wall');
+      await (await need(button(page, /^Kept · 1$/), '"Kept · 1"')).click();
+      await view(page, 'kept');
+    }
     const kept = await page.locator(`${APP} [data-kept]`).count();
     if (kept !== 1) throw new Error(`the kept list shows ${kept} pieces, expected 1`);
     j.axe.push(await runAxe(page, 'rack kept'));

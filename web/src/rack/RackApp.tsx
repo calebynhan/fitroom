@@ -7,6 +7,8 @@ import { Cross, Hanger } from './Icons';
 import { phaseOf } from './line';
 import { useRack, type RackView } from './rack';
 import { startRunner } from './runner';
+import { openRackLink } from './link';
+import { CompareView, KeptBar, KeptList, PieceView, useOpenEntry } from './Piece';
 import { LinkStore, StoreGrid, StoresList } from './Shop';
 import { loadStores } from './stores';
 import { useLineClock, Wall } from './Wall';
@@ -82,7 +84,13 @@ function Shelves({ view, back }: { view: RackView; back: boolean }) {
 function Phone({ view }: { view: RackView }) {
   let screen: ReactNode;
   let bar: ReactNode = null;
-  if (view === 'rack') {
+  if (view === 'piece') {
+    screen = <PieceView rail={false} />;
+  } else if (view === 'compare') {
+    screen = <CompareView />;
+  } else if (view === 'kept') {
+    screen = <KeptList level="h1" back />;
+  } else if (view === 'rack') {
     screen = (
       <div className="rk-screen">
         <RackList level="h1" back />
@@ -98,6 +106,7 @@ function Phone({ view }: { view: RackView }) {
     bar = <TryOnBar />;
   } else if (view === 'wall') {
     screen = <Wall />;
+    bar = <KeptBar />;
   } else {
     screen = <Shelves view={view} back />;
     if (view !== 'stores') bar = <TryOnBar short />;
@@ -112,36 +121,56 @@ function Phone({ view }: { view: RackView }) {
 }
 
 function Desk({ view }: { view: RackView }) {
-  const onWall = view === 'wall' || view === 'piece' || view === 'kept';
+  const run = useRack((s) => s.run);
+  const onWall = Boolean(run) && ['wall', 'piece', 'compare', 'kept'].includes(view);
+  const piece = view === 'piece' || view === 'compare';
+  let main: ReactNode = <Shelves view={view} back={false} />;
+  if (onWall) main = view === 'compare' ? <CompareView /> : <Wall />;
   return (
     <div className="rk-desk">
       <main className="rk-main rk-desk-main">
-        <div className="rk-scroll">{onWall ? <Wall /> : <Shelves view={view} back={false} />}</div>
+        <div className="rk-scroll">{main}</div>
         <Toast />
       </main>
-      {!onWall && (
-        <aside className="rk-aside" aria-label="Your fitting room">
-          <div className="rk-aside-scroll">
-            <RackList level="h2" back={false} />
-            <YouPanel level="h2" back={false} />
-          </div>
-          <TryOnBar />
-        </aside>
-      )}
+      <aside className="rk-aside" aria-label="Your fitting room">
+        {onWall ? (
+          <div className="rk-aside-scroll">{piece ? <PieceView rail /> : <KeptList level="h2" back={false} />}</div>
+        ) : (
+          <>
+            <div className="rk-aside-scroll">
+              <RackList level="h2" back={false} />
+              <YouPanel level="h2" back={false} />
+            </div>
+            <TryOnBar />
+          </>
+        )}
+      </aside>
     </div>
   );
 }
 
+function useView(): RackView {
+  const view = useRack((s) => s.view);
+  const run = useRack((s) => s.run);
+  const open = useOpenEntry();
+  if ((view === 'piece' || view === 'compare') && !open) return run ? 'wall' : 'you';
+  if ((view === 'wall' || view === 'kept') && !run) return 'you';
+  return view;
+}
+
 export default function RackApp() {
   const wide = useWide();
-  const view = useRack((s) => s.view);
+  const view = useView();
   const run = useRack((s) => s.run);
   const setStores = useRack((s) => s.setStores);
   const photo = useApp((s) => s.photos.front);
   const looks = useLooks((s) => s.looks);
   useEffect(() => {
     startRunner();
-    void loadStores().then(setStores);
+    void loadStores().then((stores) => {
+      setStores(stores);
+      return openRackLink(stores);
+    });
     void loadAccount();
   }, [setStores]);
   const phase = run ? phaseOf(run) : 'none';

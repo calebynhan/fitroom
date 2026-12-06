@@ -110,7 +110,11 @@ the last step for every item is the same check on the live URL, on desktop and a
       grid with tabs and colours, the rack, You, the line on the wall: Stop, Resume, Next, Retry, results as they
       finish, a failure in a hidden tab retried when it is back, the photo changed = the line dropped; checked by
       verify's journey to "results one by one" on three devices with the mocked server, and `npm run formal`'s queue
-      model); (3) results wall, piece view, kept list, `?rack=`; (4) paid try-ons per piece, 8 free.
+      model); (3) results wall, piece view, kept list, `?rack=` (built 2026-12-06: a done card opens its piece: the
+      photo at the size to buy, size chips, fit rows, Buy, Compare, "Wear with" / "Wear under" (a top and bottoms as
+      one look, first in line, reusing the top's finished pass), Keep; the kept list with Buy, Total, Share (the
+      `?rack=` link) and Save photos; checked by verify's journey to "keep one" on three devices, and `npm run formal`
+      with Wear with in the queue model); (4) paid try-ons per piece, 8 free.
 
 **Production**
 - [x] Error handling on every API call and Space call (deadlines, Cancel, shopper-facing messages); loading states.
@@ -259,7 +263,14 @@ removed from it by hand on 2026-11-10).
                           tryOnInput + makeTryOnLook, the try-on itself untouched; a cancelled run is waited for and
                           its result ignored; a failure in a hidden tab waits for the tab), Shop.tsx (stores, a
                           store's grid, a link store), You.tsx (rack list, photo + height/weight, Try on bar),
-                          Wall.tsx (cards: done / cur / queued / failed / not tried, the clock), time.ts (23 s a piece)
+                          Wall.tsx (cards: done / cur / queued / failed / not tried, the clock; a done card opens its
+                          piece), Piece.tsx (the piece view: photo via useShown / useHemAt at the size to buy, size
+                          chips (a hand-picked size is the piece's `size`), fit rows, Buy, Compare, Wear with, Keep;
+                          CompareView; KeptList: Buy, Total, Share, Save photos), link.ts (`?rack=`: rackQuery,
+                          parseRackQuery, openRackLink), time.ts (23 s a piece). A line key is a piece
+                          (`<id>.<colour>`) or a look (`<top key>+<bottom key>`, line.ts lookKey; runner.ts targetOf
+                          resolves it to its pieces; removing a piece removes its looks). Kept keys in localStorage
+                          `fitroom.kept.v1` (dropped with the photo)
       look/request.ts     app state -> the request every view shares + a key (same key = same photos)
       look/shoot.ts       front first, then three-quarter / side / back in parallel with the front shot attached;
                           shootCompare = the front again with one item in its comparison size
@@ -873,6 +884,14 @@ photos or measurements. On load (after the catalog) items outside catalog.json a
 colours fall back to the item's first, unknown sizes are dropped, and the params are stripped from the URL. Saved
 outfits: localStorage `fitroom.saved.v1`, newest first, max 20, `{ id, name, outfit, scene, savedAt }`. Share uses the
 native share sheet on touch devices, else the clipboard.
+**Rack link** (web/src/rack/link.ts; the rack only, VITE_RACK=1): `/?rack=<id>.<colour code>[.<size>]~<id>.<colour
+code>[.<size>]~...`, e.g. `?rack=E422992-000.09~E475598-000.32.M~br:811426.811427002`: the kept pieces (or the rack's),
+in order, at most 12, repeats dropped; each part is the share link's `<ID>.<colour>[.<size>]` (same ids, URI-encoded
+but for `:` and `/`), the size only when hand-picked. Never photos, measurements, try-ons or what was kept. On load
+(once, after the stores) the pieces are added to the rack (UNIQLO's from its shelf, others via /api/product; unknown
+colours fall back to the item's first, unknown sizes dropped), the params stripped (`rack`, and `top`, `bottom`,
+`scene`: an outfit share link opens in the rack as its pieces), and the rack screen shows "N pieces from a link"
+("; M didn't load", "Already on your rack", "Couldn't load this link").
 
 **Size recommendation** (api/_lib/fit/sizing.ts, re-exported at web/src/fit/sizing.ts): the chart size is the smallest size whose body ranges cover the user's. Tops go by
 chest, plus waist only when the user typed one (an ANSUR estimate, SD 4.4 cm, must not push a size up), and then judged

@@ -2,7 +2,8 @@ import type { Selection } from '../catalog/types';
 import { useLooks } from '../state/looks';
 import { useApp } from '../state/store';
 import { cancelTryOn, makeTryOnLook, tryOnInput } from '../tryon/shoot';
-import { useRack, type Piece } from './rack';
+import { partsOf } from './line';
+import { slotPieces, useRack, type Piece } from './rack';
 
 export type PieceOutcome = { kind: 'done' } | { kind: 'failed'; message: string } | { kind: 'cancelled' };
 
@@ -11,7 +12,20 @@ export interface PieceRun {
   done: Promise<PieceOutcome>;
 }
 
-export type PieceRunner = (piece: Piece) => PieceRun;
+export interface Target {
+  key: string;
+  top: Piece | null;
+  bottom: Piece | null;
+}
+
+export type PieceRunner = (target: Target) => PieceRun;
+
+export function targetOf(key: string, pieces: Piece[]): Target | null {
+  const parts = slotPieces(partsOf(key), pieces);
+  return parts ? { key, ...parts } : null;
+}
+
+const selectionOf = (piece: Piece | null): Selection | null => (piece ? { itemId: piece.item.id, colorCode: piece.colorCode } : null);
 
 const NOT_STARTED = "Couldn't start this try-on.";
 
@@ -31,9 +45,8 @@ export function dropOldLooks(): void {
   if (Object.keys(keep).length !== Object.keys(looks).length) useLooks.setState({ looks: keep, latest: null });
 }
 
-export const tryOnPiece: PieceRunner = (piece) => {
-  const selection: Selection = { itemId: piece.item.id, colorCode: piece.colorCode };
-  useApp.setState({ outfit: { top: piece.item.slot === 'top' ? selection : null, bottom: piece.item.slot === 'bottom' ? selection : null } });
+export const tryOnPiece: PieceRunner = (target) => {
+  useApp.setState({ outfit: { top: selectionOf(target.top), bottom: selectionOf(target.bottom) } });
   const input = tryOnInput(useApp.getState());
   if (!input.ready) return { look: null, done: Promise.resolve({ kind: 'failed', message: NOT_STARTED }) };
   const done = makeTryOnLook().then((): PieceOutcome => {
@@ -85,18 +98,21 @@ function pump(): void {
   const { run, pieces } = useRack.getState();
   if (!run?.cur || active || (waitVisible && hidden())) return;
   waitVisible = false;
-  const piece = pieces.find((p) => p.key === run.cur);
-  if (!piece) return;
-  const mine = { key: piece.key, cancelled: false, hidden: hidden() };
+  const target = targetOf(run.cur, pieces);
+  if (!target) {
+    useRack.getState().finished(run.cur, false, NOT_STARTED);
+    return;
+  }
+  const mine = { key: target.key, cancelled: false, hidden: hidden() };
   active = mine;
   let started: PieceRun;
   try {
-    started = runPiece(piece);
+    started = runPiece(target);
   } catch (err: unknown) {
     console.error('[rack] try-on did not start', err);
     started = { look: null, done: Promise.resolve({ kind: 'failed', message: NOT_STARTED }) };
   }
-  if (started.look) useRack.getState().started(piece.key, started.look);
+  if (started.look) useRack.getState().started(target.key, started.look);
   void started.done
     .catch((err: unknown): PieceOutcome => {
       console.error('[rack] try-on failed', err);

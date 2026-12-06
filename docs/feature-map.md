@@ -501,12 +501,16 @@ colour, a tick takes it off; "Not yet" on a piece with no photo); a link-only st
 rack (up to 12, × removes); You (photo, height, weight, chest or bust, units, "Size me as"); "Try on n · time" (it
 goes to You and focuses what is missing until the photo and height + weight are in); the wall: one try-on at a time,
 each piece alone, results as they finish (the likely size on each), Stop / Resume, Next on a queued piece, Retry on
-one that didn't work, + to add more (added pieces join the line). Steps 3-4 (piece view and kept list, paid try-ons)
-follow.
+one that didn't work, + to add more (added pieces join the line). Step 3: a done card opens its piece (the photo at
+the size to buy, hem-locked for tees and sweaters; "Your size: M" or "Likely M"; size chips; three fit rows; "Buy M ·
+$price"; Compare when two or more are done; "Wear with" / "Wear under": the other slot's done pieces, one tap puts
+that look first in line and the top's finished pass is reused, so it costs one pass; ♡ Keep; Remove), Compare (two
+photos side by side, the first fit row of each), the kept list (Buy per piece, Total, Share = the `?rack=` link, Save
+photos, "Photos go when you close this tab."). Step 4 (paid try-ons, 8 free) follows.
 
 **Control:**
 - Which screen: `.rk-app[data-view]` = `stores`, `store` (a store with a catalogue), `links` (a link-only store),
-  `rack`, `you`, `wall`, later `piece`, `kept`; `data-run` = `none` / `running` / `stopped` / `done`; `data-wide`
+  `rack`, `you`, `wall`, `piece`, `compare`, `kept`; `data-run` = `none` / `running` / `stopped` / `done`; `data-wide`
   (900 px and up: main + aside "Your fitting room", no rack or You screens of their own).
 - Store grid: add `getByRole('button', { name: /^Add <name>, <colour> to the rack$/ })` (then `Take ... off the
   rack`), colours `getByRole('radio', { name: '<colour>' })` in the radiogroup "<name> colour", tabs `role=tab` in
@@ -519,6 +523,16 @@ follow.
 - Wall: `li[data-card=<item id>.<colour code>][data-name][data-state=done|cur|queued|failed|notTried]`; a done card's
   `img` is the hem-locked photo at the likely size (`useShown`). Buttons `Stop`, `Resume`, `Next`, `Retry`,
   `Add pieces`; the header pill `n/N · time` while running, `On you` after.
+- Piece (web/src/rack/Piece.tsx): open from the wall with `getByRole('button', { name: 'Open <name>' })` (a look: `Open
+  <first two words> + <first two words>`); the title is `#rk-piece-title` (h1 on phones, h2 in the desktop rail, which
+  closes with `Close`); `Keep` / `Kept` (aria-pressed), `Save photo` (a download), the radiogroup `Size` (radios
+  `<size>` and `<size>, your size`; a pick is stored as the piece's `size`), `Buy <size> · $<price>` links, `Compare`,
+  `Wear with <name>, <colour>` thumbnails, `Remove`. Back on phones: `[data-back]`.
+- Kept: the wall's `Kept · n` (phones) or the desktop rail when no piece is open; rows `li[data-kept=<key>]` with
+  `Open <name>`, `Buy <size>`; `Share` (clipboard or the share sheet; toast "Link copied"), `Save photos` (one download
+  per photo, 300 ms apart). Kept keys in localStorage `fitroom.kept.v1`, dropped with the photo.
+- Links: `/?rack=<id>.<colour>[.<size>]~...` (CLAUDE.md, Contracts, "Rack link"); an outfit link `?top=&bottom=` opens as
+  its pieces. Toast "N pieces from a link" on the rack screen.
 - The line (web/src/rack/line.ts) and the runner (runner.ts): `runnerState()` (the active piece, whether it was
   cancelled, whether it waits for the tab), `setPieceRunner` (tests). Each piece runs as the outfit of that piece
   alone through `makeTryOnLook`, so its look key, cache and charge are the try-on's own.
@@ -536,15 +550,18 @@ the recorded result would put a black tee on a trousers-only try-on. So the wall
 garments; the real model is `verify --server`. Stop, Next-away or Remove while a try-on is still being charged can't
 cancel it (the try-on's `cancelTryOn` only aborts a running pass): it finishes, makes its photo (and keeps its
 charge), the rack ignores its result, and the piece's next run reuses that photo for free. Changing or removing the
-photo drops the line ("Photo removed, and its try-ons"). A try-on that fails while the tab is hidden is tried again
+photo drops the line ("Photo removed, and its try-ons") and the kept list. Line keys are pieces (`<id>.<colour>`) or
+looks (`<top key>+<bottom key>`); a wall card's `data-card` is that key. Removing a piece removes the looks made with
+it. The mock answers a look's bottoms pass with the photo unchanged, so a mocked look shows the top only. A try-on that fails while the tab is hidden is tried again
 when the tab is back, not shown as "Didn't work". The wake lock (screen stays on) is held only while the line runs.
 
 **Checked:** [verify] the rack journey on three devices (`<device>-rack-NN-*.png`): stores, a store's grid with three
 pieces added, You, the first result (9 taps, ~3 s mocked), all three in rack order one pass apart and never two at
-once, words and a way forward on every screen; piece and kept report "pending" (web/e2e/lib/rack-journey.mjs
-`RACK_REQUIRED`). [verify --server] the same on Pixel 7 against tryon-server/server.py `--fake --no-cache` (a real
+once, open a piece, keep it, the kept list; words and a way forward on every screen (web/e2e/lib/rack-journey.mjs
+`RACK_REQUIRED`: all seven steps). [verify --server] the same on Pixel 7 against tryon-server/server.py `--fake --no-cache` (a real
 gradio server). [formal] `npm run formal`, formal/rack/RackQueue.tla. [unit] web/src/rack/line.test.ts,
-runner.test.ts (order, Stop/Resume, a cancelled run waited for, Next, a photo change, a hidden tab).
+runner.test.ts (order, Stop/Resume, a cancelled run waited for, Next, a photo change, a hidden tab, a look, a key whose
+pieces are gone), rack.test.ts (Wear with, remove with its looks, keep, sizes), link.test.ts (`?rack=` round trip).
 
 ## Try-on eval page (dev only)
 

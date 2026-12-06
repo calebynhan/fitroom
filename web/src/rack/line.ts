@@ -90,3 +90,27 @@ export function cardState(r: Line, key: string): CardState | null {
 export function doneKeys(r: Line | null): string[] {
   return r ? r.fin.filter((k) => !r.failed.includes(k)) : [];
 }
+
+export const LOOK_JOIN = '+';
+
+export function lookKey(top: string, bottom: string): string {
+  return `${top}${LOOK_JOIN}${bottom}`;
+}
+
+export function partsOf(key: string): string[] {
+  return key.split(LOOK_JOIN);
+}
+
+export function isLook(key: string): boolean {
+  return key.includes(LOOK_JOIN);
+}
+
+export function hasKey(r: Line, key: string): boolean {
+  return r.cur === key || r.line.includes(key) || r.fin.includes(key);
+}
+
+export function firstInLine(r: Line, key: string): Line {
+  if (hasKey(r, key)) return r;
+  if (r.cur || r.stopped) return { ...r, line: [key, ...r.line] };
+  return { ...r, cur: key };
+}

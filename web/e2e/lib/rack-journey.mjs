@@ -15,7 +15,7 @@ export const RACK_STEPS = [
   { id: 'keep', name: 'keep it: the kept list', screens: ['kept'] },
 ];
 
-export const RACK_REQUIRED = ['stores', 'rack', 'you', 'try-on', 'arrivals'];
+export const RACK_REQUIRED = ['stores', 'rack', 'you', 'try-on', 'arrivals', 'piece', 'keep'];
 
 export const RACK_GATES = {
   firstResultS: 10,

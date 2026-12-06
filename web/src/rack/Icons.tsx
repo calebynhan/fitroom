@@ -54,3 +54,27 @@ export function Camera() {
     </svg>
   );
 }
+
+export function Heart({ on }: { on: boolean }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 16.5 C4.5 12.6 2.5 10.2 2.5 7.4 C2.5 5.3 4.1 3.7 6.1 3.7 C7.6 3.7 8.9 4.5 10 6 C11.1 4.5 12.4 3.7 13.9 3.7 C15.9 3.7 17.5 5.3 17.5 7.4 C17.5 10.2 15.5 12.6 10 16.5 Z" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.25" />
+    </svg>
+  );
+}
+
+export function Save() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 3 V12 M6 8.5 L10 12.5 L14 8.5 M4 16.5 H16" fill="none" stroke="currentColor" strokeWidth="1.25" />
+    </svg>
+  );
+}
+
+export function Out() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M8 4 H16 V12 M16 4 L5 15" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}

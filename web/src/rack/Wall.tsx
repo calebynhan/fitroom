@@ -1,10 +1,10 @@
 import { useApp } from '../state/store';
 import { useLooks, type Look } from '../state/looks';
-import { useShown } from '../tryon/hemShown';
-import { likelySize, useNow } from './hooks';
+import { useNow } from './hooks';
 import { Plus } from './Icons';
 import { cardState, lineKeys, phaseOf, type Line } from './line';
-import { pieceImage, useRack, type Piece } from './rack';
+import { entryName, entryOf, entrySizes, EntryPhoto, KeepButton, openLabel, type Entry } from './Piece';
+import { pieceImage, useRack } from './rack';
 import { lineLeft, PIECE_S, roughly, secondsLeft } from './time';
 
 export function workingSince(look: Look | undefined): { startedAt: number; status: string } | null {
@@ -17,7 +17,7 @@ export function useLineClock(run: Line | null): { left: number; nowN: number; to
   const looks = useRack((s) => s.looks);
   const curLook = useLooks((s) => (run?.cur && looks[run.cur] ? s.looks[looks[run.cur]] : undefined));
   const now = useNow(Boolean(run?.cur));
-  const keys = run ? lineKeys(run).filter((k) => pieces.some((p) => p.key === k)) : [];
+  const keys = run ? lineKeys(run).filter((k) => entryOf(k, pieces) !== null) : [];
   const since = workingSince(curLook);
   const elapsed = run?.cur ? (since ? now - since.startedAt : 0) : null;
   const total = keys.length;
@@ -38,37 +38,34 @@ function curText(status: string, elapsed: number | null, first: boolean): string
   return `${secondsLeft(elapsed ?? 0)} s`;
 }
 
-function DonePhoto({ look, piece }: { look: Look; piece: Piece }) {
-  const shown = useShown(look, 'front');
-  if (!shown) return null;
-  return <img src={shown.image} alt={`You in the ${piece.item.name}`} width={576} height={1024} />;
-}
-
-function WallCard({ piece, run, index, elapsed }: { piece: Piece; run: Line; index: number; elapsed: number | null }) {
-  const state = cardState(run, piece.key);
-  const lookKey = useRack((s) => s.looks[piece.key]);
-  const error = useRack((s) => s.errors[piece.key]);
+function WallCard({ entry, run, index, elapsed }: { entry: Entry; run: Line; index: number; elapsed: number | null }) {
+  const key = entry.key;
+  const state = cardState(run, key);
+  const lookKey = useRack((s) => s.looks[key]);
+  const error = useRack((s) => s.errors[key]);
   const look = useLooks((s) => (lookKey ? s.looks[lookKey] : undefined));
   const profile = useApp((s) => s.profile);
   const next = useRack((s) => s.next);
   const retry = useRack((s) => s.retry);
+  const openPiece = useRack((s) => s.openPiece);
   const curStatus = workingSince(look)?.status ?? '';
-  const size = likelySize(piece.item, profile);
-  const src = pieceImage(piece);
+  const sized = entry.parts.some((p) => p.item.sizeChart);
+  const src = pieceImage(entry.parts[0]);
   const garment = src ? <img className="rk-garment" src={src} alt="" width={150} height={200} /> : null;
-  const inLine = run.line.indexOf(piece.key);
+  const inLine = run.line.indexOf(key);
   const errorId = `rk-error-${index}`;
   let body;
   if (state === 'done' && look) {
     body = (
       <div className="rk-tile rk-tile-done">
-        <DonePhoto look={look} piece={piece} />
-        {size && (
-          <span className="rk-size" data-catalog>
-            {size.kind === 'size' ? size.size : 'No size chart'}
-          </span>
-        )}
-        {run.last === piece.key && run.cur !== null && <span className="rk-new">New</span>}
+        <button type="button" className="rk-open" aria-label={openLabel(entry)} onClick={() => openPiece(key)}>
+          <EntryPhoto look={look} entry={entry} />
+        </button>
+        <span className="rk-size" data-catalog>
+          {sized ? entrySizes(entry, profile) : 'No size chart'}
+        </span>
+        <KeepButton entryKey={key} small />
+        {run.last === key && run.cur !== null && <span className="rk-new">New</span>}
       </div>
     );
   } else if (state === 'cur') {
@@ -77,10 +74,10 @@ function WallCard({ piece, run, index, elapsed }: { piece: Piece; run: Line; ind
       <div className="rk-tile rk-tile-cur">
         {garment}
         <div className="rk-progress">
-          <div className="rk-progress-track" role="progressbar" aria-label={`Trying on ${piece.item.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+          <div className="rk-progress-track" role="progressbar" aria-label={`Trying on ${entryName(entry)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
             <div style={{ width: `${share * 100}%` }} />
           </div>
-          <span>{curText(curStatus, elapsed, run.first === piece.key)}</span>
+          <span>{curText(curStatus, elapsed, run.first === key)}</span>
         </div>
       </div>
     );
@@ -90,7 +87,7 @@ function WallCard({ piece, run, index, elapsed }: { piece: Piece; run: Line; ind
         {garment}
         <span>{`in ${roughly(lineLeft(elapsed, inLine))}`}</span>
         {inLine > 0 && (
-          <button type="button" className="rk-btn rk-btn-outline rk-btn-tiny" onClick={() => next(piece.key)}>
+          <button type="button" className="rk-btn rk-btn-outline rk-btn-tiny" onClick={() => next(key)}>
             Next
           </button>
         )}
@@ -106,7 +103,7 @@ function WallCard({ piece, run, index, elapsed }: { piece: Piece; run: Line; ind
             {error}
           </span>
         )}
-        <button type="button" className="rk-btn rk-btn-outline rk-btn-tiny" aria-describedby={error ? errorId : undefined} onClick={() => retry(piece.key)}>
+        <button type="button" className="rk-btn rk-btn-outline rk-btn-tiny" aria-describedby={error ? errorId : undefined} onClick={() => retry(key)}>
           Retry
         </button>
       </div>
@@ -120,10 +117,10 @@ function WallCard({ piece, run, index, elapsed }: { piece: Piece; run: Line; ind
     );
   }
   return (
-    <li className="rk-wall-card" data-card={piece.key} data-name={piece.item.name} data-state={state === 'done' && !look ? 'cur' : state}>
+    <li className="rk-wall-card" data-card={key} data-name={entryName(entry)} data-state={state === 'done' && !look ? 'cur' : state}>
       {body}
       <p className="rk-card-name" translate="no" data-catalog>
-        {piece.item.name}
+        {entryName(entry)}
       </p>
     </li>
   );
@@ -139,8 +136,10 @@ export function Wall() {
   const clock = useLineClock(run);
   if (!run) return null;
   const phase = phaseOf(run);
-  const byKey = new Map(pieces.map((p) => [p.key, p]));
-  const keys = lineKeys(run).filter((k) => byKey.has(k));
+  const entries = lineKeys(run)
+    .map((k) => entryOf(k, pieces))
+    .filter((e): e is Entry => e !== null);
+  const shown = new Set(entries.map((e) => e.key));
   return (
     <section className="rk-screen rk-screen-wide" aria-labelledby="rk-wall-title">
       <div className="rk-wall-head">
@@ -158,13 +157,16 @@ export function Wall() {
               <h1 id="rk-wall-title" className="rk-h1">
                 Stopped
               </h1>
-              <p className="rk-meta">{run.line.filter((k) => byKey.has(k)).length} not tried</p>
+              <p className="rk-meta">{run.line.filter((k) => shown.has(k)).length} not tried</p>
             </>
           )}
           {phase === 'done' && (
-            <h1 id="rk-wall-title" className="rk-h1 rk-tabular">
-              {keys.length - run.failed.filter((k) => byKey.has(k)).length} on you
-            </h1>
+            <>
+              <h1 id="rk-wall-title" className="rk-h1 rk-tabular">
+                {entries.length - run.failed.filter((k) => shown.has(k)).length} on you
+              </h1>
+              <p className="rk-meta">Tap one for its size</p>
+            </>
           )}
         </div>
         <div className="rk-wall-actions">
@@ -184,8 +186,8 @@ export function Wall() {
         </div>
       </div>
       <ul className="rk-grid rk-wall">
-        {keys.map((k, i) => (
-          <WallCard key={k} piece={byKey.get(k)!} run={run} index={i} elapsed={clock.elapsed} />
+        {entries.map((e, i) => (
+          <WallCard key={e.key} entry={e} run={run} index={i} elapsed={clock.elapsed} />
         ))}
       </ul>
     </section>

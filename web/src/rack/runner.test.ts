@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogItem } from '../catalog/types';
 import { useApp } from '../state/store';
-import { useRack, type Piece } from './rack';
-import { resetRunner, runnerState, setPieceRunner, startRunner, type PieceOutcome } from './runner';
+import { useRack } from './rack';
+import { resetRunner, runnerState, setPieceRunner, startRunner, type PieceOutcome, type Target } from './runner';
 
 vi.mock('../tryon/shoot', () => ({ cancelTryOn: vi.fn(), makeTryOnLook: vi.fn(), tryOnInput: vi.fn() }));
 
@@ -31,7 +31,7 @@ beforeEach(() => {
   running = 0;
   maxAtOnce = 0;
   resetRunner();
-  setPieceRunner((piece: Piece) => {
+  setPieceRunner((piece: Target) => {
     running += 1;
     maxAtOnce = Math.max(maxAtOnce, running);
     let resolve!: (o: PieceOutcome) => void;
@@ -127,5 +127,25 @@ describe('the rack runner', () => {
     expect(calls).toHaveLength(1);
     setVisibility('visible');
     expect(calls.map((c) => c.key)).toEqual(['a.09', 'a.09']);
+  });
+
+  it('tries on a look as one target with both pieces', async () => {
+    const pants = { key: 'p.09', store: 'uniqlo', item: item('p', 'bottom'), colorCode: '09' };
+    useRack.setState((s) => ({ pieces: [...s.pieces, pants] }));
+    let target: Target | null = null;
+    setPieceRunner((t) => {
+      target = t;
+      return { look: 'look', done: new Promise<PieceOutcome>(() => {}) };
+    });
+    useRack.setState({ run: { cur: null, line: ['a.09+p.09'], fin: [], failed: [], stopped: true, last: null, first: null } });
+    useRack.getState().resume();
+    expect(target).toMatchObject({ key: 'a.09+p.09', top: { key: 'a.09' }, bottom: { key: 'p.09' } });
+  });
+
+  it('a key that no longer names a piece is finished as not tried, and the line goes on', async () => {
+    useRack.setState({ run: { cur: null, line: ['gone.09', 'b.09'], fin: [], failed: [], stopped: true, last: null, first: null } });
+    useRack.getState().resume();
+    expect(calls.map((c) => c.key)).toEqual(['b.09']);
+    expect(useRack.getState().run?.fin).toEqual(['gone.09']);
   });
 });

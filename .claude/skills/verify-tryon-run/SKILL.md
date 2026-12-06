@@ -127,7 +127,8 @@ not the whole app.
 The rack (web/src/rack/) runs many try-ons one after another. Each one is the run above, unchanged (`makeTryOnLook`
 for one piece); this second model treats a run as three waits (the charge, the pass, the settle) and checks the queue
 around it: what the shopper does to the line (Stop, Resume, Next, Retry, add or remove a piece, start again), the tab
-going hidden and back, and photo changes, in every order against those waits.
+going hidden and back, and photo changes, in every order against those waits. "Wear with" (a top and bottoms tried on
+together, step 3) is one more key in the same line.
 
 | Property | In plain words | The harm if it breaks |
 |---|---|---|
@@ -140,8 +141,9 @@ going hidden and back, and photo changes, in every order against those waits.
 
 | Model | Code |
 |---|---|
-| `StartRun`, `StopRun`, `ResumeRun`, `NextPiece`, `RetryPiece`, `AddPiece`, `RemovePiece` | rack.ts `start`, `stop`, `resume`, `next`, `retry`, `toggle`, `remove` with line.ts's pure functions |
-| `Apply` (after every change of the line or pieces) | runner.ts's `useRack.subscribe` -> `reconcile` (cancel the active run when its piece is no longer current) -> `pump` |
+| `StartRun`, `StopRun`, `ResumeRun`, `NextPiece`, `RetryPiece`, `AddPiece`, `RemovePiece` | rack.ts `start`, `stop`, `resume`, `next`, `retry`, `toggle` / `addPieces` (a `?rack=` link), `remove` with line.ts's pure functions; removing a piece also removes the looks made with it (rack.ts `keysWith`), which the model's `RemovePiece` of that key covers |
+| `WearWith`, `FirstLine` | rack.ts `wearWith` with line.ts `firstInLine`: a look (top + bottoms, key `<top>+<bottom>`) is a new key put first in line, after the one running; a look already in the line or made is not added again |
+| `Apply` (after every change of the line or pieces) | runner.ts's `useRack.subscribe` -> `reconcile` (cancel the active run when its piece is no longer current) -> `pump`; the model's `nCur \in nPieces` is runner.ts `targetOf` (a key whose pieces are gone is finished as not tried, never left current) |
 | `ChangePhoto` | shoot.ts's subscription (aborts a running pass) and rack.ts's `useApp.subscribe` (`dropRun`) |
 | `Hide`, `Show` | runner.ts `onVisibility` (`active.hidden`, `pump`) |
 | `ChargeAnswered`, `ChargeRefused` | makeTryOnLook's `ticketFor` + `stillCurrent` (not abortable: `cancelTryOn` only aborts `running`) |
@@ -193,8 +195,9 @@ replaced before it was shown"; `broken-no-partial-check` shows the model still r
   api/_lib/ledger.ts (CHARGE_LUA, REFUND_LUA).
 - Model: formal/tryon/TryOnRun.tla; runner: formal/tryon/check.sh (TLC v1.7.4, jar sha256 pinned in formal/tlc.sh).
 - Rack queue: formal/rack/RackQueue.tla + formal/rack/check.sh; files web/src/rack/runner.ts (reconcile, pump, the
-  handler, onVisibility), line.ts, rack.ts (start, stop, resume, next, retry, toggle, remove, finished, dropRun).
-  Sync commit: 3053b1c (step 2 of the rack, 2026-12-06).
+  handler, onVisibility, targetOf), line.ts (firstInLine), rack.ts (start, stop, resume, next, retry, toggle,
+  addPieces, wearWith, remove, finished, dropRun).
+  Sync commit: step 3 of the rack (2026-12-06: `WearWith` added; before that 3053b1c, step 2).
 - Sync commit: ab68e56cbb946418b8f643ddeef55be4ce62e0be (priming, 2026-12-06: primePhoto before the top pass's crop and the restore after its composite,
   both non-abortable and in the same waits as the model's `crop` and `composite`; the model was checked against the
   code there). Before that: 7910fd6 (the F1 fix).
