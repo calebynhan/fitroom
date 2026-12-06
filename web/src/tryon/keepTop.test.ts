@@ -75,6 +75,37 @@ describe('keeping the top through the trousers pass', () => {
     expect(keep![250 * W + 100]).toBe(1);
   });
 
+  it('keeps a lighter hem band the model drew, reached along the fabric (the column walk alone stopped above it)', () => {
+    // real run (2026-12-06): a black tee whose last 2.8 cm the model drew as a blue-grey band, a sharp step down most
+    // columns (too big a step for a walk down one column) and a soft one where the light falls on its side
+    const a = photo();
+    rect(a, 70, 90, 130, 247, [22, 21, 27]);
+    rect(a, 70, 247, 130, 262, [66, 64, 75]);
+    for (let k = 0; k < 15; k += 1) rect(a, 120, 232 + k, 130, 233 + k, [22 + 3 * k, 21 + 3 * k, 27 + 3 * k]);
+    const keep = topKeep(photo(), a, W, H, body());
+    expect(keep).not.toBeNull();
+    for (const x of [80, 100, 120]) {
+      expect(keep![255 * W + x]).toBe(1); // the band
+      expect(keep![270 * W + x]).toBe(0); // the trousers under it
+    }
+  });
+
+  it('keeps the tee across a dark print on the shopper\'s own top that matches it (unchanged, but still the tee)', () => {
+    // real run (2026-12-06): a navy tee drawn over the shopper's tee, whose dark print it matched; the columns through the
+    // print stopped there and the trousers pass bit a step out of the tee above its hem
+    const NAVY: [number, number, number] = [30, 32, 48];
+    const own = photo();
+    rect(own, 112, 233, 126, 240, NAVY); // the print, off the body's centre line, where the hem is read
+    const a = photo();
+    rect(a, 70, 90, 130, 250, NAVY);
+    const keep = topKeep(own, a, W, H, body());
+    expect(keep).not.toBeNull();
+    for (const x of [114, 120, 124]) {
+      expect(keep![246 * W + x]).toBe(1); // under the print, still the tee
+      expect(keep![256 * W + x]).toBe(0);
+    }
+  });
+
   it('keeps the dark strip between the tee and an arm, which the trousers pass filled with trousers, and never the arm', () => {
     // real run: 12 px of deep shadow beside the tee's lit edge, then the forearm; the same on the other side, where the
     // strip was as dark in the photo (not "changed") and the tee fades into it

@@ -80,7 +80,7 @@ export function garmentParts(
   w: number,
   h: number,
   body: Body,
-): { changed: Uint8Array; is: (x: number, y: number) => boolean; col: number[] } | null {
+): { changed: Uint8Array; is: (x: number, y: number) => boolean; grown: (x: number, y: number) => boolean; col: number[] } | null {
   const t = torso(body, w, h);
   if (!t) return null;
   const changed = changedMask(before, after, w, h);
@@ -102,15 +102,82 @@ export function garmentParts(
   }
   if (r.length < 50) return null;
   const col = [median(r), median(g), median(b)];
-  const is = (x: number, y: number) => {
-    const i = y * w + x;
-    if (!changed[i]) return false;
+  const mask = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i += 1) {
+    if (!changed[i]) continue;
     const dr = after[i * 4] - col[0];
     const dg = after[i * 4 + 1] - col[1];
     const db = after[i * 4 + 2] - col[2];
-    return dr * dr + dg * dg + db * db < COLOUR_TOL * COLOUR_TOL;
+    if (dr * dr + dg * dg + db * db < COLOUR_TOL * COLOUR_TOL) mask[i] = 1;
+  }
+  growFabric(mask, after, changed, w, h, col);
+  const is = (x: number, y: number) => mask[y * w + x] !== 0;
+  // reached only along the fabric (not in the one colour): keepTop.ts takes these, never the one-colour pixels, among
+  // which the shadow a dark top casts on trousers can fall
+  const grown = (x: number, y: number) => mask[y * w + x] === 2;
+  return { changed, is, grown, col };
+}
+
+/**
+ * Grows `mask` (the changed pixels in the garment's one colour) over the rest of the garment: changed pixels reached
+ * from it one neighbour at a time, each the same fabric as the pixels it was reached through (followFabric: a small
+ * step, almost none of it a change of hue). One colour +-40 for a whole top leaves out what the light takes outside it:
+ * on a panel of 16 try-ons (2026-12-06, N12) a sleeve lit from the side read 12 cm for 22, half a red tee beside a
+ * window was missing, and no sleeve could be set on any of them. The walk stops where the hue changes: skin, the wall,
+ * the warm shadow a dark top casts on khaki trousers; and it stays in the garment's own hue (`col`).
+ */
+function growFabric(mask: Uint8Array, after: Uint8ClampedArray, changed: Uint8Array, w: number, h: number, col: number[]): void {
+  const n = w * h;
+  const norm = col[0] * col[0] + col[1] * col[1] + col[2] * col[2];
+  // the garment's colour lighter or darker, whatever the path: within HUE_STEP of that line, or GROW_HUE of the pixel's
+  // own brightness (a lit red is paler). Step by step alone the walk went from a black tee through the shade beside
+  // it and down a forearm the model had drawn darker.
+  // a coloured garment where the light falls on it is its colour mixed with white (a red tee lit from a window reads
+  // [219, 89, 86] for [180, 29, 41]): a pixel near the plane of the colour and white, with at least LIT_SHARE of the
+  // colour in it (the grey wall lies in that plane too, with almost none). Only for clearly coloured garments: on
+  // grey, black, navy, olive or beige that plane takes in khaki trousers and the wall.
+  const chroma = Math.max(...col) - Math.min(...col);
+  const s = col[0] + col[1] + col[2];
+  const det = 3 * norm - s * s;
+  const lit = (r: number, g: number, b: number) => {
+    if (chroma < LIT_CHROMA || !(det > 0)) return false;
+    const pc = r * col[0] + g * col[1] + b * col[2];
+    const p1 = r + g + b;
+    const a = (3 * pc - s * p1) / det; // r g b ~ a * col + white * (1, 1, 1)
+    const white = (norm * p1 - s * pc) / det;
+    if (a < LIT_SHARE) return false;
+    const d = [r - a * col[0] - white, g - a * col[1] - white, b - a * col[2] - white];
+    return d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < LIT_STEP * LIT_STEP;
   };
-  return { changed, is, col };
+  const sameHue = (j: number) => {
+    const [r, g, b] = [after[j * 4], after[j * 4 + 1], after[j * 4 + 2]];
+    const along = r * col[0] + g * col[1] + b * col[2];
+    const size = r * r + g * g + b * b;
+    return size - (norm > 0 ? (along * along) / norm : 0) < Math.max(HUE_STEP * HUE_STEP, GROW_HUE * GROW_HUE * size) || lit(r, g, b);
+  };
+  const ref = new Float32Array(n * 3);
+  const queue = new Int32Array(n);
+  let tail = 0;
+  for (let i = 0; i < n; i += 1) {
+    if (!mask[i]) continue;
+    ref.set([after[i * 4], after[i * 4 + 1], after[i * 4 + 2]], i * 3);
+    queue[tail++] = i;
+  }
+  const c = [0, 0, 0];
+  for (let head = 0; head < tail; head += 1) {
+    const i = queue[head];
+    const x = i % w;
+    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+      if (j < 0 || j >= n || mask[j] || !changed[j] || !sameHue(j)) continue;
+      c[0] = ref[i * 3];
+      c[1] = ref[i * 3 + 1];
+      c[2] = ref[i * 3 + 2];
+      if (!followFabric(after, j * 4, c)) continue;
+      mask[j] = 2;
+      ref.set(c, j * 3);
+      queue[tail++] = j;
+    }
+  }
 }
 
 /**
@@ -148,6 +215,13 @@ function shadeShare(px: Uint8ClampedArray, w: number, h: number, y0: number, y1:
 const UNDER = [0.01, 0.055] as const;
 const UNDER_SHARE = 0.5;
 
+/** Growing the garment over its lit and shaded parts: how far a pixel's hue may be from the garment's, as a share of its brightness. */
+const GROW_HUE = 0.14;
+/** A lit coloured garment: its colour mixed with white, within LIT_STEP (RGB) of that, LIT_SHARE of the colour at least,
+ * for garments with this much chroma (max - min channel) or more. */
+const LIT_CHROMA = 60;
+const LIT_SHARE = 0.3;
+const LIT_STEP = 14;
 /** Following the fabric: a pixel belongs when it is within this of the colour just before it (RGB) ... */
 const FABRIC_STEP = 24;
 /** ... and no more than this of that step is a change of hue (the part that isn't the same colour lighter or darker). */

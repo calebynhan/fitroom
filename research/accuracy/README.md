@@ -44,6 +44,13 @@ Then, from the folder holding `bodym/`:
   pass that keeps the model's raw output, the trousers pass composited again from that output without the GPU, the hem
   lock at every size on the result, and the hems read independently by hue. They drive the dev server
   (`FITROOM_DEV`, default http://localhost:5173) with Playwright; from a cloud session Chromium needs `HTTPS_PROXY`.
+- `panel.mjs` + web/e2e/research/panel.ts (N12): a panel of people x tops through the app's own top pass on our
+  try-on server (`VITE_TRYON_URL`) and the shipped top lock at every size; a case with `primeHex` runs primed
+  (tryon/prime.ts); `--relock` locks saved results again after a change to the locks (no GPU).
+- `twopass.mjs` + web/e2e/research/twoPass.ts (N12): the app's own front try-on, both passes as shoot.ts runs them
+  (primed when it applies, the trousers pass keeping the top), on our server, then the lock at every size, with the
+  hem as read on the top-only photo and whether the finished photo still has it. Product photos from verify's drawn
+  stand-ins unless a case names its own files.
 - `space_run.py` / `space_queue.py`: one pass on FASHN's Space with the app's settings; a job list that waits out
   "Queue is full" and stops at the GPU quota. Each pass spends this connection's free ZeroGPU time. `SPACE_URL`
   picks a byte-identical copy of FASHN's Space when its queue is full (I1-I3 ran on hmajid2301/fashn-vton-1.5).

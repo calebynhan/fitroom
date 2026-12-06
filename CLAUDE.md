@@ -175,12 +175,16 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
       tryon/pass.ts       one pass, shared with the eval page: crop, run, put back (dressPass)
       tryon/keepTop.ts    the trousers pass of a front photo leaves the top alone: where the photo wearing the top is
                           kept (above the top's hem, across its width, out to the arms) instead of the pass's output
+      tryon/prime.ts      a dark top over trousers of its colour: the top pass runs on the photo with the trousers
+                          lifted to grey (primeMask, applyPrime; shading kept), the shopper sees their trousers back
+                          (restorePrimed), the locks and keepTop read the top on the primed pair (done.topBefore)
       tryon/composite.ts  sharper results: the model's output only where the clothes changed (solid per-row region,
                           feathered, sharpened by how much it is enlarged), put back into its crop box (fading to the
                           photo at inner edges), the photo everywhere else (compositePass)
       tryon/hemLock.ts    the hem lock (docs/accuracy-research.md N2): where a size's hem ends on this body (TAU, EPS from
                           UNIQLO's model photos), where the try-on drew it, the remap between; fail-safe (tucked, hands in
-                          front, no hem, > 8 cm, hem redrawn by the trousers pass) = the photo as drawn
+                          front, no hem, > 8 cm, hem redrawn by the trousers pass) = the photo as drawn; the garment's
+                          pixels (garmentParts): its one colour, grown along the fabric (lit sides, a hem band)
       tryon/sleeveLock.ts short sleeves at the size's length (called from hemLock.lockTopHem): where a sleeve ends along
                           the upper arm (KAPPA from UNIQLO's model photos), where the try-on drew it, the remap along the
                           arm; only facing the camera with the arm down, both sleeves or neither, long sleeves never
@@ -360,6 +364,25 @@ their own top ended, not where the new one does (review, 2026-12-02: 3 cm under 
 a 2.8 cm band of the old trousers under the tee). Those looks now show the photo as drawn (`no hem`), single-garment
 ones too; the shadow a dark top casts on khaki or beige trousers is warm and doesn't count. All saved try-on results
 (khaki trousers) read as before.
+(4) Priming (2026-12-06, tryon/prime.ts, docs/accuracy-research.md N10, N12): for those looks the top pass of a front
+photo runs on the photo with the trousers lifted to mid grey (v -> 125 + v, only below the hips, only pixels near the
+trousers' colour, only when the top's catalog hex and the trousers are both dark (max channel <= 90) and within 70 of
+each other). The locks read the hem there: `top` = the pass on the primed photo, `topBefore` = the primed photo (the
+done state; hemRequest's `photo`), the trousers pass finds the top on the same pair (PassGarment.keepFrom), and the
+shopper sees `restorePrimed`: the photo's own trousers wherever the composite is bright and not skin, and every lifted
+pixel the model left alone (within 24). Never over bare legs (more than 30% of the thigh strips skin: denim shorts were
+primed once and the legs came out pink-white), and skin is never lifted. Lifted to near
+white instead, the model drew the tee 2-4 cm longer (the length leak, I1). On our server: a black tee over charcoal
+trousers locked within 0.1-0.3 cm of the same person over khaki at every size, navy too; a black belt or skirt under
+a black top, or a top the shopper's own colour (white over white), still reads `no hem`.
+(5) The garment's pixels (2026-12-06, `garmentParts`, N12): the changed pixels within 40 of the top's one colour, then
+grown along the fabric to changed neighbours (each `followFabric` from the one it came through, the garment's hue,
+or for a clearly coloured top its colour mixed with white: a lit side). On 16 try-ons one colour left a lit sleeve at
+12 cm of 22 and half a red tee out. keepTop takes the grown pixels too (never the one-colour ones, among which a dark
+top's shadow on trousers can fall): a hem band the model drew lighter than the tee was left to the trousers pass,
+which removed it, so the finished tee was 2.8 cm shorter and read `redrawn`. Above the hem as read, keepTop's walk
+follows the fabric whether or not it changed (a dark print on the shopper's own tee, matched by a navy one, was
+unchanged and left a step in the kept top); below it only changed pixels count.
 Not covered: one photo and one outfit only, light tops, a real sweater or patterned top (the fabric walk stops at a
 stripe and the band falls back to the single-colour run), the live URL. The trousers pass still redraws hands when the
 trousers are skin-coloured (beige: skin keeping is off for them).
@@ -738,6 +761,11 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Width lock widened a seated, tucked tee at its lower corners | the tucked edge over the trousers slants: it read as a side | edges flatter than 45 degrees are dropped (widthLock.ts MAX_SLOPE); the fixture is now `hidden` |
 | One image generation on another Space, then the try-on refused ("exceeded your ZeroGPU runs limit") | ZeroGPU charged about the GPU time a Space asks for (FLUX.1-schnell asks 70 s, ran 5 s), not what it used; the anonymous allowance is ~2 min per network | spend the network's allowance only on try-on passes; research photos from elsewhere, or after the passes that matter |
 | Width lock squeezed what closed a side's gap for a row (review, before shipping) | a hidden row inside a run took its gap end from its neighbours (interpolated, smoothed), past the arm | each row keeps its own gap end, none when hidden; moves are eroded over the smoothing window (widthLock.ts ownGaps) |
+| A lit sleeve or a lit side of a coloured top read short, no sleeve set (16-try-on panel, server) | the garment was its one colour +-40, and light from one side takes fabric outside it | garmentParts grows the mask along the fabric (hemLock.ts growFabric: followFabric, hue, colour + white for coloured tops) |
+| Finished tee 2.8 cm shorter than the top pass drew it, hem lock `redrawn` (server, two passes) | keepTop's walk down each column stopped at a lighter hem band the model drew; the trousers pass then removed it | keepTop also keeps the pixels grown along the fabric (garmentParts `grown`) |
+| A step bitten out of a navy tee just above its hem once trousers are added | the shopper's own tee had a dark print the new tee matched: unchanged pixels, so keepTop's columns stopped there | above the hem as read, the walk follows the fabric changed or not (keepTop.ts) |
+| Pink-white legs and feet after a dark top over denim shorts | priming took the thigh strips' mixed denim and skin for dark trousers, lifted the legs, and kept the lifted skin as "skin" | no priming over bare legs, skin never lifted, pixels the model left alone given back (prime.ts) |
+| Dark top over dark trousers: `no hem`; primed, still none at first | the hem was read against the shopper's photo, where the model's dark shadow under the tee on grey trousers counted as unchanged | read the primed pass against the primed photo (done.topBefore), never the original |
 | Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
@@ -770,8 +798,9 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     npm run model-sizes            # UNIQLO's model captions per catalog item -> research/accuracy/data (home connection)
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
     cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium), each with
-                                   # both fixtures (e2e/lib/fixtures.mjs: seated, then standing, whose caption must say
-                                   # "hem and sleeves at size M"; `--fixtures`, runs named <device>-standing-NN-...): photo
+                                   # every fixture (e2e/lib/fixtures.mjs: seated, standing and dark (standing in charcoal
+                                   # trousers: a primed top pass), whose captions must say "hem and sleeves at size M";
+                                   # `--fixtures`, runs named <device>-standing-NN-...): photo
                                    # (its pose tips: "Stand up" seated, "Hold your arms a hand's width away" standing),
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
@@ -808,8 +837,9 @@ entry in the same change as the feature (verify-fitroom skill).
 Quality: docs/quality-audit.md (2026-11-10) has the test results, open findings by priority and the phased plan with
 measurable gates; web/src/fit/sizing.population.test.ts holds the sizing invariants over 3,400 body x item cases, and
 `npm run eval` tracks them with the rest as numbers (evals/metrics.mjs: what is measured and which way is better;
-web/src/eval/sizingSweep.ts, photoEval.ts in a browser page via web/e2e/eval.mjs, roomier.ts). Two fixtures
-(web/e2e/lib/fixtures.mjs). The seated photo's own tee is tucked and sat with the arms over its sides, so the hem and
+web/src/eval/sizingSweep.ts, photoEval.ts in a browser page via web/e2e/eval.mjs, roomier.ts). Three fixtures
+(web/e2e/lib/fixtures.mjs; the eval scores seated and standing; dark, the standing person in charcoal trousers with a
+top pass on its primed photo from our server, is verify's). The seated photo's own tee is tucked and sat with the arms over its sides, so the hem and
 width locks leave it as drawn at every size and "size up looks roomier" reads 0 on it; its trousers are already beige,
 so the bottoms' colour dE reads folds (shown, not compared). The standing one (2026-12-05, docs/accuracy-research.md
 N6): a generated person (FLUX.1-schnell), and the app's own top pass on the real Space (standing_pass.mjs): hem moved

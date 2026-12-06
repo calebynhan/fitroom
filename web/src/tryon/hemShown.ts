@@ -88,7 +88,7 @@ export function hemRequest(
           anchorChestCm,
         }
       : undefined;
-  return { image: state.image, top: state.top, photo: state.before, statureCm: body.heightCm, lengthCm, ...(short ? { sleeveCm } : {}), ...(width ? { width } : {}), size: chosen };
+  return { image: state.image, top: state.top, photo: state.topBefore ?? state.before, statureCm: body.heightCm, lengthCm, ...(short ? { sleeveCm } : {}), ...(width ? { width } : {}), size: chosen };
 }
 
 /** Results per finished photo (by a small id: the photos are long data URLs), per length and height. */
