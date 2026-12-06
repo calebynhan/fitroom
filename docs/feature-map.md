@@ -317,7 +317,7 @@ notes. [not checked] busy, timeout and unreachable messages (unit tests: `tryon/
   })`. Inside: `getByRole('slider', { name: 'Compare with your photo' })` (0 = try-on only, 100 = the shopper's
   photo; tags "Your photo" / "Try-on"), "Download", "Close"; with two photos "Previous photo" / "Next photo" and the
   arrow keys. Escape closes. `#root` is `inert` while it is open.
-- Caption: `figcaption .eyebrow`: "Front", plus " · hem at size M" / "hem and sleeves …" / "hem, sleeves and width …"
+- Caption: `figcaption .eyebrow`: "Front", plus " · hem at size M" / "hem and sleeves …" / "hem, sleeves and width …" / " · hem as drawn: Banana Republic gives no length" (a tee or sweater whose size has no length; hemShown.ts topLengthUnknown)
   when a lock moved something (`.frame-hem`).
 - "Download All": only with two or more finished photos; downloads 300 ms apart.
 

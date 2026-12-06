@@ -8,7 +8,7 @@ import { formatSize, pickSize, sizeAdvice, sizeDelta, sizePair } from '../fit/si
 import { cancelShots, engineViews, retryShot, TRY_ON, useShotInput, type ShotInput } from '../look/engine';
 import { canCompare, shootCompare } from '../look/shoot';
 import { useLookInput } from '../look/useLookInput';
-import { HEM_LOCK, hemlineCaption, lockedParts, shownNow, SLEEVE_LOCK, useHemAt, useShown, WIDTH_LOCK, type HemResult } from '../tryon/hemShown';
+import { drawnCaption, HEM_LOCK, hemlineCaption, lockedParts, shownNow, SLEEVE_LOCK, useHemAt, useShown, WIDTH_LOCK, type HemResult } from '../tryon/hemShown';
 import { SPACE_PAGE } from '../tryon/space';
 import { useAccount } from '../account/store';
 import { doneCount, useLooks, type Look, type ViewState } from '../state/looks';
@@ -96,6 +96,12 @@ function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: b
             <span className="frame-hem">
               {' '}
               · {lockedParts(shown)} at size {formatSize(shown.hemSize)}
+            </span>
+          )}
+          {shown?.drawn && (
+            <span className="frame-hem">
+              {' '}
+              · {drawnCaption(shown.drawn)}
             </span>
           )}
           {shown?.hemline && (

@@ -4,6 +4,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { sniffImage } from './imaging.mjs';
 
 const DRESS = JSON.parse(await readFile(new URL('../fixtures/dress-item.json', import.meta.url), 'utf8'));
+const NO_LENGTH_TOP = JSON.parse(await readFile(new URL('../fixtures/br-tee-item.json', import.meta.url), 'utf8'));
+const DRAWN_CAPTION = /hem as drawn: Banana Republic gives no length/i;
 
 export const OUTFIT = {
   top: { name: 'Crew Neck T-Shirt', color: 'Black' },
@@ -246,6 +248,37 @@ async function shopperPath(page, { step, shot, ctx, record, mocks }) {
   await shot('dress', { at: '#outfit' });
   await step('try the dress on: one one-pieces pass', () => tryDress(page, ctx, mocks));
   await shot('dress result');
+  await step('paste a Banana Republic tee link (no length on the page)', () => wearNoLengthTop(page, ctx.imaging));
+  await step('the caption says its hem is as drawn, and why', () => tryNoLengthTop(page, ctx));
+  await shot('no-length top result');
+}
+
+async function wearNoLengthTop(page, imaging) {
+  const context = page.context();
+  const drawn = await imaging.drawStandIn({ kind: 'garment', shape: 'tee', hex: NO_LENGTH_TOP.item.colors[0].hex, width: 750, height: 1000 });
+  await context.unroute('**/api/product');
+  await context.route('**/api/product', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(NO_LENGTH_TOP.item) }));
+  for (const url of [NO_LENGTH_TOP.image, NO_LENGTH_TOP.item.image]) await context.route(url, (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', body: drawn }));
+  const input = page.locator('#outfit .paste-input');
+  await input.fill(NO_LENGTH_TOP.link);
+  await input.press('Enter');
+  await page.locator('#outfit .slot-group').nth(0).locator('.product .product-name', { hasText: NO_LENGTH_TOP.item.name }).waitFor();
+  return { item: NO_LENGTH_TOP.item.name };
+}
+
+async function tryNoLengthTop(page, ctx) {
+  await page.getByRole('button', { name: 'Try It On', exact: true }).click();
+  await page.locator('.frames figure.frame-working').first().waitFor({ timeout: 30_000 });
+  const settled = await waitForTryOn(page, ctx.tryOnTimeoutMs);
+  const deadline = Date.now() + 10_000;
+  let caption = settled.caption;
+  while (!DRAWN_CAPTION.test(caption) && Date.now() < deadline) {
+    await page.waitForTimeout(200);
+    caption = (await page.locator('.frames figure.frame-done figcaption .eyebrow').first().innerText()).replace(/\s+/g, ' ').trim();
+  }
+  if (!DRAWN_CAPTION.test(caption)) throw new Error(`the caption "${caption}" doesn't say the hem is as drawn`);
+  if (/\bat size\b/i.test(caption)) throw new Error(`the caption "${caption}" claims a locked size for a top with no length`);
+  return { caption };
 }
 
 async function wearDress(page, imaging) {

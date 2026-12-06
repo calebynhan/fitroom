@@ -175,5 +175,12 @@ hem below the shoulder line in cm), so the method's own bias cancels. Checked en
 generated person, a UNIQLO and a Banana Republic tee); it found the tattoos above, and that Banana Republic tops state
 no garment length (not on the page, not in the brand's chart files), so their hem is never moved: they show as drawn,
 with no "hem at size" caption. A fixed length step per size would be a guess: UNIQLO's own steps run 0-3 cm by size.
+Checked again on 2026-12-06 against 108 live Banana Republic pages (77 tops, from the men's and women's sweaters,
+tops, polos, shirts, new arrivals and best sellers listings): 0 tops state a body length ("Measurements (from size X)"
+appears on some dresses and pants only), 62 name the model's size ("Model wears size M."), and 3 give the model's
+height. Measuring the hem on the model photo would need that height for its scale (3 of 77) and is calibrated to a hem
+error of 2.8 cm on UNIQLO's photos, more than a size step (1.3-2 cm), with no published Banana Republic top length to
+check it against. So tops from a brand with no length stay as drawn, and the frame and lightbox now say why: "hem as
+drawn: Banana Republic gives no length" (hemShown.ts `topLengthUnknown`, `drawnCaption`).
 Not done: the photos themselves (the owner and volunteers, Stage 8).
 
