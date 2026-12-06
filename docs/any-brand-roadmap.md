@@ -146,3 +146,30 @@ the colour's other photos are now searched for one with no person in it (charcoa
 photo, our server). Where a colour has none (the green Cashmere Crew-Neck), the model shot stays, typed as one, and a
 shirt collar it shows can still be copied. Open, and the owner's call: a GPU in production (a standing cost, or a paid Space) and a
 higher-resolution model (the FASHN API's tryon-v1.6 at 864x1296 needs a paid key).
+Under load (the same server, three try-ons sent at once, 2026-12-06): it runs one job at a time, so they finished at
+25, 48 and 71 s (23 s a pass, queued). One GPU serves about one shopper every 23 s per pass; a second shopper at the
+same moment waits a pass. A production GPU therefore needs the queue position shown (the Space's progress messages
+already carry it) and, past about 150 passes an hour, a second GPU. Tattoos again (2026-12-06, found by the M6
+harness on Banana Republic's black Luxury-Touch T, whose only photo is worn by a deep-skinned model): the model took
+the arms and V-neck, close to the tee's black, for part of the garment and drew dark patterns on the shopper's arms
+and chest. Painting the model's skin into the backdrop and sending the photo as flat-lay made it clean (our server,
+through the app's own code). Done everywhere it broke three of UNIQLO's model shots, because `flat-lay` means the
+whole photo is the garment: crossed arms left a white band across a V-neck, and the model's shirt and jacket came out
+as part of the trousers. So it is done only where the defect was (tryon/garment.ts `unpeople`): a top, a dark garment
+(every channel <= 70), most of the skin in the photo's upper 55% deep (>= 60%; Banana Republic black 89%, the other
+seven checked 21-33%: shadows), and what is left after painting the garment's own colour (>= 85%; a model in jeans
+stays a model shot). Banana Republic's white and navy model shots, sent as model shots, were clean already. Of
+UNIQLO's 38 dark top colourways none qualify. Not tried: a deep-skinned model in a light or coloured top.
+
+**M6: ground truth** (started 2026-12-06): the harness is built (docs/ground-truth.md): a private folder of real
+photos (a person in two or more sizes of one garment, and the same person in their own clothes), a manifest
+(truth.json), `npm run truth -- --collect` to make FitRoom's try-on of each item on our own server (never the public
+Space), and `npm run eval` scoring every brand from then on with no GPU: recommended size vs the size that fit, hem
+error, and the error in the step between two sizes for the hem and the width, each gated against a baseline kept in
+the folder. Measured the same way on the real photo and on FitRoom's (a flood fill of the garment from the torso, the
+hem below the shoulder line in cm), so the method's own bias cancels. Checked end to end on a stand-in folder (a
+generated person, a UNIQLO and a Banana Republic tee); it found the tattoos above, and that Banana Republic tops state
+no garment length (not on the page, not in the brand's chart files), so their hem is never moved: they show as drawn,
+with no "hem at size" caption. A fixed length step per size would be a guess: UNIQLO's own steps run 0-3 cm by size.
+Not done: the photos themselves (the owner and volunteers, Stage 8).
+
