@@ -147,6 +147,9 @@ input[type='text']:focus, textarea:focus { outline: 1px solid var(--ink); outlin
 .photo-label { display: flex; justify-content: space-between; align-items: baseline; font: 500 12px var(--sans); }
 .photo-label .link-btn { font-size: 11px; color: var(--muted); }
 .photo-hint { font: 400 11px/1.35 var(--sans); color: var(--muted); }
+.pose-tips { padding: 8px; background: var(--bone); border: 1px solid var(--hairline); font: 400 12px/1.45 var(--sans); color: var(--graphite); }
+.pose-tips p { margin: 0 0 4px; font-weight: 500; color: var(--ink); }
+.pose-tips ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
 
 /* Measurements */
 .measure-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 16px; }

@@ -207,6 +207,17 @@ async function addPhoto(page, photoPath) {
   return { warning: (await warning.count()) ? await warning.first().innerText() : null };
 }
 
+/** The tips under the photo tiles once the pose model has read the photo: exactly the fixture's, in order. */
+async function checkPoseTips(page, want) {
+  const items = page.locator('#you .pose-tips li');
+  await items.first().waitFor({ timeout: 30_000 }); // the pose model's first load
+  const tips = (await items.allInnerTexts()).map((t) => t.trim());
+  if (tips.length !== want.length || want.some((re, i) => !re.test(tips[i]))) {
+    throw new Error(`pose tips ${JSON.stringify(tips)}, expected ${want.map(String).join(', ')}`);
+  }
+  return { tips };
+}
+
 async function enterBody(page) {
   await page.getByRole('radiogroup', { name: 'Units', exact: true }).getByRole('radio', { name: 'cm · kg' }).click();
   await typeMeasure(page, 'Height in cm', BODY.heightCm);
@@ -230,6 +241,7 @@ async function shopperPath(page, { step, shot, ctx, record }) {
   record.axe.push(await step('axe on the start page', () => runAxe(page, 'start')));
   await step('add the front photo', () => addPhoto(page, ctx.photoPath));
   await step('enter 178 cm / 72 kg', () => enterBody(page));
+  await step('pose tips under the photo', () => checkPoseTips(page, ctx.fixture.poseTips));
   await shot('photo', { at: '#you' });
   await shot('measurements', { at: '#measure' });
   await step('wear the black Crew Neck T-Shirt and beige Ultra Stretch Pants', async () => ({

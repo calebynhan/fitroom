@@ -436,6 +436,26 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   mask-conditioned inpainting try-on would take the predicted outline directly (SiCo-style), which FASHN v1.5's Space
   can't.
 
+- **N7. Say what the pose hides before the try-on (2026-12-06, shipped).** The locks' skips (`hidden`, `hands`,
+  `turned`, a seated photo) were only known after the GPU pass. web/src/photos/poseCheck.ts reads the same conditions
+  from the photo's landmarks when it is added and shows up to two tips under it. The sides: per row from under the arms
+  to the hips, the gap is the arm line's distance from the body's centre, less half the body's breadth there (the
+  width lock's ANSUR breadths from the shopper's chest, waist and hips) and 4.5 cm of arm; a side is open where that
+  is >= 4 cm, and the tip shows under 6 cm of open side. On the standing fixture the estimate reads 2.0-2.8 cm at the
+  waist where the photo shows ~1.7 cm (the tee's own slack is the difference), so `arms`, as the width lock's
+  `hidden` on its try-on; the seated one reads `seated`. Calibrated on those two photos only: UNIQLO's catalogue
+  photos, which would give open-arm cases, can't be reached from a cloud session. Not checked: a real photo with the
+  arms out (it must give no tip; unit-tested by swinging the fixture's arms out 3-10 cm), whether shoppers retake.
+  *Rejected on the way:* letting the one readable side of the standing try-on carry the width (N6): it is 3.3 cm of
+  one side with a 1.7 cm gap; moved, it would be a bump at the waist under a caption claiming the size's width.
+- **N8. Does masking the clothes stop the length leak? (prepared 2026-12-06, not run: needs the Space.)** I1's leak
+  (0.48) was measured with `segmentation_free` on, the app's setting; the 2026-11-11 comparison of the two settings
+  predates it. With it off the Space cuts the shopper's clothes out first, which may remove the leak for tops and the
+  copied turn-ups for trousers. research/accuracy/leak_inputs.py makes the standing fixture with its own tee 6 cm
+  shorter and longer (checked by eye) and two job lists; four passes, then `measure` prints the leak per setting.
+  Gate: leak under 0.1 with the masked setting and identity no worse -> make it the app's setting for tops and rerun
+  I4; otherwise steer through the leak (move the shopper's own hem in the input by twice the wanted offset).
+
 ## How to rerun
 
     # BodyM (CC BY-NC 4.0, s3://amazon-bodym, ~110 MB of masks): see research/accuracy/README.md
@@ -451,6 +471,10 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     node research/accuracy/width/jp_charts.mts && python3 research/accuracy/width/collect.py
     node research/accuracy/width/pose.mjs && python3 research/accuracy/width/measure.py && python3 research/accuracy/width/fit_kappa.py
     python3 research/accuracy/width/demo_jobs.py > research/accuracy/data/width/jobs.json && node research/accuracy/width/demo.mjs research/accuracy/data/width/jobs.json
+    # N8 (home connection; 4 passes: a Hugging Face token or two days; garment = the black Crew Neck T's goods_09 shot)
+    python3 research/accuracy/leak_inputs.py make web/e2e/fixtures/person-standing.png <garment.jpg> <dir>
+    python3 research/accuracy/space_queue.py <dir>/jobs_free.txt && SEG_FREE=0 python3 research/accuracy/space_queue.py <dir>/jobs_masked.txt
+    python3 research/accuracy/leak_inputs.py measure <dir>
     # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
     node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
     node research/accuracy/twopass_rawpass.cjs <dir> beige_bottoms <dir>/appflow/beige_photo.img <dir>/appflow/beige_top.img <pants photo> bottoms

@@ -110,6 +110,11 @@ Photos themselves are only in memory: a reload drops them (and every try-on), ke
 - Errors: `#you .msg.error` ("That file is not a photo.", "Couldn't open that photo. Try a JPEG or PNG.", "That photo
   is too small…"). Warnings: `#you .msg.warn` (landscape, under 1000 px tall, dark); the try-on still runs.
 - Photos are downscaled in the browser (front 1536 px, side 1024 px) to JPEG data URLs.
+- Pose tips: `#you .pose-tips li` (a box under the tiles, "For your size to show in this photo:", at most 2), for the
+  front photo once the pose model has read it; none when the pose is fine, with Save-Data, or on the paid generator.
+  verify's fixtures: seated "Stand up for this photo…", standing "Hold your arms a hand's width away from your body…".
+  The other three ("Face the camera straight on…", "Keep your hands at your sides…", "Fit your feet in the frame…")
+  need a photo in that pose. The tips use the typed height and weight (175 cm / 75 kg before they are typed).
 
 **Traps:** changing or removing a photo makes every look made from it out of date: "You changed something since these
 were shot", no Retry, "Your try-ons" disappears, and a run still using it is stopped. The pose model (5.8 MB + WASM)
@@ -117,8 +122,10 @@ loads after the front photo is added; MediaPipe logs an info line through `conso
 in `IGNORED_CONSOLE`). The side photo is not uploaded or tried until asked for. The file input is `hidden`: use
 `setInputFiles`, not a click.
 
-**Checked:** [verify] add the front photo. [browser] remove, replace, a non-image file, the side tile, the leave
-prompt on reload. [not checked] drag and drop, the three warnings (unit tests: `photos/prepare.test.ts`).
+**Checked:** [verify] add the front photo, the pose tips of both fixtures. [browser] remove, replace, a non-image file,
+the side tile, the leave prompt on reload. [not checked] drag and drop, the three warnings (unit tests:
+`photos/prepare.test.ts`), the turned / hands / feet tips on a real photo (unit tests on the fixtures' landmarks moved
+into those poses: `photos/poseCheck.test.ts`).
 
 ## Measurements (`#measure`)
 

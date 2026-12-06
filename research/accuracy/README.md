@@ -47,6 +47,8 @@ Then, from the folder holding `bodym/`:
 - `space_run.py` / `space_queue.py`: one pass on FASHN's Space with the app's settings; a job list that waits out
   "Queue is full" and stops at the GPU quota. Each pass spends this connection's free ZeroGPU time. `SPACE_URL`
   picks a byte-identical copy of FASHN's Space when its queue is full (I1-I3 ran on hmajid2301/fashn-vton-1.5).
+- `leak_inputs.py` (N8): the standing fixture with its own tee 6 cm shorter and longer, job lists for the Space with
+  the clothes masked first (`SEG_FREE=0`) and as the app runs it, and the leak each setting shows (via `hue_hem.py`).
 - `width/` (W1, the width lock): `jp_charts.mts` (UNIQLO Japan's and the US size charts for the catalog's tops: the
   model data's size codes are Japan's, one step off the US names), `collect.py` (catalogue photos with the model's
   height and the US size worn), `pose.mjs` (the app's pose model and person mask in Chromium), `measure.py` (the
