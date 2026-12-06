@@ -58,6 +58,9 @@ Then, from the folder holding `bodym/`:
   the clothes masked first (`SEG_FREE=0`) and as the app runs it, and the leak each setting shows (via `hue_hem.py`).
 - `steer_inputs.py` (N9, N10): the standing fixture with its trousers cropped, as shorts, its tee shortened, crude
   painted blocks over both, and black / primed trousers; a job list and the hem readings of the results.
+- `leak/preset_leak.mjs` + web/e2e/research/presetLeak.ts (N16): the standing fixture with its own top warped to four
+  lengths, through the app's own top pass on our server, as photographed and with the own-top preset (presetHem.ts);
+  prints the drawn hem rows and the leak (slope of drawn on own hem); saves each sent photo and result to <dir>.
 - `width/` (W1, the width lock): `jp_charts.mts` (UNIQLO Japan's and the US size charts for the catalog's tops: the
   model data's size codes are Japan's, one step off the US names), `collect.py` (catalogue photos with the model's
   height and the US size worn), `pose.mjs` (the app's pose model and person mask in Chromium), `measure.py` (the

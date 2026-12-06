@@ -24,7 +24,7 @@ When a change touches any covered code (table below), and before saying such a c
 `verify-fitroom` skill, not instead of it). To see whether the covered code changed since the model was last checked
 against it (the working tree against the sync commit, so uncommitted changes count):
 
-    git diff --stat ab68e56cbb946418b8f643ddeef55be4ce62e0be -- web/src/tryon/shoot.ts web/src/tryon/pass.ts \
+    git diff --stat 4f106cc536beab5ae7f2dafee5107a0a93a65070 -- web/src/tryon/shoot.ts web/src/tryon/pass.ts \
       web/src/tryon/space.ts web/src/look/shoot.ts web/src/state/looks.ts web/src/account/gate.ts api/_lib/ledger.ts
 
 Any output means: read that diff (without `--stat`) against the tables below and update the model before trusting a
@@ -143,6 +143,9 @@ replaced before it was shown"; `broken-no-partial-check` shows the model still r
   web/src/state/looks.ts (start, setView, addView, restore, doneCount), web/src/account/gate.ts (admit, release),
   api/_lib/ledger.ts (CHARGE_LUA, REFUND_LUA).
 - Model: formal/tryon/TryOnRun.tla; runner: formal/tryon/check.sh (TLC v1.7.4, jar sha256 pinned).
-- Sync commit: ab68e56cbb946418b8f643ddeef55be4ce62e0be (priming, 2026-12-06: primePhoto before the top pass's crop and the restore after its composite,
+- Sync commit: 4f106cc536beab5ae7f2dafee5107a0a93a65070 (the own-top preset, 2026-12-06: prepareTop in primePhoto's place; the model was checked against the code
+  there). Before that: ab68e56 (priming, 2026-12-06: primePhoto before the top pass's crop and the restore after its composite,
   both non-abortable and in the same waits as the model's `crop` and `composite`; the model was checked against the
-  code there). Before that: 7910fd6 (the F1 fix).
+  code there). Before that: 7910fd6 (the F1 fix). Since then, all non-abortable and in waits the model already has:
+  prepareTop (presetHem.ts: the own top set to one length, then primePhoto) in place of primePhoto, in the crop's wait;
+  toneOf and the keepTop decodes inside dressPass, in the composite's wait.
