@@ -624,7 +624,7 @@ export async function compositePass(
   result: Blob,
   box: { x: number; y: number; w: number; h: number } | null,
   fallback: string,
-  options: { keepSkin?: boolean; keep?: KeepBase; tone?: Tone | null; body?: { x: number; y: number; v: number }[] | null; garment?: GarmentColour | null; below?: boolean; between?: boolean } = {},
+  options: { keepSkin?: boolean; keep?: KeepBase; tone?: Tone | null; body?: { x: number; y: number; v: number }[] | null; garment?: GarmentColour | null; below?: boolean; reveals?: boolean; between?: boolean } = {},
 ): Promise<string> {
   let photo: ImageBitmap | null = null;
   let output: ImageBitmap | null = null;
@@ -669,7 +669,7 @@ export async function compositePass(
             const limbs = options.body ? limbMask(options.body, OW, OH, B, W, H) : null;
             const own = options.tone && limbs ? ownSkin(before, after, W, H, options.tone, limbs) : null;
             if (own && options.garment) dropGarment(own, after, W * H, options.garment);
-            gains = own && options.tone && options.below ? toneGains(after, alpha, own, W, H, options.tone, limbs, options.garment ?? null) : null;
+            gains = own && options.tone && options.below && options.reveals ? toneGains(after, alpha, own, W, H, options.tone, limbs, options.garment ?? null) : null;
             limbsKept = limbs;
             skin = sameSkin(before, after, W, H, options.tone ?? null);
             if (options.garment) dropGarment(skin, after, W * H, options.garment);
