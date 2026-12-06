@@ -77,12 +77,20 @@ multiple of 16 or 32 px a side): the app composites any size into its crop.
 process's peak, and the whole device's use), so a remote caller can measure a model without a shell on the machine.
 
 They need newer diffusers and transformers than FASHN; on the AWS image, in a venv of their own so the FASHN server's
-packages stay as they are (`torch` pinned to the image's own build):
+packages stay as they are. /opt/pytorch is itself a venv, so `--system-site-packages` doesn't see its PyTorch: a `.pth`
+file does, with `torch` pinned to the image's own build. The image's transformer_engine doesn't load next to newer
+packages (an undefined cuBLAS symbol, raised from peft's import), so an empty package of that name in the venv hides it:
 
-    . /opt/pytorch/bin/activate && python -m venv --system-site-packages ~/venv-hires && . ~/venv-hires/bin/activate
+    /opt/pytorch/bin/python -m venv ~/venv-hires
+    /opt/pytorch/bin/python -c "import site; print(site.getsitepackages()[0])" > ~/venv-hires/lib/python3.13/site-packages/opt-pytorch.pth
+    mkdir ~/venv-hires/lib/python3.13/site-packages/transformer_engine && touch ~/venv-hires/lib/python3.13/site-packages/transformer_engine/__init__.py
+    . ~/venv-hires/bin/activate
     echo "torch==$(python -c 'import torch; print(torch.__version__.split("+")[0])')" > ~/torch-pin.txt
     pip install -U -c ~/torch-pin.txt diffusers transformers accelerate peft bitsandbytes sentencepiece
-    python server.py --model flux2-klein --port 7861 --share      # ~16 GB of weights on the first start
+    python -u server.py --model flux2-klein --port 7861 --share   # ~16 GB of weights on the first start
+
+`-u` matters with `--share` under tmux and a log file: Python buffers a redirected stdout, and the share address is
+printed, so without it the address only reaches the log when the buffer fills.
 
 `qwen-edit` downloads ~58 GB (bf16, quantised on load): check `df -h ~` first.
 
