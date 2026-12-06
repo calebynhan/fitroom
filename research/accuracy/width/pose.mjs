@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// W1: pose landmarks + person mask for every photo in research/accuracy/data/width/photos.json, with the app's own
-// MediaPipe model in headless Chromium (web/e2e/research/poseMask.ts). Writes pose.json and masks/<file>.png.
-// Usage, from the repo root:  node research/accuracy/width/pose.mjs [photos.json]
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, dirname, resolve } from 'node:path';

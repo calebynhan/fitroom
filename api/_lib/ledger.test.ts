@@ -5,7 +5,6 @@ import { LedgerError, memoryLedger, REFUND_WINDOW_MS, upstashLedger, type Ledger
 
 const FREE = 5;
 
-/** The ledger rules, run against both implementations so the Lua and the in-memory version can't drift apart. */
 function rules(name: string, make: () => Ledger | Promise<Ledger>) {
   describe(name, () => {
     let sub = 0;
@@ -41,7 +40,6 @@ function rules(name: string, make: () => Ledger | Promise<Ledger>) {
       expect(await l.refund(u, 'paid-1', 2000)).toEqual({ refunded: false, reason: 'none', balance: { freeUsed: FREE, credits: 1 } });
       expect(await l.refund(u, 'f-0', 2000)).toEqual({ refunded: true, balance: { freeUsed: FREE - 1, credits: 1 } });
       expect(await l.refund(u, 'f-1', 1001 + REFUND_WINDOW_MS)).toEqual({ refunded: false, reason: 'late', balance: { freeUsed: FREE - 1, credits: 1 } });
-      // a refunded look can be charged again (a retry that works)
       expect(await l.charge(u, 'a@b.c', 'f-0', FREE, 3000)).toMatchObject({ ok: true, source: 'free' });
     });
 
@@ -77,8 +75,6 @@ function rules(name: string, make: () => Ledger | Promise<Ledger>) {
 }
 
 rules('memory ledger', () => memoryLedger());
-
-// ---- The Upstash ledger against a real Redis (the Lua scripts run for real), when redis-server is installed. ----
 
 type Reply = string | number | null | Error | Reply[];
 
@@ -117,7 +113,6 @@ function parse(buf: Buffer, i: number): { value: Reply; end: number } | null {
   }
 }
 
-/** A tiny RESP client: enough to play Upstash's REST API in front of a local Redis. */
 function respClient(socket: Socket) {
   let buf = Buffer.alloc(0);
   const waiting: ((r: Reply) => void)[] = [];

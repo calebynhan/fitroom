@@ -1,6 +1,3 @@
-// Research only (docs/accuracy-research.md W1, N6): one top pass on the real Space, made the way the app makes it
-// (pose landmarks, garment photo, crop, runSpace, composite), for research/accuracy/width/standing_pass.mjs. Keeps the
-// Space's raw output too, so the composite can be made again without spending GPU time. Not part of the app.
 import { productImage } from '@api/fit/catalogItem';
 import { parseCatalog } from '../../src/catalog/types';
 import { bodyOf } from '../../src/photos/body';
@@ -10,16 +7,12 @@ import { blobToDataUrl, dressPass } from '../../src/tryon/pass';
 import { garmentUrl, runSpace, type TryOnRunner } from '../../src/tryon/space';
 
 export interface StandingPassInput {
-  /** URL of the shopper's photo. */
   person: string;
-  /** Catalog name and colour name of the top, e.g. Crew Neck T-Shirt / Black. */
   top: { name: string; colour: string };
 }
 
 export interface StandingPassResult {
-  /** The finished photo at the shopper's photo's resolution (data URL), as the app would show it before any lock. */
   image: string;
-  /** What the Space returned for the crop it was shown (data URL). */
   raw: string;
   box: { x: number; y: number; w: number; h: number } | null;
   garmentType: string;

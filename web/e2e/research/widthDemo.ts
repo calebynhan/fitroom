@@ -1,5 +1,3 @@
-// Research only (docs/accuracy-research.md W1): the width lock (src/tryon/widthLock.ts) on one photo at several sizes,
-// for research/accuracy/width/demo.mjs. Not part of the app.
 import { estimate } from '@api/fit/profile';
 import type { Body } from '../../src/photos/body';
 import { cmPerPx } from '../../src/tryon/hemLock';
@@ -32,7 +30,6 @@ export interface DemoInput {
   heightCm: number;
   weightKg: number;
   sizes: { size: string; garment: WidthGarment }[];
-  /** The size the photo shows (garment chest, cm). */
   anchorChestCm: number;
 }
 

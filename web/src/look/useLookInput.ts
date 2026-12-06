@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useApp } from '../state/store';
 import { lookInput, type LookInput } from './request';
 
-/** The look on screen right now (memoised: zustand selectors must return stable values). */
 export function useLookInput(): LookInput {
   const catalog = useApp((s) => s.catalog);
   const outfit = useApp((s) => s.outfit);

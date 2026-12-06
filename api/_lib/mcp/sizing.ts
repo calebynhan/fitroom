@@ -1,5 +1,3 @@
-// Size advice for the ChatGPT plugin: the web app's own sizing code (web/src/fit), so a size asked in ChatGPT is the
-// size the website gives for the same body. Measurements come in the shopper's units (in/lb or cm/kg).
 import {
   EMPTY_PROFILE,
   FIT_PREFS,
@@ -71,7 +69,6 @@ function rangeHint(key: MeasureKey, units: Units): string {
   return `${min}–${max} ${unitLabel(key, units)}`;
 }
 
-/** Validated body (estimates fill the blanks) and fit preferences, or the first problem in shopper words. */
 export function parseBody(input: BodyInput, slot: CatalogItem['slot']): BodyResult {
   const units: Units = input.units === 'metric' ? 'metric' : 'imperial';
   const profile: Profile = { ...EMPTY_PROFILE, units };
@@ -106,7 +103,6 @@ export function parseBody(input: BodyInput, slot: CatalogItem['slot']): BodyResu
   return { ok: true, body, profile, units };
 }
 
-/** "m", "M", "30", '30"', "30 inch" -> the item's own size name ("M", "30inch"), or null. */
 export function matchSize(item: CatalogItem, raw: unknown): string | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
   const want = raw.trim().toLowerCase().replace(/["”\s]|inch(es)?$/g, '');
@@ -114,34 +110,26 @@ export function matchSize(item: CatalogItem, raw: unknown): string | null {
 }
 
 export interface SizeResult {
-  /** The size to buy: what the sizing logic recommends (ChatGPT test 2026-11-11: never the size asked about). */
   size: string | null;
   sizeLabel: string | null;
-  /** A different size the shopper asked about ("will an M fit?"), compared on the card; null otherwise. */
   asked: string | null;
   askedLabel: string | null;
-  /** What the sizing logic recommends, and why. */
   pick: { size: string; chart: string; fits: boolean; reason: string } | null;
   text: string;
   compare: string | null;
   borderline: { measure: string; sizes: string[] } | null;
-  /** "Regular fit, hip length on you" for `size`, and for `asked`. */
   summary: string | null;
   askedSummary: string | null;
   card: FitCard | null;
-  /** The raw sizes on the card, recommended first. */
   cardSizes: string[];
-  /** Measurements this item's size rests on that were estimated from height + weight, e.g. ["waist", "hips"]. */
   estimated: string[];
   units: Units;
 }
 
-/** The size advice and fit card for this item on this body; `asked` = a size the shopper is considering. */
 export function adviseSize(item: CatalogItem, parsed: Extract<BodyResult, { ok: true }>, asked?: string | null): SizeResult {
   const { body, profile, units } = parsed;
   const prefs = fitPrefs(profile)[item.slot];
   const advice = sizeAdvice(item, body, prefs);
-  // the estimates this item's size and fit rest on: tops chest, bottoms waist, hips and inseam
   const relevant = item.slot === 'top' ? ['chestCm'] : ['waistCm', 'hipsCm', 'inseamCm'];
   const estimated = OPTIONAL.filter((k) => relevant.includes(k) && body.measured?.[k] === false).map((k) => k.replace('Cm', ''));
   if (!advice) {
@@ -163,7 +151,6 @@ export function adviseSize(item: CatalogItem, parsed: Extract<BodyResult, { ok: 
     };
   }
   const other = asked && asked !== advice.size ? asked : null;
-  // recommended first, then the size they asked about, or the one worth comparing
   const cardSizes = [advice.size, other ?? sizePair(undefined, advice)?.compare].filter((s): s is string => typeof s === 'string');
   const text =
     other && advice.fits ? `${advice.text} You asked about ${formatSize(other)}: the fit card compares it with ${formatSize(advice.size)}.` : advice.text;
@@ -185,8 +172,6 @@ export function adviseSize(item: CatalogItem, parsed: Extract<BodyResult, { ok: 
   };
 }
 
-// ---- Size charts: how an item (or UNIQLO's men's tops / pants in general) is sized, without the shopper's body ----
-
 export interface ChartRow {
   size: string;
   label: string;
@@ -194,12 +179,9 @@ export interface ChartRow {
 }
 
 export interface SizeChartResult {
-  /** Column headings, the first being who the size is made for ("Chest (body)"). */
   columns: string[];
   rows: ChartRow[];
-  /** The cut read off the chart: room between the garment and the largest body each size is made for. */
   cut: { ease: Ease; roomText: string } | null;
-  /** The size a given chest / waist falls in, by UNIQLO's chart. */
   match: { size: string; label: string; fits: boolean; text: string } | null;
   units: Units;
 }
@@ -216,7 +198,6 @@ function median(values: number[]): number | null {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
-/** UNIQLO's chart for one item: body range per size (who it's made for) and the garment's own measurements. */
 export function sizeChartFor(
   item: CatalogItem,
   units: Units,
@@ -234,7 +215,6 @@ export function sizeChartFor(
       : [range(spec.body?.waistCm, spec.waistCm, units), len(g.hipsCm, units), len(g.inseamCm ?? spec.inseamCm, units), len(g.thighCm, units), len(g.riseCm, units)];
     return { size, label: formatSize(size), cells: cells.map((c) => c ?? '—') };
   });
-  // drop columns UNIQLO gives nothing for
   const keep = columns.map((_, i) => rows.some((r) => r.cells[i] !== '—'));
   const result: SizeChartResult = {
     columns: columns.filter((_, i) => keep[i]),
@@ -243,7 +223,6 @@ export function sizeChartFor(
     match: null,
     units,
   };
-  // the cut: garment chest (tops) / hips (pants) minus the largest body each size is made for, median over sizes
   const rooms = sizes
     .map((s) => {
       const spec = item.sizeChart![s];
@@ -290,10 +269,6 @@ export function sizeChartFor(
   return result;
 }
 
-/**
- * UNIQLO's men's tops or pants in general, from every catalog item of that slot: for each size, the body range most
- * items give (UNIQLO's charts barely vary within a category). For "what does a men's medium measure at UNIQLO?".
- */
 export function generalChartItem(items: CatalogItem[], slot: CatalogItem['slot'], letterSizes: boolean): CatalogItem | null {
   const votes = new Map<string, Map<string, { spec: SizeSpec; n: number }>>();
   for (const item of items) {
@@ -338,12 +313,10 @@ export function generalChartItem(items: CatalogItem[], slot: CatalogItem['slot']
   };
 }
 
-/** The size chart as plain lines for the model. */
 export function chartLines(chart: SizeChartResult): string[] {
   return chart.rows.map((r) => `- ${r.label}: ${chart.columns.map((c, i) => `${c} ${r.cells[i]}`).filter((t) => !t.endsWith('—')).join(', ')}`);
 }
 
-/** The fit card as plain lines for the model: "Chest room: 14 cm (regular) | 20 cm (relaxed)". */
 export function cardLines(card: FitCard): string[] {
   const head = `Fit card (${card.sizes.join(' vs ')}):`;
   const rows = card.rows.map((r) => `- ${r.label}: ${r.cells.map((c) => (c.sub ? `${c.main} (${c.sub})` : c.main)).join(' | ')}`);

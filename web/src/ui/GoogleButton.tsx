@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { renderGoogleButton } from '../account/google';
 
-/** Google's own "Sign in with Google" button (their branding rules), loaded on first show. */
 export function GoogleButton({ clientId }: { clientId: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);

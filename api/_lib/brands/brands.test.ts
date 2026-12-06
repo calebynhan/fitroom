@@ -67,7 +67,7 @@ describe('Gap Inc. (Banana Republic)', () => {
     expect(p.fabricText).toBe('100% cotton.');
     expect(p.sizes).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL']);
     expect(p.modelNote).toBe('Model: Size M, 6\'2"');
-    expect(p.colors[0].code).toBe('811426012'); // the colour the link names
+    expect(p.colors[0].code).toBe('811426012');
     expect(p.colors[0].image).toMatch(/^https:\/\/bananarepublic\.gap\.com\/webcontent\//);
     expect(p.colors.every((c) => c.swatch?.endsWith('.jpg'))).toBe(true);
     expect(p.price).toBeGreaterThan(0);
@@ -78,18 +78,17 @@ describe('Gap Inc. (Banana Republic)', () => {
     const file = chartFileFor(JSON.parse(fixture('br-us_charts.json')), '35401');
     expect(file).toBe('menShirts.js');
     const chart = parseGapChart(JSON.parse(fixture('br-chart-menShirts.json')), ['XS', 'S', 'M', 'L', 'XL', 'XXL'])!;
-    expect(chart.M.body?.chestCm).toEqual([96.5, 101.6]); // 38 - 40"
+    expect(chart.M.body?.chestCm).toEqual([96.5, 101.6]);
     expect(chart.M.chestCm).toBe(101.6);
-    expect(chart.M.body?.waistCm).toEqual([81.3, 83.8]); // 32 - 33"
+    expect(chart.M.body?.waistCm).toEqual([81.3, 83.8]);
     expect(Object.keys(chart)).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL']);
   });
 
   it("women's tops chart: a letter spans two numeric sizes; bust, natural waist, hip", () => {
     const chart = parseGapChart(JSON.parse(fixture('br-chart-womenTops.json')), ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'])!;
-    expect(chart.S.body?.chestCm).toEqual([87, 89.5]); // sizes 4 and 6: 34 ¼ and 35 ¼"
+    expect(chart.S.body?.chestCm).toEqual([87, 89.5]);
     expect(chart.S.body?.hipsCm).toEqual([94.6, 97.2]);
     expect(chart.XXL.body?.chestCm).toEqual([117.5, 117.5]);
-    // numeric sizes match the numeric row
     expect(parseGapChart(JSON.parse(fixture('br-chart-womenTops.json')), ['6'])?.['6'].chestCm).toBe(89.5);
   });
 

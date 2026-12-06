@@ -1,4 +1,3 @@
-"""Unit tests for the pure-numpy garment geometry (run: .venv/bin/python -m pytest pipeline/tests)."""
 from __future__ import annotations
 
 import os
@@ -15,7 +14,6 @@ from garment_spec import Band, GarmentSpec  # noqa: E402
 
 
 def tube(centre, axis_z: bool, radius=0.05, length=0.2, ring=24, rows=8):
-    """Open cylinder (outward normals) along Z (or X), returns (v, f)."""
     ang = np.linspace(0, 2 * np.pi, ring, endpoint=False)
     t = np.linspace(-length / 2, length / 2, rows)
     v = []
@@ -50,9 +48,9 @@ def test_boundary_loops_are_ordered_and_closed():
     assert sorted(len(lp) for lp in loops) == [24, 24]
     for lp in loops:
         z = v[lp, 2]
-        assert np.ptp(z) < 1e-9                       # each loop is one ring
+        assert np.ptp(z) < 1e-9
         step = np.linalg.norm(np.diff(v[np.append(lp, lp[0])], axis=0), axis=1)
-        assert step.max() < 2.5 * step.min()         # consecutive neighbours, no jumps
+        assert step.max() < 2.5 * step.min()
 
 
 def test_subdivide_parents_and_counts():
@@ -80,7 +78,6 @@ def test_geodesic_grows_away_from_seed_ring():
 
 
 def top_like():
-    """Four open edges like a top: body tube (collar + hem) and one sleeve tube (two cuff-like rings)."""
     vb, fb = tube((0, 0, 1.2), True, radius=0.15, length=0.6)
     vs, fs = tube((0.3, 0, 1.3), False, radius=0.05, length=0.1)
     return np.concatenate([vb, vs]), np.concatenate([fb, fs + len(vb)])
@@ -114,15 +111,15 @@ def test_add_turnbacks_closes_the_edge_and_keeps_winding():
     v, f = tube((0, 0, 0), True, rows=11)
     loops = {"hem": gg.boundary_loops(f)[0], "collar": gg.boundary_loops(f)[1]}
     v2, f2, parent = gb.add_turnbacks(v, f, loops, SPEC, SPEC.thickness)
-    assert len(v2) == len(v) + 4 * len(loops["hem"])          # collar has turn=0
+    assert len(v2) == len(v) + 4 * len(loops["hem"])
     assert np.array_equal(parent[: len(v)], np.arange(len(v)))
     d = directed_edges(f2)
     key = [tuple(e) for e in d]
-    assert len(key) == len(set(key))                            # no edge used twice in one direction
-    assert len(gg.boundary_loops(f2)) == 2                      # hem loop moved to the strip's inner edge
+    assert len(key) == len(set(key))
+    assert len(gg.boundary_loops(f2)) == 2
     inner = v2[len(v):]
     r = np.linalg.norm(inner[:, :2], axis=1)
-    assert r[len(loops["hem"]):].max() < 0.05                   # strip lies inside the outer fabric
+    assert r[len(loops["hem"]):].max() < 0.05
 
 
 def test_band_fields_mark_rib_collar_only():
@@ -139,7 +136,7 @@ def test_band_fields_mark_rib_collar_only():
 def test_mannequin_chest_only_moves_near_the_nipples():
     rng = np.random.default_rng(1)
     co = np.column_stack([rng.uniform(-0.2, 0.2, 4000), rng.uniform(-0.1, 0.1, 4000), rng.uniform(0, 1.8, 4000)])
-    co[0] = (0.1, -0.2, 1.3)       # most forward point of the left chest band
+    co[0] = (0.1, -0.2, 1.3)
     co[1] = (-0.1, -0.2, 1.3)
     smoothed = co.copy()
     smoothed[:, 1] += 0.01
@@ -155,9 +152,9 @@ def test_unfold_repairs_a_folded_triangle():
     v = np.array([[x, y, 0.0] for y in range(n) for x in range(n)], float)
     quads = [(y * n + x, y * n + x + 1, (y + 1) * n + x + 1, (y + 1) * n + x) for y in range(n - 1) for x in range(n - 1)]
     f = gg.triangulate(quads, v)
-    k = 3 * n + 3                         # centre vertex
+    k = 3 * n + 3
     bent = v.copy()
-    bent[k] = (4.8, 3.0, 0.0)             # dragged across its right-hand neighbour: faces fold over in-plane
+    bent[k] = (4.8, 3.0, 0.0)
     assert gg.flipped_faces(bent, f).sum() > 0
     fixed, before, after = gg.unfold(bent, f)
     assert before > 0 and after == 0
@@ -171,7 +168,7 @@ def test_corner_uvs_split_the_wrap_seam():
     rad = np.ones(3)
     uv = np.column_stack([ang * rad, np.zeros(3)])
     out = gx.corner_uvs(f, uv, ang, rad)
-    assert np.ptp(out[0, :, 0]) < 1.0            # no texture squashed across the whole circumference
+    assert np.ptp(out[0, :, 0]) < 1.0
 
 
 def test_drop_degenerate_faces():
@@ -185,7 +182,7 @@ def test_anti_clip_max_dist_ignores_far_points():
     import garment_body as gbody
     from mathutils.bvhtree import BVHTree
     plane = BVHTree.FromPolygons([(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)], [(0, 1, 2), (0, 2, 3)])
-    pts = np.array([[0.0, 0.0, -0.001], [0.0, 0.0, -0.4]])    # just behind the surface / far behind it
+    pts = np.array([[0.0, 0.0, -0.001], [0.0, 0.0, -0.4]])
     out, _ = gbody.anti_clip(pts, None, 0.003, bvh=plane, max_dist=0.03)
-    assert out[0, 2] == pytest.approx(0.003)                    # near point pushed out to the gap
-    assert out[1, 2] == pytest.approx(-0.4)                     # far point left alone
+    assert out[0, 2] == pytest.approx(0.003)
+    assert out[1, 2] == pytest.approx(-0.4)

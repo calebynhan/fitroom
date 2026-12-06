@@ -1,5 +1,3 @@
-// Size-pick accuracy on BodyM men: the size the shipped code picks from each estimate vs the size from the true
-// (scan) measurements. Run: node size_eval.mts <size_bodies.json> web/public/catalog.json
 import { readFileSync } from 'node:fs';
 import { pickSize, sizeAdvice, chartSizes } from '../../api/_lib/fit/sizing.ts';
 
@@ -20,7 +18,6 @@ for (const subset of ['testA', 'testB']) {
       let n = 0, exact = 0, small = 0, big = 0, far = 0, bl = 0, blCover = 0, notBlWrong = 0;
       for (const b of bs) {
         const truthBody = body(b, b.truth, { chestCm: slot === 'top', waistCm: slot === 'bottom', hipsCm: false, inseamCm: false });
-        // what the shopper would type: tape = the deciding measurement only; every other method types nothing
         const typed: Record<string, boolean> = { chestCm: m === 'tape2' && slot === 'top', waistCm: m === 'tape2' && slot === 'bottom', hipsCm: false, inseamCm: false };
         const est = { ...b.est[m] };
         if (m === 'tape2') for (const k of ['chestCm', 'waistCm', 'hipsCm']) if (!typed[k]) est[k] = b.est.ansur[k];
@@ -28,7 +25,7 @@ for (const subset of ['testA', 'testB']) {
         for (const it of its) {
           const t = pickSize(it, truthBody as any);
           const e = sizeAdvice(it, estBody as any);
-          if (!t || !e || !t.fits) continue; // only bodies the item has a size for
+          if (!t || !e || !t.fits) continue;
           const sizes = chartSizes(it);
           const d = sizes.indexOf(e.size) - sizes.indexOf(t.size);
           n++;

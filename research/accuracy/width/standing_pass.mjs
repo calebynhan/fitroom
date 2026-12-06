@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// N6: one top pass on the real FASHN Space for a standing photo, made by the app's own code (web/e2e/research/
-// standingPass.ts in headless Chromium on vite dev). Costs one pass of today's free GPU allowance for this network
-// (none with VITE_TRYON_URL: our own server).
-// Writes <out>/<name>-result.<ext> (the finished photo), <name>-raw.<ext> (the Space's output for its crop) and
-// <name>.json (box, garment, timing).
-// Usage, from the repo root:  node research/accuracy/width/standing_pass.mjs <person.png> <out dir> <name>
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -24,9 +18,6 @@ const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64');
 const ext = (dataUrl) => (dataUrl.startsWith('data:image/png') ? 'png' : dataUrl.startsWith('data:image/webp') ? 'webp' : 'jpg');
 
 const vite = await startVite(WEB);
-// With VITE_TRYON_URL set the pass runs on our own try-on server (tryon-server/), not the Space; behind HTTPS_PROXY (a
-// cloud session) the browser needs the proxy to reach it. GARMENT_FILE: a garment photo on disk, served in place of
-// UNIQLO's (their image host refuses cloud sessions); never commit one.
 const viaProxy = process.env.VITE_TRYON_URL && process.env.HTTPS_PROXY;
 const browser = await chromium.launch(viaProxy ? { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } } : {});
 try {

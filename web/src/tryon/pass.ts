@@ -1,13 +1,9 @@
-// One try-on pass, the same for the app (shoot.ts) and the eval page: show the model the part of the photo it dresses
-// (frame.ts), run it, and put its result back into the full-resolution photo (composite.ts). The result is the photo
-// wearing the garment, which the next pass starts from.
 import type { Body } from '../photos/body';
 import { compositePass, sameFraming, type KeepBase } from './composite';
 import { cropImage, imageSize, personBox, type Box } from './frame';
 import { bodyInBox, topKeep } from './keepTop';
 import { cancelledError, type GarmentPhotoType, type SpaceStatus, type TryOnCategory, type TryOnRunner } from './space';
 
-/** Data URL of a result image (kept in memory like every photo; also what the Download link saves). */
 export async function blobToDataUrl(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = '';
@@ -15,10 +11,6 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
   return `data:${blob.type || 'image/webp'};base64,${btoa(binary)}`;
 }
 
-/**
- * The part of `base` (the photo, maybe already wearing the top) to show the model for `category`, or null for all of
- * it. Landmarks come from the photo itself, so they only apply while `base` has the photo's shape.
- */
 export async function frameFor(base: string, photo: string, body: Body | null, category: TryOnCategory): Promise<Box | null> {
   if (!body) return null;
   try {
@@ -34,30 +26,16 @@ export interface PassGarment {
   blob: Blob;
   type: GarmentPhotoType;
   category: TryOnCategory;
-  /** The colour reads as skin: don't keep the shopper's skin in this pass, where the garment could pass for it. */
   skinTone?: boolean;
-  /** `base` already wears the top and this pass must not redraw it (the trousers pass of a front photo: keepTop.ts). */
   keepTop?: boolean;
-  /**
-   * With keepTop, when the top pass ran on a primed photo (prime.ts): that photo and the top pass on it, where the top
-   * is found (on `photo` and `base` the top lies over trousers of its own colour, with no hem to read). Same size as
-   * `base`, whose top they share.
-   */
   keepFrom?: { photo: string; top: string };
 }
 
-/**
- * For compositePass: keeps `base` wherever the top is that an earlier pass drew on `photo` (keepTop.ts). Compares the
- * part of the photo the model was shown with the same part of `base` (or of `wearing`: the top pass on a primed
- * `photo`, prime.ts). Any failure = keep nothing (the pass as before).
- */
 export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase {
   return async (before, width, height, box, baseWidth, baseHeight) => {
     const bitmap = await createImageBitmap(await (await fetch(photo)).blob());
     const worn = wearing ? await createImageBitmap(await (await fetch(wearing)).blob()) : null;
     try {
-      // `base` must still be the photo's own framing: after a pass that came back in another shape the landmarks,
-      // and the photo itself, no longer line up with it
       if (!sameFraming({ width: bitmap.width, height: bitmap.height }, { width: baseWidth, height: baseHeight })) return null;
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -65,7 +43,6 @@ export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
       ctx.imageSmoothingQuality = 'high';
-      // the same part of the photo, by shares: `base` has the photo's shape (frameFor), not always its exact pixels
       const sx = bitmap.width / baseWidth;
       const sy = bitmap.height / baseHeight;
       ctx.drawImage(bitmap, box.x * sx, box.y * sy, box.w * sx, box.h * sy, 0, 0, width, height);
@@ -87,10 +64,6 @@ export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase
   };
 }
 
-/**
- * `garment` on `base` (a data URL at the photo's resolution). `body`: landmarks of `photo` (null = send all of `base`).
- * Resolves to the new base and the box the model was shown; throws what the runner throws.
- */
 export async function dressPass(
   base: string,
   photo: string,

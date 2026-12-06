@@ -6,7 +6,6 @@ import { POST } from './product';
 
 const fixture = (name: string) => readFileSync(join(__dirname, '_lib', 'brands', 'fixtures', name), 'utf8');
 
-/** The brands' sites from the saved pages; every URL fetched is recorded. */
 function stubBrands(): string[] {
   const calls: string[] = [];
   const pages: [RegExp, () => Response][] = [
@@ -24,7 +23,7 @@ function stubBrands(): string[] {
       const url = String(input);
       calls.push(url);
       const hit = pages.find(([re]) => re.test(url));
-      return hit ? hit[1]() : new Response('', { status: 404 }); // swatches -> the colour name decides
+      return hit ? hit[1]() : new Response('', { status: 404 });
     }),
   );
   return calls;
@@ -48,8 +47,7 @@ describe('POST /api/product with other brands', () => {
     expect(item).toMatchObject({ id: 'br:811426', brand: 'Banana Republic', gender: 'men', slot: 'top', shape: 'tee', fit: 'regular' });
     expect(item.sizes).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL']);
     expect(item.sizeChart.M.body.chestCm).toEqual([96.5, 101.6]);
-    expect(item.colors[0].hex).toBe('#1e1e1e'); // "Black": the swatch didn't load, the name decided
-    // the pasted URL's extra parameters never reach the brand: its URL is rebuilt from the pid
+    expect(item.colors[0].hex).toBe('#1e1e1e');
     expect(calls[0]).toBe('https://bananarepublic.gap.com/browse/product.do?pid=811426012');
   });
 

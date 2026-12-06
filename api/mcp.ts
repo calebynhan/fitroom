@@ -1,9 +1,3 @@
-// /api/mcp: FitRoom's ChatGPT plugin endpoint (MCP over Streamable HTTP, stateless: a fresh server per request,
-// JSON responses, no sessions), so it runs as a plain Vercel function. Connect ChatGPT (developer mode) or any MCP
-// client to https://<host>/api/mcp. A GET from a browser returns a short description instead.
-// Tools and widget: _lib/mcp/server.ts. Contract: CLAUDE.md, ChatGPT plugin.
-// Paid try-ons on (billing.ts): a bearer token from FitRoom's OAuth (api/oauth.ts) is the shopper's FitRoom account;
-// one that is present but invalid gets 401 + WWW-Authenticate so ChatGPT signs in again (accounts.ts).
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { siteOrigin } from './_lib/account';
 import { billingConfig } from './_lib/billing';
@@ -16,7 +10,6 @@ import { tryOnStatus } from './_lib/mcp/tryOn';
 import { clientIp } from './_lib/rateLimit';
 import { createWindowLimiter } from './_lib/windowLimit';
 
-// ChatGPT calls from OpenAI's servers, so many shoppers share one IP: this only stops floods.
 const limiter = createWindowLimiter({ limit: 600, windowMs: 60_000 });
 
 const CORS: Record<string, string> = {
@@ -43,7 +36,6 @@ function jsonRpcError(status: number, message: string, headers: Record<string, s
   );
 }
 
-/** The origin the client used (Vercel sets x-forwarded-host / -proto). */
 function originOf(request: Request): string {
   const url = new URL(request.url);
   const host = request.headers.get('x-forwarded-host') ?? url.host;
@@ -78,11 +70,9 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  // Stateless server: no server-to-client SSE stream (the spec's answer is 405).
   if ((request.headers.get('accept') ?? '').includes('text/event-stream')) {
     return withCors(new Response(null, { status: 405, headers: { Allow: 'POST, OPTIONS' } }));
   }
-  // Usage for the owner: GET /api/mcp?stats=<MCP_STATS_TOKEN> (counts only, no personal data; see metrics.ts)
   const statsToken = new URL(request.url).searchParams.get('stats');
   if (statsToken !== null) {
     if (!statsAllowed(statsToken)) return jsonRpcError(404, 'Not found');

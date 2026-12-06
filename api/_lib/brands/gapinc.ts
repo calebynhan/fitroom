@@ -1,20 +1,9 @@
-// Gap Inc.'s four brands (Banana Republic, Gap, Old Navy, Athleta) share one site platform and one size-chart system
-// (checked on Banana Republic, 2026-12-06):
-// - The product page (/browse/product.do?pid=<style or colour id>) embeds the style in its Next.js payload
-//   (self.__next_f.push strings): name, merchandise hierarchy (MENS / WOMENS, class), web product type, the "Size &
-//   fit" and "Fabric & care" bullets, the size chart id, and per variant (REGULAR, TALL, PETITE) the sizes and the
-//   colours (customer choices) with their photos.
-// - Size charts are BODY charts per category: /Asset_Archive/AllBrands/sizeChart/v3/data/<code>/us_charts.js maps a
-//   chart id to a file under data/<code>/current/, whose tables (regular, petite, tall, bottoms) give per size the
-//   chest or bust, waist and hip, as ranges ("38 - 40") or one value per numeric size (women's 000-20, two numeric
-//   sizes per letter). The inches are the authority: the cm columns have typos ("83 ½").
 import type { BodyRanges, RangeCm, SizeChart, SizeSpec } from '../sizeChart';
 import { fitLine, IN_CM, parseInches, round1, type Gender, type ImportedColor, type ImportedProduct } from './types';
 
 export interface GapBrand {
   key: string;
   brand: string;
-  /** The size-chart data folder. */
   chartCode: string;
   origin: string;
 }
@@ -26,7 +15,6 @@ export const GAP_BRANDS: Record<string, GapBrand> = {
   'athleta.gap.com': { key: 'at', brand: 'Athleta', chartCode: 'at', origin: 'https://athleta.gap.com' },
 };
 
-/** "…/browse/product.do?pid=811426012&cid=…" -> "811426012" (a colour's id; its first 6 digits are the style). */
 export function parseGapPid(url: URL): string | null {
   const pid = url.searchParams.get('pid') ?? url.pathname.match(/\/(\d{6,13})(?:\.html)?$/)?.[1] ?? null;
   return pid && /^\d{6,13}$/.test(pid) ? pid : null;
@@ -59,10 +47,6 @@ interface GapChoice {
   swatchImage?: string;
 }
 
-/**
- * Every colour's richest copy in the payload: a page can carry a colour more than once, the first copy without its
- * photos (the men's tee's variants) and a later one with them.
- */
 function choicesIn(flight: string): Map<string, GapChoice> {
   const out = new Map<string, GapChoice>();
   for (const m of flight.matchAll(/"(\d{7,13})"\s*:\s*\{\s*"customer_choice_id"/g)) {
@@ -73,13 +57,11 @@ function choicesIn(flight: string): Map<string, GapChoice> {
       const known = out.get(m[1]);
       if (!known || (!(known.images?.length || known.largeImagePath) && (c.images?.length || c.largeImagePath))) out.set(m[1], c);
     } catch {
-      // not JSON after all: skip
     }
   }
   return out;
 }
 
-/** The object literal starting at `start` ('{'), strings and escapes respected. */
 function objectAt(text: string, start: number): string | null {
   let depth = 0;
   let quoted = false;
@@ -100,7 +82,6 @@ function objectAt(text: string, start: number): string | null {
   return null;
 }
 
-/** The object after `"a":{"b"` style keys, whitespace allowed between the tokens. */
 function jsonAfter(text: string, key: string): unknown {
   const pattern = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/:/g, '\\s*:\\s*').replace(/\\\{/g, '\\{\\s*');
   const at = text.search(new RegExp(pattern));
@@ -114,14 +95,12 @@ function jsonAfter(text: string, key: string): unknown {
   }
 }
 
-/** The Next.js payload: every self.__next_f.push([1,"…"]) string, decoded and joined. */
 function flightText(html: string): string {
   let out = '';
   for (const m of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
     try {
       out += JSON.parse(m[1]) as string;
     } catch {
-      // a chunk that isn't a plain string: skip it
     }
   }
   return out;
@@ -130,7 +109,6 @@ function flightText(html: string): string {
 export interface GapPage {
   product: ImportedProduct;
   chartId: string | null;
-  /** Garment numbers the page gives for one size ("Measurements (from size S): Regular body length: 53\""). */
   measuredSize: { size: string; lengthCm?: number } | null;
 }
 
@@ -175,7 +153,6 @@ export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPag
       swatch: at(c.swatchImage ?? first.swatchImage),
     };
   });
-  // the colour the link names first
   colors.sort((a, b) => Number(b.code === pid) - Number(a.code === pid));
   if (colors.length === 0) return null;
 
@@ -212,7 +189,6 @@ export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPag
   };
 }
 
-/** The chart file for a chart id, from us_charts.js ({ "35401": ["menShirts.js", 0], … }). */
 export function chartFileFor(index: unknown, chartId: string): string | null {
   const entry = (index as Record<string, unknown> | null)?.[chartId];
   const file = Array.isArray(entry) ? entry[0] : null;
@@ -220,7 +196,6 @@ export function chartFileFor(index: unknown, chartId: string): string | null {
 }
 
 interface ChartCell {
-  /** A size name, or (measurement columns) { inches, cm }. */
   data?: string | { inches?: string; cm?: string };
   inches?: string;
   cm?: string;
@@ -249,15 +224,8 @@ const cellsOf = (v: unknown): (ChartCell | string)[] | null => {
   return Array.isArray(cells) ? (cells as (ChartCell | string)[]) : null;
 };
 
-/** The size names as a product lists them vs a chart's ("M Tall", "S P", "32W"): one comparable form. */
 const sizeKey = (s: string) => s.trim().toUpperCase().replace(/\s+/g, ' ').replace(/^(\d+)W$/, '$1');
 
-/**
- * Body ranges per product size from a Gap Inc. chart. A product size matches a table's letter sizes ("sizes") or its
- * numeric sizes ("size"); several numeric columns for one letter (women's XS = 0 and 2) make one range from the
- * smallest to the largest. Waist sizes ("32W") that no table lists get the waist the name says (31.5-32.5").
- * Tables named regular (then bottoms, then any) are searched first; petite and tall ones only for their own sizes.
- */
 export function parseGapChart(chart: unknown, sizes: string[]): SizeChart | null {
   const tables = (chart as { size_chart_section?: { tables?: ChartTable[] } } | null)?.size_chart_section?.tables;
   if (!Array.isArray(tables)) return null;

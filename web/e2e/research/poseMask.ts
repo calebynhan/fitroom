@@ -1,5 +1,3 @@
-// Research only (docs/accuracy-research.md, W1): the app's own MediaPipe pose model on a photo, with the person mask
-// the app doesn't ask for. Loaded into e2e/eval-page.html by research/accuracy/width/pose.mjs; not part of the app.
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
 import { PoseLandmarker } from '@mediapipe/tasks-vision';
@@ -7,9 +5,7 @@ import { PoseLandmarker } from '@mediapipe/tasks-vision';
 export interface PoseMask {
   w: number;
   h: number;
-  /** 33 landmarks in pixels: [x, y, visibility]. */
   pts: [number, number, number][];
-  /** The person mask as a grayscale PNG data URL (confidence x 255). */
   mask: string;
 }
 

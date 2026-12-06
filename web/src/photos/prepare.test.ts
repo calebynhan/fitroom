@@ -17,7 +17,7 @@ describe('fitWithin', () => {
 describe('photo budgets and warnings', () => {
   it('gives the front photo the most pixels (the front shot keeps its face) within the request budget', () => {
     expect(PHOTO_GUIDE.front.maxSide).toBe(1536);
-    const total = PHOTO_GUIDE.front.maxChars + PHOTO_GUIDE.side.maxChars + PHOTO_GUIDE.face.maxChars + 900_000; // + front shot
+    const total = PHOTO_GUIDE.front.maxChars + PHOTO_GUIDE.side.maxChars + PHOTO_GUIDE.face.maxChars + 900_000;
     expect(total).toBeLessThanOrEqual(4_000_000);
   });
 
@@ -32,7 +32,6 @@ describe('photo budgets and warnings', () => {
     expect(photoWarning('front', { width: 864, height: 1536, luma: 40 })).toMatch(/dark/);
     expect(photoWarning('front', { width: 864, height: 1536, luma: 120 })).toBeNull();
     expect(photoWarning('face', { width: 300, height: 400, luma: 20 })).toBeNull();
-    // shrunk by us to fit the upload budget, but taken at full resolution: no warning
     expect(photoWarning('side', { width: 614, height: 819, sourceHeight: 4000 })).toBeNull();
   });
 

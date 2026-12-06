@@ -1,12 +1,3 @@
-// POST /api/photoreal: one photograph (one view) of the shopper wearing a look. Contract: api/_lib/look.ts.
-//   { view, scene, body, items, photos: { front, side, face }, reference?, lookToken? }
-//   -> { image, view, lookToken?, remaining } | { error, detail?, retryable, remaining? }
-// The front shot costs one look and returns a lookToken; three-quarter, side and back send it back with the front
-// shot as `reference`, so all four photos show the same person, outfit, shoes and light. A size comparison (front
-// view + `compare`) sends it too: the same front shot with one item in another size, at no extra look.
-// Photos are passed straight to the image model and never stored or logged.
-// Paid try-ons on (billing.ts): a new look needs a signed-in person with a look left (401 / 402 with `code` otherwise),
-// charged before the shot and given back if it fails; the per-visitor cookie limit is off. Responses carry `account`.
 import { randomUUID } from 'node:crypto';
 import { admit, asker, giveBack } from './_lib/account';
 import type { AccountView } from './_lib/billing';
@@ -21,10 +12,9 @@ import { describeNetworkError, describeTimeout, describeUpstreamError, type Upst
 const OPENAI_EDITS_URL = 'https://api.openai.com/v1/images/edits';
 const DEFAULT_MODEL = 'gpt-image-1.5';
 const DEFAULT_QUALITY = 'medium';
-// vercel.json gives this function 120 s; the OpenAI call gets what is left of this budget (at least 15 s).
 const FUNCTION_BUDGET_MS = 112_000;
 const MIN_UPSTREAM_MS = 15_000;
-const LOG_BODY_CHARS = 1_000; // full upstream error in the function logs
+const LOG_BODY_CHARS = 1_000;
 
 interface OpenAIImageResponse {
   data?: { b64_json?: string }[];
@@ -35,7 +25,6 @@ type Upstream = { b64: string } | (UpstreamFailure & { billable: boolean });
 export function buildForm(images: ImageInput[], prompt: string, model: string, quality: string): FormData {
   const form = new FormData();
   form.append('model', model);
-  // Order matters: the prompt names them "Image 1..n", and high input fidelity favours the first (the front photo).
   images.forEach((img, i) => form.append('image[]', new Blob([img.bytes], { type: img.mime }), `ref${i + 1}.${extension(img.mime)}`));
   form.append('prompt', prompt);
   form.append('input_fidelity', 'high');
@@ -70,16 +59,11 @@ async function callOpenAI(key: string, form: FormData, timeoutMs: number): Promi
   } catch (err: unknown) {
     const name = err instanceof Error ? err.name : 'unknown';
     console.error('[api/photoreal] request failed', name);
-    // A timeout may still be billed upstream, so it counts toward the IP and daily limits.
     if (name === 'TimeoutError') return { ...describeTimeout(), billable: true };
     return { ...describeNetworkError(name), billable: false };
   }
 }
 
-/**
- * Photos in prompt order: front, side, face, [finished front shot], [top product], [bottoms product]. A size
- * comparison edits the finished front shot, so it leads (high input fidelity favours the first image).
- */
 async function gatherImages(req: LookRequest): Promise<{ images: ImageInput[]; products: ('top' | 'bottom')[] }> {
   const photos = [req.photos.front, req.photos.side, req.photos.face];
   const ordered = req.reference ? (req.compare ? [req.reference, ...photos] : [...photos, req.reference]) : photos;
@@ -121,9 +105,6 @@ export async function POST(request: Request): Promise<Response> {
     return json({ error: verdict.error, retryable: verdict.retryable, remaining: looksLeft(usage) }, verdict.status, headers);
   }
 
-  // Every new front shot costs one of the person's looks (each is a paid OpenAI image, so shooting the same look again
-  // costs again, as it did under the cookie limit); its angles and size comparisons ride on its token. Server-made ids
-  // carry a ':' so the browser's refund endpoint can't name them.
   const chargedLook = newLook && billing ? `p:${randomUUID()}` : null;
   let account: AccountView | undefined;
   let charged = false;
@@ -174,14 +155,12 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (lookId) return json({ image, view: req.view, remaining: looksLeft(usage) });
     const lookToken = issueLookToken(key, lookDigest(req));
-    // Paid try-ons count looks in the ledger, not the cookie.
     if (billing) return json({ image, view: req.view, lookToken, remaining: looksLeft(usage), ...(account ? { account } : {}) });
     return json({ image, view: req.view, lookToken, remaining: looksLeft({ ...usage, looks: usage.looks + 1 }) }, 200, {
       'Set-Cookie': lookCookie(usage, key),
     });
   } finally {
     if (lookId) settleAngle(lookId, shot, outcome);
-    // a crash after the charge must not cost the person a look
     if (charged && outcome !== 'done' && chargedLook) await giveBack(who, chargedLook);
     end(usage.ip);
   }

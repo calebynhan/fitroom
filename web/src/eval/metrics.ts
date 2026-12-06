@@ -1,20 +1,8 @@
-// Try-on quality metrics, computed on pixels (RGBA arrays, same size). Proxies, not ground truth, but they caught
-// every problem seen by eye in the 2026-11-10 test: a face that changed, a garment that didn't change (dark pants over
-// dark jeans), an invented background (blurry selfie) and colour drift from the product.
-
 export interface TryOnScores {
-  /** Share of the photo the try-on changed noticeably (0..1). Very low: garment not applied. Very high: redrawn scene. */
   changed: number;
-  /** Mean absolute RGB difference (0..255) above the new garment (face, hair, background): ~0-3 = untouched. */
   aboveGarment: number | null;
-  /** Colour difference (CIE76 dE in Lab) between the new garment and the product's fabric; < 3 invisible, > 10 obvious. */
   colourDE: number | null;
-  /** Lightness difference (result - product): negative = darker than on UNIQLO's site. */
   lightnessD: number | null;
-  /**
-   * Fine detail in the new garment (mean |luma - its 3x3 mean|, 0..255): texture such as knit, waffle or denim. Only
-   * comparable between runs on the same photo at the same size; more is not proof of the right texture.
-   */
   detail: number | null;
 }
 
@@ -38,7 +26,6 @@ function median(values: number[]): number {
   return s[Math.floor(s.length / 2)];
 }
 
-/** Median Lab colour of the pixels selected by `pick` (null when none). */
 export function medianLab(px: Uint8ClampedArray, width: number, height: number, pick: (x: number, y: number) => boolean): [number, number, number] | null {
   const L: number[] = [];
   const A: number[] = [];
@@ -56,10 +43,6 @@ export function medianLab(px: Uint8ClampedArray, width: number, height: number, 
   return L.length ? [median(L), median(A), median(B)] : null;
 }
 
-/**
- * Scores a try-on: `before` is the shopper's photo and `after` the result, both drawn at the same size; `product` is the
- * garment photo with `fabric`, a box (fractions x0, y0, x1, y1) on plain fabric.
- */
 export function scoreTryOn(
   before: Uint8ClampedArray,
   after: Uint8ClampedArray,
@@ -76,7 +59,6 @@ export function scoreTryOn(
       n += 1;
     }
   }
-  // the new garment's top edge: first of 3 rows with >= 1% (min 3 px) changed
   const need = Math.max(3, Math.round(width * 0.01));
   const rowCount = (y: number) => {
     let c = 0;
@@ -108,7 +90,6 @@ export function scoreTryOn(
   return { changed: n / (width * height), aboveGarment: above, colourDE, lightnessD: garment && fabric ? garment[0] - fabric[0] : null, detail };
 }
 
-/** Mean |luma - mean of its 3x3 neighbourhood| over the pixels `pick` selects (null when none): fine texture. */
 export function fineDetail(px: Uint8ClampedArray, width: number, height: number, pick: (x: number, y: number) => boolean): number | null {
   const luma = new Float32Array(width * height);
   for (let i = 0; i < width * height; i += 1) luma[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
@@ -126,7 +107,6 @@ export function fineDetail(px: Uint8ClampedArray, width: number, height: number,
   return n ? sum / n : null;
 }
 
-/** Plain-language flags for a score, using the thresholds seen in testing. */
 export function flags(s: TryOnScores): string[] {
   const out: string[] = [];
   if (s.changed < 0.01) out.push('garment barely changed (similar colour to what they wore?)');

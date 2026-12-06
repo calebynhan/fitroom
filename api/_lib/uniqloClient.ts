@@ -1,6 +1,3 @@
-// Thin I/O layer over UNIQLO US's public commerce API, shared by /api/product and scripts/build-catalog.ts.
-// Only builds URLs from validated product IDs and fixed category paths; never fetches caller-supplied URLs.
-// Type-only relative imports (erased at runtime) keep this a leaf module that Node can run from .ts directly.
 import type { UniqloSizeChartEntry } from './sizeChart';
 import type { UniqloDetails } from './uniqlo';
 
@@ -15,13 +12,11 @@ export type FetchResult<T> = { ok: true; data: T } | { ok: false; status: number
 
 export interface FetchOptions {
   timeoutMs?: number;
-  /** Extra attempts after the first, for network errors, 429 and 5xx only. */
   retries?: number;
   retryDelayMs?: number;
   fetchImpl?: typeof fetch;
 }
 
-/** The listing fields the ingest script uses to pick items before fetching details. */
 export interface UniqloListingItem {
   productId?: string;
   name?: string;
@@ -79,7 +74,6 @@ async function fetchOnce<T>(url: string, opts: FetchOptions): Promise<FetchResul
   }
 }
 
-/** GET a UNIQLO `{ status: "ok", result }` endpoint with timeout and bounded, backed-off retries. */
 export async function fetchUniqlo<T>(url: string, opts: FetchOptions = {}): Promise<FetchResult<T>> {
   const retries = Math.max(0, opts.retries ?? 0);
   const delay = opts.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
@@ -101,7 +95,6 @@ function chunk<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / n) }, (_, i) => items.slice(i * n, i * n + n));
 }
 
-/** Size charts for many products, keyed by productId. Any failed batch fails the call. */
 export async function fetchSizeCharts(
   ids: string[],
   opts: FetchOptions & { batchSize?: number } = {},
@@ -121,7 +114,6 @@ interface ListingPage {
   pagination?: { total?: number };
 }
 
-/** Every product under a category path such as "22211,95668,95670," (gender, class, category, subcategory). */
 export async function fetchListing(
   path: string,
   opts: FetchOptions & { pageSize?: number } = {},

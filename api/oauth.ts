@@ -1,12 +1,3 @@
-// OAuth 2.1 for the ChatGPT plugin (api/_lib/oauth.ts). One function, routed by `step` (vercel.json rewrites):
-//   GET  /.well-known/oauth-protected-resource[/mcp]  step=resource   RFC 9728 metadata for /mcp
-//   GET  /.well-known/oauth-authorization-server      step=server     RFC 8414 metadata
-//   GET  /api/oauth/authorize                         step=authorize  the "connect FitRoom" page (Google sign-in)
-//   POST /api/oauth/authorize                                         approve (Google credential, or the signed-in
-//                                                                     account + CSRF token) or decline -> redirect
-//   POST /api/oauth/token                             step=token      code (+ PKCE) or refresh token -> tokens
-// Off (404) unless paid try-ons are configured: without accounts the plugin needs no sign-in.
-// The page lives under /api so the website's session cookie (Path=/api) can offer "Continue as ...".
 import { billingConfig, type BillingConfig } from './_lib/billing';
 import { siteOrigin } from './_lib/account';
 import { verifyGoogleIdToken } from './_lib/googleToken';
@@ -39,7 +30,6 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 const PAGE_HEADERS = {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'no-store',
-  // a consent page must never be framed (clickjacking)
   'Content-Security-Policy': "frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
@@ -93,9 +83,6 @@ export async function POST(request: Request): Promise<Response> {
   return json({ error: 'not_found' }, 404, CORS);
 }
 
-// ---- Approve or decline ----
-
-/** The consent form posts from our own page only (a cross-site form could approve on the shopper's behalf). */
 function fromOurPage(request: Request, origin: string): boolean {
   const site = request.headers.get('sec-fetch-site');
   if (site !== null && site !== 'same-origin') return false;
@@ -134,7 +121,7 @@ async function approve(request: Request, origin: string, config: BillingConfig &
     }
     if (!result.ok) return page(consentPage({ origin, client: parsed.client, request: req, params, user: null, config, error: "Google didn't confirm this sign-in. Try again." }), 401);
     user = result.identity;
-    headers.append('Set-Cookie', sessionCookie(user, config.sessionSecret)); // signed in on the website too
+    headers.append('Set-Cookie', sessionCookie(user, config.sessionSecret));
   } else if (action === 'continue') {
     user = readSession(request, config.sessionSecret);
     const csrf = readToken(form.get('csrf'), config.sessionSecret, 'csrf');
@@ -149,8 +136,6 @@ async function approve(request: Request, origin: string, config: BillingConfig &
   headers.set('Cache-Control', 'no-store');
   return new Response(null, { status: 303, headers });
 }
-
-// ---- Token endpoint ----
 
 function tokenError(error: string, description: string, status = 400): Response {
   return json({ error, error_description: description }, status, { ...CORS, Pragma: 'no-cache' });
@@ -171,7 +156,6 @@ async function readForm(request: Request): Promise<URLSearchParams> {
 
 async function token(request: Request, origin: string, config: BillingConfig & { sessionSecret: string }): Promise<Response> {
   const form = await readForm(request);
-  // Public clients only (token_endpoint_auth_methods_supported: ["none"]): a client secret or assertion is refused.
   if (request.headers.get('authorization') || form.get('client_assertion') || form.get('client_secret')) {
     return tokenError('invalid_client', 'This server accepts public clients only (PKCE, no client authentication).', 401);
   }
@@ -204,8 +188,6 @@ async function token(request: Request, origin: string, config: BillingConfig & {
   }
   return tokenError('unsupported_grant_type', 'Use authorization_code or refresh_token.');
 }
-
-// ---- Pages ----
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

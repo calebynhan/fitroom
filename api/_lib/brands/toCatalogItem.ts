@@ -1,11 +1,7 @@
-// An imported product (any brand) -> a catalog item the app can size and try on, or the reason it can't yet.
-// The garment kinds are the UNIQLO ones (tee, sweater, pants: uniqlo.ts mapShape); other kinds are refused with the
-// brand's own category in the message until M3 (docs/any-brand-roadmap.md).
 import { mapShape, type CatalogColor, type CatalogItem, type Fit } from '../uniqlo';
 import { hexFromColorName } from './colorNames';
 import type { ImportedProduct } from './types';
 
-/** Shopify product types as stores name them -> words mapShape knows (applied to Shopify types only). */
 const SHOPIFY_TYPES: [RegExp, string][] = [
   [/^long sleeves?$/i, 'long sleeve t-shirt'],
   [/^(tops?|graphics?|graphic tees?|basics?)$/i, 't-shirt'],
@@ -13,10 +9,8 @@ const SHOPIFY_TYPES: [RegExp, string][] = [
   [/^(crop tops?)$/i, 'tank top'],
 ];
 
-/** What the brand's fit words say about the cut. */
 export function fitFromText(text: string | null, name: string): Fit {
   const t = `${text ?? ''} ${name}`.toLowerCase();
-  // the cut the brand names comes first ("Standard Fit: A straight and easy fit." is regular, not relaxed)
   const named = t.match(/\b(standard|classic|regular|relaxed|oversized|slim|skinny|tapered|athletic|loose|boxy) fit\b/)?.[1];
   if (named) return /standard|classic|regular/.test(named) ? 'regular' : /slim|skinny|tapered|athletic/.test(named) ? 'slim' : 'relaxed';
   if (/oversized|relaxed|loose|roomy|boxy|baggy|wide[- ]leg/.test(t)) return 'relaxed';
@@ -33,10 +27,6 @@ function sleeveOf(text: string): string | undefined {
 
 export type BrandItemResult = { item: CatalogItem } | { error: string };
 
-/**
- * `hexOf` gives a colour's swatch colour when the brand publishes a swatch image (sampled by the caller); the colour's
- * name decides otherwise, then a neutral grey.
- */
 export function brandToCatalogItem(p: ImportedProduct, hexOf: (code: string) => string | null = () => null): BrandItemResult {
   let category = p.category;
   if (p.platform === 'shopify') {

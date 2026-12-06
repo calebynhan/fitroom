@@ -1,6 +1,3 @@
-"""Posed check renders: each garment on the mannequin from 4 angles (front, 3/4, side, back), in the viewer's
-default pose, plus a couple of outfits. The model turns on its turntable; camera and lights stay put.
-"""
 from __future__ import annotations
 
 import math
@@ -16,12 +13,11 @@ from garment_body import BodyData
 RES = (560, 900)
 LENS_MM = 85.0
 VIEWS = (("front", 0.0), ("three_quarter", -35.0), ("side", -90.0), ("back", 180.0))
-DEFAULT_POSE = "pocket"     # the viewer's default (web/src/viewer/poses.ts)
+DEFAULT_POSE = "pocket"
 COLORS = {"tee": (0.60, 0.61, 0.63), "sweater": (0.16, 0.23, 0.40), "pants": (0.42, 0.35, 0.25),
           "shoes": (0.07, 0.07, 0.075), "body": (0.80, 0.78, 0.74)}
 ROUGHNESS = {"tee": 0.9, "sweater": 0.95, "pants": 0.85, "shoes": 0.55, "body": 0.55}
 
-# (label, pose, {shape: {fit morph: weight}}); shoes are always on.
 LOOKS = (
     ("supima_tee", DEFAULT_POSE, {"tee": {}}),
     ("u_crew_tee", DEFAULT_POSE, {"tee": {"fit_boxy": 1.0}}),
@@ -83,7 +79,7 @@ def render_look(arm, body, bd: BodyData, objs: dict, look: tuple, out_dir: str, 
         obj.hide_render = shape != "shoes" and shape not in outfit
         _set_fit_morphs(obj, outfit.get(shape, {}))
     paths = []
-    arm.rotation_mode = "XYZ"   # glTF import leaves objects in quaternion mode
+    arm.rotation_mode = "XYZ"
     for view, az in VIEWS:
         arm.rotation_euler = (0.0, 0.0, math.radians(az))
         bpy.context.view_layer.update()
@@ -102,7 +98,6 @@ SIZE_LOOKS = (("fit_tight", {"fit_tight": 1.0}), ("base", {}), ("fit_loose", {"f
 
 
 def render_sizes(arm, body, bd: BodyData, objs: dict, out_dir: str, prefix: str) -> str:
-    """Front and side of tee + pants at fit_tight / base / fit_loose (a size down, the right size, a size up)."""
     poses.apply(arm, body, "relaxed", bd.proxy)
     for shape, obj in objs.items():
         obj.hide_render = shape not in ("tee", "pants", "shoes")
@@ -120,7 +115,7 @@ def render_sizes(arm, body, bd: BodyData, objs: dict, out_dir: str, prefix: str)
             bpy.ops.render.render(write_still=True)
             paths.append(path)
     arm.rotation_euler = (0.0, 0.0, 0.0)
-    sheet = render.tile_images(paths, 3, os.path.join(out_dir, f"{prefix}sizes.png"))   # front row on top
+    sheet = render.tile_images(paths, 3, os.path.join(out_dir, f"{prefix}sizes.png"))
     for p in paths:
         os.remove(p)
     return sheet

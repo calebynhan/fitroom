@@ -223,7 +223,6 @@ describe('toCatalogItem', () => {
   it('uses the representative colour image as the main image when there is one', () => {
     const raw = {
       ...RAW,
-      // '69' is an integer-like key, so Object.values() lists it first; the representative colour must win.
       representative: { color: { displayCode: '09' } },
       images: { main: { '69': { image: 'https://image.uniqlo.com/69.jpg' }, '09': { image: 'https://image.uniqlo.com/09.jpg' } } },
     };

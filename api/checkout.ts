@@ -1,7 +1,3 @@
-// POST /api/checkout { action: "start" }                -> { url } (Stripe's hosted payment page for one pack)
-// POST /api/checkout { action: "confirm", sessionId }   -> { added, account } (after Stripe sends the shopper back)
-// "confirm" credits a paid session straight away; the webhook (api/stripe.ts) credits it too if the shopper never comes
-// back. Either way a session counts once. 400 bad_input, 401 signin, 403 not yours, 409 not paid, 429, 502/503.
 import { asker, siteOrigin, viewFor } from './_lib/account';
 import { isExempt } from './_lib/billing';
 import { fromThisSite, json, readJson } from './_lib/http';

@@ -102,7 +102,7 @@ describe('FASHN passes', () => {
 
 describe('FASHN mode', () => {
   it('uses quality while the time left covers a quality pass for every pass to come, else balanced', () => {
-    expect(fashnMode(48_000, 2)).toBe('quality'); // a top and bottoms, at the start of the 48 s budget
+    expect(fashnMode(48_000, 2)).toBe('quality');
     expect(fashnMode(30_000, 2)).toBe('balanced');
     expect(fashnMode(25_000, 1)).toBe('quality');
     expect(fashnMode(15_000, 1)).toBe('balanced');

@@ -3,7 +3,6 @@ import { fetchDetails, fetchListing, fetchSizeCharts, sizeChartsApiUrl } from '.
 
 type Reply = { status?: number; body?: unknown } | Error;
 
-/** A fetch stand-in that answers each call with the next reply and records the URLs. */
 function fakeFetch(replies: Reply[]) {
   const calls: string[] = [];
   const impl = vi.fn(async (input: string | URL | Request) => {

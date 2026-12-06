@@ -1,6 +1,3 @@
-// Dev-only try-on eval page (web/eval.html). Runs the shopper pipeline on a fixed garment set and scores each result
-// with eval/metrics.ts, so changes to the try-on (garment photos, parameters, compositing, another Space) can be
-// compared with numbers instead of by eye. Not part of the production build (vite builds index.html only).
 import catalog from '../../public/catalog.json';
 import { parseCatalog, productImage, type CatalogItem } from '../catalog/types';
 import { bodyOf } from '../photos/body';
@@ -12,7 +9,6 @@ import { dressPass } from '../tryon/pass';
 import { garmentUrl, runSpace, SpaceError } from '../tryon/space';
 import { flags, scoreTryOn, type TryOnScores } from './metrics';
 
-/** The fixed set: flat and worn product photos, light and dark, tops and tall flat pants. */
 const GARMENTS: { id: string; color: string; why: string }[] = [
   { id: 'E453754-000', color: '67', why: 'sweater, garment-only photo' },
   { id: 'E422992-000', color: '38', why: 'tee, product photo is a model shot' },
@@ -38,11 +34,9 @@ const results: {
   seconds?: number;
   scores?: TryOnScores;
   flags?: string[];
-  /** Hem lock per size: cm moved, or why it was left as drawn. */
   locks?: Record<string, number | string>;
   error?: string;
 }[] = [];
-/** Scores are computed on the finished photo drawn at this width (the same for both framings, so detail compares). */
 const SCORE_W = 576;
 
 async function pixels(src: Blob | string, w: number, h: number): Promise<Uint8ClampedArray> {
@@ -86,7 +80,6 @@ async function run(): Promise<void> {
       const row: (typeof results)[number] = { person: file.name, garment: label, framing };
       results.push(row);
       try {
-        // the colour reference is UNIQLO's photo as framed (FABRIC is a box on it), not the cropped copy sent
         const unframed = await loadGarmentPhoto(garmentUrl(productImage(item, code)!), { frame: false });
         const photo = crop ? await loadGarmentPhoto(garmentUrl(productImage(item, code)!)) : unframed;
         if (!photo || !unframed) throw new Error('no product photo');
@@ -110,7 +103,6 @@ async function run(): Promise<void> {
           fabric: FABRIC[item.slot],
         });
         row.flags = flags(row.scores);
-        // the hem lock: the same photo with the hem where each size ends on this body (tops only; needs landmarks)
         const lockCells: string[] = [];
         const stature = Number($<HTMLInputElement>('height').value);
         if (item.slot === 'top' && body && stature >= 140 && stature <= 215 && item.sizeChart) {

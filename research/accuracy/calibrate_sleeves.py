@@ -1,9 +1,3 @@
-"""G3: can short-sleeve ends be calibrated from UNIQLO's captioned model photos if only front-on, arms-down arms count?
-For each tee photo: scale from landmarks (TAU), sleeve end along shoulder -> elbow (last garment pixel, median over
-three parallel lines), kappa = (sleeve length from the centre back - distance from the shoulder landmark) / stature.
-
-Usage: python3 calibrate_sleeves.py <dir of usgoods photos named <ID>_<colour>.jpg> <captions.json> <out dir>
-"""
 import json
 import sys
 from pathlib import Path
@@ -37,7 +31,7 @@ for name, cap in sorted(caps.items()):
     sh, hp = mid(pts, 11, 12), mid(pts, 23, 24)
     torso = float(np.linalg.norm(hp - sh))
     s = TAU * H / torso
-    frontal = abs(pts[11, 0] - pts[12, 0]) / torso  # shoulder width / torso length: drops when the body turns
+    frontal = abs(pts[11, 0] - pts[12, 0]) / torso
     a = np.asarray(img).astype(float)
     hexcol = next((c['hex'] for c in item['colors'] if c['code'] == name[:-4].split('_')[1]), None)
     region = (min(pts[23, 0], pts[24, 0]), sh[1] + 0.1 * (hp[1] - sh[1]), max(pts[23, 0], pts[24, 0]), hp[1])
@@ -50,7 +44,7 @@ for name, cap in sorted(caps.items()):
             continue
         v = pts[i1, :2] - pts[i0, :2]
         L = float(np.linalg.norm(v)); u = v / L; nrm = np.array([-u[1], u[0]])
-        angle = float(np.degrees(np.arctan2(abs(u[0]), u[1])))  # from straight down
+        angle = float(np.degrees(np.arctan2(abs(u[0]), u[1])))
         ends = []
         for off_cm in (-1.5, 0, 1.5):
             last = None
@@ -84,6 +78,6 @@ for fmin, amax in [(0.0, 90), (0.55, 30), (0.6, 25), (0.6, 15), (0.62, 20)]:
     if len(sel) < 3:
         print(f'frontal>={fmin} angle<={amax}: n={len(sel)}'); continue
     k = np.array([r['kappa'] for r in sel]); Hs = np.array([r['H'] for r in sel])
-    loo = np.array([(k[i] - np.median(np.delete(k, i))) * Hs[i] for i in range(len(k))])  # cm error in the predicted end
+    loo = np.array([(k[i] - np.median(np.delete(k, i))) * Hs[i] for i in range(len(k))])
     print(f'frontal>={fmin} angle<={amax}: n={len(sel)} arms / {len({r["photo"] for r in sel})} photos; kappa median {np.median(k):.4f}; '
           f'LOO sleeve-end error MAE {np.abs(loo).mean():.1f} cm, SD {loo.std():.1f}')

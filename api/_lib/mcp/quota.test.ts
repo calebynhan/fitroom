@@ -13,7 +13,6 @@ describe('free try-on quota', () => {
     expect(await reserve(store, 'u:a', limits, NOV_11)).toMatchObject({ ok: false, reason: 'user', remaining: 0 });
     if (a.ok) await a.release();
     expect((await reserve(store, 'u:a', limits, NOV_11)).ok).toBe(true);
-    // next month starts fresh
     expect((await reserve(store, 'u:a', limits, Date.UTC(2026, 11, 1, 0, 1))).ok).toBe(true);
   });
 

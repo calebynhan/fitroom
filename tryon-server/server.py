@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""FitRoom's own try-on server: FASHN VTON v1.5 (Apache-2.0) on your hardware, with no daily allowance.
-
-Speaks the same gradio endpoint as FASHN's Hugging Face Space (`/try_on`, same inputs, one image out), so the app only
-needs its address: VITE_TRYON_URL=http://localhost:7860 in .env.local. See README.md.
-
-    python server.py                 # NVIDIA GPU, else Apple Silicon (MPS), else CPU
-    python server.py --share         # also a public https://....gradio.live address (Kaggle, Colab)
-    python server.py --fake          # no model: the request's own photo with the clothes tinted (protocol tests)
-"""
 
 import argparse
 import hashlib
@@ -15,7 +6,7 @@ import os
 import time
 from pathlib import Path
 
-os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")  # operators MPS lacks run on the CPU instead of failing
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 import gradio as gr  # noqa: E402
 from PIL import Image, ImageStat  # noqa: E402
@@ -45,7 +36,6 @@ def load_pipeline(weights_dir: Path, device: str):
 
 
 def download_weights(weights_dir: Path) -> None:
-    """model.safetensors + DWPose (~2 GB), once; the human parser (~244 MB) downloads itself on first use."""
     from huggingface_hub import hf_hub_download
 
     print(f"Downloading the model weights to {weights_dir} (~2 GB, once)...")
@@ -56,7 +46,6 @@ def download_weights(weights_dir: Path) -> None:
 
 
 def fake_try_on(person: Image.Image, garment: Image.Image, category: str) -> Image.Image:
-    """The person photo with the garment's mean colour over the part a real pass would redraw."""
     out = person.convert("RGB").copy()
     w, h = out.size
     box = {
@@ -105,7 +94,6 @@ def build(args) -> gr.Blocks:
         steps, guidance, seed = int(num_timesteps), float(guidance_scale), int(seed)
         cached = None
         if cache_dir:
-            # the seed is fixed, so the same request is the same photo: answer it from disk
             key = cache_key(person_image, garment_image, category, garment_photo_type, steps, guidance, seed, bool(segmentation_free), device)
             cached = cache_dir / f"{key}.png"
             if cached.exists():
@@ -148,7 +136,7 @@ def build(args) -> gr.Blocks:
             inputs=[person, garment, category, photo_type, steps, guidance, seed, segmentation_free],
             outputs=result,
             api_name="try_on",
-            concurrency_limit=1,  # one job on the GPU at a time; the rest wait in the queue
+            concurrency_limit=1,
         )
     demo.queue(max_size=30)
     return demo

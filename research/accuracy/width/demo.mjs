@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// W1: the width lock at several sizes on (a) the e2e fixture try-on and (b) UNIQLO catalogue photos with a synthetic
-// "before" (garment repainted grey by demo_before.py). Writes research/accuracy/data/width/demo/<name>_<size>.jpg + demo.json.
-// Usage, from the repo root:  node research/accuracy/width/demo.mjs <jobs.json>
-//   jobs.json: [{ name, before, after, body (33 landmarks, shares), heightCm, weightKg, sizes: [{ size, garment }] }]
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, dirname, resolve } from 'node:path';

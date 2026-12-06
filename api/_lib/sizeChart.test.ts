@@ -6,7 +6,6 @@ const cm = (value: string, inch = '0') => [
   { value: inch, unit: 'inch' },
 ];
 
-// Trimmed from the real size-charts response for E453754-000 (sweater) and E482856-000 (jeans).
 const SWEATER: UniqloSizeChartEntry = {
   productId: 'E453754-000',
   sizeChart: [

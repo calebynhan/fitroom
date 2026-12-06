@@ -1,5 +1,3 @@
-// Turns the app state into the parts of a /api/photoreal request that every view of a look shares, plus a key:
-// two states with the same key would produce the same photographs.
 import type { LookPhotos, LookPiece, LookRequest, SizeCompare } from '@api/look';
 import { completeBody, fitPrefs, sizingBody } from '../body/profile';
 import { colorLabel, findColor, productImage, type CatalogItem, type Selection, type Slot } from '../catalog/types';
@@ -17,7 +15,6 @@ export interface LookCaption {
   meta: string;
 }
 
-/** Per slot: the same front shot with that item in the size worth comparing (see sizePair). */
 export type LookCompares = Partial<Record<Slot, SizeCompare>>;
 
 export type LookInput =
@@ -39,7 +36,6 @@ function worn(state: AppSnapshot, slot: Slot): Worn | null {
   return { item, selection, size };
 }
 
-/** The comparison request for a worn item: its other size, how that one sits, and the garment differences. */
 function compareFor(w: Worn, state: AppSnapshot): SizeCompare | undefined {
   const body = sizingBody(state.profile);
   if (!body || !w.size) return undefined;
@@ -74,7 +70,6 @@ function toPiece(w: Worn, state: AppSnapshot): LookPiece {
   return piece;
 }
 
-/** What is still needed before a look can be shot, in the order the shopper fills it in. */
 export function missingParts(state: AppSnapshot): string[] {
   const missing: string[] = [];
   if (!state.photos.front) missing.push('front photo');

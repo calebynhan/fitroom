@@ -1,8 +1,3 @@
-// The sizing sweep behind `npm run eval`: the shipped size pick, advice and fit card over every catalog item x the
-// quality audit's body grid (docs/quality-audit.md: 155-200 cm every 5 cm x BMI 17-35 every 2, height and weight only,
-// so every other measurement is the ANSUR estimate). Counts what must never happen (the eval fails if any count rises)
-// and how often a 1-SD error in the estimate would change the size (information, no target: only better measurements
-// lower it, and the "Between S and M" count is what's gated).
 import { EMPTY_PROFILE, fitPrefs, sizingBody, type FitPref, type Profile, type SizingBody } from '../body/profile';
 import type { CatalogItem } from '../catalog/types';
 import { fitCard } from '../fit/fitCard';
@@ -16,28 +11,16 @@ const MAX_WEIGHT_KG = 180;
 export interface SizingSweep {
   items: number;
   bodies: number;
-  /** item x body pairs. */
   cases: number;
-  /** No size advice, or no fit card for it. */
   noAnswer: number;
-  /** Fit card cells reading NaN, undefined, Infinity or a dash. */
   badCells: number;
-  /** The same body 10 kg heavier gets a smaller size. */
   heavierSmaller: number;
-  /** close > regular or regular > relaxed. */
   prefOrder: number;
-  /** The recommended size called "tight" while the body is inside its range (a stretch fit). */
   tightInRange: number;
-  /** "Between S and M" shown when a 1-SD error changes nothing, or missing when it does, or shown for a typed number. */
   mislabelled: number;
-  /**
-   * Share of 1-SD errors in the deciding estimate (each case, each direction once) that change the Regular size: the
-   * audit's "a 1-SD measurement error changes the recommended top in 41% and pants in 54%".
-   */
   flipRate: { tops: number; pants: number };
 }
 
-/** The audit's 100 men's bodies: 155-200 cm every 5 cm x BMI 17-35 every 2. */
 export function auditBodies(): Profile[] {
   const out: Profile[] = [];
   for (let h = 155; h <= 200; h += 5) for (let bmi = 17; bmi <= 35; bmi += 2) out.push({ ...EMPTY_PROFILE, heightCm: h, weightKg: Math.round(bmi * (h / 100) ** 2) });
@@ -73,10 +56,6 @@ function tightInRange(item: CatalogItem, p: Profile): number {
   return room && /tight/.test(room.main) ? 1 : 0;
 }
 
-/**
- * The Phase 2 gate for one preference: "Between S and M" exactly when a 1-SD error either way changes a fitting size,
- * and never for a typed measurement. 1 = labelled wrongly.
- */
 function mislabelled(item: CatalogItem, p: Profile, pref: FitPref): number {
   const m = decidingMeasure(item);
   const body = sizingBody(p)!;
@@ -91,7 +70,6 @@ function mislabelled(item: CatalogItem, p: Profile, pref: FitPref): number {
   return Boolean(advice.borderline) !== flipped || typed?.borderline !== undefined ? 1 : 0;
 }
 
-/** How many of the two 1-SD errors (down, up) in the deciding estimate change the Regular size: 0, 1 or 2. */
 function flips(item: CatalogItem, p: Profile): number {
   const m = decidingMeasure(item);
   const body = sizingBody(p)!;

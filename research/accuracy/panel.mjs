@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// N12: a panel of people x tops through the app's own top pass and the shipped top lock at every size (web/e2e/
-// research/panel.ts in headless Chromium on vite dev). Needs VITE_TRYON_URL (our try-on server; one pass per case).
-// Usage, from the repo root:  node research/accuracy/panel.mjs <cases.json> <out dir>
-//   cases.json: [{ "id", "person": "<file>", "garment": "<file served as the product photo>", "top": { "name",
-//   "colour" }, "heightCm", "weightKg" }]. Writes <id>.jpg (as drawn), <id>-<size>.jpg (as shown) and panel.json.
-// --relock: no passes; the <id>.jpg of an earlier run are locked again (after a change to the locks).
-// The people and garment photos stay out of the repo.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -36,7 +29,6 @@ try {
     page.on('pageerror', (e) => console.error('page error', e.message));
     await page.route('**/uniqlo/**', (route) => route.fulfill({ path: resolve(base, c.garment), contentType: 'image/jpeg' }));
     await page.route('**/research-file/person', (route) => route.fulfill({ path: resolve(base, c.person) }));
-    // --relock: the try-ons saved by an earlier run, locked again with today's code (no GPU)
     if (relock) await page.route('**/research-file/primed', (route) => route.fulfill({ path: join(resolve(outDir), `${c.id}-primed.jpg`) }));
     if (relock) await page.route('**/research-file/result', (route) => route.fulfill({ path: join(resolve(outDir), `${c.id}.jpg`) }));
     await page.goto(`${vite.url}e2e/eval-page.html`);

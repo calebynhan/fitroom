@@ -1,7 +1,3 @@
-# I4: the hem of each locked photo (twopass_lock.cjs), read independently (hue_hem.py: where a dark top turns into warm
-# trousers), against the target row for its size. The app's own re-measurement can't be the judge: it compares with
-# the shopper's photo, and rows where that photo's own shadow matches the top read as "not changed".
-# Usage: python3 twopass_check.py <dir> <tag> [<as-drawn image>]
 import json
 import os
 import sys
@@ -12,7 +8,7 @@ from hue_hem import hem_row
 S, tag = sys.argv[1:3]
 res = json.load(open(f'{S}/twopass_{tag}.json'))
 cm = res['cmPerPx']
-W = res['measuredAt'][0]  # the grid the lock worked on (640 wide, or the image's own width when smaller)
+W = res['measuredAt'][0]
 print(tag, 'top-only hem', res['hemTopOnly'], 'finished reading', res['hemFinished'], 'sameHem', res.get('sameHem'))
 if len(sys.argv) > 3:
     drawn = hem_row(sys.argv[3], W)

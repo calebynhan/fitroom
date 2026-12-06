@@ -1,14 +1,3 @@
-"""MHR lod2.fbx -> skinned body GLB (metres, morphs body_0..body_5 at the target body) + measure JSON.
-
-Usage:
-    .venv/bin/python pipeline/body.py --fbx assets/mhr/assets/lod1.fbx --height 178 \
-        --out web/public/models/body.glb      # also keeps assets/build/body.glb (uncompressed)
-    .venv/bin/python pipeline/body.py --fbx assets/mhr/assets/lod1.fbx --sex female \
-        --out web/public/models/body_female.glb
-
-Default style is a store mannequin (CLAUDE.md): no hair bump, no painted texture; the viewer colours it.
---style painted restores the hackathon look (painted skin, hair, eyes).
-"""
 from __future__ import annotations
 
 import argparse
@@ -16,7 +5,7 @@ import os
 import shutil
 import sys
 
-import bpy  # noqa: F401  (must load before bmesh / other bpy-dependent modules)
+import bpy  # noqa: F401
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,22 +19,21 @@ import sculpt  # noqa: E402
 import skin_paint  # noqa: E402
 import garment_geom as gg  # noqa: E402
 
-# Male: Caleb. Female: classic fashion-model proportions (WHR ~0.69, bust ~= hips, ~1:8 head).
 PRESETS = {
     "male": {"height": 178.0, "chest": 92.0, "waist": 75.0, "hips": 90.0, "fit_pcs": 6},
     "female": {"height": 172.0, "chest": 86.0, "underbust": 70.0, "waist": 61.0, "hips": 89.0, "fit_pcs": 20,
                "shoulder_width": 45.0, "hip_width": 36.5, "bust_projection": 4.5},
 }
 SKIN_RGB = (0.52, 0.34, 0.25)
-MANNEQUIN_RGB = (0.84, 0.82, 0.78)   # ivory, close to the viewer's MANNEQUIN_COLOR #EDEAE4 (sRGB)
+MANNEQUIN_RGB = (0.84, 0.82, 0.78)
 MANNEQUIN_ROUGHNESS = 0.55
 SLIDER_RANGE = (-3.0, 3.0)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUILD_DIR = os.path.join(ROOT, "assets", "build")   # gitignored: uncompressed GLBs the next steps read
+BUILD_DIR = os.path.join(ROOT, "assets", "build")
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description='MHR lod2.fbx -> skinned body GLB (metres, morphs body_0..body_5 at the target body) + measure JSON.')
     p.add_argument("--fbx", required=True)
     p.add_argument("--sex", choices=sorted(PRESETS), default="male")
     p.add_argument("--height", type=float, help="standing height in cm (default from --sex preset)")
@@ -77,18 +65,17 @@ def load_mhr(fbx: str):
 
 
 def add_to_all_keys(mesh, delta: np.ndarray) -> None:
-    """Bake a displacement into the base shape: every key block (absolute coords) moves together."""
     for kb in mesh.data.shape_keys.key_blocks:
         kb.data.foreach_set("co", (bs.vertex_coords(mesh, kb) + delta).ravel())
     mesh.data.vertices.foreach_set("co", bs.vertex_coords(mesh, mesh.data.shape_keys.key_blocks[0]).ravel())
 
 
 def sculpt_face(arm, mesh, sex: str, hair: bool) -> None:
-    bone = lambda n: np.array(arm.data.bones[n].head_local)  # noqa: E731  (armature space == world)
+    bone = lambda n: np.array(arm.data.bones[n].head_local)  # noqa: E731
     eye = (bone("l_eye") + bone("r_eye")) / 2
     base = bs.vertex_coords(mesh, mesh.data.shape_keys.key_blocks[0])
     add_to_all_keys(mesh, sculpt.displacement(base, eye, bone("c_neck"), sculpt.STYLES[sex]))
-    if not hair:   # mannequin: smooth scalp, no nipples
+    if not hair:
         base = bs.vertex_coords(mesh, mesh.data.shape_keys.key_blocks[0])
         faces = gg.triangulate([tuple(p.vertices) for p in mesh.data.polygons], base)
         add_to_all_keys(mesh, sculpt.mannequin_chest(base, gg.taubin_smooth(base, faces, iters=40)))
@@ -100,17 +87,15 @@ def sculpt_face(arm, mesh, sex: str, hair: bool) -> None:
 
 
 def keep_pcs(mesh, count: int) -> np.ndarray:
-    """Drop every shape key except shape_0..count-1. Returns their deltas (count, n, 3)."""
     keys = mesh.data.shape_keys.key_blocks
     keep = {f"shape_{i}" for i in range(count)}
     for name in [k.name for k in keys if k.name not in keep and k != keys[0]]:
-        mesh.shape_key_remove(mesh.data.shape_keys.key_blocks[name])  # by name: indices shift
+        mesh.shape_key_remove(mesh.data.shape_keys.key_blocks[name])
     base = bs.vertex_coords(mesh, keys[0])
     return np.stack([bs.vertex_coords(mesh, keys[f"shape_{i}"]) - base for i in range(count)])
 
 
 def bake_extra_pcs(mesh, weights: np.ndarray, deltas: np.ndarray) -> None:
-    """PCs beyond the 6 exported morphs are baked into the base shape, then removed."""
     extra = np.tensordot(weights[bs.MORPH_COUNT:], deltas[bs.MORPH_COUNT:], axes=1)
     for i in range(bs.MORPH_COUNT, len(weights)):
         mesh.shape_key_remove(mesh.data.shape_keys.key_blocks[f"shape_{i}"])
@@ -127,7 +112,6 @@ def finish_morphs(mesh, weights: np.ndarray) -> None:
 
 
 def clear_custom_normals(mesh) -> None:
-    """FBX custom split normals don't follow morphs and leave shading seams; use computed smooth normals."""
     bs.select_only([mesh])
     if mesh.data.has_custom_normals:
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
@@ -142,7 +126,6 @@ def scale_to_height(arm, mesh, factor: float) -> None:
 
 
 def paint_skin(arm, mesh, rest_co: np.ndarray, sex: str, res: int = 2048) -> None:
-    """Bake hair, brows, eyes, lips and skin tone into a base-colour texture on the skin material."""
     me = mesh.data
     loop_v = np.empty(len(me.loops), dtype=np.int64)
     me.loops.foreach_get("vertex_index", loop_v)
@@ -150,7 +133,7 @@ def paint_skin(arm, mesh, rest_co: np.ndarray, sex: str, res: int = 2048) -> Non
     me.uv_layers.active.data.foreach_get("uv", uv)
     uv = uv.reshape(-1, 2)
     tris = []
-    for poly in me.polygons:   # fan-triangulate in loop space (UVs live on loops)
+    for poly in me.polygons:
         ls = list(range(poly.loop_start, poly.loop_start + poly.loop_total))
         tris += [(ls[0], ls[k], ls[k + 1]) for k in range(1, len(ls) - 1)]
     tris = np.array(tris)
@@ -226,7 +209,7 @@ def main() -> None:
     render_poses(arm, mesh, rest_co, target_h, args.render or os.path.join(ROOT, f"pipeline/renders/{stem}_front.png"))
     if not painted:
         bake_body_ao(arm, mesh, rest_co)
-    clips = poses.bake_clips(arm, mesh, rest_co)   # after renders: NLA tracks override manual posing
+    clips = poses.bake_clips(arm, mesh, rest_co)
     bs.export_glb(args.out, [arm, mesh], animations=True, colors=not painted)
     keep_build_copy(args.out)
     write_measure_json(os.path.join(out_dir, f"{stem}_measure.json"), args.sex, weights, measured, jac, t["height"])
@@ -234,8 +217,6 @@ def main() -> None:
 
 
 def bake_body_ao(arm, mesh, rest_co: np.ndarray) -> None:
-    """Self-occlusion (armpits, fingers, between the legs, under the chin) in the Relaxed clip, stored as
-    COLOR_0 = (0, ao, 0) for the viewer to darken the mannequin by."""
     poses.apply(arm, mesh, "relaxed", rest_co)
     co = bs.evaluated_coords(mesh)
     poses.reset(arm)
@@ -246,8 +227,6 @@ def bake_body_ao(arm, mesh, rest_co: np.ndarray) -> None:
 
 
 def keep_build_copy(path: str) -> str:
-    """Uncompressed copy for the next pipeline steps: web/public GLBs get meshopt-compressed (compress_glb.mjs)
-    and Blender's glTF importer can't read EXT_meshopt_compression."""
     os.makedirs(BUILD_DIR, exist_ok=True)
     dst = os.path.join(BUILD_DIR, os.path.basename(path))
     shutil.copy2(path, dst)

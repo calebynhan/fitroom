@@ -1,7 +1,3 @@
-// "Did it fit?": shoppers tell ChatGPT how a UNIQLO item they bought fits, and FitRoom keeps only anonymous tallies per
-// product, size and verdict (plus where it was off). No measurements are kept; one report per person per product
-// (hashed ChatGPT id, 180 days). recommend_size shows the tallies once a size has MIN_REPORTS of them, so the advice
-// learns from what people actually kept. Keys: fr:fit:<productId> (hash "<size>|<verdict>[|<where>]"), fr:fitby:<productId>:<user>.
 import type { Store } from './store';
 
 export const VERDICTS = ['too_small', 'just_right', 'too_big'] as const;
@@ -18,11 +14,9 @@ export interface SizeReports {
   just_right: number;
   too_big: number;
   total: number;
-  /** The most named place it was off, when one stands out ("chest"). */
   where: Where | null;
 }
 
-/** Records one report; false when this person already reported this product. */
 export async function addReport(store: Store, user: string, productId: string, size: string, verdict: Verdict, where: Where | null): Promise<boolean> {
   const seen = await store.incr(`fr:fitby:${productId}:${user}`, 1, ONE_PER_PERSON_S);
   if (seen > 1) return false;
@@ -31,7 +25,6 @@ export async function addReport(store: Store, user: string, productId: string, s
   return true;
 }
 
-/** Tallies per size for a product. */
 export async function readReports(store: Store, productId: string): Promise<Record<string, SizeReports>> {
   const raw = await store.hgetall(`fr:fit:${productId}`);
   const out: Record<string, SizeReports> = {};
@@ -56,7 +49,6 @@ export async function readReports(store: Store, productId: string): Promise<Reco
 
 const label = (size: string) => size.replace(/^(\d+)\s*inch$/i, '$1"');
 
-/** "Shoppers who kept the S: 5 of 7 say it fits; 2 say it runs small (chest)." or null below MIN_REPORTS. */
 export function reportLine(r: SizeReports | undefined): string | null {
   if (!r || r.total < MIN_REPORTS) return null;
   const parts = [`${r.just_right} of ${r.total} say it fits`];

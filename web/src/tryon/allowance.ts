@@ -1,9 +1,3 @@
-// An estimate of the shopper's free GPU allowance, so FitRoom can warn before "used up" instead of only after.
-// Hugging Face doesn't tell a browser how much is left: anonymous visitors get about 2 GPU-minutes a day per connection,
-// a try-on pass costs ~37 s of it (measured 2026-11-11: a free account's 5 GPU-minutes covered 8 passes), so about 3
-// passes; the day restarts 24 h after the first use. Other people on the same network and other ZeroGPU Spaces draw
-// on the same allowance, so this is only ever "about". Stored in localStorage (counts and times, nothing about the
-// person).
 import { create } from 'zustand';
 import { safeStorage } from '../body/profile';
 
@@ -12,19 +6,14 @@ export const PASSES_PER_DAY = 3;
 export const WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface Allowance {
-  /** When this allowance day started (our first pass), or null before any. */
   windowStart: number | null;
-  /** True when windowStart is a real first use; false when it was only set by a quota error (start unknown). */
   startKnown: boolean;
-  /** Passes FitRoom ran in this window. */
   passes: number;
-  /** Hugging Face said the allowance is used up. */
   exhausted: boolean;
 }
 
 export const FRESH: Allowance = { windowStart: null, startKnown: false, passes: 0, exhausted: false };
 
-/** The allowance as of `now`: a window older than a day is over. */
 export function current(a: Allowance, now: number): Allowance {
   return a.windowStart !== null && now - a.windowStart >= WINDOW_MS ? FRESH : a;
 }
@@ -46,7 +35,6 @@ export function passesLeft(a: Allowance, now: number): number {
 
 const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-/** What to tell the shopper before a try-on that needs `need` passes (0 = already made). Null: nothing worth saying. */
 export function allowanceText(a: Allowance, need: number, now: number): { text: string; warn: boolean } | null {
   const c = current(a, now);
   if (need === 0) return { text: 'Already made: this one costs no GPU time.', warn: false };
@@ -86,7 +74,6 @@ function update(next: Allowance): void {
   try {
     safeStorage()?.setItem(KEY, JSON.stringify(next));
   } catch {
-    // storage blocked: the estimate lasts until reload
   }
 }
 

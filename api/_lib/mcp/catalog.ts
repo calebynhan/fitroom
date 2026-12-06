@@ -1,5 +1,3 @@
-// The catalog for the ChatGPT plugin: web/public/catalog.json (read from disk once per warm instance; vercel.json
-// ships it with the function), plus any UNIQLO US product by link or ID through the same lookup as /api/product.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { colorLabel, findColor, parseCatalog, productImage } from '../fit/catalogItem';
@@ -8,7 +6,6 @@ import { parseProductId, unsupportedGarmentText, type CatalogColor, type Catalog
 
 let items: CatalogItem[] | null = null;
 
-/** Repo root on Vercel and in vitest; web/ under `vite dev`. */
 const CATALOG_PATHS = ['web/public/catalog.json', 'public/catalog.json'];
 
 export function catalogItems(): CatalogItem[] {
@@ -18,7 +15,6 @@ export function catalogItems(): CatalogItem[] {
       items = parseCatalog(JSON.parse(readFileSync(join(process.cwd(), rel), 'utf8')));
       return items;
     } catch {
-      // try the next location
     }
   }
   console.error('[mcp] catalog.json not found from', process.cwd());
@@ -26,7 +22,6 @@ export function catalogItems(): CatalogItem[] {
   return items;
 }
 
-/** For tests. */
 export function setCatalogForTest(list: CatalogItem[] | null): void {
   items = list;
 }
@@ -41,7 +36,7 @@ function words(text: string): string[] {
     .replace(/\bt[\s-]?shirts?\b/g, 'tee')
     .split(/[^a-z0-9]+/)
     .filter((w) => w && !STOP.has(w))
-    .map((w) => w.replace(/(?<!s)s$/, '')) // pants -> pant, sweaters -> sweater, jeans -> jean (not "cross" -> "cros")
+    .map((w) => w.replace(/(?<!s)s$/, ''))
     .map((w) => SYNONYMS[w] ?? w);
 }
 
@@ -51,12 +46,7 @@ export const COVERAGE = "FitRoom sizes UNIQLO men's T-shirts, sweaters, sweatshi
 const NOT_COVERED_EXTRA = /\bpuffers?\b|\bouterwear\b|\bdown\b|\bpolos?\b|\bblouses?\b|\bswim\w*|\bunderwear\b|\bhats?\b|\bcaps?\b|\bshoes?\b|\bsneakers?\b|\bbags?\b|\bbras?\b|\bscarf|\bscarves\b|\bgloves?\b|\bbelts?\b/i;
 const OTHER_PEOPLE = /\bwomen'?s?\b|\bwomens\b|\bladies\b|\bgirls?\b|\bkids?\b|\bboys?\b|\bbab(y|ies)\b|\btoddlers?\b/i;
 
-/**
- * Shopper words when the text asks about something FitRoom can't size (a jacket, shorts, women's or kids' items),
- * else null. Tells the model not to fill the gap with a guess (seen in ChatGPT: "puffer jacket" got a made-up size).
- */
 export function notCoveredMessage(text: string): string | null {
-  // a bare "shirt" usually means a T-shirt; only button-up words count ("oxford shirt", "flannel", "button-down")
   const buttonUp = /\b(button[- ]?(up|down)s?|oxfords?|flannels?|dress shirts?|linen shirts?|denim shirts?|overshirts?|shirt jackets?)\b/i.test(text);
   if (OTHER_PEOPLE.test(text)) {
     return `${COVERAGE}; women's and kids' sizing isn't covered yet. Don't guess a size: UNIQLO's size guide on the product page has the chart.`;
@@ -67,10 +57,6 @@ export function notCoveredMessage(text: string): string | null {
   return null;
 }
 
-/**
- * A product from a UNIQLO link, an ID ("E453754-000"), a 6-digit number, or a name close to one in the catalog
- * ("milano ribbed sweater"). Links and IDs outside the catalog are loaded from UNIQLO.
- */
 export async function resolveProduct(query: string): Promise<Resolved> {
   const text = query.trim().slice(0, 500);
   if (!text) return { ok: false, message: 'Name a UNIQLO product, or paste its link.' };
@@ -81,7 +67,6 @@ export async function resolveProduct(query: string): Promise<Resolved> {
     const res = await getProduct(id);
     if (res.ok) return { ok: true, item: res.item };
     if (res.body.code === 'blocked') return { ok: false, message: `UNIQLO didn't answer for ${id}. Try again in a minute.` };
-    // a jacket / women's link: the lookup's own words, plus what FitRoom covers and not to guess (ChatGPT test, case 10)
     if (res.body.code === 'unsupported') return { ok: false, message: `${res.body.error} ${COVERAGE}; don't guess a size.`, notCovered: true };
     return { ok: false, message: res.body.error };
   }
@@ -96,7 +81,6 @@ export async function resolveProduct(query: string): Promise<Resolved> {
     .map((item) => {
       const have = new Set(words(item.name));
       const hits = wanted.filter((w) => have.has(w)).length;
-      // share of the query found in the name, less a little for each word of the name the query didn't mention
       return { item, score: hits / wanted.length - 0.04 * Math.max(0, have.size - hits) };
     })
     .filter((s) => s.score > 0)
@@ -112,12 +96,10 @@ export async function resolveProduct(query: string): Promise<Resolved> {
   };
 }
 
-/** The colour a pasted UNIQLO link was showing (?colorDisplayCode=09), if any. */
 export function colorFromLink(text: string | undefined): string | undefined {
   return text?.match(/[?&]colorDisplayCode=(\d{2})\b/)?.[1];
 }
 
-/** The colour by UNIQLO code ("09") or name ("black", "navy"); the item's first colour when nothing matches. */
 export function resolveColor(item: CatalogItem, query: string | undefined): { color: CatalogColor; matched: boolean } {
   const q = (query ?? '').trim().toLowerCase();
   if (q) {
@@ -139,12 +121,10 @@ export interface ProductCard {
   fit: CatalogItem['fit'];
   color: { code: string; name: string; hex: string };
   image: string | null;
-  /** Product page in this colour (through the affiliate template when one is set). */
   url: string;
   sizes: string[];
 }
 
-/** UNIQLO's product page in this colour; wrapped by AFFILIATE_URL_TEMPLATE ("...?u={url}") when it is set. */
 export function productUrl(item: CatalogItem, colorCode: string, env: Record<string, string | undefined> = process.env): string {
   const page = `${item.url}?colorDisplayCode=${encodeURIComponent(colorCode)}`;
   const template = env.AFFILIATE_URL_TEMPLATE?.trim();
@@ -180,7 +160,6 @@ export interface SearchQuery {
 
 export const SEARCH_MAX = 12;
 
-/** Catalog items for a free-text query and filters, best match first, each in the matching colour when one was asked. */
 export function searchCatalog(q: SearchQuery): { item: CatalogItem; colorCode: string }[] {
   const wanted = words(q.query ?? '');
   const colorWanted = q.color?.trim().toLowerCase();

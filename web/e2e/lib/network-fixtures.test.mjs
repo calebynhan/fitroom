@@ -43,7 +43,6 @@ describe('fileFor', () => {
   });
 });
 
-/** A browser context that keeps its one route handler, and a route for `href`. */
 function fakeContext() {
   const handlers = [];
   return { handlers, route: async (_pattern, handler) => handlers.push(handler) };
@@ -134,7 +133,7 @@ describe('openNetworkFixtures', () => {
     expect(route.fetch).toHaveBeenCalledWith({ url: CSS, timeout: 30_000 });
     expect(route.fulfill).toHaveBeenCalledWith({ status: 200, headers: { 'content-type': 'text/css; charset=utf-8' }, body: Buffer.from('@font-face{}') });
     expect(log.recorded).toBe(1);
-    const again = fakeRoute(CSS, response); // another device asks: served from the recording, not fetched again
+    const again = fakeRoute(CSS, response);
     await context.handlers[0](again);
     expect(again.fetch).not.toHaveBeenCalled();
     expect(again.fulfill).toHaveBeenCalledWith(route.fulfill.mock.calls[0][0]);
@@ -142,7 +141,7 @@ describe('openNetworkFixtures', () => {
 
     const saved = await fixtures.save({ complete: true });
     const index = JSON.parse(await readFile(join(dir, 'index.json'), 'utf8'));
-    expect(Object.keys(index.entries)).toEqual([CSS]); // the shot wasn't asked for in this run
+    expect(Object.keys(index.entries)).toEqual([CSS]);
     expect(saved.removed.sort()).toEqual(['uniqlo/shot.jpg', 'uniqlo/stale.jpg']);
     expect(await readdir(join(dir, 'fonts'))).toEqual([index.entries[CSS].file.slice('fonts/'.length)]);
   });

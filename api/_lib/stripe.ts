@@ -1,18 +1,14 @@
-// Stripe Checkout over its REST API (no SDK): create a hosted payment page for one pack of looks, read a finished
-// session back, and verify webhook signatures. The pack (looks, amount) is set here on the server, never by the browser.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Pack } from './billing';
 import type { SessionUser } from './session';
 
 const API = 'https://api.stripe.com/v1';
 const TIMEOUT_MS = 10_000;
-/** A webhook older than this is refused (replays). */
 export const WEBHOOK_TOLERANCE_S = 300;
 
 export interface CheckoutSession {
   id: string;
   url: string | null;
-  /** 'paid' once the money is in ('unpaid' / 'no_payment_required' otherwise). */
   payment_status: string;
   client_reference_id: string | null;
   metadata: Record<string, string> | null;
@@ -43,7 +39,6 @@ async function call(secretKey: string, path: string, init: RequestInit = {}): Pr
   return data;
 }
 
-/** The form body of a Checkout Session for one pack, paid by `user`, returning to `origin`. */
 export function checkoutForm(pack: Pack, user: SessionUser, origin: string): URLSearchParams {
   const form = new URLSearchParams({
     mode: 'payment',
@@ -77,7 +72,6 @@ export async function getCheckout(secretKey: string, id: string): Promise<Checko
 
 export const CHECKOUT_ID_RE = /^cs_(test|live)_[A-Za-z0-9]{8,200}$/;
 
-/** Who paid and for how many looks, if this session is paid for. */
 export function paidPack(session: CheckoutSession): { sub: string; email: string; looks: number } | null {
   const looks = Number(session.metadata?.looks);
   const sub = session.client_reference_id;
@@ -89,7 +83,6 @@ export function signWebhook(payload: string, secret: string, timestamp: number):
   return createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex');
 }
 
-/** The event in a webhook body whose Stripe-Signature header is genuine and recent, else null. */
 export function verifyWebhook(payload: string, header: string | null, secret: string, nowS: number = Date.now() / 1000): unknown {
   if (!header) return null;
   const parts = header.split(',').map((p) => p.trim().split('='));

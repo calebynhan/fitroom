@@ -2,13 +2,11 @@ import { useAccount } from '../account/store';
 import { TRY_ON } from '../look/engine';
 import { SPACE_PAGE } from '../tryon/space';
 
-/** The Plugin Directory listing, once there is one (VITE_CHATGPT_PLUGIN_URL, https only). */
 export function chatgptPluginUrl(raw: string | undefined = import.meta.env.VITE_CHATGPT_PLUGIN_URL): string | null {
   const url = raw?.trim();
   return url && /^https:\/\/\S+$/.test(url) ? url : null;
 }
 
-/** How it works, what happens to your data, and whose work this stands on. */
 export function AboutSection() {
   const chatgpt = chatgptPluginUrl();
   const paid = useAccount((s) => s.view?.billing === true);

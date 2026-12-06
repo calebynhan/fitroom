@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// N12: the app's own front try-on, both passes (web/e2e/research/twoPass.ts in headless Chromium on vite dev), on our
-// try-on server, then the shipped top lock at every size. Needs VITE_TRYON_URL (two passes per case).
-// Usage, from the repo root:  node research/accuracy/twopass.mjs <cases.json> <out dir> [id,id]
-//   cases.json: [{ "id", "person": "<file>", "top": { "name", "colour" }, "bottom": { "name", "colour" }, "heightCm",
-//   "weightKg", "garments"?: { "<product number>": "<file>" } }]. Product photos come from "garments" when given, else
-//   from verify's drawn stand-ins (web/e2e/fixtures/network/uniqlo). Writes <id>-top.jpg, <id>-final.jpg,
-//   <id>-<size>.jpg, <id>-keep.png (what the trousers pass keeps of the top) and twopass.json. The people and garment photos stay out of the repo.
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';

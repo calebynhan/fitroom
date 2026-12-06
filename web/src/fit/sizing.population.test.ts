@@ -1,5 +1,3 @@
-// Invariants of the size pick over every catalog item x 100 men's bodies (155-200 cm, BMI 17-35). From the
-// 2026-11-10 quality audit (docs/quality-audit.md): these held then and must keep holding.
 import { describe, expect, it } from 'vitest';
 import catalog from '../../public/catalog.json';
 import { EMPTY_PROFILE, fitPrefs, sizingBody, type Profile } from '../body/profile';
@@ -49,8 +47,6 @@ describe('size pick across a population', () => {
     }
   });
 
-  // Stretch tees (AIRism T-Shirt) are cut smaller than the body on purpose: the fit card used to call the recommended
-  // size "N cm tight" (75 cases in the 2026-11-10 audit). Inside its own range it is a stretch fit, not tight.
   it('never calls a size tight when the body is inside its range', () => {
     let stretch = 0;
     for (const item of items) {
@@ -64,11 +60,9 @@ describe('size pick across a population', () => {
         if (room?.main.startsWith('stretches')) stretch += 1;
       }
     }
-    expect(stretch).toBeGreaterThan(0); // the stretch wording is actually reached
+    expect(stretch).toBeGreaterThan(0);
   });
 
-  // Phase 2 gate (docs/quality-audit.md): with estimated measurements, every size that a 1-SD error in the deciding
-  // measurement would change is labelled borderline; none flips silently. Typed measurements are never flagged.
   it('labels every size that rests on an estimate near a boundary, and only those', () => {
     let flips = 0;
     let labelled = 0;
@@ -76,7 +70,7 @@ describe('size pick across a population', () => {
       const measure = item.slot === 'top' ? 'chestCm' : 'waistCm';
       for (const p of bodies) {
         for (const pref of ['close', 'regular', 'relaxed'] as const) {
-          const body = sizingBody(p)!; // only height + weight: everything else estimated
+          const body = sizingBody(p)!;
           const prefs = { pref };
           const advice = sizeAdvice(item, body, prefs)!;
           if (!advice.fits) continue;
@@ -89,7 +83,6 @@ describe('size pick across a population', () => {
             expect(advice.text).toMatch(/^(Between|Anywhere from) .+ is estimated/);
             expect(advice.borderline.sizes).toContain(advice.size);
           }
-          // typed in: the shopper's own number decides, no flag
           const typed = sizingBody({ ...p, [measure]: body[measure] })!;
           expect(sizeAdvice(item, typed, prefs)!.borderline).toBeUndefined();
         }
@@ -105,7 +98,6 @@ describe('size pick across a population', () => {
       const sizes = chartSizes(item);
       for (const p of bodies) {
         const est = sizingBody(p)!;
-        // the same body with every measurement typed in, waist 0-20 cm over the estimate (a belly the estimate missed)
         for (const extra of [0, 10, 20]) {
           const body = { ...est, waistCm: est.waistCm + extra, measured: { chestCm: true, waistCm: true, hipsCm: true, inseamCm: true } };
           const chestOnly = pickSize(item, { ...body, measured: { ...body.measured, waistCm: false } })!;
@@ -114,7 +106,6 @@ describe('size pick across a population', () => {
           const i = sizes.indexOf(pick.size);
           if (i > sizes.indexOf(chestOnly.size)) {
             raised += 1;
-            // raised: the chosen size has room at the waist and the one below it doesn't
             expect(topWaistRoomCm(item, item.sizeChart![pick.size], body)!, item.name).toBeGreaterThanOrEqual(WAIST_MIN_ROOM_CM);
             expect(topWaistRoomCm(item, item.sizeChart![sizes[i - 1]], body)!, item.name).toBeLessThan(WAIST_MIN_ROOM_CM);
           }

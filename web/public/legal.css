@@ -1,4 +1,3 @@
-/* FitRoom legal pages: the FitRoom design system (paper, ink, Cormorant Garamond + Inter) */
 :root { --paper: #ffffff; --bone: #f4f1ec; --hairline: #d6d1c8; --ink: #111111; --graphite: #3a3835; --muted: #6f6a63; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--paper); color: var(--graphite); font: 16px/1.6 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }

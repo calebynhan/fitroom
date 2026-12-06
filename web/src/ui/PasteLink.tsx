@@ -5,7 +5,6 @@ import { fetchProduct } from '../catalog/fetchProduct';
 import type { CatalogItem } from '../catalog/types';
 import { useApp } from '../state/store';
 
-/** A link /api/product reads: UNIQLO's, or a brand's (api/_lib/brands). */
 const readable = (text: string) => !!parseProductId(text) || isBrandHost(text);
 const brands = `${BRAND_NAMES.slice(0, -1).join(', ')} or ${BRAND_NAMES[BRAND_NAMES.length - 1]}`;
 
@@ -15,7 +14,6 @@ type Status =
   | { kind: 'added'; name: string }
   | { kind: 'error'; message: string; blocked: boolean };
 
-// Run on a uniqlo.com product page (same-origin there): copies the product JSON to the clipboard.
 const CONSOLE_SNIPPET =
   "fetch(location.pathname.replace(/.*products\\/(E\\d{6}-\\d{3}).*/,'/us/api/commerce/v5/en/products/$1/price-groups/00/details?includeModelSize=false&httpFailure=true')).then(r=>r.text()).then(t=>copy(t))";
 
@@ -83,7 +81,6 @@ export function PasteLink() {
     setStatus({ kind: 'loading' });
     const result = await fetchProduct(value);
     if ('id' in result) accept(result, value);
-    // the paste-JSON fallback is UNIQLO's only
     else setStatus({ kind: 'error', message: result.error, blocked: result.code === 'blocked' && !!parseProductId(value) });
   };
 
@@ -94,7 +91,7 @@ export function PasteLink() {
 
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
-    if (!readable(text)) return; // let the browser paste normally
+    if (!readable(text)) return;
     e.preventDefault();
     setLink(text);
     void submit(text);

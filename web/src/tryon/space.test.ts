@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** A fake gradio job: the test pushes messages into it; it never ends unless told to. */
 function fakeJob() {
   const queue: unknown[] = [];
   let wake: (() => void) | null = null;
@@ -72,7 +71,7 @@ describe('queue status', () => {
   it('says where the shopper is in line, with proper ordinals', async () => {
     const { describeStatus, ordinal } = await load();
     expect(describeStatus({ kind: 'running' })).toBe('Dressing you…');
-    expect(describeStatus({ kind: 'queued', position: 0, etaS: 23 })).toBe('Dressing you…'); // gradio: pending at 0 = processing
+    expect(describeStatus({ kind: 'queued', position: 0, etaS: 23 })).toBe('Dressing you…');
     expect(describeStatus({ kind: 'queued', position: 2, etaS: 80 })).toBe('3rd in line · about 1 min');
     expect(describeStatus({ kind: 'queued', position: null, etaS: null })).toBe('Waiting for the free GPU…');
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '101st', '111th']);
@@ -93,7 +92,7 @@ describe('runSpace', () => {
 
   it('gives up on a Space that stops making progress, and leaves the queue', async () => {
     const { runSpace, NO_PROGRESS_MS, warmUp } = await load();
-    await warmUp(); // connect with real timers, then fake them
+    await warmUp();
     vi.useFakeTimers();
     const result = runSpace(blob(), blob(), 'tops', 'flat-lay', () => undefined);
     const caught = result.catch((e: unknown) => e);
@@ -109,7 +108,7 @@ describe('runSpace', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(new Blob(['out'], { type: 'image/webp' }))));
     const result = runSpace(blob(), blob(), 'tops', 'flat-lay', () => undefined);
     for (let position = 3; position >= 0; position -= 1) {
-      await vi.advanceTimersByTimeAsync(NO_PROGRESS_MS - 1000); // just under the limit each time, 4 x 119 s in all
+      await vi.advanceTimersByTimeAsync(NO_PROGRESS_MS - 1000);
       job.push({ type: 'status', stage: 'pending', position, eta: 30 });
     }
     job.push({ type: 'data', data: [{ url: 'https://space/file=out.webp' }] });
@@ -132,7 +131,7 @@ describe('runSpace', () => {
     const { runSpace } = await load();
     const controller = new AbortController();
     const result = runSpace(blob(), blob(), 'tops', 'flat-lay', () => undefined, controller.signal).catch((e: unknown) => e);
-    for (let i = 0; i < 100 && !job.submitted; i += 1) await new Promise((r) => setTimeout(r, 1)); // queued, then cancel
+    for (let i = 0; i < 100 && !job.submitted; i += 1) await new Promise((r) => setTimeout(r, 1));
     controller.abort();
     expect(await result).toMatchObject({ cancelled: true, retryable: true });
     expect(job.cancel).toHaveBeenCalled();
@@ -168,7 +167,6 @@ describe('garment photos', () => {
     expect(garmentUrl('https://www.gap.com/webcontent/0001/a.jpg')).toBe('/brand-img/gap/0001/a.jpg');
     const shopify = 'https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452S0150000.jpg';
     expect(garmentUrl(shopify)).toBe(shopify);
-    // only the hosts it knows
     expect(garmentUrl('https://bananarepublic.gap.com.evil.example/webcontent/a.jpg')).toBe('https://bananarepublic.gap.com.evil.example/webcontent/a.jpg');
   });
 });

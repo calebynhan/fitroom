@@ -1,4 +1,3 @@
-// Research only (W1): the visible-side rows measureWidth finds on one photo, for checking them by eye.
 import type { Body } from '../../src/photos/body';
 import { cmPerPx } from '../../src/tryon/hemLock';
 import { measureWidth } from '../../src/tryon/widthLock';

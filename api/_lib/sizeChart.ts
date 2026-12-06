@@ -1,8 +1,3 @@
-// Pure parser for UNIQLO's size-charts API:
-//   GET /us/api/commerce/v5/en/products/size-charts?productIdsWithColorCode=<id,id>&includeBodyMeasurements=true
-// Each product has `sizeChart` (garment, "finished size") and `bodyMeasurements` (the body each size is made for).
-// No I/O and no relative imports: Node runs scripts/ straight from .ts, so shared _lib modules stay leaf modules.
-
 export type RangeCm = [min: number, max: number];
 
 export interface BodyRanges {
@@ -11,7 +6,6 @@ export interface BodyRanges {
   hipsCm?: RangeCm;
 }
 
-/** Garment ("finished") measurements. Circumferences are full circumferences, not flat widths. */
 export interface GarmentMeasurements {
   chestCm?: number;
   waistCm?: number;
@@ -25,10 +19,6 @@ export interface GarmentMeasurements {
   hemCm?: number;
 }
 
-/**
- * One size. Top-level chest/waist/hips are BODY measurements: the upper end of the range UNIQLO says the size
- * fits. Top-level inseam/length are GARMENT measurements (inseam for pants, body length for tops).
- */
 export interface SizeSpec {
   chestCm?: number;
   waistCm?: number;
@@ -75,11 +65,9 @@ const FRACTIONS: Record<string, string> = { '¼': '.25', '½': '.5', '¾': '.75'
 
 interface GarmentRule {
   key: keyof GarmentMeasurements;
-  /** UNIQLO lists some widths flat (one layer); double them to get a circumference. */
   flat: boolean;
 }
 
-// Exact codes first; prefixes catch variants like "knit-body-length-front" / "body-length-back".
 const GARMENT_CODES: Record<string, GarmentRule> = {
   'body-width': { key: 'chestCm', flat: true },
   'shoulder-width': { key: 'shoulderCm', flat: false },
@@ -89,7 +77,6 @@ const GARMENT_CODES: Record<string, GarmentRule> = {
   'rising-length': { key: 'riseCm', flat: false },
   'bottom-width': { key: 'hemCm', flat: true },
   inseam: { key: 'inseamCm', flat: false },
-  // Centre-back only: tee mesh vs sweater mesh is decided on this number (< 65 cm = short sleeve).
   'sleeve-length-cb': { key: 'sleeveCm', flat: false },
 };
 const GARMENT_PATTERNS: [RegExp, GarmentRule][] = [[/body-length/, { key: 'lengthCm', flat: false }]];
@@ -116,10 +103,6 @@ function parseNumber(text: string): number | null {
   return n > 0 ? n : null;
 }
 
-/**
- * Parses one measurement cell. "58.5" -> [58.5, 58.5]; "104 - 112" -> [104, 112]; "78 / 85" (several lengths)
- * -> [78, 78]. Prefers cm; falls back to inches. Returns null for "-", blanks and anything unparseable.
- */
 export function parseMeasurement(measurements: UniqloMeasurement[] | undefined): RangeCm | null {
   if (!Array.isArray(measurements)) return null;
   const cm = measurements.find((m) => m?.unit === 'cm' && m.value?.trim());
@@ -189,7 +172,6 @@ function buildSpec(body: BodyRanges, garment: GarmentMeasurements): SizeSpec {
   };
 }
 
-/** Converts one product's size-charts entry into the catalog `sizeChart` map (null when nothing is usable). */
 export function parseSizeChart(entry: UniqloSizeChartEntry | undefined | null): ParsedSizeChart {
   const unknown = new Set<string>();
   if (!entry) return { chart: null, unknownParts: [] };

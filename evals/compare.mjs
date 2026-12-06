@@ -1,12 +1,5 @@
-// Baseline comparison and the table for `npm run eval` (evals/run.mjs). A metric definition:
-//   { id, group, label, kind: 'gate' | 'capability' | 'info', better: 'lower' | 'higher', must?, tolerance?, digits?,
-//     format?: 'percent', target? }
-// gate: worse than its baseline (beyond `tolerance`) fails the run; capability: compared and shown with its target, never
-// fails; info: shown, not compared. `must`: the only value that may become the baseline (0 for a count of failures).
-
 const STATUS_TEXT = { same: 'same', better: 'better', worse: 'WORSE', new: 'new (no baseline)', missing: 'NOT MEASURED', info: 'info, not compared' };
 
-/** The value at the precision it is stored and compared at. */
 export function rounded(def, value) {
   if (value === null || value === undefined || !Number.isFinite(value)) return null;
   const f = 10 ** (def.digits ?? (def.format === 'percent' ? 4 : 0));
@@ -18,7 +11,7 @@ function statusOf(def, value, base) {
   if (value === null) return base === null || base === undefined ? 'same' : 'missing';
   if (base === null || base === undefined) return 'new';
   const tol = def.tolerance ?? 0;
-  const delta = def.better === 'lower' ? value - base : base - value; // > 0 = worse
+  const delta = def.better === 'lower' ? value - base : base - value;
   if (delta > tol + 1e-9) return 'worse';
   if (delta < -tol - 1e-9) return 'better';
   return 'same';
@@ -26,10 +19,6 @@ function statusOf(def, value, base) {
 
 const meets = (def, value) => (value === null ? false : def.better === 'lower' ? value <= def.target : value >= def.target);
 
-/**
- * Every definition with its value now (`values[id]`) and in the baseline: { rows, failed }. Fails when a gate is worse
- * than its baseline or could no longer be measured; capabilities and info rows never fail.
- */
 export function compareMetrics(defs, values, baseline) {
   const rows = defs.map((def) => {
     const value = rounded(def, values[def.id]);
@@ -41,10 +30,6 @@ export function compareMetrics(defs, values, baseline) {
   return { rows, failed };
 }
 
-/**
- * Why these values can't become the baseline: a gate that wasn't measured, one that isn't its `must` value, or one worse
- * than the baseline it would replace, unless its id is in `accept` (a change meant to move it, named one by one).
- */
 export function baselineProblems(defs, values, baseline = {}, accept = []) {
   const { rows } = compareMetrics(defs, values, baseline);
   return rows.flatMap((r) => {
@@ -77,7 +62,6 @@ function verdict(row) {
   return `${text} · ${target}, ${row.meetsTarget ? 'met' : 'not met (allowed)'}`;
 }
 
-/** The comparison as a plain-text table, grouped as the definitions are. */
 export function formatTable(rows) {
   const lines = rows.map((r) => [`  ${r.label}`, show(r, r.base), show(r, r.value), change(r, r.value, r.base), verdict(r)]);
   const head = ['Metric', 'Baseline', 'Now', 'Change', 'Status'];
@@ -95,11 +79,6 @@ export function formatTable(rows) {
   return out.join('\n');
 }
 
-/**
- * Counts from a vitest JSON report: { files, passed, failed, skipped }. A test file that failed with no failing test
- * in it (it didn't load: a missing module, a syntax error) counts as one failure; vitest's own totals leave it out. So
- * does a run that failed outside every file (an unhandled error after the tests): one more, when no file is picked out.
- */
 export function summarizeVitest(json, pick) {
   const files = (json.testResults ?? []).filter((f) => !pick || pick(f.name));
   const count = (f, status) => (f.assertionResults ?? []).filter((a) => a.status === status).length;

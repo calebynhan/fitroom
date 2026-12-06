@@ -1,14 +1,3 @@
-"""N9 / N10: inputs for "does the shopper's own clothing steer the try-on, and can a cheap edit undo it?", from the
-standing fixture (web/e2e/fixtures/person-standing.png, 832x1248, 0.174 cm/px), and the readings of the results.
-
-  python3 steer_inputs.py make <person.png> <tee.jpg> <trousers.jpg> <dir>   inputs + jobs.txt (space_queue.py format)
-  python3 steer_inputs.py measure <dir>                                      hem rows of the results
-
-Inputs: `full` (as photographed), `cropped` / `shorts` (the trousers ended 15 cm / 47 cm higher: bare legs drawn on
-the background), `painted` (cropped, then a flat block in the trousers' colour down to the old hem), `shorttee` (the
-own tee ended 12.5 cm higher, trousers drawn over it), `paint680` / `paint720` (shorttee, then a flat white block
-down to row 680 / 720), `blacktrs` (the trousers black), `primed` (blacktrs with the trousers lifted to grey).
-Never commit a UNIQLO garment photo or the results."""
 import sys
 from pathlib import Path
 
@@ -34,7 +23,6 @@ def legs_at(warm, y):
 
 
 def crop_trousers(a, warm, cut, hem=HEM + 20):
-    """Bare legs from `cut` down: the trousers there become background with a narrower, shaded leg in skin colour."""
     b = a.copy()
     for y in range(cut, hem):
         left, right = a[y, 270:285].mean(0), a[y, 535:550].mean(0)
@@ -87,7 +75,7 @@ def make(person, tee, trousers, out):
 
     m = np.zeros(warm.shape, bool)
     m[640:1095, 255:560] = warm[640:1095, 255:560]
-    m &= ~((a[:, :, 0] - a[:, :, 1]) > 32)  # not the hands
+    m &= ~((a[:, :, 0] - a[:, :, 1]) > 32)
     black = a.copy()
     black[m] = (a.mean(2, keepdims=True) * 0.16 + 8)[m]
     save(black, out / 'blacktrs.png')
@@ -131,4 +119,4 @@ if __name__ == '__main__':
     elif len(sys.argv) == 3 and sys.argv[1] == 'measure':
         measure(sys.argv[2])
     else:
-        sys.exit(__doc__)
+        sys.exit('usage:\n  python3 steer_inputs.py make <person.png> <tee.jpg> <trousers.jpg> <dir>   inputs + jobs.txt (space_queue.py format)\n  python3 steer_inputs.py measure <dir>                                      hem rows of the results')

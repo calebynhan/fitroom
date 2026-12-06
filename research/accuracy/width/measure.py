@@ -1,12 +1,3 @@
-"""W1: the visible half-width of a top on UNIQLO's models, row by row, in cm, where the torso's edge can be seen.
-
-For each photo (collect.py, pose.mjs): front-on only (shoulders >= 0.55 torso lengths apart, as G3); scale from the
-landmarks (TAU, docs/accuracy-research.md G2: shoulder-to-hip = 0.304 x (height + 3 cm of shoe)); garment = person
-pixels near the colourway's colour as lit in the photo (calibrate_models.colour_mask); on each row from the shoulders
-down, the garment's run through the body's centre line, and each side's edge kept only where it is a silhouette edge
-(background just beyond it) on the body's side of that arm (not a sleeve's outer edge). Writes widths.json:
-per photo, half-widths (cm) at t = 0.10 .. 1.30 of the way from the shoulders' midpoint to the hips'.
-"""
 from __future__ import annotations
 
 import json
@@ -39,7 +30,6 @@ def colour_mask(a: np.ndarray, person: np.ndarray, hexcol: str, box: tuple[int, 
 
 
 def arm_x(pts: np.ndarray, side: int, y: float) -> float | None:
-    """x of the arm (shoulder -> elbow -> wrist polyline) at row y; side 0 = image left (landmarks 12,14,16)."""
     chain = [12, 14, 16] if side == 0 else [11, 13, 15]
     for a, b in zip(chain, chain[1:]):
         (xa, ya), (xb, yb) = pts[a, :2], pts[b, :2]
@@ -64,7 +54,7 @@ def half_widths(m: np.ndarray, person: np.ndarray, pts: np.ndarray, s: float) ->
             while 0 <= x + step < w and person[y, x + step]:
                 x += step
             ax = arm_x(pts, side, y)
-            gap = 0 <= x + step < w  # stopped at background, not the photo's edge
+            gap = 0 <= x + step < w
             inside_arm = ax is None or abs(x - cx) < abs(ax - cx) - 0.02 * w
             near = m[y, min(x, x - step * int(0.04 * w)):max(x, x - step * int(0.04 * w)) + 1]
             garment = near.size > 0 and near.mean() > 0.5

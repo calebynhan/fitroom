@@ -1,6 +1,3 @@
-// The signed-in person, as a signed cookie: { Google account id, email, expiry }, HMAC'd with SESSION_SECRET. No
-// session store; signing out clears the cookie. HttpOnly + SameSite=Lax, so pages can't read it and other sites'
-// forms can't post with it.
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { readCookie } from './rateLimit';
 
@@ -9,7 +6,6 @@ export const SESSION_TTL_S = 60 * 60 * 24 * 30;
 const MAX_EMAIL_CHARS = 254;
 
 export interface SessionUser {
-  /** Google's stable account id (the ID token's `sub`). */
   sub: string;
   email: string;
 }
@@ -27,7 +23,6 @@ export function encodeSession(user: SessionUser, secret: string, now: number = D
   return `${payload}.${sign(payload, secret)}`;
 }
 
-/** The user in a session cookie value, or null if it is missing, forged, malformed or expired. */
 export function decodeSession(value: string | undefined, secret: string, now: number = Date.now()): SessionUser | null {
   const [payload, sig, extra] = value?.split('.') ?? [];
   if (!payload || !sig || extra !== undefined) return null;

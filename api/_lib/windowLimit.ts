@@ -1,6 +1,3 @@
-// Fixed-window request counter per key (e.g. per IP). In memory, so per warm Vercel instance: best effort,
-// enough to stop one client from hammering an upstream through us.
-
 export type LimitVerdict = { ok: true } | { ok: false; retryAfterS: number };
 
 export interface WindowLimiter {
@@ -10,7 +7,6 @@ export interface WindowLimiter {
 export interface WindowLimiterOptions {
   limit: number;
   windowMs: number;
-  /** Bound on tracked keys; the table resets when exceeded. */
   maxKeys?: number;
 }
 

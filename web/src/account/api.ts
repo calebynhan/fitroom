@@ -1,5 +1,3 @@
-// The billing endpoints, from the browser: /api/account, /api/credits, /api/checkout. Every answer is either the data
-// or a shopper-facing error (with the server's `code` and its latest view of the account, when it sent one).
 import type { AccountView, BillingCode } from '@api/accountTypes';
 
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string; code?: BillingCode | string; account?: AccountView };

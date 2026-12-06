@@ -1,9 +1,7 @@
-// What the billing endpoints share: who is asking, their looks, and charging one look (or not, for the owner).
 import { accountView, billingConfig, isExempt, type AccountView, type BillingConfig } from './billing';
 import { ledger, LedgerError } from './ledger';
 import { readSession, type SessionUser } from './session';
 
-/** A look id from the browser: a digest of the photo and the outfit (tryon/shoot.ts). Server-made ids carry a ':'. */
 export const LOOK_ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 export const SIGN_IN_MESSAGE = 'Sign in to try clothes on. Your first looks are free.';
@@ -22,7 +20,6 @@ export function asker(request: Request, config: BillingConfig = billingConfig())
   return { config, user: config.enabled ? readSession(request, config.sessionSecret) : null };
 }
 
-/** The account as the browser sees it. Throws LedgerError when the ledger can't be read. */
 export async function viewFor({ config, user }: Asker): Promise<AccountView> {
   if (!config.enabled || !user) return accountView(config, null);
   const balance = isExempt(user.email) ? { freeUsed: 0, credits: 0 } : await ledger().balance(user.sub);
@@ -30,11 +27,9 @@ export async function viewFor({ config, user }: Asker): Promise<AccountView> {
 }
 
 export type Admission =
-  | { ok: true; view: AccountView; /** True when this request charged the look (so a failure can give it back). */ charged: boolean }
-  /** `view` is left out when the ledger is down: an empty one would make a signed-in shopper look signed out. */
+  | { ok: true; view: AccountView; charged: boolean }
   | { ok: false; status: 401 | 402 | 503; error: string; code: 'signin' | 'payment' | 'unavailable'; view?: AccountView };
 
-/** Charges `look` to the asker unless billing is off, they never pay, or the look was charged before. */
 export async function admit(who: Asker, look: string): Promise<Admission> {
   const { config, user } = who;
   if (!config.enabled) return { ok: true, view: accountView(config, null), charged: false };
@@ -51,7 +46,6 @@ export async function admit(who: Asker, look: string): Promise<Admission> {
   }
 }
 
-/** Gives a look back (it made no photo). Never throws: a refund that fails is logged and the look stays charged. */
 export async function giveBack(who: Asker, look: string): Promise<AccountView | null> {
   const { config, user } = who;
   if (!config.enabled || !user || isExempt(user.email)) return null;
@@ -64,7 +58,6 @@ export async function giveBack(who: Asker, look: string): Promise<AccountView | 
   }
 }
 
-/** This site's own origin, for Stripe's return links. APP_URL wins (a custom domain); else the request's host. */
 export function siteOrigin(request: Request, env: NodeJS.ProcessEnv = process.env): string {
   const fixed = env.APP_URL?.trim().replace(/\/+$/, '');
   if (fixed) return fixed;

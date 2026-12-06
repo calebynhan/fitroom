@@ -1,7 +1,3 @@
-"""Compare body-measurement estimators on BodyM men: height+weight, + front silhouette, + side silhouette.
-
-Run: python3 bodym_models.py feat0.npz [featK.npz ...]   (the extra files are clothing-dilated test features)
-"""
 import sys
 import numpy as np
 from sklearn.linear_model import RidgeCV
@@ -39,7 +35,6 @@ def subset(d, mask):
 
 def report(name, pred, y, sid):
     e = pred - y
-    # per subject: average the subject's photos (the app has one photo; also show per photo)
     out = []
     for j, n in enumerate(NAMES):
         out.append(f"{n} MAE {np.abs(e[:, j]).mean():.2f} SD {e[:, j].std():.2f} P90 {np.percentile(np.abs(e[:, j]), 90):.1f} bias {e[:, j].mean():+.2f}")
@@ -80,7 +75,6 @@ def main(paths):
                 X = feats(dk, kind)
                 pred = np.stack([models[(kind, n)][0].predict((X[tm] - models[(kind, n)][1]) / models[(kind, n)][2]) for n in NAMES], 1)
                 report(f'{kind} clothes {p[4]}cm/side', pred, y[tm], d0['sid'][tm])
-    # nonlinear check
     print('== gradient boosting, front+side (testA, testB)')
     X = feats(d0, 'both')
     for j, n in enumerate(NAMES):

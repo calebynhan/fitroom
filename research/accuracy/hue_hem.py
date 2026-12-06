@@ -1,6 +1,3 @@
-# Independent check of where a dark, blue-ish tee ends over khaki / beige trousers: the first row where the pixels turn
-# warm (R - B >= 15) for 3 rows running, per column, median over the central columns. Not the app's own measurement.
-# Usage: python3 hue_hem.py <image>...   (prints the median row, its quartiles and the columns read, on a 640-wide grid)
 import sys, json
 from PIL import Image
 import numpy as np

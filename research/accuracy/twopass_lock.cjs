@@ -1,11 +1,6 @@
-// I4: the hem lock on a saved two-pass result, in Chromium with the shipped code: the photo, the photo wearing only
-// the top, and the finished photo (top + trousers). Reads the hem on the top-only photo, says whether the finished
-// photo still has it (sameHem), locks every size of the Crew Neck T on the finished photo and saves each.
-// Usage: node twopass_lock.cjs <dir> <photo> <top-only> <finished> <tag>   -> <dir>/twopass_<tag>.json, twopass_<tag>_<size>.jpg
-//   then: python3 twopass_check.py <dir> <tag> <finished>   (the hems read independently, hue_hem.py)
 const { chromium } = require('playwright');
 const fs = require('fs');
-const DEV = process.env.FITROOM_DEV || 'http://localhost:5173'; // the app's dev server (cd web && npm run dev)
+const DEV = process.env.FITROOM_DEV || 'http://localhost:5173';
 const [S, photoPath, topPath, finishedPath, tag] = process.argv.slice(2);
 const mime = (f) => (f.endsWith('.png') ? 'image/png' : f.endsWith('.jpg') ? 'image/jpeg' : 'image/webp');
 const sniff = (f) => { const b = fs.readFileSync(f); return b.slice(0, 4).toString('latin1') === 'RIFF' ? 'image/webp' : b[0] === 0x89 ? 'image/png' : b[0] === 0xff ? 'image/jpeg' : mime(f); };
@@ -52,8 +47,7 @@ const url = (f) => `data:${sniff(f)};base64,${fs.readFileSync(f).toString('base6
       const target = hl.predictHemRow(body, w, h, 178, len);
       const lockedPx = await px(lock.image, w, h);
       const again = hl.measureHem(before, lockedPx, w, h, body);
-      // hands: every pixel within 3 cm of a wrist must be as it was (JPEG re-encode aside: compare via the same px path)
-      const finAsJpeg = finPx; // the lock re-encodes as JPEG q95; allow a small tolerance
+      const finAsJpeg = finPx;
       let handMax = 0;
       for (const i of [15, 16]) {
         const [cx, cy] = [Math.round(body[i].x * w), Math.round(body[i].y * h)];

@@ -1,12 +1,3 @@
-"""Simple mannequin shoes: a plain low-top grown from the feet (no laces, no logos), on the body's bones.
-
-Upper: the foot surface below a collar line (dips under the ankle bones, rises over the instep and a little
-at the heel) is eased off the foot, smoothed until the toes melt into one toe box, lengthened at the toe and
-subdivided for a smooth silhouette; its collar gets a thick rolled edge.
-Sole: a flat slab SOLE thick under each foot, following the footprint outline and sticking out a few mm past
-the upper, with a rounded bottom edge. Pose clips lift the body by SOLE (poses.SOLE_LIFT) so the soles stand
-on the floor.
-"""
 from __future__ import annotations
 
 import numpy as np
@@ -22,14 +13,14 @@ import garment_spec as gs
 from garment_spec import Band, GarmentSpec
 
 SOLE = poses.SOLE_LIFT
-EASE = 0.006            # upper stands this far off the foot
-SMOOTH_ITERS = 30       # enough to melt the toes into one toe box
-TOE_EXTRA = 0.012       # shoe is longer than the foot
-TOE_FLATTEN = 0.25      # toe box is lower than the toes' bumpy top
-SOLE_TOP = 0.006        # sole wall rises this far above the foot's underside (hides the upper's lower edge)
-SOLE_FLARE = 0.004      # sole sticks out past the upper by this much
-SOLE_ROUND = 0.003      # inset of the rounded bottom edge
-SOLE_SAMPLES = 96       # points around each sole outline
+EASE = 0.006
+SMOOTH_ITERS = 30
+TOE_EXTRA = 0.012
+TOE_FLATTEN = 0.25
+SOLE_TOP = 0.006
+SOLE_FLARE = 0.004
+SOLE_ROUND = 0.003
+SOLE_SAMPLES = 96
 COLLAR = Band(0.02, turn=0.018)
 SPEC = GarmentSpec("shoes", "shoes", ease=EASE, yoke_ease=EASE, sleeve_ease=0.0, thickness=0.004,
                    bands={"collar": COLLAR})
@@ -64,13 +55,12 @@ def _upper(surf: Surface, bd: BodyData) -> np.ndarray:
         toe = gg.smoothstep(0.55, 1.0, (y_heel - v[:, 1]) / (y_heel - y_toe)) * side
         out[:, 1] -= TOE_EXTRA * toe
         out[:, 2] = np.where(side, floor + (out[:, 2] - floor) * (1.0 - TOE_FLATTEN * toe), out[:, 2])
-    out, _ = gbody.anti_clip(out, bd, EASE * 0.5)                  # the flattened toe box clears the toes
-    out[:, 2] = np.maximum(out[:, 2], floor + 0.5 * SOLE_TOP)     # underside flat, tucked inside the sole
+    out, _ = gbody.anti_clip(out, bd, EASE * 0.5)
+    out[:, 2] = np.maximum(out[:, 2], floor + 0.5 * SOLE_TOP)
     return out
 
 
 def _sole(upper: np.ndarray, floor: float) -> tuple[np.ndarray, np.ndarray]:
-    """Two sole slabs: outline = footprint hull + flare; rings top -> wall -> rounded edge, plus a flat tread."""
     verts, faces, count = [], [], 0
     for sign in (1.0, -1.0):
         foot = upper[(sign * upper[:, 0] > 0) & (upper[:, 2] < floor + 0.03)]
@@ -84,12 +74,12 @@ def _sole(upper: np.ndarray, floor: float) -> tuple[np.ndarray, np.ndarray]:
         ring_v = [np.column_stack([xy, np.full(len(xy), z)]) for xy, z in rings]
         m = len(outline)
         ids = [count + k * m + np.arange(m) for k in range(len(rings))]
-        for a, b in zip(ids[:-1], ids[1:]):           # CCW outline seen from above: wall faces outward
+        for a, b in zip(ids[:-1], ids[1:]):
             a1, b1 = np.roll(a, -1), np.roll(b, -1)
             faces += [np.column_stack([a, b, a1]), np.column_stack([a1, b, b1])]
         centre_id = count + len(rings) * m
         bottom = ids[-1]
-        faces.append(np.column_stack([bottom, np.full(m, centre_id), np.roll(bottom, -1)]))   # tread faces down
+        faces.append(np.column_stack([bottom, np.full(m, centre_id), np.roll(bottom, -1)]))
         verts += ring_v + [np.array([[centre[0], centre[1], floor - SOLE]])]
         count = centre_id + 1
     return np.concatenate(verts), np.concatenate(faces)
@@ -99,7 +89,7 @@ def build_shoes(bd: BodyData, uni: Surface) -> GarmentMesh:
     surf = _feet(bd, uni)
     v, f, par = gg.subdivide(_upper(surf, bd), surf.f)
     v = gg.taubin_smooth(v, f, iters=3)
-    tri, bary = surf.tri[par[:, 0]], surf.bary[par[:, 0]]   # each subdivided vert takes one parent's origin
+    tri, bary = surf.tri[par[:, 0]], surf.bary[par[:, 0]]
     loops = {f"collar_{i}": lp for i, lp in enumerate(gg.boundary_loops(f))}
     if len(loops) != 2:
         raise RuntimeError(f"shoes: expected 2 collar openings, found {len(loops)}")
@@ -111,14 +101,14 @@ def build_shoes(bd: BodyData, uni: Surface) -> GarmentMesh:
     deltas = gbody.morph_deltas(bd, tri, bary)
     sole_v, sole_f = _sole(v, bd.landmarks.floor_z)
     src = np.empty(len(sole_v), dtype=np.int64)
-    for sign in (1.0, -1.0):                                  # sole verts move with the foot above them
+    for sign in (1.0, -1.0):
         low = np.nonzero((v[:, 2] < bd.landmarks.floor_z + 0.02) & (sign * v[:, 0] > 0))[0]
         mine = sign * sole_v[:, 0] > 0
         src[mine] = low[cKDTree(v[low, :2]).query(sole_v[mine, :2])[1]]
     v_all = np.concatenate([v, sole_v])
     f_all = np.concatenate([f, sole_f + len(v)])
     print(f"  shoes: {len(v_all)} verts, {len(f_all)} tris, sole {SOLE * 100:.1f} cm")
-    outer = np.concatenate([np.arange(len(f)) < n_shell, np.ones(len(sole_f), dtype=bool)])   # upper + sole
+    outer = np.concatenate([np.arange(len(f)) < n_shell, np.ones(len(sole_f), dtype=bool)])
     return GarmentMesh(name="shoes", v=v_all, f=f_all, weights=np.concatenate([weights, weights[src]]),
                        arm_w=np.zeros(len(v_all)), band=np.zeros(len(v_all)),
                        body_deltas=np.concatenate([deltas, deltas[:, src]], axis=1), material="shoe", outer=outer)

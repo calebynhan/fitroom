@@ -1,7 +1,3 @@
-// GET  /api/account                                   -> AccountView (billing on/off, the pack, the signed-in person)
-// POST /api/account { action: "signin", credential }  -> AccountView + session cookie (credential = Google ID token)
-// POST /api/account { action: "signout" }             -> AccountView, cookie cleared
-// Errors: { error, code, account? } with 400 bad_input, 401 signin (token refused), 429 rate_limited, 503 unavailable.
 import { asker, viewFor } from './_lib/account';
 import { accountView, billingConfig } from './_lib/billing';
 import { verifyGoogleIdToken } from './_lib/googleToken';
@@ -22,7 +18,6 @@ async function answer(who: ReturnType<typeof asker>, headers: Record<string, str
     return json(await viewFor(who), 200, headers);
   } catch (err: unknown) {
     console.error('[api/account] ledger failed', err instanceof Error ? err.message : err);
-    // no account in the answer: an empty one would make a signed-in shopper look signed out
     return json({ error: "Couldn't load your try-ons. Try again in a moment.", code: 'unavailable' }, 503, headers);
   }
 }
@@ -35,7 +30,6 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   const config = billingConfig();
-  // a cross-site form could otherwise sign the shopper in as someone else (login CSRF)
   if (!fromThisSite(request)) return json({ error: 'Bad request.', code: 'bad_input' }, 403);
   const body = await readJson(request);
   const action = body?.action;

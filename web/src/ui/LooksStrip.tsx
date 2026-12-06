@@ -9,20 +9,17 @@ const firstPhoto = (look: Look) => {
   return state?.kind === 'done' ? state.image : null;
 };
 
-/** "Washable Milano Ribbed Sweater in Blue" -> "Blue Washable Milano Ribbed Sweater": the colour is what differs most. */
 export function colourFirst(caption: string): string {
   const i = caption.lastIndexOf(' in ');
   return i > 0 ? `${caption.slice(i + 4)} ${caption.slice(0, i)}` : caption;
 }
 
-/** "Your try-ons": every outfit already tried on these photos; one tap goes back to it (it costs nothing). */
 export function LooksStrip({ currentKey }: { currentKey: string | null }) {
   const looks = useLooks((s) => s.looks);
   const busy = useLooks((s) => s.busy);
   const applyOutfit = useApp((s) => s.applyOutfit);
   const outfit = useApp((s) => s.outfit);
   const photoVersion = useApp((s) => s.photoVersion);
-  // photoVersion: looks made from replaced photos drop out
   const list = useMemo(() => reachableLooks(looks), [looks, photoVersion]);
   if (list.length < 2) return null;
   return (
@@ -43,7 +40,6 @@ export function LooksStrip({ currentKey }: { currentKey: string | null }) {
                 disabled={busy !== null}
                 onClick={() => {
                   if (current || !look.outfit) return;
-                  // sizes don't change the photo: keep a size picked since, when it's the same item
                   const back = { ...look.outfit };
                   for (const slot of ['top', 'bottom'] as const) {
                     const now = outfit[slot];

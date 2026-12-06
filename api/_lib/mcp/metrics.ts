@@ -1,7 +1,3 @@
-// Usage of the ChatGPT plugin, without personal data: per call the tool, its outcome, how long it took and the product
-// (catalog ID) it was about; per day the distinct users, counted from hashed ChatGPT ids in a HyperLogLog (which can
-// count them but never list them). No measurements, photos, sizes or conversation text are recorded.
-// Read with GET /api/mcp?stats=<MCP_STATS_TOKEN> (api/mcp.ts). Counters live 90 days.
 import { timingSafeEqual } from 'node:crypto';
 import { dayOf, type Store } from './store';
 
@@ -15,7 +11,6 @@ export interface CallEvent {
   product?: string;
 }
 
-/** One line in the function logs plus the day's counters. Never throws, never takes more than 1.5 s. */
 export async function recordCall(store: Store, user: string, event: CallEvent, now: number = Date.now(), log = true): Promise<void> {
   if (log) console.log('[mcp-event]', JSON.stringify(event));
   const day = dayOf(now);
@@ -31,20 +26,15 @@ export async function recordCall(store: Store, user: string, event: CallEvent, n
 
 export interface DayStats {
   day: string;
-  /** Distinct ChatGPT users that day. */
   users: number;
-  /** "recommend_size:ok" -> 12 */
   calls: Record<string, number>;
-  /** Mean milliseconds per call, by tool. */
   meanMs: Record<string, number>;
-  /** The day's most asked-about products: "recommend_size:E453754-000" -> 5, top 10. */
   products: Record<string, number>;
 }
 
 export interface Stats {
   store: Store['kind'];
   days: DayStats[];
-  /** Distinct users over the last 7 days, and how many of those days the average one came back on. */
   week: { users: number; activeDaysPerUser: number };
 }
 
@@ -70,7 +60,6 @@ export async function readStats(store: Store, days = 14, now: number = Date.now(
   return { store: store.kind, days: out, week: { users: weekUsers, activeDaysPerUser: weekUsers ? Math.round((dailySum / weekUsers) * 100) / 100 : 0 } };
 }
 
-/** The stats token from `?stats=` matches MCP_STATS_TOKEN (constant time); never when the variable is unset. */
 export function statsAllowed(given: string | null, env: Record<string, string | undefined> = process.env): boolean {
   const want = env.MCP_STATS_TOKEN?.trim();
   if (!want || !given) return false;

@@ -1,5 +1,3 @@
-// What `npm run eval` measures, which way is better, and where each number comes from. Kinds and fields: compare.mjs.
-// `data` = { webTests, rootTests (vitest JSON reports), measure (web/e2e/eval.mjs: { sizing, photo, standing, page }) }.
 import { summarizeVitest } from './compare.mjs';
 
 const LOCK_TESTS = /web\/src\/tryon\/(hemLock|sleeveLock|widthLock|hemShown)\.test\.ts$/;
@@ -9,7 +7,6 @@ const root = (d) => summarizeVitest(d.rootTests);
 const sizing = (d) => d.measure.sizing;
 const photo = (d) => d.measure.photo;
 const standing = (d) => d.measure.standing;
-/** Of the two sizes the roomier check shows (the pick and a size up), how many have `part` set by the top lock. */
 const setAt = (r, part) => [r?.pick, r?.up].filter((s) => (part === 'sides' ? s?.sidesCm !== null && s?.sidesCm !== undefined : s?.[part])).length;
 
 const TESTS = 'Unit tests (vitest)';
@@ -35,9 +32,6 @@ export const METRICS = [
   count('sizing.prefOrder', SWEEP, 'ordered: Close <= Regular <= Relaxed broken', (d) => sizing(d).prefOrder),
   count('sizing.tightInRange', SWEEP, '"tight" with the body inside the size\'s range', (d) => sizing(d).tightInRange),
   count('sizing.mislabelled', SWEEP, '"Between S and M" wrong, missing, or on a typed number', (d) => sizing(d).mislabelled),
-  // No target (2026-12-05): a 1-SD error is 3.2 cm of chest / 4.4 cm of waist against size steps of 6-8 cm / 2.5 cm, so
-  // only a better measurement lowers these (a tape measure: ~1.6 cm SD for 20%). What the shopper is owed, "Between S
-  // and M" whenever it happens, is the gate above.
   { id: 'sizing.flipRate.tops', group: SWEEP, label: 'a 1-SD error in the estimated chest changes the top size', kind: 'info', format: 'percent', value: (d) => sizing(d).flipRate.tops },
   { id: 'sizing.flipRate.pants', group: SWEEP, label: 'a 1-SD error in the estimated waist changes the pants size', kind: 'info', format: 'percent', value: (d) => sizing(d).flipRate.pants },
 
@@ -63,7 +57,6 @@ export const METRICS = [
   { id: 'capability.widthLock.standing', group: CAPS, label: 'width lock sets the sides, real standing try-on (of 2 sizes)', kind: 'capability', better: 'higher', target: 2, value: (d) => (standing(d)?.roomier ? setAt(standing(d).roomier, 'sides') : null) },
 ];
 
-/** { id: value } for every metric; a value that can't be read (a step's output is missing a field) is null. */
 export function valuesOf(data) {
   return Object.fromEntries(
     METRICS.map((m) => {
@@ -79,7 +72,6 @@ export function valuesOf(data) {
 
 const at = (s) => (s ? `${s.size} ${s.widthCm === null ? 'unread' : `${s.widthCm.toFixed(1)} cm`} (${s.lock})` : '?');
 
-/** What a fixture's "size up looks roomier" rests on, in two lines. */
 function roomierLines(name, r) {
   if (!r) return [];
   const pad = ' '.repeat(name.length + 2);
@@ -89,7 +81,6 @@ function roomierLines(name, r) {
   return lines;
 }
 
-/** Lines under the table that say what the photo numbers rest on. */
 export function notes(data) {
   const lines = [...roomierLines('size up, seated', photo(data)?.roomier), ...roomierLines('size up, standing', standing(data)?.roomier)];
   const drawn = photo(data)?.drawn;

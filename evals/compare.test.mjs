@@ -27,7 +27,7 @@ describe('compareMetrics', () => {
 
   it('allows noise within a tolerance, compared at the stored precision', () => {
     expect(compareMetrics(DEFS, { ...BASE, 'b.drift': 1.6 }, BASE).failed).toBe(false);
-    expect(compareMetrics(DEFS, { ...BASE, 'b.drift': 1.604 }, BASE).failed).toBe(false); // rounds to 1.60
+    expect(compareMetrics(DEFS, { ...BASE, 'b.drift': 1.604 }, BASE).failed).toBe(false);
     expect(compareMetrics(DEFS, { ...BASE, 'b.drift': 1.61 }, BASE).failed).toBe(true);
   });
 
@@ -65,7 +65,7 @@ describe('baselineProblems', () => {
     const worse = { ...BASE, 'a.passed': 90, 'c.rate': 0.6 };
     expect(baselineProblems(DEFS, worse, BASE)).toEqual(['passed (a.passed) is worse (100 -> 90): pass --accept-worse a.passed if that is meant']);
     expect(baselineProblems(DEFS, worse, BASE, ['a.passed'])).toEqual([]);
-    expect(baselineProblems(DEFS, worse, {})).toEqual([]); // the first baseline: nothing to be worse than
+    expect(baselineProblems(DEFS, worse, {})).toEqual([]);
   });
 });
 

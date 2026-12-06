@@ -1,15 +1,10 @@
-"""Silhouette features for BodyM masks: torso width (front) and depth (side) at normalised heights, in cm.
-
-Run: python3 bodym_features.py <bodym dir> <out.npz> [dilate_cm]
-Each row of the output = one photo (a front mask + its side mask) of one subject.
-"""
 import csv
 import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-LEVELS = np.round(np.arange(0.12, 0.62, 0.01), 2)  # share of the silhouette height, from the top of the head
+LEVELS = np.round(np.arange(0.12, 0.62, 0.01), 2)
 
 
 def largest(mask):
@@ -26,11 +21,9 @@ def load(path):
 
 
 def runs_at(row, cx):
-    """Width of the run of mask pixels containing column cx (or the nearest run)."""
     xs = np.flatnonzero(row)
     if xs.size == 0:
         return 0.0, cx
-    # split into runs
     breaks = np.flatnonzero(np.diff(xs) > 1)
     starts = np.r_[xs[0], xs[breaks + 1]]
     ends = np.r_[xs[breaks], xs[-1]]
@@ -46,11 +39,10 @@ def profile(mask, height_cm, dilate_cm=0.0):
     ys, xs = np.nonzero(mask)
     y0, y1 = ys.min(), ys.max()
     hpx = y1 - y0 + 1
-    s = height_cm / hpx  # cm per pixel
-    if dilate_cm > 0:  # clothing: grow the silhouette sideways by this many cm per side
+    s = height_cm / hpx
+    if dilate_cm > 0:
         k = max(1, int(round(dilate_cm / s)))
         mask = ndimage.binary_dilation(mask, structure=np.ones((1, 2 * k + 1), bool))
-    # torso centre: median column of the rows from 30% to 50% of the height
     band = mask[int(y0 + 0.3 * hpx): int(y0 + 0.5 * hpx)]
     cx = int(np.median(np.nonzero(band)[1]))
     out = []
@@ -63,7 +55,6 @@ def profile(mask, height_cm, dilate_cm=0.0):
 
 
 def ellipse(a, b):
-    """Ramanujan's perimeter of an ellipse with full axes a, b."""
     a, b = a / 2, b / 2
     return np.pi * (3 * (a + b) - np.sqrt((3 * a + b) * (a + 3 * b)))
 

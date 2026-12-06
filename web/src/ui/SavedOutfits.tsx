@@ -11,7 +11,6 @@ function current(outfit: Record<Slot, Selection | null>): Outfit {
   return { ...(outfit.top ? { top: outfit.top } : {}), ...(outfit.bottom ? { bottom: outfit.bottom } : {}) };
 }
 
-/** Native share sheet where there is one (phones), else the clipboard. Resolves to what to tell the shopper. */
 async function share(o: SharedOutfit, title: string): Promise<string | null> {
   const url = shareUrl(o, window.location.origin);
   if (typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches) {
@@ -19,7 +18,7 @@ async function share(o: SharedOutfit, title: string): Promise<string | null> {
       await navigator.share({ title: `FitRoom: ${title}`, url });
       return null;
     } catch (err: unknown) {
-      if (err instanceof DOMException && err.name === 'AbortError') return null; // closed the sheet
+      if (err instanceof DOMException && err.name === 'AbortError') return null;
     }
   }
   try {
@@ -62,7 +61,6 @@ function SavedRow({ entry, onShared }: { entry: SavedOutfit; onShared: (text: st
   );
 }
 
-/** Save the outfit on screen, share it by link, and wear saved ones again. Photos are never part of either. */
 export function SavedOutfits() {
   const outfit = useApp((s) => s.outfit);
   const scene = useApp((s) => s.scene);

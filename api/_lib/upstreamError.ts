@@ -1,13 +1,7 @@
-// Turns an OpenAI images API failure into a message a shopper can act on, plus the real upstream text.
-
 export interface UpstreamFailure {
-  /** Plain-language headline for the toast. */
   error: string;
-  /** The upstream message (secrets redacted), shown under the headline. */
   detail: string;
-  /** Whether trying again could succeed without anyone changing the account. */
   retryable: boolean;
-  /** HTTP status this API answers with. */
   status: number;
 }
 
@@ -33,7 +27,6 @@ const MESSAGES = {
 
 const URL_RE = /https?:\/\/\S+/;
 
-/** Keeps whole sentences up to the cap; hard-cuts only a single over-long sentence. */
 function fitSentences(sentences: string[]): string {
   let out = '';
   for (const s of sentences) {
@@ -45,7 +38,6 @@ function fitSentences(sentences: string[]): string {
   return `${sentences[0].slice(0, MAX_DETAIL - 1)}…`;
 }
 
-/** Removes organization ids, key fragments and links; keeps whole sentences up to the length cap. */
 export function redact(message: string): string {
   const clean = message
     .replace(/\borg-[A-Za-z0-9]+/g, 'org-…')
@@ -74,7 +66,6 @@ function classify429(e: OpenAIErrorBody, detail: string): UpstreamFailure {
   return noCredit ? failure(MESSAGES.noCredit, false, 503, detail) : failure(MESSAGES.busy, true, 503, detail);
 }
 
-/** Classifies a non-image response from the OpenAI images API. */
 export function describeUpstreamError(httpStatus: number, body: unknown): UpstreamFailure {
   const e = readError(body);
   const detail = e.message ? redact(e.message) : `HTTP ${httpStatus}`;

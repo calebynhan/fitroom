@@ -1,9 +1,3 @@
-// Renders the home-screen icons from web/public/favicon.svg (the one source of the mark):
-//   web/public/apple-touch-icon.png  180 px, iOS "Add to Home Screen" (iOS rounds the corners itself)
-//   web/public/icons/icon-192.png    manifest, Android / desktop install
-//   web/public/icons/icon-512.png    manifest, splash screens; also the maskable icon (the F sits inside the safe zone)
-// The SVG draws the F as a path (Cormorant Garamond 500), so the result doesn't depend on installed fonts.
-// Needs Playwright with Chromium (`npx playwright install chromium` if it isn't on the machine). Run: npm run icons
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';

@@ -1,11 +1,6 @@
-// I4: the trousers pass again, without the GPU: the app's own dressPass (crop, composite) with a runner that returns
-// the Space's saved raw output for the same crop (twopass_rawpass.cjs). With keepTop off it must reproduce the real
-// run pixel for pixel; with it on, the top stays as the top pass drew it. Prints what the keep mask covers.
-// Usage: node twopass_recomp.cjs <dir> <tag> <keepTop 0|1> <out name>
-//   reads <dir>/appflow/<tag>_photo.img, _top.img, _bottoms_raw.img, _bottoms_garment.img, _bottoms_box.json
 const { chromium } = require('playwright');
 const fs = require('fs');
-const DEV = process.env.FITROOM_DEV || 'http://localhost:5173'; // the app's dev server (cd web && npm run dev)
+const DEV = process.env.FITROOM_DEV || 'http://localhost:5173';
 const [S, tag, keepArg, outName] = process.argv.slice(2);
 const sniff = (f) => { const b = fs.readFileSync(f); return b.slice(0, 4).toString('latin1') === 'RIFF' ? 'image/webp' : b[0] === 0x89 ? 'image/png' : 'image/jpeg'; };
 const url = (f) => `data:${sniff(f)};base64,${fs.readFileSync(f).toString('base64')}`;
@@ -30,7 +25,6 @@ const A = `${S}/appflow`;
     const t0 = performance.now();
     const made = await dressPass(top, photo, body, { blob: garmentBlob, type: 'flat-lay', category: 'bottoms', skinTone: true, keepTop }, run, () => {});
     const ms = Math.round(performance.now() - t0);
-    // what the keep mask covers, at the model's size
     const rb = await createImageBitmap(rawBlob);
     const [w, h] = [rb.width, rb.height];
     rb.close();

@@ -1,6 +1,3 @@
-// Research only (docs/accuracy-research.md N12): one person in one top, the way the app makes and shows it. The top
-// pass (standingPass.ts: landmarks, crop, try-on, composite), then the shipped top lock at every size of the chart,
-// with what it set or why it left the photo as drawn. For research/accuracy/panel.mjs. Not part of the app.
 import { EMPTY_PROFILE, sizingBody } from '../../src/body/profile';
 import { parseCatalog } from '../../src/catalog/types';
 import { chartSizes, pickSize, TOP_TAPER_CM } from '../../src/fit/sizing';
@@ -15,28 +12,22 @@ export interface PanelInput {
   top: { name: string; colour: string };
   heightCm: number;
   weightKg: number;
-  /** A try-on of this photo made earlier (URL): the locks are worked out on it and no pass is run. */
   result?: string;
-  /** Contrast priming (tryon/prime.ts): the top's catalog colour; the pass runs on the primed photo when it applies. */
   primeHex?: string;
-  /** With `result` and priming: the primed try-on made earlier. */
   primedResult?: string;
 }
 
 export interface PanelLock {
   size: string;
-  /** "as drawn: tucked", or what moved: "hem -2.1 cm, sleeves, sides +1.8 cm". */
   lock: string;
   hem: boolean;
   sleeves: boolean;
   sidesCm: number | null;
-  /** The photo as shown at this size (data URL); absent when it is the try-on as drawn. */
   image?: string;
 }
 
 export interface PanelResult {
   image: string;
-  /** Priming applied: the primed photo and the try-on on it. */
   primedPhoto?: string;
   primed?: string;
   seconds: number;
@@ -59,7 +50,6 @@ export async function panelCase(input: PanelInput): Promise<PanelResult> {
             reader.readAsDataURL(blob);
           }),
       );
-  // priming: the pass on the primed photo; the locks read that, the shopper sees their own trousers back
   const { primeMask, applyPrime, restorePrimed } = await import('../../src/tryon/prime');
   const rgba = async (src: string) => {
     const b = await createImageBitmap(await (await fetch(src)).blob());
@@ -135,8 +125,6 @@ export async function panelCase(input: PanelInput): Promise<PanelResult> {
   return { image: pass.image, primedPhoto, primed: primedImage, seconds: pass.seconds, landmarks: Boolean(body), tips, chart, locks };
 }
 
-/** Why the hem or a sleeve was or wasn't read, on a saved pair (photo, try-on of it at the same size): the stages of
- * hemLock.measureHem and sleeveLock's rules, for a size's sleeve length. */
 export async function diagnose(input: { person: string; result: string; heightCm: number; sleeveCm: number }): Promise<Record<string, unknown>> {
   const { garmentParts, cmPerPx, measureHem } = await import('../../src/tryon/hemLock');
   const { armOf, measureSleeve, sleeveSkip, predictSleeveEnd, frontal } = await import('../../src/tryon/sleeveLock');
@@ -166,7 +154,6 @@ export async function diagnose(input: { person: string; result: string; heightCm
   const cmPx = cmPerPx(body, w, h, input.heightCm);
   const out: Record<string, unknown> = { w, h, cmPx, colour: parts?.col ?? null, frontal: frontal(body, w, h), hem: measureHem(before, after, w, h, body) };
   if (!parts || !cmPx) return out;
-  // the hem's stages: per column through the centre, where the garment's run from mid-torso ends
   const sh = { x: ((body[11].x + body[12].x) / 2) * w, y: ((body[11].y + body[12].y) / 2) * h };
   const hp = { x: ((body[23].x + body[24].x) / 2) * w, y: ((body[23].y + body[24].y) / 2) * h };
   const hipW = Math.abs(body[23].x - body[24].x) * w;
@@ -195,7 +182,6 @@ export async function diagnose(input: { person: string; result: string; heightCm
     const m = arm ? measureSleeve(parts.is, w, h, arm, cmPx, centre, { px: after, changed: parts.changed }) : null;
     return { side, armLenCm: arm ? arm.len * cmPx : null, angle: arm ? (Math.atan2(Math.abs(arm.ux), arm.uy) * 180) / Math.PI : null, endCm: m ? m.end * cmPx : null, targetCm: to * cmPx, reachCm: arm ? arm.reach * cmPx : null, skip: sleeveSkip(body, w, h, side, m, to, cmPx) };
   });
-  // the width lock's reading: rows per side where background shows, and the gap there (cm)
   const { measureWidth } = await import('../../src/tryon/widthLock');
   const wm = measureWidth(before, after, w, h, body, cmPx, out.hem ? (out.hem as { row: number }).row : undefined);
   if (wm) {
@@ -206,7 +192,6 @@ export async function diagnose(input: { person: string; result: string; heightCm
     });
     out.width = { bottom: wm.bottom, sides };
   }
-  // an overlay: the garment predicate in green, changed-but-not-garment in blue, the arm lines in red
   const c = new OffscreenCanvas(w, h);
   const ctx = c.getContext('2d')!;
   const img = new ImageData(new Uint8ClampedArray(after), w, h);

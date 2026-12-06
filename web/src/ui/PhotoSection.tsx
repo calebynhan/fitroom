@@ -7,10 +7,8 @@ import { PHOTO_GUIDE, PHOTO_SLOTS, PhotoError, photoWarning, preparePhoto, type 
 import { useApp } from '../state/store';
 import { SPACE_PAGE } from '../tryon/space';
 
-/** The free try-on re-dresses the front (and side) photo; the face close-up only feeds the generator. */
 const SLOTS: PhotoSlot[] = TRY_ON ? ['front', 'side'] : PHOTO_SLOTS;
 
-/** Line drawings of the three poses we ask for. */
 const GUIDE_ART: Record<PhotoSlot, ReactElement> = {
   front: (
     <svg viewBox="0 0 40 80" aria-hidden>
@@ -31,13 +29,8 @@ const GUIDE_ART: Record<PhotoSlot, ReactElement> = {
   ),
 };
 
-/** Before height and weight are typed: a middling man, so the pose can be judged at once (the tips follow the real numbers later). */
 const TYPICAL: PosePerson = { heightCm: 175, ...estimate(175, 75) };
 
-/**
- * What the pose in the front photo keeps the try-on from showing in the shopper's size (photos/poseCheck.ts), from the
- * landmarks found in the browser. Try-on engine only; not with Save-Data (the pose model is a 9 MB download).
- */
 function usePoseTips(slot: PhotoSlot, photo: PreparedPhoto | null): PoseTip[] {
   const profile = useApp((s) => s.profile);
   const [found, setFound] = useState<{ photo: string; body: Body | null } | null>(null);
@@ -140,7 +133,7 @@ function PhotoTile({ slot }: { slot: PhotoSlot }) {
         hidden
         onChange={(e) => {
           void accept(e.target.files?.[0]);
-          e.target.value = ''; // picking the same file again still fires
+          e.target.value = '';
         }}
       />
     </div>

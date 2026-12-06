@@ -1,6 +1,3 @@
-// A swatch colour from a colour's name, for brands that publish no swatch image (Shopify stores). Approximate on
-// purpose: it draws the dot in the colour picker and tells the try-on whether a top is dark (prime.ts), skin-like
-// (composite.ts) or light; the photo itself always comes from the brand's own product shot.
 const BASE: [RegExp, string][] = [
   [/\bblack|onyx|jet\b/, '#1e1e1e'],
   [/\bcharcoal|graphite|anthracite\b/, '#3a3a3c'],
@@ -28,7 +25,6 @@ function mix(hex: string, towards: number, amount: number): string {
   return `#${v.map((c) => Math.round(c + (towards - c) * amount).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** "Dark Navy Blue" -> navy; "Light Heather Grey" -> a lighter grey. The first base colour named wins. */
 export function hexFromColorName(name: string): string | null {
   const text = name.toLowerCase();
   const hit = BASE.find(([re]) => re.test(text));

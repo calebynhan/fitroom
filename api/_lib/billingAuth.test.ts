@@ -14,8 +14,8 @@ describe('billing config', () => {
   it('is off until Google, a session secret and a ledger are all there', () => {
     expect(billingConfig({}).enabled).toBe(false);
     expect(billingConfig({ GOOGLE_CLIENT_ID: CLIENT_ID }).enabled).toBe(false);
-    expect(billingConfig(full).enabled).toBe(true); // off Vercel the in-memory ledger stands in
-    expect(billingConfig({ ...full, VERCEL: '1' }).enabled).toBe(false); // a deployment needs Upstash
+    expect(billingConfig(full).enabled).toBe(true);
+    expect(billingConfig({ ...full, VERCEL: '1' }).enabled).toBe(false);
     expect(billingConfig({ ...full, VERCEL: '1', KV_REST_API_URL: 'https://u', KV_REST_API_TOKEN: 't' }).enabled).toBe(true);
     expect(billingConfig({ ...full, BILLING_DISABLED: '1' }).enabled).toBe(false);
   });
@@ -48,7 +48,7 @@ describe('billing config', () => {
     expect(looksLeft(c, { freeUsed: 5, credits: 0 }, true)).toBeNull();
     const view = accountView(c, { email: 'a@b.c', balance: { freeUsed: 9, credits: -1 } });
     expect(view.user).toEqual({ email: 'a@b.c', exempt: false, freeUsed: 5, credits: 0, left: 0 });
-    expect(view.pack).toBeNull(); // no Stripe key: nothing on sale
+    expect(view.pack).toBeNull();
     expect(accountView({ ...c, stripeKey: 'sk' }, null).pack).toEqual({ looks: 20, price: '$4.99' });
     expect(accountView(billingConfig({}), null)).toMatchObject({ billing: false, user: null, googleClientId: null });
   });
@@ -123,7 +123,7 @@ describe('Google ID token', () => {
     const other = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey;
     expect(await verifyGoogleIdToken(token({}, 'key-1', other), CLIENT_ID, now * 1000)).toMatchObject({ ok: false, reason: 'bad signature' });
     expect(await verifyGoogleIdToken(token({}, 'key-9'), CLIENT_ID, now * 1000)).toMatchObject({ ok: false, reason: 'unknown key' });
-    expect(keyFetches).toBe(2); // an unknown key refetches once (rotation)
+    expect(keyFetches).toBe(2);
     expect(await verifyGoogleIdToken('a.b', CLIENT_ID)).toMatchObject({ ok: false });
     expect(await verifyGoogleIdToken(42, CLIENT_ID)).toMatchObject({ ok: false });
   });

@@ -1,6 +1,3 @@
-// What the size note says when there is no size advice: no body yet, or a chart FitRoom can't match a body to yet
-// (a brand that measures only the garment, e.g. Brandy Melville's one size; one-size fit is M2 in
-// docs/any-brand-roadmap.md). Never "add your height" to someone who has.
 import type { SizingBody } from '@api/fit/profile';
 import type { CatalogItem } from '../catalog/types';
 

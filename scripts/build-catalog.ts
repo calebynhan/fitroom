@@ -1,6 +1,3 @@
-// Builds web/public/catalog.json from UNIQLO US's public commerce API (listing -> details -> size charts ->
-// swatch colours). Run from the repo root:  npm run catalog  [-- --per-shape 12 --out <file> --dry-run]
-// Exits non-zero (and leaves the old file alone) if fewer than MIN_ITEMS valid items come back.
 import { rename, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -10,10 +7,6 @@ import { fallbackHex, swatchUrl, toCatalogItem, type CatalogItem, type Shape, ty
 import { fetchDetails, fetchListing, fetchSizeCharts } from '../api/_lib/uniqloClient.ts';
 import { mapLimit, pickCandidates, selectGroup, validateCatalogItem } from './catalog/select.ts';
 
-// Category paths are "gender,class,category,subcategory" IDs from the listing API's aggregations.tree
-// (Men 22211; T-Shirts, Sweats & Fleece 23305 > T-Shirts 23386; Sweaters & Knitwear 95668 > Sweaters &
-// Cardigans 95670; Bottoms 23306). Heroes are the items named in CLAUDE.md; they are always included.
-// Selection is per final shape: long-sleeve tees from the T-shirt listing land on the sweater mesh.
 const GROUPS = [
   { key: 'tees', path: '22211,23305,23386,', heroes: ['E455365-000', 'E422992-000'] },
   { key: 'sweaters', path: '22211,95668,95670,', heroes: ['E453754-000', 'E450543-000'] },
@@ -23,7 +16,7 @@ const HEROES = GROUPS.flatMap((g) => g.heroes);
 const SHAPES: Shape[] = ['tee', 'sweater', 'pants'];
 const MIN_ITEMS = 30;
 const DEFAULT_PER_SHAPE = 12;
-const CANDIDATES_PER_GROUP = 30; // enough to fill each shape after unsupported items and duplicates drop out
+const CANDIDATES_PER_GROUP = 30;
 const DETAILS_CONCURRENCY = 3;
 const SWATCH_CONCURRENCY = 6;
 const NET = { timeoutMs: 12_000, retries: 2, retryDelayMs: 800 };
@@ -63,7 +56,6 @@ function parseCli(): { perShape: number; out: string; dryRun: boolean } {
   return { perShape, out: resolve(values.out ?? DEFAULT_OUT), dryRun: values['dry-run'] ?? false };
 }
 
-/** Details for the best candidates of one listing category. */
 async function fetchGroup(group: (typeof GROUPS)[number], report: Report): Promise<Fetched[]> {
   const listing = await fetchListing(group.path, NET);
   if (!listing.ok) throw new Error(`${group.key}: listing failed (${listing.status} ${listing.reason})`);
@@ -80,10 +72,9 @@ async function fetchGroup(group: (typeof GROUPS)[number], report: Report): Promi
   return fetched;
 }
 
-/** Maps every fetched product with its size chart (which can decide tee vs sweater); drops unsupported ones. */
 function mapAll(pool: Fetched[], charts: Map<string, SizeChart | null>, report: Report): Picked[] {
   return pool.flatMap(({ id, raw }): Picked[] => {
-    const chart = charts.get(id) ?? null; // toCatalogItem trims it to the sizes the item sells
+    const chart = charts.get(id) ?? null;
     const out = toCatalogItem(id, raw, fallbackHex, chart);
     if ('error' in out) {
       report.notes.push(`skipped ${id}: ${out.error}`);
@@ -93,7 +84,6 @@ function mapAll(pool: Fetched[], charts: Map<string, SizeChart | null>, report: 
   });
 }
 
-/** Per shape: heroes, then the most-reviewed items, without same-name duplicates. */
 function choose(mapped: Picked[], perShape: number, report: Report): Picked[] {
   const ranked = [...mapped].sort((a, b) => (b.raw.rating?.count ?? 0) - (a.raw.rating?.count ?? 0));
   HEROES.filter((h) => !mapped.some((p) => p.id === h)).forEach((h) => report.problems.push(`hero ${h} is missing`));
@@ -173,7 +163,7 @@ async function writeCatalog(out: string, items: CatalogItem[]): Promise<void> {
   };
   const tmp = `${out}.tmp`;
   await writeFile(tmp, `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');
-  await rename(tmp, out); // atomic swap so a running dev server never reads half a file
+  await rename(tmp, out);
 }
 
 async function main(): Promise<number> {

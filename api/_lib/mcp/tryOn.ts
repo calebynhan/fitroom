@@ -1,8 +1,3 @@
-// Try-on photos for the ChatGPT plugin, made on the server with the FASHN API (tryon-v1.6, 1 credit per garment;
-// quality mode, ~12-17 s, whenever the time left allows it, else balanced, ~8 s). The shopper's photo arrives as a ChatGPT file link; it is downloaded into memory, sent to FASHN as a
-// data URI with `return_base64` (FASHN keeps no copy of either beyond the request: docs.fashn.ai, Data Retention),
-// and the result goes back to the widget only. FitRoom stores and logs neither photo.
-// Each garment is one pass: the top on the shopper's photo, then the bottoms on that result (as the web app does).
 import { productImage } from '../fit/catalogItem';
 import { garmentOnlyUrl } from '../fit/garmentPhoto';
 import type { CatalogItem } from '../uniqlo';
@@ -30,7 +25,6 @@ export const defaultDeps: TryOnDeps = {
 
 export type TryOnFailure = {
   ok: false;
-  /** photo: fix the photo; busy / error: try again; unavailable: not today. */
   kind: 'photo' | 'busy' | 'error' | 'unavailable';
   message: string;
 };
@@ -42,7 +36,6 @@ export function tryOnStatus(env: Env = process.env): { on: true; key: string } |
   return { on: true, key };
 }
 
-/** A ChatGPT file reference ({ download_url, ... }) or a plain https URL -> the URL, or null. */
 export function photoUrl(ref: unknown): string | null {
   if (typeof ref === 'string') return ref;
   if (ref && typeof ref === 'object' && typeof (ref as { download_url?: unknown }).download_url === 'string') {
@@ -51,7 +44,6 @@ export function photoUrl(ref: unknown): string | null {
   return null;
 }
 
-/** Only public https hosts: no IP literals, localhost or internal names (the URL comes from the caller). */
 export function safePublicUrl(raw: string): URL | null {
   let url: URL;
   try {
@@ -81,7 +73,6 @@ async function readCapped(res: Response, max: number): Promise<Uint8Array | null
   return buf.byteLength > max ? null : buf;
 }
 
-/** Downloads an image into memory (following up to 3 redirects, each checked) as a data URI. */
 export async function fetchImage(
   raw: string,
   deps: TryOnDeps,
@@ -125,10 +116,6 @@ export async function fetchShopperPhoto(ref: unknown, deps: TryOnDeps): Promise<
   return { ok: false, kind: 'photo', message: messages[res.reason] };
 }
 
-/**
- * The garment photo FASHN copies: UNIQLO's garment-only shot (goods_*) when it exists, else the catalogue photo, which
- * is worn by a model whose styling (an undershirt, a tuck) the try-on tends to copy (see CLAUDE.md, Photo engines).
- */
 export async function fetchGarmentPhoto(item: CatalogItem, colorCode: string, deps: TryOnDeps): Promise<string | null> {
   const catalogue = productImage(item, colorCode);
   if (!catalogue) return null;
@@ -164,19 +151,12 @@ function runtimeFailure(name: string | undefined): TryOnFailure {
 
 export type FashnMode = 'quality' | 'balanced';
 
-/** Time to allow one quality-mode pass (FASHN: ~12-17 s, plus upload and polling). */
 export const QUALITY_PASS_MS = 20_000;
 
-/**
- * FASHN's mode for the next pass. Quality costs the same credit as balanced and draws garment detail (knit, denim)
- * better, but takes ~12-17 s instead of ~8 s: used only while the time left covers a quality pass for every pass still
- * to run, so a two-garment try-on still fits the tool's budget.
- */
 export function fashnMode(timeLeftMs: number, passesLeft: number): FashnMode {
   return timeLeftMs >= Math.max(1, passesLeft) * QUALITY_PASS_MS ? 'quality' : 'balanced';
 }
 
-/** One FASHN pass: `garment` on `person` (both data URIs). Gives up at `deadline` (ms since epoch). */
 export async function fashnPass(
   person: string,
   garment: string,
@@ -251,7 +231,6 @@ export type TryOnResult =
   | { ok: true; image: string; done: Garment[]; failed?: { garment: Garment; failure: TryOnFailure } }
   | TryOnFailure;
 
-/** The whole outfit on the shopper's photo: top first, then the bottoms on that result. A failed second pass keeps the first. */
 export async function tryOnOutfit(photo: string, garments: Garment[], key: string, deps: TryOnDeps, deadline: number): Promise<TryOnResult> {
   const ordered = [...garments].sort((a, b) => (a.item.slot === 'top' ? -1 : 1) - (b.item.slot === 'top' ? -1 : 1));
   let person = photo;

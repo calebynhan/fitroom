@@ -1,9 +1,3 @@
-// FitRoom accounts in the ChatGPT plugin. When paid try-ons are on (api/_lib/billing.ts), ChatGPT links the shopper's
-// FitRoom account (OAuth, api/oauth.ts) and try_on spends the same looks as the website (ledger.ts): the free ones,
-// then the ones bought on the website; the owner and BILLING_EXEMPT_EMAILS never pay. When they are off, the plugin
-// keeps its own monthly allowance per ChatGPT user (quota.ts) and nobody signs in.
-// ChatGPT plugin rules (developers.openai.com/plugins/plugin-guidelines, Commerce): nothing is sold in ChatGPT, no
-// checkout links, no upsells. With no try-ons left, FitRoom says so and links an informational page (try-ons.html).
 import { createHash, randomUUID } from 'node:crypto';
 import type { CallToolResult, Tool } from '@modelcontextprotocol/sdk/types.js';
 import { admit, giveBack } from '../account';
@@ -14,15 +8,12 @@ import type { SessionUser } from '../session';
 
 export interface PluginAccount {
   billing: BillingConfig;
-  /** The linked FitRoom account (the request's OAuth access token), or null. */
   user: SessionUser | null;
-  /** This site's origin (the OAuth issuer and the informational page). */
   origin: string;
 }
 
 export const paid = (account: PluginAccount | undefined): account is PluginAccount => Boolean(account?.billing.enabled);
 
-/** No linked account where one is needed: an error that makes ChatGPT offer to link FitRoom (needs the tool's oauth2 scheme). */
 export function linkAccountResult(origin: string): CallToolResult {
   const message = 'Sign in to FitRoom to try clothes on: connect your FitRoom account (Google sign-in). Every account gets free try-ons.';
   return {
@@ -33,7 +24,6 @@ export function linkAccountResult(origin: string): CallToolResult {
   };
 }
 
-/** Why there are no try-ons, and where to read about them. Never a price, a pack or a checkout (plugin rules). */
 export function noTryOnsText(origin: string, view: AccountView): string {
   const free = view.freeLooks;
   const used =
@@ -43,7 +33,6 @@ export function noTryOnsText(origin: string, view: AccountView): string {
   return `${used} Size advice still works. How try-ons work: ${origin}/try-ons.html`;
 }
 
-/** "3 try-ons left on your FitRoom account" (null for unlimited accounts). */
 export function leftText(view: AccountView): string | null {
   const left = view.user?.left;
   if (left === null || left === undefined) return null;
@@ -54,15 +43,11 @@ export type Charge =
   | { ok: true; view: AccountView; release: () => Promise<void> }
   | { ok: false; result: CallToolResult };
 
-/**
- * Spends one of the linked account's looks for one try-on photo. Every call is a new paid image (FASHN API), so each
- * one counts, as with the paid generator; `release` gives it back when nothing was made.
- */
 export async function chargeTryOn(account: PluginAccount): Promise<Charge> {
   const { billing, user, origin } = account;
   if (!user) return { ok: false, result: linkAccountResult(origin) };
   const who = { config: billing, user };
-  const look = `m:${randomUUID()}`; // server-made ids carry a ':' so /api/credits can't name them
+  const look = `m:${randomUUID()}`;
   const admission = await admit(who, look);
   if (!admission.ok) {
     if (admission.code === 'signin') return { ok: false, result: linkAccountResult(origin) };
@@ -89,8 +74,6 @@ export async function chargeTryOn(account: PluginAccount): Promise<Charge> {
   };
 }
 
-// ---- Account tools (listed only while paid try-ons are on) ----
-
 const OAUTH = [{ type: 'oauth2', scopes: [SCOPE] }];
 
 export const ACCOUNT_TOOLS: Tool[] = [
@@ -113,7 +96,6 @@ export const ACCOUNT_TOOLS: Tool[] = [
   },
 ];
 
-/** A stable, opaque profile id for a FitRoom account (never the Google id itself). */
 export const profileId = (sub: string) => `fr_${createHash('sha256').update(`fitroom-profile:${sub}`).digest('base64url').slice(0, 22)}`;
 
 export async function viewOf(account: PluginAccount, user: SessionUser): Promise<AccountView> {
@@ -139,7 +121,6 @@ export async function callAccountTool(name: string, account: PluginAccount): Pro
   }
 }
 
-/** The tool list for this request: try_on needs the linked account while paid try-ons are on. */
 export function withAccounts(tools: Tool[], account: PluginAccount | undefined): Tool[] {
   if (!paid(account)) return tools;
   const adjusted = tools.map((t) =>

@@ -1,6 +1,3 @@
-// Any Shopify store's product, from <store>/products/<handle>.js (public JSON every Shopify store serves).
-// Brandy Melville (checked 2026-12-06): mostly one size ("XS/S"), the garment's own measurements in the description:
-// "Measurements: 23" (58cm) length, 14" (36cm) bust" (bust flat across, waist all the way round).
 import type { SizeChart, SizeSpec } from '../sizeChart';
 import { fitLine, htmlText, round1, type Gender, type ImportedColor, type ImportedProduct } from './types';
 
@@ -12,7 +9,7 @@ export interface ShopifyProduct {
   vendor?: string;
   type?: string;
   tags?: string[];
-  price?: number; // cents
+  price?: number;
   compare_at_price?: number | null;
   options?: ({ name?: string; values?: string[] } | string)[];
   variants?: {
@@ -29,12 +26,9 @@ export interface ShopifyProduct {
 }
 
 export interface ShopifyStore {
-  /** Key for ids ("brandy"). */
   key: string;
   brand: string;
-  /** https://us.brandymelville.com */
   origin: string;
-  /** When the store sells to one gender only. */
   gender?: Gender;
 }
 
@@ -47,16 +41,10 @@ function optionNames(p: ShopifyProduct): string[] {
   return (p.options ?? []).map((o) => (typeof o === 'string' ? o : o?.name ?? '').toLowerCase());
 }
 
-/** One measurement: the cm value when the text gives one, else the inches. */
 function cmOf(inches: string, cm: string | undefined): number {
   return cm !== undefined ? Number(cm) : Number(inches) * 2.54;
 }
 
-/**
- * The garment's measurements from a description ("23" (58cm) length, 14" (36cm) bust, 28" (71cm) waist
- * (stretches)"), as full circumferences in cm. A bust or chest under 60 cm, a waist or hips under 45 cm, can only be
- * flat across (no adult's is that small round), so it is doubled.
- */
 export function parseMeasurements(text: string): { garment: NonNullable<SizeSpec['garment']>; stretches: boolean } | null {
   const line = text.split('\n').find((l) => /^measurements\b/i.test(l.trim()));
   if (!line) return null;
@@ -98,7 +86,6 @@ export function parseShopifyProduct(p: ShopifyProduct, store: ShopifyStore): Imp
   for (const v of p.variants) {
     const color = colorAt >= 0 ? opt(v, colorAt) : null;
     const size = sizeAt >= 0 ? opt(v, sizeAt) : null;
-    // the code goes into share links (?top=<id>.<code>): a slug of the name
     const code = color ? slug(color) : '';
     if (color && code && !colors.some((c) => c.code === code)) {
       colors.push({ code, name: color, image: https(v.featured_image?.src) });
@@ -113,7 +100,6 @@ export function parseShopifyProduct(p: ShopifyProduct, store: ShopifyStore): Imp
   const text = htmlText(p.description ?? '');
   const lines = text.split('\n');
   const measured = parseMeasurements(text);
-  // the measurements describe the one size there is; with several sizes there is no saying which
   const sizeChart: SizeChart | null =
     measured && sizes.length === 1
       ? { [sizes[0]]: { garment: measured.garment, lengthCm: measured.garment.lengthCm, inseamCm: measured.garment.inseamCm } }
@@ -133,7 +119,6 @@ export function parseShopifyProduct(p: ShopifyProduct, store: ShopifyStore): Imp
     salePrice: onSale ? price : null,
     currency: 'USD',
     gender: genderOf(p, store),
-    // the product type only: tags are search words ("tank top", "dress up") that would mislead the shape mapping
     category: p.type ?? '',
     fitText: fitLine(lines.filter((l) => !/^(fabrics?|measurements|made in):/i.test(l))),
     fabricText: fabric,

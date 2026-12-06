@@ -1,6 +1,3 @@
-"""One try-on pass on the FASHN VTON v1.5 Space, same settings as the app (30 steps, guidance 1.5, seed 42,
-segmentation free; SEG_FREE=0 has the Space mask the clothes first). Usage: python3 space_run.py person.png garment.jpg tops|bottoms flat-lay|model out.png
-Appends a line to runs.jsonl next to out.png."""
 import json
 import os
 import sys
@@ -8,7 +5,6 @@ import time
 import shutil
 from gradio_client import Client, handle_file
 
-# FASHN's Space by default; SPACE_URL picks a byte-identical copy when FASHN's queue is full
 URL = os.environ.get('SPACE_URL', 'https://fashn-ai-fashn-vton-1-5.hf.space/')
 SEG_FREE = os.environ.get('SEG_FREE', '1') != '0'
 

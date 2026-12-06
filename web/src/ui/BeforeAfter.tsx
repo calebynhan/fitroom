@@ -1,13 +1,8 @@
 import { useState, type PointerEvent } from 'react';
 
-/**
- * The try-on over the shopper's own photo, with a divider: their photo to its left, the try-on to its right. Drag on
- * the image, or use the slider (keyboard). Starts at 0: the whole try-on. Hidden when the two don't line up.
- */
 export function BeforeAfter({ before, after, alt }: { before: string; after: string; alt: string }) {
   const [split, setSplit] = useState(0);
   const [ratios, setRatios] = useState<{ before?: number; after?: number }>({});
-  // both images often load before a re-render: merge, never overwrite
   const measure = (which: 'before' | 'after', img: HTMLImageElement) =>
     setRatios((r) => ({ ...r, [which]: img.naturalWidth / img.naturalHeight }));
   const aligned = ratios.before && ratios.after ? Math.abs(ratios.before - ratios.after) < 0.01 : null;

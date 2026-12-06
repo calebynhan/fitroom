@@ -1,5 +1,3 @@
-// The brands FitRoom reads product links from, and the product page an item id stands for. No I/O: the web app
-// imports this too (share links name items by id).
 import { GAP_BRANDS } from './gapinc';
 import type { ShopifyStore } from './shopify';
 
@@ -7,7 +5,6 @@ export const SHOPIFY_STORES: Record<string, ShopifyStore> = {
   'us.brandymelville.com': { key: 'brandy', brand: 'Brandy Melville', origin: 'https://us.brandymelville.com', gender: 'women' },
 };
 
-/** Hosts people paste that mean one of the above. */
 export const HOST_ALIASES: Record<string, string> = {
   'gap.com': 'www.gap.com',
   'brandymelville.com': 'us.brandymelville.com',
@@ -16,10 +13,8 @@ export const HOST_ALIASES: Record<string, string> = {
   'bananarepublic.com': 'bananarepublic.gap.com',
 };
 
-/** The brands a link can come from, for messages. */
 export const BRAND_NAMES = ['UNIQLO', ...Object.values(GAP_BRANDS).map((b) => b.brand), ...Object.values(SHOPIFY_STORES).map((s) => s.brand)];
 
-/** The product page for an id this module made ("br:811426", "brandy:imogen-top"), for share links. */
 export function productUrlForId(id: string): string | null {
   const [key, rest] = id.split(':');
   if (!rest) return null;
@@ -30,7 +25,6 @@ export function productUrlForId(id: string): string | null {
   return null;
 }
 
-/** True when the text is a link on a brand host FitRoom reads (even if it isn't a product page). */
 export function isBrandHost(input: string): boolean {
   const text = input.trim();
   let host: string;

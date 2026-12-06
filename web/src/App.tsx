@@ -33,14 +33,13 @@ function useCatalogLoader(): string | null {
         console.error('[catalog] failed to load', err);
         setError('Could not load the bestsellers. Paste a UNIQLO link instead.');
       })
-      .finally(() => void loadOutfitFromUrl()); // a shared link's items are fetched even without the catalog
+      .finally(() => void loadOutfitFromUrl());
   }, [setCatalog]);
   return error;
 }
 
 const ACCOUNT_REFRESH_MS = 60_000;
 
-/** The shopper's account (paid try-ons): on start, after Stripe sends them back, and when the tab comes back into view. */
 function useAccountLoader(): void {
   useEffect(() => {
     let last = Date.now();
@@ -55,14 +54,13 @@ function useAccountLoader(): void {
   }, []);
 }
 
-/** Photos live only in this tab (never stored), so warn before a reload or close throws them away. */
 function useLeaveWarning(): void {
   const unsaved = useLooks(hasUnsavedPhotos);
   useEffect(() => {
     if (!unsaved) return undefined;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
-      e.returnValue = ''; // older browsers need this to show the prompt
+      e.returnValue = '';
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
@@ -80,7 +78,6 @@ export function App() {
       </a>
       <Header />
       <main className="stage">
-        {/* focusable: it scrolls on its own, so keyboard users must be able to reach it (axe scrollable-region-focusable) */}
         <section className="lookbook-pane" aria-label="Lookbook" tabIndex={0}>
           <Lookbook />
         </section>

@@ -1,4 +1,3 @@
-// Research only: why measureWidth finds no sides on a photo (counts per reason).
 import type { Body } from '../../src/photos/body';
 import { cmPerPx, garmentParts } from '../../src/tryon/hemLock';
 import { armX } from '../../src/tryon/widthLock';

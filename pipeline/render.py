@@ -1,4 +1,3 @@
-"""Front-view check renders: arms lowered, studio light, orthographic camera."""
 from __future__ import annotations
 
 import math
@@ -19,7 +18,7 @@ def make_material(name: str, rgb: tuple[float, float, float], roughness: float =
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
     bsdf.inputs["Roughness"].default_value = roughness
-    mat.diffuse_color = (*rgb, 1.0)  # workbench fallback
+    mat.diffuse_color = (*rgb, 1.0)
     return mat
 
 
@@ -32,7 +31,6 @@ def _rotate_bone(arm: bpy.types.Object, name: str, axis: Vector, deg: float) -> 
 
 
 def lower_arms(arm: bpy.types.Object) -> None:
-    """Swing both arms from the A-pose down toward the sides (armature space == world)."""
     for side, sign in (("l", 1.0), ("r", -1.0)):
         _rotate_bone(arm, f"{side}_uparm", Vector((0, 1, 0)), sign * UPARM_DROP_DEG)
         _rotate_bone(arm, f"{side}_lowarm", Vector((0, 1, 0)), sign * LOWARM_DROP_DEG)
@@ -90,7 +88,6 @@ def _setup_stage(scene, height: float) -> None:
 
 
 def tile_images(paths: list, cols: int, out: str) -> str:
-    """Contact sheet of equally sized renders (left to right, top to bottom)."""
     ims = []
     for p in paths:
         im = bpy.data.images.load(p)

@@ -1,6 +1,3 @@
-// The run with a primed top pass (prime.ts): the top pass gets the primed photo, the shopper sees their trousers back,
-// and the hem lock and the trousers pass read the top on the primed pair. Passes and priming are stubbed here; what
-// they do to pixels is prime.test.ts, keepTop.test.ts and the browser.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import catalog from '../../public/catalog.json';
 import type { AccountView } from '@api/accountTypes';

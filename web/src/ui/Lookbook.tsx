@@ -23,7 +23,7 @@ import { LooksStrip } from './LooksStrip';
 
 function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: boolean; onOpen: () => void }) {
   const state = look.views[view];
-  const shown = useShown(look, view, state); // try-on: the top's hem where the size they'd buy ends on them
+  const shown = useShown(look, view, state);
   const busy = useLooks((s) => s.busy !== null);
   const now = useNow(state.kind === 'working');
   const frontDone = look.views.front.kind === 'done';
@@ -109,7 +109,6 @@ function Frame({ look, view, stale, onOpen }: { look: Look; view: View; stale: b
   );
 }
 
-/** The comparison photo's frame: a button to shoot it, its progress, the photo, or why it failed. */
 function CompareFrame({ look, slot, size, state }: { look: Look; slot: Slot; size: string; state: ViewState | undefined }) {
   const busy = useLooks((s) => s.busy !== null);
   const now = useNow(state?.kind === 'working');
@@ -175,7 +174,6 @@ function CompareBlock({ look, slot, compare, shotSize }: { look: Look; slot: Slo
   const item = catalog.find((i) => i.id === outfit[slot]?.itemId);
   const body = sizingBody(profile);
   const shot = look.compares?.[slot];
-  // A photo already made (or developing) keeps its size even if the suggestion moved since (e.g. a new preference).
   const size = shot && shot.state.kind !== 'error' ? shot.size : compare.size;
   const front = look.views.front;
   if (!item || !body || front.kind !== 'done') return null;
@@ -205,7 +203,6 @@ function CompareBlock({ look, slot, compare, shotSize }: { look: Look; slot: Slo
 
 const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]);
 
-/** "Your size": what the photo shows of the size, by which locks are on (tryon/hemShown.ts). */
 function sizeNote(): string {
   const look = "The photo shows the look and colour, drawn from the brand's photo";
   if (!HEM_LOCK) return `${look}; it looks the same in every size.`;
@@ -215,7 +212,6 @@ function sizeNote(): string {
   return `${look}. ${listed(moved).replace(/^t/, 'T')} are moved to where your size puts them on you, from your height (give or take 3 cm; the caption says which).${width}${drawn.length ? ` Its ${listed(drawn)} ${drawn.length > 1 ? 'are' : 'is'} as drawn, the same in every size.` : ''}`;
 }
 
-/** The note under the photos: which parts of the size the photo shows. */
 function shownOfSize(): string {
   if (!HEM_LOCK) return ', not in your size';
   const parts = ["the top's length", SLEEVE_LOCK && "a T-shirt's sleeve length", WIDTH_LOCK && 'the width where the sides can be seen'].filter(Boolean) as string[];
@@ -224,7 +220,6 @@ function shownOfSize(): string {
 
 type Locked = Extract<HemResult, { image: string }>;
 
-/** One size of the comparison: the front photo with the hem at that size, cropped to the part that shows the length. */
 function HemTile({ result, size, tag, alt }: { result: Locked | 'pending'; size: string; tag: string; alt: string }) {
   const crop = result === 'pending' ? null : result.crop;
   return (
@@ -247,30 +242,19 @@ function HemTile({ result, size, tag, alt }: { result: Locked | 'pending'; size:
   );
 }
 
-/**
- * The same try-on photo twice: the top at the size on screen and at the other size of the fit card, its hem, short
- * sleeves and sides set at each (tryon/hemShown.ts). Both come from the one GPU pass, so the comparison is free; only
- * what the chart changes differs. Nothing when neither the length nor the width can be shown differing honestly for
- * both (left as drawn, or the same).
- */
 function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem; size: string; other: string }) {
   const units = useApp((s) => s.profile.units);
   const profile = useApp((s) => s.profile);
   const withSleeves = [useHemAt(look, size), useHemAt(look, other)] as const;
   const isLocked = (r: HemResult | 'pending' | null): r is Locked => r !== null && r !== 'pending' && 'image' in r;
-  // sleeves count only when both photos can have them at their size: one moved and one as drawn would mislead (the
-  // bigger size with the shorter sleeves), so otherwise both show the hem alone
   const made = withSleeves.every(isLocked);
   const sleeves = made && withSleeves.every((r) => isLocked(r) && r.sleeves);
-  // the hem-alone pair only when both photos were made and exactly one has its sleeves set: when neither has (a
-  // sweater, sleeves as drawn) the first pair already is the hem alone, and a skipped lock has nothing to show
   const mixed = made && !sleeves && withSleeves.some((r) => isLocked(r) && r.sleeves);
   const hemOnly = [useHemAt(look, mixed ? size : null, false), useHemAt(look, mixed ? other : null, false)] as const;
   const [mine, theirs] = mixed ? hemOnly : withSleeves;
   if (mine === null || theirs === null) return null;
   if ((mine !== 'pending' && 'skipped' in mine) || (theirs !== 'pending' && 'skipped' in theirs)) return null;
   const delta = sizeDelta(item, size, other)?.lengthCm;
-  // under 1 cm the two photos look the same (and "0 in longer" in inches): no length to compare
   const pending = mine === 'pending' || theirs === 'pending';
   const length = Boolean(delta && Math.abs(delta) >= 1) && (pending || (mine.hem && theirs.hem));
   const wider = !pending && mine.widthCm !== null && theirs.widthCm !== null ? 2 * (theirs.widthCm - mine.widthCm) : null;
@@ -302,7 +286,6 @@ function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem
   );
 }
 
-/** One item of a try-on look: the brand's photo (to check the colour against), the size to buy, and how it fits in numbers. */
 function TryOnSize({ slot, look }: { slot: Slot; look: Look }) {
   const catalog = useApp((s) => s.catalog);
   const selection = useApp((s) => s.outfit[slot]);
@@ -350,10 +333,6 @@ function TryOnSize({ slot, look }: { slot: Slot; look: Look }) {
   );
 }
 
-/**
- * Under try-on photos: the size story the photo can't tell. The model draws the garment as photographed, in any size; the
- * hem lock (tryon/hemShown.ts) moves the top's hem to the size, but width and sleeves stay as drawn.
- */
 function TryOnSizes({ look }: { look: Look }) {
   const outfit = useApp((s) => s.outfit);
   const slots = (['top', 'bottom'] as const).filter((slot) => outfit[slot]);
@@ -376,7 +355,6 @@ function TryOnSizes({ look }: { look: Look }) {
   );
 }
 
-/** Two sizes side by side: the finished front shot, the same shot in the other size, and the fit card. */
 function ComparePanel({ look }: { look: Look }) {
   const input = useLookInput();
   if (!input.ready || input.key !== look.key || look.views.front.kind !== 'done' || !canCompare(look.key)) return null;
@@ -407,21 +385,21 @@ function downloadAll(look: Look) {
       a.href = shown.image;
       a.download = downloadName(view, shown.image);
       a.click();
-    }, i * 300); // browsers drop rapid-fire downloads
+    }, i * 300);
   });
 }
 
 function Shots({ look, stale }: { look: Look; stale: boolean }) {
   const cookieLooks = useLooks((s) => s.remaining);
   const paid = useAccount((s) => s.view?.billing === true);
-  const remaining = paid ? null : cookieLooks; // paid try-ons count looks in the account instead
+  const remaining = paid ? null : cookieLooks;
   const busy = useLooks((s) => s.busy === look.key);
   const [open, setOpen] = useState<View | null>(null);
   const { caption } = look;
   const done = doneCount(look);
   const openDone = open !== null && look.views[open].kind === 'done';
   useEffect(() => {
-    if (open !== null && !openDone) setOpen(null); // its photo went away (e.g. a reshoot started)
+    if (open !== null && !openDone) setOpen(null);
   }, [open, openDone]);
   return (
     <div className="lookbook">
@@ -562,7 +540,6 @@ function Intro({ input }: { input: ShotInput }) {
   );
 }
 
-/** The four photographs of the look on screen; the latest look (marked out of date) once something changed. */
 export function Lookbook() {
   const input = useShotInput();
   const current = useLooks((s) => (input.ready ? s.looks[input.key] : undefined));

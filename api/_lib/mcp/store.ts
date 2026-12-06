@@ -1,21 +1,11 @@
-// Shared storage for the ChatGPT plugin: counters (try-on quota), hashes (usage metrics, fit reports) and HyperLogLogs
-// (distinct users, from hashed ids). Upstash Redis over REST when UPSTASH_REDIS_REST_URL + _TOKEN (or Vercel KV's
-// KV_REST_API_URL + _TOKEN) are set, so every instance sees the same numbers; otherwise in memory per warm instance
-// (best effort: fine for dev and tests, not for production counts).
-
 type Env = Record<string, string | undefined>;
 
 export interface Store {
   readonly kind: 'upstash' | 'memory';
-  /** Adds `by` to a counter (TTL refreshed) and returns the new value. Throws when the store is unreachable. */
   incr(key: string, by: number, ttlS: number): Promise<number>;
-  /** Adds `by` to one field of a hash (TTL refreshed) and returns the field's new value. */
   hincr(key: string, field: string, by: number, ttlS: number): Promise<number>;
-  /** Every field of a hash as numbers ({} when missing). */
   hgetall(key: string): Promise<Record<string, number>>;
-  /** Adds a member to a distinct-count set (TTL refreshed). */
   pfadd(key: string, member: string, ttlS: number): Promise<void>;
-  /** Distinct members across these sets. */
   pfcount(keys: string[]): Promise<number>;
 }
 
@@ -136,7 +126,6 @@ export function storeFromEnv(env: Env = process.env): Store {
   return defaultStore;
 }
 
-/** "2026-11-11" (UTC). */
 export function dayOf(t: number): string {
   return new Date(t).toISOString().slice(0, 10);
 }

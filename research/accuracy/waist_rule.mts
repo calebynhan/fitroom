@@ -1,5 +1,3 @@
-// How often a typed waist moves a top up a size, and how much room the smaller size had at the waist.
-// Run: node waist_rule.mts <size_bodies.json>  (from bodym_export.py)
 import { readFileSync } from 'node:fs';
 import { pickSize, chartSizes } from '../../api/_lib/fit/sizing.ts';
 const bodies = JSON.parse(readFileSync(process.argv[2], 'utf8')).filter((b: any) => b.full);

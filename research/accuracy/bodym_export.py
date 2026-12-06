@@ -1,12 +1,3 @@
-"""Exports BodyM test men with their true measurements and each estimator's, on the app's (ANSUR) scale, for the
-size-pick evaluation (size_eval.mts). Run: python3 bodym_export.py <dir with feat0..3.npz> <out.json>
-
-Estimators: ansur = the app's height+weight regression (api/_lib/fit/profile.ts); hw = the same refitted on BodyM;
-photo_clean / photo_clothed = gradient boosting on the front silhouette (clean, or with 0-3 cm of clothing per side,
-trained the same way); tape2 = the truth plus 2 cm of self-measurement noise (an assumption).
-BodyM's scan measurements run larger than ANSUR's tape protocol (chest +2.0, waist +2.9, hips +3.8 cm for the same
-height and weight), so everything is shifted by that offset (train men) before sizing.
-"""
 import json
 import sys
 import numpy as np

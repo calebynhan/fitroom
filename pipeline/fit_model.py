@@ -1,16 +1,3 @@
-"""Fit web/public/models/fit_model.json: measurements -> body_0..body_5 + scale, from ANSUR II bodies.
-
-1. Regress chest/waist/hips/inseam on height + weight over all ANSUR II subjects (the onboarding estimate
-   when a measurement is left blank).
-2. Fit the linear map (reference-height measurements -> morph weights) so the tape-measured mesh matches
-   TRAIN random subjects (fit_solver.fit_map), plus the mesh-height model behind `scale`.
-3. Report chest/waist/hips/inseam error on CHECK held-out subjects (target <= 2 cm).
-
-Usage (read the uncompressed build copy; web/public GLBs are meshopt-compressed):
-    .venv/bin/python pipeline/fit_model.py --body assets/build/body.glb \
-        --ansur <dir>/ANSUR_II_MALE_Public.csv --out web/public/models/fit_model.json
-ANSUR II public data: https://www.openlab.psu.edu/ansur2/ (not committed).
-"""
 from __future__ import annotations
 
 import argparse
@@ -35,7 +22,7 @@ SEED = 7
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description='Fit web/public/models/fit_model.json: measurements -> body_0..body_5 + scale, from ANSUR II bodies.')
     p.add_argument("--body", required=True)
     p.add_argument("--ansur", required=True)
     p.add_argument("--out", required=True)
@@ -47,7 +34,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def body_geometry(path: str) -> tuple[bm.BodyGeometry, np.ndarray]:
-    """Basis, body_i deltas, edges and arm weight straight from the GLB (pure numpy, no Blender)."""
     m = glb_tools.read_skinned_mesh(path)
     names = [f"body_{i}" for i in range(MORPH_COUNT)]
     deltas = np.stack([m["targets"][n] for n in names])

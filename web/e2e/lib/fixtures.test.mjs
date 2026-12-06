@@ -5,7 +5,6 @@ import { sniffImage } from './imaging.mjs';
 
 const dir = new URL('../fixtures/', import.meta.url);
 
-/** Width and height from a PNG's IHDR or a JPEG's first frame header (SOF0-SOF15, not DHT/JPG/DAC). */
 function dimensions(bytes) {
   if (sniffImage(bytes) === 'image/png') return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
   for (let i = 2; i + 9 < bytes.length; ) {

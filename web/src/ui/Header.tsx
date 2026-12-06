@@ -3,7 +3,6 @@ import { doneCount, useLooks } from '../state/looks';
 import { makeShots, TRY_ON, useShotInput } from '../look/engine';
 import { lookProgress, useNow } from './progress';
 
-/** Where each missing part is filled in, so the button can take the shopper there. */
 const MISSING_TARGET: Record<string, { section: string; focus?: string }> = {
   'front photo': { section: 'you', focus: '.photo-drop' },
   'side photo': { section: 'you', focus: '.photo-tile:nth-child(2) .photo-drop' },
@@ -32,19 +31,15 @@ function ShootButton() {
   const busyDone = useLooks((s) => (s.busy ? doneCount(s.looks[s.busy]) : 0));
   const busyTotal = useLooks((s) => (s.busy ? (s.looks[s.busy]?.order.length ?? 0) : 0));
   const paid = useAccount((s) => s.view?.billing === true);
-  // The visitor cookie limit (paid generator) only applies while paid try-ons are off.
   const outOfLooks = !paid && remaining !== null && remaining <= 0;
 
   const again = doneCount(look) > 0;
   let label = TRY_ON ? (again ? 'Try On Again' : 'Try It On') : again ? 'Shoot Again' : 'Make My Shots';
-  // all done while busy: a size comparison is developing
   if (busy) label = busyTotal > 1 && busyDone < busyTotal ? `Developing… ${busyDone}/${busyTotal}` : 'Developing…';
   else if (outOfLooks) label = 'No Looks Left';
 
   const onClick = () => {
-    // Not ready: take the shopper to the first thing missing instead of a silent disabled button.
     if (!input.ready) return revealMissing(input.missing[0]);
-    // On phones the photos sit above the form: bring them into view so the shoot is visible.
     if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: scrollBehavior() });
     void makeShots();
   };
@@ -80,7 +75,6 @@ function ProgressLine() {
   );
 }
 
-/** Try-ons left (paid try-ons on), or "Sign in"; either one opens the rail's account section. */
 function AccountChip() {
   const view = useAccount((s) => s.view);
   if (!view?.billing) return null;

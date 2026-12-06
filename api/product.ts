@@ -1,7 +1,3 @@
-// POST /api/product { url } -> CatalogItem | { error, code }
-// UNIQLO: builds UNIQLO API URLs from a parsed product ID (never fetches the user-supplied URL); the lookup and its
-// caches live in _lib/productLookup.ts, shared with the ChatGPT plugin. Other brands (Banana Republic, Gap, Old Navy,
-// Athleta, Brandy Melville): _lib/brands/importProduct.ts, which also rebuilds each brand's URL from the parsed id.
 import { BRAND_NAMES, importProduct, isBrandHost } from './_lib/brands/importProduct';
 import { json, readJson } from './_lib/http';
 import { getProduct } from './_lib/productLookup';
@@ -10,7 +6,7 @@ import { parseProductId } from './_lib/uniqlo';
 import { createWindowLimiter } from './_lib/windowLimit';
 
 const MAX_INPUT_LENGTH = 500;
-const limiter = createWindowLimiter({ limit: 30, windowMs: 60_000 }); // per IP: plenty for a person pasting links
+const limiter = createWindowLimiter({ limit: 30, windowMs: 60_000 });
 
 export async function POST(request: Request): Promise<Response> {
   const verdict = limiter.hit(clientIp(request));
