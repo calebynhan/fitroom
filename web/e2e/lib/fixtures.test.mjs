@@ -38,6 +38,11 @@ describe('try-on fixtures', () => {
     expect(y + h).toBeLessThanOrEqual(1);
   });
 
+  it.each(FIXTURE_IDS)('%s: names the pose tips its photo gets', (id) => {
+    expect(FIXTURES[id].poseTips.length).toBeGreaterThan(0);
+    for (const re of FIXTURES[id].poseTips) expect(re).toBeInstanceOf(RegExp);
+  });
+
   it('the standing caption check takes the hem and sleeves, with or without the width, and nothing less', () => {
     const want = FIXTURES.standing.lockCaption;
     expect(want.test('FRONT · HEM AND SLEEVES AT SIZE M')).toBe(true);

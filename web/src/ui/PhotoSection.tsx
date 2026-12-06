@@ -1,6 +1,9 @@
-import { useRef, useState, type DragEvent, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactElement } from 'react';
+import { completeBody, estimate } from '../body/profile';
 import { TRY_ON } from '../look/engine';
-import { PHOTO_GUIDE, PHOTO_SLOTS, PhotoError, photoWarning, preparePhoto, type PhotoSlot } from '../photos/prepare';
+import { bodyOf, type Body } from '../photos/body';
+import { POSE_TIP_TEXT, poseTips, type PosePerson, type PoseTip } from '../photos/poseCheck';
+import { PHOTO_GUIDE, PHOTO_SLOTS, PhotoError, photoWarning, preparePhoto, type PhotoSlot, type PreparedPhoto } from '../photos/prepare';
 import { useApp } from '../state/store';
 import { SPACE_PAGE } from '../tryon/space';
 
@@ -27,6 +30,35 @@ const GUIDE_ART: Record<PhotoSlot, ReactElement> = {
     </svg>
   ),
 };
+
+/** Before height and weight are typed: a middling man, so the pose can be judged at once (the tips follow the real numbers later). */
+const TYPICAL: PosePerson = { heightCm: 175, ...estimate(175, 75) };
+
+/**
+ * What the pose in the front photo keeps the try-on from showing in the shopper's size (photos/poseCheck.ts), from the
+ * landmarks found in the browser. Try-on engine only; not with Save-Data (the pose model is a 9 MB download).
+ */
+function usePoseTips(slot: PhotoSlot, photo: PreparedPhoto | null): PoseTip[] {
+  const profile = useApp((s) => s.profile);
+  const [found, setFound] = useState<{ photo: string; body: Body | null } | null>(null);
+  const url = TRY_ON && slot === 'front' ? (photo?.dataUrl ?? null) : null;
+  useEffect(() => {
+    if (!url) return undefined;
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (saveData) return undefined;
+    let current = true;
+    void bodyOf(url).then((body) => {
+      if (current) setFound({ photo: url, body });
+    });
+    return () => {
+      current = false;
+    };
+  }, [url]);
+  return useMemo(() => {
+    if (!photo || !found || found.photo !== url) return [];
+    return poseTips(found.body, photo.width, photo.height, completeBody(profile) ?? TYPICAL);
+  }, [photo, found, url, profile]);
+}
 
 function PhotoTile({ slot }: { slot: PhotoSlot }) {
   const photo = useApp((s) => s.photos[slot]);
@@ -116,6 +148,8 @@ function PhotoTile({ slot }: { slot: PhotoSlot }) {
 }
 
 export function PhotoSection() {
+  const front = useApp((s) => s.photos.front);
+  const tips = usePoseTips('front', front);
   return (
     <section className="rail-section" id="you" aria-labelledby="you-title">
       <h2 className="eyebrow" id="you-title">
@@ -126,6 +160,16 @@ export function PhotoSection() {
           <PhotoTile key={slot} slot={slot} />
         ))}
       </div>
+      {tips.length > 0 && (
+        <div className="pose-tips" role="status">
+          <p>For your size to show in this photo:</p>
+          <ul>
+            {tips.map((tip) => (
+              <li key={tip}>{POSE_TIP_TEXT[tip]}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {TRY_ON ? (
         <>
           <ul className="note tips">

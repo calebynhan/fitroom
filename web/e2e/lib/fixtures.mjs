@@ -14,6 +14,7 @@
  * `lockCaption`: what the result frame's caption must say once the locks ran (null = not checked). The standing one:
  * the hem and both sleeves at the size; the width lock may join them ("hem, sleeves and width"), but on this try-on it
  * reads too little of the sides (hidden, 2026-12-05) and `npm run eval` tracks it as a capability, not a check here.
+ * `poseTips`: the tips under the photo once the pose is read (photos/poseCheck.ts), one pattern per tip, in order.
  */
 export const FIXTURES = {
   seated: {
@@ -23,6 +24,7 @@ export const FIXTURES = {
     result: 'space-result.jpg',
     chest: { x: 0.6, y: 0.3, w: 0.12, h: 0.08 },
     lockCaption: null,
+    poseTips: [/^Stand up for this photo/],
   },
   standing: {
     id: 'standing',
@@ -31,6 +33,7 @@ export const FIXTURES = {
     result: 'space-result-standing.jpg',
     chest: { x: 0.44, y: 0.3, w: 0.12, h: 0.06 },
     lockCaption: /\bhem(,| and) sleeves\b.*\bat size \S+/i,
+    poseTips: [/^Hold your arms a hand's width away/],
   },
 };
 

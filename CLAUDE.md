@@ -52,7 +52,9 @@ the last step for every item is the same check on the live URL, on desktop and a
 **Core loop**
 - [x] Onboarding: a full-body front photo (side optional), downscaled in the browser; height + weight (required), chest /
       waist / hips / inseam (optional; estimated from height + weight via the ANSUR II regression when blank). Unit toggle
-      in/lb <-> cm/kg. Measurements saved to localStorage, photos never.
+      in/lb <-> cm/kg. Measurements saved to localStorage, photos never. Pose tips under the front photo (2026-12-06,
+      photos/poseCheck.ts): what the pose keeps the photo from showing in their size (turned, sitting, hands over the
+      hem, arms against the sides, feet cut off), read from the landmarks before any GPU time is spent; never a refusal.
 - [x] The try-on photo: the shopper's own front photo wearing the top and the bottoms (the side photo on request), face,
       body, pose and background kept, ~30-60 s, with progress, Cancel, Retry and Download; what it costs in free GPU time
       said before it runs out (tryon/allowance.ts). Fabric texture (2026-11-14): the model is shown only the part it
@@ -162,6 +164,11 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
       photos/body.ts      body landmarks on the device: MediaPipe Pose Landmarker lite (Apache-2.0), WASM from
                           @mediapipe/tasks-vision (lazy chunk, `?url` assets), model web/public/pose/ (5.8 MB); loaded
                           after a front photo is added (not with Save-Data), cached per photo; any failure = null
+      photos/poseCheck.ts pose tips for the front photo, from the landmarks and the body's own breadth (widthLock's
+                          bodyBreadthCm): `turned` (shoulders < 0.55 torso lengths apart) or `seated` (hips to knees
+                          < 0.55 torso lengths) alone; else `hands` (a wrist in front of the body, waist to hips), `arms`
+                          (under 6 cm of side, both sides together, with >= 4 cm between the body's edge and the arm's:
+                          the width lock would read `hidden`), `feet` (ankles unseen or feet past the frame); at most 2
       tryon/frame.ts      what the model is shown, at its 2:3: the photo cropped to the part being dressed (personBox:
                           tops head to mid-thigh, bottoms chest to below the feet, hands in; null = whole photo, also
                           when the gain is < 1.15x) and the garment photo cropped to the garment on its backdrop
@@ -729,7 +736,8 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
     cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium), each with
                                    # both fixtures (e2e/lib/fixtures.mjs: seated, then standing, whose caption must say
-                                   # "hem and sleeves at size M"; `--fixtures`, runs named <device>-standing-NN-...): photo,
+                                   # "hem and sleeves at size M"; `--fixtures`, runs named <device>-standing-NN-...): photo
+                                   # (its pose tips: "Stand up" seated, "Hold your arms a hand's width away" standing),
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
                                    # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
