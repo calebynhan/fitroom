@@ -10,16 +10,13 @@ export interface CatalogFile {
 export interface Selection {
   itemId: string;
   colorCode: string;
-  /** Chosen size; undefined = the recommended size for the shopper's body. */
   size?: string;
 }
 
-/** Product photo of this item in this colour (UNIQLO's own shot), if any. */
 export function productImage(item: CatalogItem, code: string): string | undefined {
   return findColor(item, code).image ?? colorImage(item.image, code);
 }
 
-/** UNIQLO product shots follow usgoods_<colour>_<num>_3x4.jpg. */
 export function colorImage(image: string | undefined, code: string): string | undefined {
   return image?.replace(/usgoods_\d{2}_/, `usgoods_${code}_`);
 }
@@ -40,10 +37,6 @@ export function formatPrice(item: CatalogItem): string {
   return formatMoney(item.salePrice ?? item.price);
 }
 
-/**
- * The colour's name, with UNIQLO's colour code when another colourway of the item has the same name (10/34 items
- * do, e.g. Crew Neck T-Shirt: three "Blue"). UNIQLO's own site shows them the same way ("67 BLUE").
- */
 export function colorLabel(item: CatalogItem, code: string): string {
   const color = findColor(item, code);
   const twins = item.colors.filter((c) => c.name === color.name).length;
@@ -67,7 +60,6 @@ function isItem(value: unknown): value is CatalogItem {
   );
 }
 
-/** Accepts `{ items: [...] }` or a bare array; drops malformed entries. */
 export function parseCatalog(data: unknown): CatalogItem[] {
   const list = Array.isArray(data) ? data : (data as Partial<CatalogFile> | null)?.items;
   return Array.isArray(list) ? list.filter(isItem) : [];

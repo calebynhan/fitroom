@@ -1,9 +1,3 @@
-"""W1: fit KAPPA_W (web/src/tryon/widthLock.ts) on the measured catalogue photos (measure.py), with the shipped model's
-own formula: half-width at row t = targetWidthCm(t) / 2, body from ANSUR II for the model's height at an assumed BMI.
-One vote per photo: the median over its visible rows of (measured - predicted). Prints kappa, its bootstrap 95% range,
-and the absolute error of the width model at that kappa (cm, per side and full width).
-Usage, from the repo root:  python research/accuracy/width/fit_kappa.py
-"""
 from __future__ import annotations
 
 import csv
@@ -15,7 +9,6 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 D = os.path.join(ROOT, 'research', 'accuracy', 'data', 'width')
 ROWS = dict(chest=0.241, waist=0.679, hips=0.998)
-# body depth from circumference (ANSUR II men; SD 1.0-1.1 cm); a section's front width = a stadium's: (c - pi d)/2 + d
 DEPTH = dict(chest=(-3.96, 0.2772), waist=(-4.19, 0.2974), hips=(-7.17, 0.3115))
 TAPER = dict(slim=8, regular=4, relaxed=0)
 G0 = 0.5
@@ -60,7 +53,6 @@ def worn(breadth_cm: float, round_cm: float, garment_round: float, kappa: float)
 
 
 def target(t: float, circ: dict, g: float, taper_cm: float, kappa: float) -> float:
-    """widthLock.ts targetWidthCm, with this file's body widths."""
     taper = taper_cm * min(1, max(0, (t - ROWS['chest']) / (ROWS['waist'] - ROWS['chest'])))
     hanging = worn(width_of('chest', circ['chest']), circ['chest'], g, kappa) - taper / 2
     pushed = worn(breadth(t, circ), along(t, circ), g - taper, kappa)

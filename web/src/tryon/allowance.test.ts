@@ -17,7 +17,6 @@ describe('allowance estimate', () => {
     expect(passesLeft(a, T0 + 2000)).toBe(0);
     expect(a.startKnown).toBe(true);
     expect(passesLeft(a, T0 + WINDOW_MS)).toBe(PASSES_PER_DAY);
-    // used up elsewhere (no pass of ours): the start is unknown
     expect(afterQuota(FRESH, T0)).toMatchObject({ exhausted: true, startKnown: false, windowStart: T0 });
   });
 

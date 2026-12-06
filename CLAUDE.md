@@ -4,6 +4,12 @@
 - **Done means evidence.** No change is done until `cd web && npm run verify` and `npm run eval` (repo root) pass, you
   have read verify's screenshots and the eval's table and fixed what failed, and the PR lists both evidence folders
   (`web/evidence/<time>/`, `evals/evidence/<time>/`). How: [.claude/skills/verify-fitroom/SKILL.md](.claude/skills/verify-fitroom/SKILL.md).
+- **No code comments.** Not in TypeScript/JavaScript, Python (docstrings included), CSS, HTML, shell, TLA+ or JSON
+  (`"//"` keys); explanations go in docs/ or CLAUDE.md, names carry the rest. Only tool directives are allowed, bare
+  (`// @ts-expect-error`, `/* @vite-ignore */`, `# noqa: E402`, `# type: ignore`, `# shellcheck disable=...`).
+  `npm run no-comments` lists them (`-- --fix` removes them); scripts/no-comments.test.ts fails `npm test` and
+  `npm run eval` on any comment in a tracked or new file (fixtures/ and evidence/ excepted). How:
+  scripts/no-comments/ (the TypeScript parser's comment ranges, Python's tokenize + ast, small scanners for the rest).
 - **Before fixing a bug**, restate it in your own words (what the shopper sees, what should happen instead, where in
   the code), then check whether it has come up before: `git log` (`git log --oneline -- <file>`,
   `git log --oneline -S '<code>'`), past PRs (`gh pr list --state all --search '<words>'`), docs/quality-audit.md
@@ -844,6 +850,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # is shown as information, no target (only a measurement lowers it; "Between S and M" is gated). Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
                                    # only for a change that is meant: refused while a failure count isn't 0 or a gate is
                                    # worse, unless named (`--accept-worse <id>,<id>`)
+    npm run no-comments            # (repo root, ~2 s) every code comment in the repo; `-- --fix` removes them
     npm run formal                 # (repo root, < 1 min, Java 11+) TLA+ model check of the try-on run (TLC, pinned, downloaded
                                    # once): every order of photo changes, Cancel and retries against each await of a run;
                                    # a replaced photo is never sent or shown, a charged look made a photo. When to run it

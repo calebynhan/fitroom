@@ -1,4 +1,3 @@
-// The image prompt for one view of a personalised look. Pure: no I/O.
 import type { BodySpec, Ease, Length, LookPiece, Scene, SizeDelta, View } from './look';
 
 export const SCENE_SETTINGS: Record<Scene, string> = {
@@ -40,20 +39,15 @@ const LENGTH_BOTTOM: Partial<Record<Length, string>> = {
   long: 'long: the fabric stacks over the shoe',
 };
 
-/** A size comparison: the finished front shot (attached first) edited so one item is in another size. */
 export interface CompareRole {
   slot: 'top' | 'bottom';
-  /** Size in the finished front shot. */
   from: string;
-  /** Size to show instead. */
   to: string;
   delta?: SizeDelta;
 }
 
 export interface ImageRoles {
-  /** A finished front shot of this look is attached after the three photos (first, for a size comparison). */
   reference: boolean;
-  /** Product photos attached, in this order, after the photos (and reference). */
   products: ('top' | 'bottom')[];
   compare?: CompareRole;
 }
@@ -65,7 +59,6 @@ const cmToFeet = (cm: number): string => {
 
 const slotWord = (slot: 'top' | 'bottom') => (slot === 'top' ? 'top' : 'bottoms');
 
-/** "Image 1: ..." lines, in the order the server attaches the images. `editFront`: the front shot edits Image 1. */
 export function describeImages(roles: ImageRoles, editFront = false): string[] {
   const lines = [
     `the person, front view, full body${editFront ? '; this is the photo to edit' : ''}`,
@@ -91,7 +84,6 @@ const DELTA_WORDS: Record<keyof SizeDelta, [string, string]> = {
   inseamCm: ['longer in the leg', 'shorter in the leg'],
 };
 
-/** "6 cm more around the chest, 3 cm longer" from the size chart's garment differences. */
 export function describeDelta(delta: SizeDelta | undefined): string | null {
   if (!delta) return null;
   const parts: string[] = [];
@@ -105,7 +97,6 @@ export function describeDelta(delta: SizeDelta | undefined): string | null {
   return parts.length ? parts.join(', ') : null;
 }
 
-/** The edit instruction of a size comparison: same photo, one garment in another size, by the chart's amounts. */
 export function describeCompare(c: CompareRole): string {
   const word = slotWord(c.slot);
   const delta = describeDelta(c.delta);
@@ -147,10 +138,6 @@ export interface PromptInput {
   roles: ImageRoles;
 }
 
-/**
- * The front shot edits the shopper's own front photo instead of composing a new picture: with high input fidelity
- * the first image's face survives an edit far better than a re-composed shot, which drifts toward a generic face.
- */
 export const FRONT_EDIT =
   'Edit Image 1 into a full-length photograph of this same person wearing the outfit below. Keep the person from Image 1 ' +
   'exactly as they are: the same face, head, hair, glasses, skin and build, in the same stance. Replace every piece of ' +
@@ -158,7 +145,6 @@ export const FRONT_EDIT =
   'setting below, relighting them gently to match. If Image 1 does not show the whole body, extend the frame so the whole ' +
   'figure and both shoes are visible.';
 
-/** Identity rules for every view: a real person, never a model, never beautified. */
 export const KEEP_IDENTITY =
   'The person is a real individual, not a fashion model, and must be recognisably themselves: keep their exact face ' +
   'shape, eyes, eyebrows, nose, mouth, jaw and ears, skin tone and texture (including any blemishes), facial hair, ' +

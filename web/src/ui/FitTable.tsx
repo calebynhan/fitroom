@@ -1,6 +1,5 @@
 import type { FitCard } from '../fit/fitCard';
 
-/** The fit card as a small table: one column per size, one row per measurement. */
 export function FitTable({ card, caption, firstTag, className = '' }: { card: FitCard; caption: string; firstTag?: string; className?: string }) {
   if (card.rows.length === 0) return null;
   return (

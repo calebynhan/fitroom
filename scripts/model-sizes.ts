@@ -1,10 +1,3 @@
-// Collects what UNIQLO says about the models in its product photos ("model is 185 cm, wearing M") for every catalog
-// item, for the garment calibration in docs/accuracy-research.md (next step N1): a photo of a person of known height
-// wearing a known size is a free, real example of how that size sits. Run from a home connection (UNIQLO refuses
-// cloud IPs), from the repo root:  npm run model-sizes  [-- --out <file>]
-//
-// The details endpoint's model fields have not been seen from this repo yet, so nothing is parsed: every field whose
-// key mentions "model" is kept with its path, next to the item's image lists, for a later session to read.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -17,7 +10,6 @@ const NET = { timeoutMs: 12_000, retries: 2, retryDelayMs: 800 };
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
-/** Every value under a key that mentions "model", with its path ("images.sub[3].modelInfo"). */
 export function modelFields(node: Json, path = ''): { path: string; value: Json }[] {
   if (node === null || typeof node !== 'object') return [];
   const out: { path: string; value: Json }[] = [];

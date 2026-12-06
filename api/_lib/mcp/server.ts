@@ -1,10 +1,3 @@
-// FitRoom as a ChatGPT plugin: an MCP server (tools + one widget) built per request (stateless, so it runs on Vercel
-// functions). Tools: recommend_size (the size to buy and a fit card, from UNIQLO's chart and the web app's sizing
-// code, plus what earlier buyers reported), size_chart (UNIQLO's chart without the shopper's body), find_clothes (the
-// catalog), try_on (the outfit on the shopper's own photo; FASHN API; free photos capped per ChatGPT user, or the
-// linked FitRoom account's try-ons while paid try-ons are on: accounts.ts), report_fit (how a bought item fits:
-// anonymous tallies). The widget (widget.html) renders them in the FitRoom design system. Every call is counted
-// without personal data (metrics.ts). Contract: CLAUDE.md, ChatGPT plugin.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
@@ -32,12 +25,11 @@ import { defaultDeps, fetchShopperPhoto, tryOnOutfit, tryOnStatus, type Garment,
 
 export const SERVER_NAME = 'fitroom';
 export const SERVER_VERSION = '1.0.0';
-export const WIDGET_URI = 'ui://fitroom/fitting-room-v2.html'; // v2: size-chart view, recommended size as headline
+export const WIDGET_URI = 'ui://fitroom/fitting-room-v2.html';
 export const WIDGET_MIME = 'text/html;profile=mcp-app';
-const TRY_ON_BUDGET_MS = 48_000; // inside vercel.json maxDuration 60 for api/mcp.ts
+const TRY_ON_BUDGET_MS = 48_000;
 const PHOTO_META_KEY = 'fitroom/photo';
 
-/** What the model is told about FitRoom; the try-on and fit-report lines only when those tools are listed. */
 export function instructionsFor(tools: Tool[]): string {
   const has = (name: string) => tools.some((t) => t.name === name);
   return [
@@ -56,7 +48,6 @@ export function instructionsFor(tools: Tool[]): string {
     .join(' ');
 }
 
-/** A hanger, monochrome on a 20x20 viewBox (ChatGPT asks for currentColor icons on entrypoint tools). */
 const ICON =
   'data:image/svg+xml;base64,' +
   Buffer.from(
@@ -74,7 +65,6 @@ export function widgetHtml(): string {
       widgetCache = readFileSync(join(process.cwd(), rel), 'utf8');
       return widgetCache;
     } catch {
-      // next
     }
   }
   throw new Error(`widget.html not found from ${process.cwd()}`);
@@ -265,7 +255,6 @@ export const TOOLS: Tool[] = [
 
 export interface ServerContext {
   ip: string;
-  /** Paid try-ons (billing.ts) and the linked FitRoom account; absent or off = the monthly allowance per ChatGPT user. */
   account?: PluginAccount;
   env?: Record<string, string | undefined>;
   store?: Store;
@@ -286,7 +275,6 @@ function priceText(p: ProductCard): string {
   return p.salePrice != null && p.salePrice < p.price ? `$${p.salePrice.toFixed(2)} (was $${p.price.toFixed(2)})` : `$${p.price.toFixed(2)}`;
 }
 
-/** Tallies for the sizes on the fit card that have enough reports to show; {} when the store can't be read. */
 async function shownReports(store: Store, productId: string, sizes: string[]): Promise<Record<string, SizeReports>> {
   try {
     const all = await readReports(store, productId);
@@ -341,13 +329,11 @@ async function recommendSize(args: Record<string, unknown>, ctx: ServerContext, 
     buyUrl: card.url,
     reports,
     reportText,
-    /** Whether report_fit is offered here, so the card only invites fit reports that will be kept. */
     reportsOn: toolsFor(ctx).some((t) => t.name === 'report_fit'),
     tryOn: status.on ? { available: true } : { available: false, message: status.message },
   });
 }
 
-/** The item's own size name for what the user said ("m", "30", '30"'), from the chart or the size list. */
 function boughtSize(item: Parameters<typeof matchSize>[0], raw: unknown): string | null {
   const fromChart = matchSize(item, raw);
   if (fromChart) return fromChart;
@@ -391,7 +377,6 @@ async function reportFit(args: Record<string, unknown>, store: Store, user: stri
   return result(message, { kind: 'message', status: 'ok', message, productId: item.id });
 }
 
-/** A chest / waist / hips from the shopper's units to cm, when it's a believable body measurement. */
 function measureCm(raw: unknown, key: 'chestCm' | 'waistCm' | 'hipsCm', units: Units): number | undefined {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined;
   const cm = fromDisplay(key, raw, units);
@@ -483,12 +468,9 @@ function findClothes(args: Record<string, unknown>): CallToolResult {
 
 const inFlightTryOns = new Set<string>();
 
-/** One try-on photo's allowance: the month's free photos per ChatGPT user, or the linked account's try-ons. */
 interface Ticket {
-  /** Left after this photo; null = unlimited (accounts that never pay). */
   remaining: number | null;
   resetsAt: string | null;
-  /** How `n` left reads to the shopper (null: say nothing). */
   textFor: (n: number | null) => string | null;
   release: () => Promise<void>;
 }
@@ -522,7 +504,6 @@ async function tryOn(args: Record<string, unknown>, ctx: ServerContext, user: st
     const limits = limitsFromEnv(env);
     let ticket: Ticket;
     if (paid(ctx.account)) {
-      // The person's count is their FitRoom account (ledger); today's shared cap still bounds the spend.
       const day = await reserveDaily(store, limits, deps.now());
       if (!day.ok) {
         const message =
@@ -561,7 +542,6 @@ async function tryOn(args: Record<string, unknown>, ctx: ServerContext, user: st
         release: reservation.release,
       };
     }
-    /** What the shopper has left once a failed photo is given back. */
     const afterRelease = () => {
       const n = ticket.remaining === null ? null : ticket.remaining + 1;
       return { remaining: n, remainingText: ticket.textFor(n), resetsAt: ticket.resetsAt };
@@ -607,10 +587,6 @@ async function tryOn(args: Record<string, unknown>, ctx: ServerContext, user: st
   }
 }
 
-/**
- * CSP for the widget: UNIQLO product photos and the two FitRoom fonts; no network calls (tools go through the host).
- * No `ui.domain`: its format is host-specific and the spec's default sandbox origin is all the widget needs.
- */
 function widgetResourceMeta(): Record<string, unknown> {
   const resourceDomains = ['https://image.uniqlo.com', 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
   return {
@@ -621,7 +597,6 @@ function widgetResourceMeta(): Record<string, unknown> {
   };
 }
 
-/** What a call came to, for the usage counters: ok | borderline | no_chart | empty | duplicate | <try-on status> | error. */
 export function outcomeOf(res: CallToolResult): string {
   const sc = (res.structuredContent ?? {}) as Record<string, unknown>;
   if (typeof sc.status === 'string' && sc.status !== 'error') return sc.status;
@@ -632,17 +607,12 @@ export function outcomeOf(res: CallToolResult): string {
   return 'ok';
 }
 
-/** The catalog ID a call was about (none for a search). */
 function productOf(res: CallToolResult): { product?: string } {
   const sc = (res.structuredContent ?? {}) as { product?: { id?: unknown }; items?: { id?: unknown }[]; productId?: unknown; kind?: unknown };
   const id = sc.product?.id ?? sc.productId ?? (sc.kind === 'tryon' ? sc.items?.[0]?.id : undefined);
   return typeof id === 'string' ? { product: id } : {};
 }
 
-/**
- * The tools this deployment can actually serve: try_on only with a FASHN key (else it could only say "not switched
- * on"), report_fit only with a shared store (in memory a "noted" report would vanish with the instance).
- */
 export function toolsFor(ctx: Pick<ServerContext, 'env' | 'store'>): Tool[] {
   const env = ctx.env ?? process.env;
   const sharedStore = Boolean(ctx.store) || storeFromEnv(env).kind === 'upstash';
@@ -669,7 +639,6 @@ export function createServer(ctx: ServerContext): Server {
   server.setRequestHandler(CallToolRequestSchema, async (request): Promise<CallToolResult> => {
     const args = (request.params.arguments ?? {}) as Record<string, unknown>;
     const linked = paid(ctx.account) ? ctx.account.user : null;
-    // a linked FitRoom account is the person; hashed like ChatGPT's id, so no stored key carries the Google id
     const user = linked
       ? `acct:${createHash('sha256').update(`fitroom-acct:${linked.sub}`).digest('base64url').slice(0, 22)}`
       : userKey(request.params._meta as Record<string, unknown> | undefined, ctx.ip);

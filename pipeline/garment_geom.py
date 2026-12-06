@@ -1,4 +1,3 @@
-"""Pure numpy/scipy triangle-mesh helpers for garment building (no bpy)."""
 from __future__ import annotations
 
 import numpy as np
@@ -7,7 +6,6 @@ from scipy.sparse.csgraph import connected_components
 
 
 def face_normals(v: np.ndarray, f: np.ndarray) -> np.ndarray:
-    """Area-weighted (unnormalised) face normals."""
     return np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
 
 
@@ -30,7 +28,6 @@ def boundary_edges(f: np.ndarray) -> np.ndarray:
 
 
 def submesh(v: np.ndarray, f: np.ndarray, face_keep: np.ndarray):
-    """Keep selected faces; drop unreferenced verts. Returns (v, f, old_index_of_new_vert)."""
     f2 = f[face_keep]
     used = np.unique(f2)
     remap = -np.ones(len(v), dtype=np.int64)
@@ -57,7 +54,6 @@ def _row_normalised(e: np.ndarray, n: int):
 
 def taubin_smooth(v: np.ndarray, f: np.ndarray, iters: int = 10, lam: float = 0.5, mu: float = -0.53,
                   pinned: np.ndarray | None = None) -> np.ndarray:
-    """Volume-preserving-ish smoothing. Boundary verts smooth only along the boundary (clean hems)."""
     n = len(v)
     all_e, _ = edges_with_counts(f)
     b_e = boundary_edges(f)
@@ -75,7 +71,6 @@ def taubin_smooth(v: np.ndarray, f: np.ndarray, iters: int = 10, lam: float = 0.
 
 
 def drop_long_edge_faces(v: np.ndarray, f: np.ndarray, factor: float = 4.0):
-    """Spike cleanup: remove faces with any edge longer than factor x median edge length."""
     e, _ = edges_with_counts(f)
     med = np.median(np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1))
     lens = np.stack([np.linalg.norm(v[f[:, a]] - v[f[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))], 1)
@@ -84,7 +79,6 @@ def drop_long_edge_faces(v: np.ndarray, f: np.ndarray, factor: float = 4.0):
 
 
 def snap_boundary_to_planes(v: np.ndarray, f: np.ndarray, planes, tol: float) -> np.ndarray:
-    """Project each boundary vert onto its nearest cut plane (point, unit normal) if within tol."""
     if not planes:
         return v
     out = v.copy()
@@ -106,10 +100,6 @@ def smoothstep(e0: float, e1: float, x: np.ndarray) -> np.ndarray:
 
 def push_radial(v: np.ndarray, centre: np.ndarray, axis: np.ndarray | None, target_r: np.ndarray,
                 blend: np.ndarray) -> np.ndarray:
-    """Move verts outward (never inward) from an axis line until radius >= target, blended per vert.
-
-    centre: (n,3) point on the axis for each vert. axis: (n,3) unit axis per vert, or None for world Z.
-    """
     d = v - centre
     if axis is None:
         radial = d.copy()
@@ -123,7 +113,6 @@ def push_radial(v: np.ndarray, centre: np.ndarray, axis: np.ndarray | None, targ
 
 
 def polar_profile(points_xy: np.ndarray, centre_xy: np.ndarray, bins: int = 48) -> np.ndarray:
-    """Max radius per angular bin around centre (circular-interpolated over empty bins)."""
     d = points_xy - centre_xy
     ang = np.arctan2(d[:, 1], d[:, 0])
     r = np.linalg.norm(d, axis=1)
@@ -146,7 +135,6 @@ def sample_profile(prof: np.ndarray, d_xy: np.ndarray) -> np.ndarray:
 
 
 def barycentric(p: np.ndarray, a: np.ndarray, b: np.ndarray, c: np.ndarray) -> np.ndarray:
-    """Barycentric coords of p on triangles (a,b,c), clipped to the triangle and renormalised."""
     v0, v1, v2 = b - a, c - a, p - a
     d00 = (v0 * v0).sum(1)
     d01 = (v0 * v1).sum(1)
@@ -161,7 +149,6 @@ def barycentric(p: np.ndarray, a: np.ndarray, b: np.ndarray, c: np.ndarray) -> n
 
 
 def triangulate(polys: list, v: np.ndarray) -> np.ndarray:
-    """Split quads (and fan-split larger polygons) into triangles; quads use their shorter diagonal."""
     tris = []
     for p in polys:
         if len(p) == 3:
@@ -178,7 +165,6 @@ def triangulate(polys: list, v: np.ndarray) -> np.ndarray:
 
 
 def boundary_loops(f: np.ndarray) -> list:
-    """Ordered vertex loops along the open boundary, oriented like the faces (interior on the left)."""
     directed = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
     key = np.sort(directed, axis=1)
     _, inv, counts = np.unique(key, axis=0, return_inverse=True, return_counts=True)
@@ -203,7 +189,6 @@ def edge_lengths(v: np.ndarray, f: np.ndarray) -> np.ndarray:
 
 
 def geodesic_from(v: np.ndarray, f: np.ndarray, seeds: np.ndarray, limit: float = np.inf) -> np.ndarray:
-    """Approximate surface distance (Dijkstra along edges) from the seed verts."""
     from scipy.sparse.csgraph import dijkstra
     e, _ = edges_with_counts(f)
     w = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1)
@@ -213,8 +198,6 @@ def geodesic_from(v: np.ndarray, f: np.ndarray, seeds: np.ndarray, limit: float 
 
 
 def subdivide(v: np.ndarray, f: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Split every triangle into 4 at its edge midpoints. Returns (v, f, parents) where parents is
-    (n_new, 2): the two original vertices each vertex interpolates (an original vertex lists itself twice)."""
     e, _ = edges_with_counts(f)
     n = len(v)
     mid = {(int(a), int(b)): n + i for i, (a, b) in enumerate(e)}
@@ -229,7 +212,6 @@ def subdivide(v: np.ndarray, f: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.
 
 
 def convex_outline(xy: np.ndarray, samples: int) -> np.ndarray:
-    """Convex hull of 2D points, resampled to `samples` points evenly spaced along its perimeter (CCW)."""
     from scipy.spatial import ConvexHull
     hull = xy[ConvexHull(xy).vertices]
     closed = np.vstack([hull, hull[:1]])
@@ -240,7 +222,6 @@ def convex_outline(xy: np.ndarray, samples: int) -> np.ndarray:
 
 
 def diffuse(field: np.ndarray, f: np.ndarray, iters: int) -> np.ndarray:
-    """Spread a per-vertex field over the mesh by repeated neighbour averaging (keeps each vertex's share)."""
     e, _ = edges_with_counts(f)
     w, _ = _row_normalised(e, len(field))
     out = field.copy()
@@ -250,15 +231,12 @@ def diffuse(field: np.ndarray, f: np.ndarray, iters: int) -> np.ndarray:
 
 
 def flipped_faces(v: np.ndarray, f: np.ndarray) -> np.ndarray:
-    """Faces folded over against their neighbours: face normal opposes the mean normal of its corners."""
     fn = face_normals(v, f)
     corner = vertex_normals(v, f)[f].sum(axis=1)
     return (fn * corner).sum(axis=1) < 0
 
 
 def unfold(v: np.ndarray, f: np.ndarray, iters: int = 8) -> tuple[np.ndarray, int, int]:
-    """Relax the corners of folded-over faces toward their neighbours until none are left (or iters run out).
-    Returns (positions, flipped before, flipped after)."""
     e, _ = edges_with_counts(f)
     avg_op, _ = _row_normalised(e, len(v))
     out = v.copy()

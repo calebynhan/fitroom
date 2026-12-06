@@ -1,10 +1,3 @@
-"""Bake a person-like base-colour texture for the body (pure numpy, no new geometry).
-
-Every texel is mapped back to its 3D point on the body (UV-space rasterisation), then coloured by
-landmark-anchored rules: natural skin with soft tonal variation, short hair on the scalp, eyebrows,
-painted eyes (sclera, iris, pupil, lash line) and lips. Rules use |x| so mirrored UVs stay correct.
-Blender world: Z up, front = -Y.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -20,18 +13,16 @@ class Look:
     iris: tuple
     lips: tuple
     lip_strength: float
-    hair_front: float       # hairline height above the eyes at the forehead (m)
-    hair_side: float        # at the temples
-    hair_back: float        # at the nape (negative = below the eyes)
+    hair_front: float
+    hair_side: float
+    hair_back: float
     blush: float
-    brow_thick: float = 0.006   # m
-    brow_arch: float = 0.004    # m
-    hair_volume: float = 0.0    # m of scalp displacement on top of the head (0 = painted only)
+    brow_thick: float = 0.006
+    brow_arch: float = 0.004
+    hair_volume: float = 0.0
 
 
 LOOKS = {
-    # Male = Caleb (from his photo): near-black mop cut, bangs to the brows, sides over the ear tops,
-    # light-medium warm skin, dark brown eyes, straight dark brows.
     "male": Look(skin=(0.851, 0.635, 0.518), hair=(0.114, 0.122, 0.141), iris=(0.18, 0.12, 0.08),
                  lips=(0.70, 0.45, 0.42), lip_strength=0.5, hair_front=0.021, hair_side=-0.010,
                  hair_back=-0.060, blush=0.05, brow_thick=0.0055, brow_arch=0.0015, hair_volume=0.018),
@@ -47,14 +38,12 @@ def _smooth(e0, e1, x):
 
 
 def _noise(p: np.ndarray, freq: float) -> np.ndarray:
-    """Cheap deterministic 3D value-ish noise in [0, 1]."""
     s = np.sin(p[:, 0] * freq * 1.7 + 1.3) * np.sin(p[:, 1] * freq * 2.3 + 0.7) * np.sin(p[:, 2] * freq * 1.1 + 2.1)
     s += 0.5 * np.sin(p[:, 0] * freq * 3.9 + p[:, 2] * freq * 2.7)
     return 0.5 + 0.35 * s
 
 
 def rasterise(uv_tri: np.ndarray, pos_tri: np.ndarray, res: int):
-    """UV triangles (F,3,2) -> per-texel 3D position (res,res,3) and filled mask."""
     pos = np.zeros((res, res, 3))
     filled = np.zeros((res, res), dtype=bool)
     px = uv_tri * res - 0.5
@@ -85,44 +74,41 @@ def rasterise(uv_tri: np.ndarray, pos_tri: np.ndarray, res: int):
 
 
 def hair_weight(p: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
-    """0..1 hair coverage. Hairline height varies with the angle around the head (front -> temple -> nape)."""
     x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
     _, ey, ez = eye_l
-    ang = np.arctan2(x, -(y - (ey + 0.085)))                           # 0 front, pi back
+    ang = np.arctan2(x, -(y - (ey + 0.085)))
     t = ang / np.pi
-    front_curve = np.sqrt(np.clip(np.cos(ang), 0, 1))                 # rounded forehead hairline, no peak
+    front_curve = np.sqrt(np.clip(np.cos(ang), 0, 1))
     line = np.where(t < 0.5, look.hair_side + (look.hair_front - look.hair_side) * front_curve,
                     look.hair_side + (look.hair_back - look.hair_side) * _smooth(0.5, 1.0, t))
-    ear_top = min(ez + 0.003, ez + look.hair_side - 0.004)              # hair may cover the ear tops
+    ear_top = min(ez + 0.003, ez + look.hair_side - 0.004)
     ear = (x > 0.055) & ((((y - (ey + 0.10)) / 0.032) ** 2 + ((z - (ear_top - 0.028)) / 0.028) ** 2) < 1.0)
-    fringe = np.clip(1 - t / 0.3, 0, 1)                                 # break the bangs edge into tips
+    fringe = np.clip(1 - t / 0.3, 0, 1)
     tips = 0.0045 * fringe * (np.abs(np.sin(x * 260.0 + 0.6 * np.sin(x * 47.0))) ** 0.6)
     return _smooth(-0.0025, 0.003, z - (ez + line - tips)) * (z < ez + 0.2) * ~ear
 
 
 def hair_displacement(p: np.ndarray, normals: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
-    """Push the scalp out along its normals: full volume on top, thinner bangs/sides, soft at the hairline."""
     if look.hair_volume <= 0:
         return np.zeros_like(p)
     w = hair_weight(p, eye_l, look)
     ez = eye_l[2]
-    top = _smooth(ez + 0.02, ez + 0.09, p[:, 2])                       # crown carries the volume
+    top = _smooth(ez + 0.02, ez + 0.09, p[:, 2])
     thick = look.hair_volume * (0.55 + 0.45 * top) * _smooth(0.0, 0.6, w)
     ey = eye_l[1]
     ear = ((np.abs(p[:, 0]) > 0.058) & ((((p[:, 1] - (ey + 0.10)) / 0.036) ** 2
                                         + ((p[:, 2] - (ez - 0.012)) / 0.042) ** 2) < 1.0))
-    thick *= ~ear                                                     # thin ear shells would spike
+    thick *= ~ear
     return normals * thick[:, None]
 
 
 def hair_colour(p: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
-    """Strands radiating from the crown, a soft overhead sheen band and darker roots near the hairline."""
     _, ey, ez = eye_l
     crown = np.array([0.0, ey + 0.10, ez + 0.11])
     d = p - crown
-    phi = np.arctan2(d[:, 0], -d[:, 1])                                 # azimuth around the crown
+    phi = np.arctan2(d[:, 0], -d[:, 1])
     wobble = 0.8 * np.sin(np.hypot(d[:, 0], d[:, 1]) * 90.0)
-    jitter = 2.5 * _noise(p, 220.0) + 1.5 * _noise(p * 1.7, 520.0)      # irregular, not knit-like
+    jitter = 2.5 * _noise(p, 220.0) + 1.5 * _noise(p * 1.7, 520.0)
     strands = (0.86 + 0.08 * np.sin(phi * 140.0 + wobble + jitter) + 0.06 * np.sin(phi * 61.0 + 2 * jitter)
                + 0.22 * (_noise(p, 1400.0) - 0.5))
     sheen = 0.55 * np.exp(-(((p[:, 2] - (ez + 0.085)) / 0.018) ** 2)) * (p[:, 1] < ey + 0.14)
@@ -131,11 +117,10 @@ def hair_colour(p: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
 
 
 def colour(p: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
-    """RGB in [0,1] (linear-ish) for points p (n,3). eye_l = left eye joint (x>0)."""
     x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
     ex, ey, ez = eye_l
     rgb = np.tile(np.array(look.skin), (len(p), 1))
-    rgb *= (0.95 + 0.1 * _noise(p, 90.0))[:, None]                       # subtle skin variation
+    rgb *= (0.95 + 0.1 * _noise(p, 90.0))[:, None]
     face = (y < ey + 0.03) & (z > ez - 0.12) & (z < ez + 0.06)
     cheek = np.exp(-(((x - 0.045) / 0.02) ** 2 + ((z - (ez - 0.035)) / 0.018) ** 2)) * face
     rgb = rgb * (1 - look.blush * cheek[:, None]) + np.array([0.85, 0.45, 0.42]) * (look.blush * cheek)[:, None]
@@ -143,7 +128,6 @@ def colour(p: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
     hair_w = hair_weight(p, eye_l, look)
     rgb = rgb * (1 - hair_w[:, None]) + hair_colour(p, eye_l, look) * hair_w[:, None]
 
-    # Eyebrows: arched band above each eye, tapering toward the tail.
     dx = x - ex
     arc = look.brow_arch * (1 - np.clip((dx - 0.004) / 0.022, -1, 1) ** 2)
     brow_lo = ez + 0.013 + arc
@@ -152,7 +136,6 @@ def colour(p: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
             * (1 - _smooth(-0.0012, 0.0012, z - brow_hi)) * (y < ey + 0.01))
     rgb = rgb * (1 - 0.85 * brow[:, None]) + np.array(look.hair) * (0.85 * brow)[:, None]
 
-    # Eyes: almond opening with sclera, iris, pupil and a soft lash line.
     front = y < ey - 0.005
     dz = z - ez
     half_h = 0.0058 * np.clip(1 - (dx / 0.0135) ** 2, 0, 1)
@@ -170,7 +153,6 @@ def colour(p: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
             * (dz > -0.002))
     rgb = rgb * (1 - 0.8 * lash[:, None]) + 0.05 * (0.8 * lash)[:, None]
 
-    # Lips: upper and lower lip around the mouth line, centre-weighted.
     mz = ez - 0.072
     lip_half_w = 0.024
     lip_x = np.clip(1 - (x / lip_half_w) ** 2, 0, 1)
@@ -183,10 +165,9 @@ def colour(p: np.ndarray, eye_l: np.ndarray, look: Look) -> np.ndarray:
 
 
 def bake(uv_tri, pos_tri, eye_l, look: Look, res: int = 2048) -> np.ndarray:
-    """Return an (res, res, 4) float RGBA image (row 0 = bottom, Blender convention)."""
     pos, filled = rasterise(uv_tri, pos_tri, res)
     rgb = np.zeros((res, res, 3))
     rgb[filled] = colour(pos[filled], eye_l, look)
     idx = ndimage.distance_transform_edt(~filled, return_distances=False, return_indices=True)
-    rgb = rgb[idx[0], idx[1]]                                           # bleed into UV gutters
+    rgb = rgb[idx[0], idx[1]]
     return np.concatenate([rgb, np.ones((res, res, 1))], axis=2)

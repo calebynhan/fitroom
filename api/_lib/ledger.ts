@@ -1,40 +1,26 @@
-// The looks ledger: per person (Google account id), free looks used, paid looks left, and which looks were charged (so
-// the same look never costs twice: Try On Again, a retry, the side photo). Shared by every server instance through
-// Upstash Redis (Vercel Marketplace "Upstash for Redis": KV_REST_API_URL + KV_REST_API_TOKEN), each change one atomic
-// Lua script. Off Vercel (vite dev, tests) an in-memory ledger stands in. Holds account ids, emails and counts only.
 import type { Balance } from './accountTypes';
 
-/** How a charge was paid: a free look, a paid one, or not at all ('repeat' = this look was already charged). */
 export type ChargeSource = 'free' | 'paid' | 'repeat';
 export type ChargeResult = { ok: true; source: ChargeSource; balance: Balance } | { ok: false; balance: Balance };
-/** 'none': this look was never charged; 'late': charged too long ago to give back. */
 export type RefundResult = { refunded: boolean; reason?: 'none' | 'late'; balance: Balance };
 
 export interface Ledger {
   balance(sub: string): Promise<Balance>;
-  /** Charges one look unless `look` was charged before. Free looks go first, then paid ones. */
   charge(sub: string, email: string, look: string, freeLooks: number, now?: number): Promise<ChargeResult>;
-  /** Gives a look back (it produced no photo), if it was charged within REFUND_WINDOW_MS. */
   refund(sub: string, look: string, now?: number): Promise<RefundResult>;
-  /** Adds `looks` paid looks once per `payment` (a Stripe Checkout session id), however often it is reported. */
   credit(sub: string, email: string, payment: string, looks: number): Promise<{ credited: boolean; balance: Balance }>;
-  /** True the first time `key` is used within `ttlS` seconds, false after (single-use OAuth authorization codes). */
   once(key: string, ttlS: number): Promise<boolean>;
 }
 
-/** A look can be given back this long after it was charged (a try-on of two photos can take ~23 minutes to fail). */
 export const REFUND_WINDOW_MS = 30 * 60 * 1000;
-/** Charged looks are remembered this long (re-shooting one within it is free). */
 export const LOOK_MEMORY_S = 60 * 60 * 24 * 90;
 const PAYMENT_MEMORY_S = 60 * 60 * 24 * 400;
 const TIMEOUT_MS = 5000;
 
-// One hash tag per person, so every key a script touches lives in the same slot.
 export const userKey = (sub: string) => `fr:{${sub}}:user`;
 export const looksKey = (sub: string) => `fr:{${sub}}:looks`;
 export const paymentKey = (sub: string, payment: string) => `fr:{${sub}}:paid:${payment}`;
 
-// KEYS: user, looks. ARGV: look, freeLooks, now, email, lookMemoryS. Returns { source | 'empty', freeUsed, credits }.
 export const CHARGE_LUA = `
 local free = tonumber(redis.call('HGET', KEYS[1], 'free') or '0')
 local credits = tonumber(redis.call('HGET', KEYS[1], 'credits') or '0')
@@ -55,7 +41,6 @@ redis.call('HSET', KEYS[1], 'email', ARGV[4])
 return {source, free, credits}
 `;
 
-// KEYS: user, looks. ARGV: look, now, windowMs. Returns { 'free' | 'paid' | 'none' | 'late', freeUsed, credits }.
 export const REFUND_LUA = `
 local free = tonumber(redis.call('HGET', KEYS[1], 'free') or '0')
 local credits = tonumber(redis.call('HGET', KEYS[1], 'credits') or '0')
@@ -72,7 +57,6 @@ end
 return {source, free, credits}
 `;
 
-// KEYS: user, payment. ARGV: looks, email, paymentMemoryS. Returns { 1 | 0, freeUsed, credits }.
 export const CREDIT_LUA = `
 local credited = 0
 if redis.call('SET', KEYS[2], '1', 'NX', 'EX', tonumber(ARGV[3])) then
@@ -92,7 +76,6 @@ const toBalance = (free: unknown, credits: unknown): Balance => ({ freeUsed: num
 
 export class LedgerError extends Error {}
 
-/** Runs Redis commands over Upstash's REST API (one command per request; scripts keep each change atomic). */
 export function upstashLedger(url: string, token: string): Ledger {
   const base = url.replace(/\/+$/, '');
   async function command(args: (string | number)[]): Promise<unknown> {
@@ -139,7 +122,6 @@ export function upstashLedger(url: string, token: string): Ledger {
   };
 }
 
-/** The same rules in memory: one process only (vite dev, tests). */
 export function memoryLedger(): Ledger {
   const users = new Map<string, { free: number; credits: number; email?: string }>();
   const looks = new Map<string, { source: 'free' | 'paid'; at: number }>();
@@ -208,7 +190,6 @@ function upstashEnv(env: NodeJS.ProcessEnv): { url: string; token: string } | nu
   return url && token ? { url, token } : null;
 }
 
-/** Upstash when configured; in memory only off Vercel (vite dev, tests), never in a deployment. */
 export function ledgerConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
   return upstashEnv(env) !== null || !env.VERCEL;
 }
@@ -222,7 +203,6 @@ export function ledger(env: NodeJS.ProcessEnv = process.env): Ledger {
   return shared.ledger;
 }
 
-/** A fresh in-memory ledger (tests). */
 export function resetLedger(): void {
   shared = null;
 }

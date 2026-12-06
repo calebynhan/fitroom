@@ -26,7 +26,6 @@ function image(w: number, h: number, paint?: (x: number, y: number) => [number, 
 const w = 100;
 const h = 200;
 const before = image(w, h);
-// a new top: rows 70-149, columns 31-69
 const top = image(w, h, (x, y) => (y >= 70 && y < 150 && x > 30 && x < 70 ? [20, 60, 90] : [120, 120, 120]));
 
 describe('finding what the try-on changed', () => {
@@ -66,7 +65,6 @@ describe('the region taken from the model', () => {
   });
 
   it('fills rows inside the garment where little changed, so the old garment never shows through', () => {
-    // a band across the middle of the new top barely differs from what was there (dark over dark)
     const patchy = image(w, h, (x, y) => (y >= 70 && y < 150 && x > 30 && x < 70 && (y < 100 || y >= 104) ? [20, 60, 90] : [120, 120, 120]));
     const region = garmentRegion(changedMask(before, patchy, w, h), w, h)!;
     for (let y = 100; y < 104; y += 1) expect(region.spans[y]![1] - region.spans[y]![0]).toBeGreaterThan(38);
@@ -82,7 +80,7 @@ describe('the region taken from the model', () => {
 
   it('keeps the sharpening box inside the photo whatever the scale', () => {
     const alpha = new Float32Array(480 * 864);
-    alpha[863 * 480 + 479] = 1; // bottom-right corner
+    alpha[863 * 480 + 479] = 1;
     const box = alphaBox(alpha, 480, 864, 864, 1536)!;
     expect(box.x + box.w).toBeLessThanOrEqual(864);
     expect(box.y + box.h).toBeLessThanOrEqual(1536);
@@ -114,9 +112,9 @@ describe('sharpening the enlarged model output', () => {
     expect(flat[(10 * 20 + 10) * 4]).toBe(120);
     const edge = image(20, 20, (x) => (x < 10 ? [100, 100, 100] : [160, 160, 160]));
     unsharp(edge, 20, 20, 2, 0.5);
-    expect(edge[(10 * 20 + 9) * 4]).toBeLessThan(100); // dark side of the edge darker
-    expect(edge[(10 * 20 + 10) * 4]).toBeGreaterThan(160); // light side lighter
-    expect(edge[(10 * 20 + 2) * 4]).toBe(100); // far from the edge: unchanged
+    expect(edge[(10 * 20 + 9) * 4]).toBeLessThan(100);
+    expect(edge[(10 * 20 + 10) * 4]).toBeGreaterThan(160);
+    expect(edge[(10 * 20 + 2) * 4]).toBe(100);
   });
 });
 
@@ -137,7 +135,6 @@ describe("keeping the shopper's own skin", () => {
 
   it('keeps skin that is in the same place in both, not skin the new garment now covers', () => {
     const tone: [number, number, number] = [198, 134, 66];
-    // an arm: columns 10-29 skin in both; columns 40-59 skin before, sleeve after
     const before = image(w, h, (x) => ((x >= 10 && x < 30) || (x >= 40 && x < 60) ? tone : [120, 120, 120]));
     const after = image(w, h, (x) => (x >= 10 && x < 30 ? [tone[0] + 6, tone[1] + 4, tone[2]] : x >= 40 && x < 60 ? [20, 60, 90] : [120, 120, 120]));
     const skin = sameSkin(before, after, w, h);
@@ -150,7 +147,6 @@ describe("keeping the shopper's own skin", () => {
 describe('putting a cropped result back into the photo', () => {
   it('knows which sides of a crop lie inside the photo', () => {
     expect(placement(null, 864, 1536)).toEqual({ box: { x: 0, y: 0, w: 864, h: 1536 }, inner: { left: false, top: false, right: false, bottom: false } });
-    // a bottoms crop: from the chest down to the photo's own bottom edge
     expect(placement({ x: 120, y: 700, w: 560, h: 836 }, 864, 1536).inner).toEqual({ left: true, top: true, right: true, bottom: false });
   });
 
@@ -158,11 +154,11 @@ describe('putting a cropped result back into the photo', () => {
     const [w, h] = [60, 90];
     const alpha = new Float32Array(w * h).fill(1);
     edgeFade(alpha, w, h, { left: true, top: true, right: true, bottom: false }, 10);
-    expect(alpha[45 * w + 0]).toBe(0); // left edge
-    expect(alpha[0 * w + 30]).toBe(0); // top edge
-    expect(alpha[45 * w + (w - 1)]).toBe(0); // right edge
-    expect(alpha[(h - 1) * w + 30]).toBe(1); // the photo's own bottom edge: no fade
-    expect(alpha[45 * w + 30]).toBe(1); // the middle is the model's
+    expect(alpha[45 * w + 0]).toBe(0);
+    expect(alpha[0 * w + 30]).toBe(0);
+    expect(alpha[45 * w + (w - 1)]).toBe(0);
+    expect(alpha[(h - 1) * w + 30]).toBe(1);
+    expect(alpha[45 * w + 30]).toBe(1);
     expect(alpha[45 * w + 5]).toBeGreaterThan(0);
     expect(alpha[45 * w + 5]).toBeLessThan(1);
     const untouched = new Float32Array(w * h).fill(1);

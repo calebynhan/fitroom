@@ -1,5 +1,3 @@
-// Image work for the verifier, done by a browser (Node has no image decoder): a helper page in its own headless Chromium,
-// apart from the page under test, so its work never shows up in that page's console, network or axe results.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -7,7 +5,6 @@ import { STAND_IN_BACKDROP } from './stand-ins.mjs';
 
 const TOOLS = fileURLToPath(new URL('./image-tools.browser.js', import.meta.url));
 
-/** MIME type from an image's first bytes (what a browser would sniff), or null when it isn't JPEG, PNG or WebP. */
 export function sniffImage(bytes) {
   if (bytes.length < 12) return null;
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg';
@@ -16,10 +13,6 @@ export function sniffImage(bytes) {
   return null;
 }
 
-/**
- * Starts the helper with the shopper's photo and the finished try-on. Returns { answer(bytes), inspect(bytes, patch),
- * drawStandIn(spec), close() }; `answer` is what the mocked Space sends back for a person image.
- */
 export async function startImaging({ personPath, resultPath }) {
   const [person, result] = await Promise.all([readFile(personPath), readFile(resultPath)]);
   const personType = sniffImage(person);
@@ -38,7 +31,6 @@ export async function startImaging({ personPath, resultPath }) {
       resultType,
     });
     return {
-      /** The fixtures' size (both the same). */
       size,
       async answer(bytes) {
         const type = sniffImage(bytes);
@@ -52,7 +44,6 @@ export async function startImaging({ personPath, resultPath }) {
         const out = await page.evaluate((args) => window.fitroomImageTools.inspect(args), { b64: bytes.toString('base64'), type, patch });
         return { type, ...out };
       },
-      /** A drawn stand-in for a product photo (stand-ins.mjs standInSpec) as JPEG bytes. */
       async drawStandIn(spec) {
         const { b64 } = await page.evaluate((args) => window.fitroomImageTools.drawStandIn(args), { ...spec, backdrop: STAND_IN_BACKDROP });
         return Buffer.from(b64, 'base64');

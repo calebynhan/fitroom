@@ -1,4 +1,3 @@
-"""Minimal GLB reader for post-export verification (no bpy)."""
 from __future__ import annotations
 
 import json
@@ -71,8 +70,6 @@ def _view(doc: dict, binary: bytes, view_index: int, offset: int, count: int, dt
 
 
 def accessor(doc: dict, binary: bytes, index: int) -> np.ndarray:
-    """Decode one accessor into an (count, width) float array: normalized ints scaled to 0..1, a missing
-    bufferView read as zeros, and sparse substitutions applied (Blender writes sparse morph targets)."""
     acc = doc["accessors"][index]
     dtype = np.dtype(_DTYPES[acc["componentType"]])
     width = _WIDTH[acc["type"]]
@@ -93,14 +90,12 @@ def accessor(doc: dict, binary: bytes, index: int) -> np.ndarray:
 
 
 def read_skinned_mesh(path: str) -> dict:
-    """First mesh primitive of a GLB in Blender axes (Z up, front -Y): positions, triangles, morph deltas
-    by name, default morph weights, skin joints/weights and joint names. No bpy needed."""
     doc, binary = read_glb(path)
     if "EXT_meshopt_compression" in doc.get("extensionsUsed", []):
         raise RuntimeError(f"{path} is meshopt-compressed; pass the uncompressed build copy (assets/build/)")
     mesh = doc["meshes"][0]
     prim = mesh["primitives"][0]
-    to_z_up = lambda a: np.column_stack([a[:, 0], -a[:, 2], a[:, 1]])  # noqa: E731  glTF Y-up -> Blender
+    to_z_up = lambda a: np.column_stack([a[:, 0], -a[:, 2], a[:, 1]])  # noqa: E731
     pos = to_z_up(accessor(doc, binary, prim["attributes"]["POSITION"]))
     tris = accessor(doc, binary, prim["indices"]).astype(np.int64).reshape(-1, 3)
     names = mesh.get("extras", {}).get("targetNames", [])
@@ -117,8 +112,6 @@ def read_skinned_mesh(path: str) -> dict:
 
 
 def mesh_report(path: str, weld: float = 1e-5) -> dict:
-    """Topology check on an (uncompressed) GLB after welding positions at `weld` metres, the way the viewer team
-    measures: small holes (boundary loops of < 20 edges), non-manifold edges, zero-area faces, folded faces."""
     import garment_geom as gg
     m = read_skinned_mesh(path)
     v = m["positions"]
@@ -141,7 +134,6 @@ def mesh_report(path: str, weld: float = 1e-5) -> dict:
 
 
 def _against_normals(m: dict) -> int:
-    """Faces wound against their own exported vertex normals (what a DoubleSide viewer lights from behind)."""
     v, f, n = m["positions"], m["triangles"], m["normals"]
     if n is None:
         return -1

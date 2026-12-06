@@ -1,4 +1,3 @@
-"""Unit tests for the bpy-free GLB accessor decoding."""
 from __future__ import annotations
 
 import os

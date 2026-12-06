@@ -16,7 +16,6 @@ const CUT_LABEL: Record<CatalogItem['fit'], string> = { slim: 'Slim cut', regula
 function Thumb({ item, code, slot }: { item: CatalogItem; code: string; slot: Slot }) {
   const [failures, setFailures] = useState<{ code: string; count: number }>({ code, count: 0 });
   const count = failures.code === code ? failures.count : 0;
-  // This colour's shot, then the default shot, then a plain tile.
   const sources = [findColor(item, code).image ?? colorImage(item.image, code), item.image].filter(Boolean);
   const src = sources[count];
   return (

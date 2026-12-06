@@ -1,5 +1,3 @@
-// Which passes are told to leave the top alone (pass.ts keepTop): only the trousers pass of a front photo that
-// already wears the top. The pass itself is stubbed here; what it does with the flag is keepTop.test.ts and the browser.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import catalog from '../../public/catalog.json';
 import type { AccountView } from '@api/accountTypes';
@@ -66,7 +64,6 @@ describe('which pass keeps the top', () => {
       ['tops', false],
       ['bottoms', true],
     ]);
-    // and it starts from the photo wearing the top
     expect(passes[1].base).toBe(`${PHOTO.dataUrl}+tops`);
   });
 

@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
 import { garmentBounds, garmentFrame, grow23, MIN_GAIN, personBox } from './frame';
 
-// MediaPipe's landmarks (x, y, visibility) on a real full-length front photo, 720x1280 (9:16, like the app's front
-// photo): a man standing, arms at his sides (FASHN's example person, 2026-11-14).
 const STANDING: Body = [
   [0.484, 0.175, 1], [0.504, 0.158, 1], [0.516, 0.158, 1], [0.527, 0.159, 1], [0.463, 0.157, 1], [0.449, 0.157, 1],
   [0.437, 0.157, 1], [0.54, 0.168, 1], [0.426, 0.163, 1], [0.508, 0.196, 1], [0.459, 0.194, 1], [0.635, 0.284, 1],
@@ -26,12 +24,9 @@ describe('the part of the photo the model is shown', () => {
     expect(inside(box)).toBe(true);
     expect(box.w / box.h).toBeCloseTo(2 / 3, 2);
     const px = (i: number) => ({ x: STANDING[i].x * W, y: STANDING[i].y * H });
-    // above the hair (the nose sits well below the head's top)
     expect(box.y).toBeLessThan(px(0).y - 1.2 * (px(11).y - px(0).y));
-    // below the hips and the fingertips, above the knees
     expect(box.y + box.h).toBeGreaterThan(Math.max(px(23).y, px(18).y) + 50);
     expect(box.y + box.h).toBeLessThan(px(25).y);
-    // both hands inside, with room to spare
     expect(box.x).toBeLessThan(px(18).x - 40);
     expect(box.x + box.w).toBeGreaterThan(px(17).x + 40);
     expect(gain(box)).toBeGreaterThan(1.45);
@@ -43,9 +38,9 @@ describe('the part of the photo the model is shown', () => {
     expect(inside(box)).toBe(true);
     expect(box.w / box.h).toBeCloseTo(2 / 3, 2);
     const y = (i: number) => STANDING[i].y * H;
-    expect(box.y).toBeLessThan(y(23) - 150); // well above the hips
-    expect(box.y).toBeGreaterThan(y(11)); // below the shoulders
-    expect(box.y + box.h).toBeGreaterThanOrEqual(Math.min(H, y(31) + 20)); // the shoes
+    expect(box.y).toBeLessThan(y(23) - 150);
+    expect(box.y).toBeGreaterThan(y(11));
+    expect(box.y + box.h).toBeGreaterThanOrEqual(Math.min(H, y(31) + 20));
     expect(gain(box)).toBeGreaterThan(1.55);
   });
 
@@ -63,7 +58,6 @@ describe('the part of the photo the model is shown', () => {
     expect(personBox(noShoulders, 'tops', W, H)).toBeNull();
     const upsideDown = STANDING.map((p) => ({ ...p, y: 1 - p.y }));
     expect(personBox(upsideDown, 'bottoms', W, H)).toBeNull();
-    // a photo already framed head to mid-thigh: cropping the top gains nothing
     const framed = STANDING.map((p) => ({ ...p, y: (p.y - 0.12) / 0.62 }));
     expect(personBox(framed, 'tops', 576, 864)).toBeNull();
     expect(MIN_GAIN).toBeGreaterThan(1);
@@ -93,7 +87,6 @@ function photo(w: number, h: number, paint: (x: number, y: number) => [number, n
 }
 
 describe('the garment photo the model is shown', () => {
-  // a 3:4 garment-only shot: a grey sweater on an off-white backdrop with a wide margin, a few JPEG specks
   const [w, h] = [150, 200];
   const flat = photo(w, h, (x, y) => {
     if ((x === 5 && y === 190) || (x === 140 && y === 8)) return [200, 200, 200];

@@ -1,8 +1,3 @@
-"""W1 data: every catalogue photo of a top whose model's height and size UNIQLO records (npm run model-sizes).
-
-Writes research/accuracy/data/width/photos.json and downloads the photos next to it (UNIQLO's image CDN; research
-only, never committed). Usage, from the repo root:  python3 research/accuracy/width/collect.py
-"""
 from __future__ import annotations
 
 import collections
@@ -18,17 +13,12 @@ SIZES = {'SMA001': 'XXS', 'SMA002': 'XS', 'SMA003': 'S', 'SMA004': 'M', 'SMA005'
 
 
 def own_item_id(entries: list[dict]) -> str | None:
-    """The item's own id among the products its models wear: on its colourway photos, the letter-sized product in the
-    photo's own colour, most often. (The most frequent id overall was once the shoes every photo shares.)"""
     count = collections.Counter(p['itemId'] for e in entries if e['colour'] for m in e['model'] for p in m['products']
                                 if p['colorCode'] == e['colour'] and p['sizeCode'].startswith('SMA'))
     return count.most_common(1)[0][0] if count else None
 
 
 def us_size(item_id: str, code: str, charts: dict) -> str | None:
-    """The US size of the garment UNIQLO's model data calls `code`. That data uses the global (Japan) codes, one step
-    off the US ones for the same garment (US SMA001 "XXS" = JP SMA002 "XS": same length, chest, shoulders), so the
-    garment is found by its measurements in Japan's chart and named from the US one."""
     jp, us = charts.get(f'jp:{item_id}', {}), charts.get(f'us:{item_id}', {})
     g = jp.get(code)
     if not g or not us:

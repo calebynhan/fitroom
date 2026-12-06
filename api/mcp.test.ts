@@ -1,12 +1,10 @@
-// The ChatGPT plugin endpoint, end to end through the MCP protocol: an SDK client talks to POST /api/mcp exactly as
-// ChatGPT would (initialize, tools/list, tools/call, resources/read), and try-on runs against a fake FASHN API.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { afterEach, describe, expect, it } from 'vitest';
 
-process.env.MCP_EVENT_LOGS = '0'; // keep the per-call log lines out of the test output
+process.env.MCP_EVENT_LOGS = '0';
 import { completeBody, EMPTY_PROFILE, sizingBody, type Profile } from './_lib/fit/profile';
 import { sizeAdvice } from './_lib/fit/sizing';
 import { DELETE, GET, OPTIONS, POST } from './mcp';
@@ -38,12 +36,11 @@ async function call(client: Client, name: string, args: Record<string, unknown>,
 const text = (r: CallToolResult) => (r.content[0] as { text: string }).text;
 const sc = (r: CallToolResult) => r.structuredContent as Record<string, any>;
 
-// Caleb's measurements (CLAUDE.md, Default body) in inches and pounds
 const CALEB = { height: 70, weight: 143, chest: 36.2, waist: 29.5, hips: 35.4, inseam: 33.1 };
 
 describe('/api/mcp over HTTP', () => {
   it('lists only the tools this deployment can serve: no FASHN key = no try_on, no shared store = no report_fit', async () => {
-    const client = await httpClient(); // no FASHN_API_KEY, no Upstash in the test environment
+    const client = await httpClient();
     expect(client.getServerVersion()?.name).toBe('fitroom');
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(['recommend_size', 'size_chart', 'find_clothes']);
@@ -63,7 +60,7 @@ describe('/api/mcp over HTTP', () => {
     expect(client.getInstructions()).toMatch(/photo of the shopper.*report_fit/);
     expect(tools[3]._meta?.['openai/fileParams']).toEqual(['photo']);
     expect(tools[3].annotations?.readOnlyHint).toBe(false);
-    expect(tools[4]._meta?.ui).toBeUndefined(); // a thank-you needs no card
+    expect(tools[4]._meta?.ui).toBeUndefined();
     expect(tools[4].annotations?.readOnlyHint).toBe(false);
   });
 
@@ -84,15 +81,15 @@ describe('/api/mcp over HTTP', () => {
   it("gives the documented sizes for the default body, the same as the web app's sizing", async () => {
     const client = await httpClient();
     const expected: [string, string][] = [
-      ['E453754-000', 'S'], // Washable Milano Ribbed Sweater
-      ['E422992-000', 'S'], // Crew Neck T-Shirt
-      ['E475598-000', 'S'], // Ultra Stretch Pants
-      ['E450251-000', '30inch'], // Slim Chino
+      ['E453754-000', 'S'],
+      ['E422992-000', 'S'],
+      ['E475598-000', 'S'],
+      ['E450251-000', '30inch'],
     ];
     for (const [id, size] of expected) {
       const r = await call(client, 'recommend_size', { product: id, ...CALEB });
       expect(r.isError).toBeFalsy();
-      expect(sc(r).reportsOn).toBe(false); // no shared store here: the card mustn't invite fit reports
+      expect(sc(r).reportsOn).toBe(false);
       expect(sc(r).size).toBe(size);
       expect(sc(r).card.rows.length).toBeGreaterThan(1);
       expect(text(r)).toContain(`colorDisplayCode=`);
@@ -117,7 +114,6 @@ describe('/api/mcp over HTTP', () => {
     const byName = await call(client, 'recommend_size', { product: 'milano ribbed sweater', color: 'black', ...CALEB, size: 'm' });
     expect(sc(byName).product.id).toBe('E453754-000');
     expect(sc(byName).product.color.name.toLowerCase()).toContain('black');
-    // the size to buy leads (the ChatGPT test showed "YOUR SIZE: M" over "You're an S"); the asked size is labelled
     expect(sc(byName).size).toBe('S');
     expect(sc(byName).asked).toBe('M');
     expect(sc(byName).askedSummary).toMatch(/fit/);
@@ -126,7 +122,7 @@ describe('/api/mcp over HTTP', () => {
     expect(text(byName)).toContain('In the M they asked about:');
 
     const link = await call(client, 'recommend_size', { product: 'https://www.uniqlo.com/us/en/products/E453754-000/00?colorDisplayCode=09', ...CALEB });
-    expect(sc(link).product.color.code).toBe('09'); // the colour the shopper was looking at
+    expect(sc(link).product.color.code).toBe('09');
     expect(sc(link).buyUrl).toContain('colorDisplayCode=09');
 
     const relaxed = await call(client, 'recommend_size', { product: 'E453754-000', ...CALEB, fit: 'relaxed' });
@@ -205,8 +201,6 @@ describe('/api/mcp HTTP surface', () => {
   });
 });
 
-// ---- try-on, end to end, against a fake FASHN API ----
-
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const RESULT = 'data:image/jpeg;base64,/9j/RESULT';
 
@@ -261,9 +255,9 @@ describe('try_on', () => {
     const r = await call(client, 'try_on', { photo: PHOTO, bottom: { product: 'E475598-000' }, top: { product: 'E453754-000', color: 'black' } }, { 'openai/subject': 'v1/user-a' });
     expect(r.isError).toBeFalsy();
     expect(runs.map((x) => x.category)).toEqual(['tops', 'bottoms']);
-    expect(runs[1].model).toBe(`${RESULT}-tops`.slice(0, 30)); // pants go on the photo already wearing the top
+    expect(runs[1].model).toBe(`${RESULT}-tops`.slice(0, 30));
     expect(r._meta?.['fitroom/photo']).toBe(`${RESULT}-bottoms`);
-    expect(JSON.stringify(r.structuredContent)).not.toContain('base64'); // the model never gets the image
+    expect(JSON.stringify(r.structuredContent)).not.toContain('base64');
     expect(sc(r)).toMatchObject({ kind: 'tryon', status: 'ok', remaining: 4 });
     expect(text(r)).toContain('not in your size');
   });
@@ -286,7 +280,7 @@ describe('try_on', () => {
     const sixth = await call(client, 'try_on', args, { 'openai/subject': 'v1/user-c' });
     expect(sc(sixth)).toMatchObject({ status: 'limit', remaining: 0 });
     expect(text(sixth)).toContain('free try-on photos this month');
-    expect(text(sixth)).not.toMatch(/upgrade|subscribe|buy more|\$/i); // no upsell inside ChatGPT (plugin guidelines)
+    expect(text(sixth)).not.toMatch(/upgrade|subscribe|buy more|\$/i);
     expect(sc(await call(client, 'try_on', args, { 'openai/subject': 'v1/user-d' })).status).toBe('ok');
 
     const failing = fakeFashn({ failBottoms: 'PoseError' });
@@ -372,7 +366,7 @@ describe('usage counters', () => {
     expect(today.products).toMatchObject({ 'recommend_size:E453754-000': 1, 'recommend_size:E475598-000': 1, 'try_on:E453754-000': 1 });
     expect(Object.keys(today.meanMs).sort()).toEqual(['find_clothes', 'recommend_size', 'try_on']);
     expect(stats.week).toEqual({ users: 3, activeDaysPerUser: 1 });
-    expect(JSON.stringify(stats)).not.toMatch(/v1\/|70|143|36\.2/); // no ids, no measurements
+    expect(JSON.stringify(stats)).not.toMatch(/v1\/|70|143|36\.2/);
   });
 
   it('shows the counts only with the owner token', async () => {
@@ -441,9 +435,7 @@ describe('items FitRoom does not cover', () => {
     expect(text(womens)).toContain("women's and kids' sizing isn't covered yet");
     const browse = await call(client, 'find_clothes', { query: 'puffer jacket' });
     expect(sc(browse)).toMatchObject({ status: 'not_covered', items: [] });
-    // a bare "shirts" means T-shirts to most people: browse, don't refuse
     expect(sc(await call(client, 'find_clothes', { query: 'black shirts' })).status).not.toBe('not_covered');
-    // T-shirts and sweatshirts are not "shirts"
     expect((await call(client, 'find_clothes', { query: 'crew neck t-shirt' })).isError).toBeFalsy();
     expect(sc(await call(client, 'find_clothes', { query: 'crew neck t-shirt' })).items.length).toBeGreaterThan(0);
   });

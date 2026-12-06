@@ -1,12 +1,6 @@
-"""Per-vertex ambient occlusion, baked offline (the viewer's screen-space AO is too slow on phones).
-
-For each vertex, cosine-weighted rays leave the surface along its normal; a hit within `radius` occludes by
-(1 - distance / radius), so nearby contact (armpits, folds, inside collars) darkens and distant geometry fades
-out instead of leaving a dirty gradient. Result: 1 = fully open, 0 = fully occluded (stored raw in COLOR_0.g).
-"""
 from __future__ import annotations
 
-import bpy  # noqa: F401  (bpy-as-module provides mathutils)
+import bpy  # noqa: F401
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -14,13 +8,12 @@ from mathutils.bvhtree import BVHTree
 import garment_geom as gg
 
 RAYS = 48
-RADIUS = 0.12           # m: contact shading, not a global gradient
-OFFSET = 0.0015         # m: start rays just off the surface (no self hits)
-SMOOTH_ITERS = 2        # denoise over the mesh
+RADIUS = 0.12
+OFFSET = 0.0015
+SMOOTH_ITERS = 2
 
 
 def hemisphere(count: int) -> np.ndarray:
-    """(count, 3) cosine-weighted directions around +Z (Fibonacci spiral: even, deterministic)."""
     i = np.arange(count) + 0.5
     r = np.sqrt(i / count)
     phi = np.pi * (3.0 - np.sqrt(5.0)) * i
@@ -28,7 +21,6 @@ def hemisphere(count: int) -> np.ndarray:
 
 
 def _frames(normals: np.ndarray):
-    """Orthonormal tangent frames (t, b, n) per normal."""
     n = normals / np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
     helper = np.where(np.abs(n[:, 2:3]) < 0.9, np.array([[0.0, 0.0, 1.0]]), np.array([[1.0, 0.0, 0.0]]))
     t = np.cross(helper, n)
@@ -38,8 +30,6 @@ def _frames(normals: np.ndarray):
 
 def vertex_ao(points: np.ndarray, normals: np.ndarray, occluders: list, faces: np.ndarray | None = None,
               rays: int = RAYS, radius: float = RADIUS) -> np.ndarray:
-    """AO per point. occluders: list of (verts, faces) meshes (posed body, the garment itself, ...).
-    faces: the points' own triangles, used to smooth the result (optional)."""
     verts, polys, offset = [], [], 0
     for v, f in occluders:
         verts.append(np.asarray(v))

@@ -1,7 +1,3 @@
-"""W1: jobs for demo.mjs: the e2e fixture try-on, and the catalogue photos with the most visible sides, each with a
-synthetic "before" (the garment repainted grey, so the width lock's changed-pixel garment test works as on a try-on).
-Usage, from the repo root:  python research/accuracy/width/demo_jobs.py > research/accuracy/data/width/jobs.json
-"""
 from __future__ import annotations
 
 import json
@@ -41,7 +37,7 @@ def main() -> None:
     jobs.append(dict(name='fixture', before=os.path.join(ROOT, 'web/e2e/fixtures/person.png'),
                      after=os.path.join(ROOT, 'web/e2e/fixtures/space-result.jpg'), body=shares(fx['pts'], fx['w'], fx['h']),
                      heightCm=178, weightKg=72, sizes=sizes_of(tee, ['XS', 'S', 'M', 'L', 'XL']),
-                     anchorChestCm=tee['sizeChart']['M']['garment']['chestCm']))  # M = the chart size for 178 cm / 72 kg
+                     anchorChestCm=tee['sizeChart']['M']['garment']['chestCm']))
     rows = json.load(open(os.path.join(D, 'widths.json')))
     poses = json.load(open(os.path.join(D, 'pose.json')))
     vis = lambda r: sum(v is not None for s in r['half'].values() for v in s)

@@ -75,8 +75,6 @@
 <script>
 (function () {
   'use strict';
-  // Fonts load without blocking: a stylesheet still loading holds back every script after it, and a slow font fetch
-  // kept the MCP Apps handshake waiting until ChatGPT gave up ("Find my size timed out", test run 2026-11-11).
   var fonts = document.createElement('link');
   fonts.rel = 'stylesheet';
   fonts.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap';
@@ -84,7 +82,6 @@
   var app = document.getElementById('app');
   var state = { input: null, result: null, meta: null, isError: false, busy: '', cancelled: false };
 
-  // ---- Host bridge: MCP Apps (JSON-RPC over postMessage), with ChatGPT's window.openai as a fallback ----
   var nextId = 1;
   var pending = {};
   var connected = false;
@@ -135,7 +132,7 @@
       applyContext(res && res.hostContext);
       notify('ui/notifications/initialized', {});
       reportSize();
-    }, function () { /* not an MCP Apps host: window.openai (ChatGPT) or nothing */ });
+    }, function () { });
   }
 
   function applyContext(ctx) {
@@ -224,7 +221,6 @@
     observer.observe(document.body);
   }
 
-  // ---- Rendering (textContent only: nothing from a tool result is parsed as HTML) ----
   function h(tag, attrs, children) {
     var el = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
@@ -280,7 +276,7 @@
 
   function tryOnBlock(r) {
     var t = r.tryOn || {};
-    if (!t.available) return null; // try_on isn't offered here: say nothing about it
+    if (!t.available) return null;
     var hint = 'Only photos of yourself, standing, head to toe. FitRoom doesn’t keep your photo.';
     if (!canUpload()) {
       return h('p', { class: 'small muted', style: 'margin-top:16px', text: 'To see it on you, attach a full-body photo of yourself and ask to try it on. ' + hint });
@@ -399,7 +395,6 @@
     } else {
       parts.push(h('p', { class: 'error', text: r.message }));
     }
-    // remainingText: the server's wording (a FitRoom account's try-ons, or the month's free photos); null = say nothing
     var left = r.remainingText !== undefined ? r.remainingText : r.remaining != null ? r.remaining + ' free try-on photo' + (r.remaining === 1 ? '' : 's') + ' left this month.' : null;
     if (left) parts.push(h('p', { class: 'small muted', style: 'margin-top:8px', text: left }));
     return parts;

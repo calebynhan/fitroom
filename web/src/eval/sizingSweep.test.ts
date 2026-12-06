@@ -12,7 +12,7 @@ describe('sizing sweep', () => {
     expect(bodies).toHaveLength(100);
     expect(Math.min(...bodies.map((b) => b.heightCm!))).toBe(155);
     expect(Math.max(...bodies.map((b) => b.heightCm!))).toBe(200);
-    expect(bodies.every((b) => b.chestCm === null && b.waistCm === null)).toBe(true); // height + weight only
+    expect(bodies.every((b) => b.chestCm === null && b.waistCm === null)).toBe(true);
   });
 
   it('finds nothing wrong with the shipped size pick on the catalog', () => {

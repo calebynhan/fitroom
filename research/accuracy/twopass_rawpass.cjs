@@ -1,10 +1,6 @@
-// I4: one real pass through the app's runner that also keeps the model's raw output and the crop it was shown, so the
-// compositing can be repeated without the GPU (twopass_recomp.cjs). One GPU pass.
-// Usage: node twopass_rawpass.cjs <dir> <name> <photo> <base (photo or photo wearing the top)> <garment photo> <tops|bottoms>
-//   -> <dir>/appflow/<name>_person.img, _garment.img, _raw.img, _box.json
 const { chromium } = require('playwright');
 const fs = require('fs');
-const DEV = process.env.FITROOM_DEV || 'http://localhost:5173'; // the app's dev server (cd web && npm run dev)
+const DEV = process.env.FITROOM_DEV || 'http://localhost:5173';
 const [S, name, photoPath, basePath, garmentPath, category] = process.argv.slice(2);
 const sniff = (f) => { const b = fs.readFileSync(f); return b.slice(0, 4).toString('latin1') === 'RIFF' ? 'image/webp' : b[0] === 0x89 ? 'image/png' : 'image/jpeg'; };
 const url = (f) => `data:${sniff(f)};base64,${fs.readFileSync(f).toString('base64')}`;

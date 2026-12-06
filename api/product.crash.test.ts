@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// An unexpected throw inside the lookup must still reach the app as JSON, not Vercel's HTML 500 page.
 vi.mock('./_lib/uniqloClient', () => ({
   fetchDetails: () => Promise.reject(new Error('boom')),
   fetchSizeCharts: () => Promise.reject(new Error('boom')),

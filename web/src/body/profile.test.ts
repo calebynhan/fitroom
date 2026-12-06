@@ -48,7 +48,7 @@ describe('units', () => {
     expect(toDisplay('heightCm', 178, 'metric')).toBe(178);
     expect(toDisplay('weightKg', 65, 'imperial')).toBe(143);
     expect(fromDisplay('weightKg', 143, 'imperial')).toBeCloseTo(64.9, 1);
-    expect(toDisplay('chestCm', 92, 'imperial')).toBe(36); // 36.2 in, halves
+    expect(toDisplay('chestCm', 92, 'imperial')).toBe(36);
     expect(fromDisplay('chestCm', 36, 'imperial')).toBeCloseTo(91.4, 1);
     expect(toFeetInches(178)).toEqual({ ft: 5, in: 10 });
     expect(toFeetInches(fromFeetInches(5, 10))).toEqual({ ft: 5, in: 10 });
@@ -87,7 +87,7 @@ describe('range hints', () => {
         expect(inRange(key, fromDisplay(key, hi, units)), `${key} ${units} max ${hi}`).toBe(true);
       }
     }
-    expect(displayRange('refTopChestFlatCm', 'imperial')).toEqual([14, 35]); // was shown as 14-35.5, and 35.5 in was refused
+    expect(displayRange('refTopChestFlatCm', 'imperial')).toEqual([14, 35]);
     const [lo, hi] = heightRangeFeet();
     expect(inRange('heightCm', feetToCm(lo.ft, lo.in))).toBe(true);
     expect(inRange('heightCm', feetToCm(hi.ft, hi.in))).toBe(true);

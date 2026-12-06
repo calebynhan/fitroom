@@ -1,18 +1,3 @@
-"""N1: calibrate garment geometry against UNIQLO's own catalogue photos, which print the model's height and the size
-worn in the image ("Height:6'/183cm Size:L"). Each photo is a real person of known height in a known size of a garment
-whose measurements we have.
-
-Two passes, both on MediaPipe pose landmarks (what the app has in the browser):
-1. Full-length standing photos (UNIQLO's trouser shots): pixels per cm from the stated height (+ shoe), giving
-   tau = shoulder-to-hip landmark distance / stature, sigma = shoulder landmark height / stature, and trouser hems.
-2. Tops (cropped at the thigh, no floor): pixels per cm = tau x stature / shoulder-to-hip pixels; then the hem, sleeve
-   end and chest width against the chart for the stated size. Constants:
-   eps = (body length - hem distance below the shoulder landmark) / stature (where the garment's body length starts,
-   above the shoulder landmark); sleeve offset = measured - (sleeve from centre back - half the shoulder breadth);
-   width factor = visible chest width / half the garment chest.
-
-Usage: python3 calibrate_models.py <dir of usgoods photos named <ID>_<colour>.jpg> <captions.json> <out dir>
-"""
 import json
 import sys
 from pathlib import Path
@@ -22,12 +7,11 @@ from scipy import ndimage
 from geom import pose, mid, BIACROMIAL_RATIO, LEG_RATIO
 
 ROOT = Path(__file__).resolve().parents[2]
-SHOE_CM = 3.0  # sole + heel of the models' shoes, added to the stated height
-EPS_PRIOR = 0.066  # first-pass value, only used to tell a tucked hem from a short one
+SHOE_CM = 3.0
+EPS_PRIOR = 0.066
 
 
 def colour_mask(a, person, hexcol, region):
-    """Garment pixels: inside the person, near the colourway's colour as lit in this photo."""
     x0, y0, x1, y1 = [int(round(v)) for v in region]
     x0, y0 = max(0, x0), max(0, y0)
     col = np.array([int(hexcol[k:k + 2], 16) for k in (1, 3, 5)], float)
@@ -52,8 +36,8 @@ def standing_full_length(p):
     if not (pts[0, 2] > 0.5 and (feet[:, 2] > 0.5).sum() >= 2 and ys.min() > 4 and feet[:, 1].max() < mask.shape[0] - 4):
         return False
     hip_y, knee_y, ank_y = (pts[23, 1] + pts[24, 1]) / 2, (pts[25, 1] + pts[26, 1]) / 2, (pts[27, 1] + pts[28, 1]) / 2
-    thigh = (knee_y - hip_y) / max(ank_y - hip_y, 1)  # seated: the thigh is near horizontal
-    stride = abs(pts[27, 0] - pts[28, 0]) / max(abs(pts[11, 0] - pts[12, 0]), 1)  # walking: feet far apart
+    thigh = (knee_y - hip_y) / max(ank_y - hip_y, 1)
+    stride = abs(pts[27, 0] - pts[28, 0]) / max(abs(pts[11, 0] - pts[12, 0]), 1)
     return thigh > 0.42 and stride < 1.3
 
 
@@ -90,7 +74,6 @@ def main(photo_dir, captions_path, out_dir):
             continue
         photos.append(dict(name=name, item=item, code=code, H=cap['heightCm'], size=cap['size'], g=spec['garment'], img=img, p=p))
 
-    # pass 1: full-length standing photos -> tau, sigma, trouser hems
     body_rows, pants_rows = [], []
     for ph in photos:
         p = ph['p']
@@ -123,7 +106,6 @@ def main(photo_dir, captions_path, out_dir):
     tau = float(np.median([r['tau'] for r in body_rows]))
     sigma = float(np.median([r['sigma'] for r in body_rows]))
 
-    # pass 2: tops on landmarks, scaled by tau
     top_rows, sheet = [], []
     skipped = {'tucked': 0, 'hands in front': 0}
     for ph in photos:
@@ -145,15 +127,13 @@ def main(photo_dir, captions_path, out_dir):
             continue
         hem_y = float(np.median(edges))
         if hem_y > a.shape[0] - 0.02 * a.shape[0]:
-            continue  # hem at the frame's edge: cropped
+            continue
         yb = int(min(a.shape[0] - 1, hem_y + 0.015 * a.shape[0]))
         below = a[yb, max(0, cx - half):cx + half].mean(0)
         if np.sqrt(((below - lit) ** 2).sum()) < 45:
-            continue  # same colour underneath: hem not visible
+            continue
         d_hem = (hem_y - sh[1]) * s
         torso = hp[1] - sh[1]
-        # styling, not fit: a tucked hem sits at the waistband, above the hip joints, where the chart puts it below;
-        # hands clasped in front of the hem stop the garment mask at the hands
         pred_y = sh[1] + (g['lengthCm'] - EPS_PRIOR * H) / s
         tucked = hem_y < hp[1] - 0.05 * torso and pred_y > hp[1]
         xs_t = sorted([pts[11, 0], pts[12, 0]])
@@ -203,7 +183,6 @@ def main(photo_dir, captions_path, out_dir):
     if top_rows:
         eps = np.array([r['eps'] for r in top_rows])
         e_med = float(np.median(eps))
-        # leave-one-out: predict each hem with the median eps of the others
         loo = np.array([r['d_hem_cm'] - (r['length'] - np.median(np.delete(eps, i)) * r['H']) for i, r in enumerate(top_rows)])
         print(f"tops skipped for styling: {skipped}")
         print(f"tops with a visible hem: {len(top_rows)}; eps (body length starts this x stature above the shoulder "

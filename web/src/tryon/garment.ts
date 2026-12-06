@@ -1,9 +1,3 @@
-// The garment photo the try-on model copies. UNIQLO's catalogue photo (usgoods_*) shows the garment on a model, with
-// that model's styling: an undershirt under a sweater, a tee tucked into a belt, a jacket over the pants. The model
-// copies all of it (tested 2026-11-10 on the shopper's own photos). Most items also have a garment-only shot
-// (WesternCommon goods_*): the garment alone on a plain backdrop, which the try-on reproduces without the styling and
-// with truer colour. Some goods_ shots are model shots too, so each photo is checked before choosing its photo type.
-
 import { garmentOnlyUrl } from '@api/fit/garmentPhoto';
 import { frameGarment } from './frame';
 import type { GarmentPhotoType } from './space';
@@ -11,17 +5,11 @@ import type { GarmentPhotoType } from './space';
 export { garmentOnlyUrl };
 
 export interface GarmentPhoto {
-  /** What the model is sent: cropped to the garment on a 2:3 canvas of its backdrop (frame.ts) unless asked not to. */
   blob: Blob;
   type: GarmentPhotoType;
-  /** The same-site URL it came from (shown as the colour reference). */
   url: string;
 }
 
-/**
- * Share of the top-centre of the photo that isn't backdrop (0..1): a model's head sits there; a garment laid out
- * on its own starts lower. Measured on UNIQLO photos: garment-only 0%, model shots 20-59%.
- */
 export function topCentreCoverage(pixels: Uint8ClampedArray, width: number, height: number): number {
   const at = (x: number, y: number, k: number) => pixels[(y * width + x) * 4 + k];
   const corners = [
@@ -43,12 +31,6 @@ export function topCentreCoverage(pixels: Uint8ClampedArray, width: number, heig
   return total ? covered / total : 0;
 }
 
-/**
- * Share of the upper-middle of the photo with skin tones that aren't backdrop (0..1). Garment-only photos of tall
- * pants put the waistband in the top-centre band too, so coverage alone misread 3/34 products; a model shot also shows
- * skin there (face, neck, arms: >= 2.1% on 42 model shots), while garments laid out alone show none unless they are
- * skin-coloured, which the coverage test already rules out (beige / brown flats start below the band).
- */
 export function upperSkin(pixels: Uint8ClampedArray, width: number, height: number): number {
   const at = (x: number, y: number, k: number) => pixels[(y * width + x) * 4 + k];
   const backdrop = [0, 1, 2].map((k) => (at(1, 1, k) + at(width - 2, 1, k)) / 2);
@@ -68,7 +50,6 @@ export function upperSkin(pixels: Uint8ClampedArray, width: number, height: numb
 const MODEL_COVERAGE = 0.05;
 const MODEL_SKIN = 0.01;
 
-/** Worn by a model: something sits where a head would be, and there is skin up there. 68/68 on UNIQLO photos. */
 export function isModelShot(pixels: Uint8ClampedArray, width: number, height: number): boolean {
   return topCentreCoverage(pixels, width, height) > MODEL_COVERAGE && upperSkin(pixels, width, height) > MODEL_SKIN;
 }
@@ -90,10 +71,6 @@ async function photoType(blob: Blob): Promise<GarmentPhotoType> {
 
 const FETCH_MS = 15_000;
 
-/**
- * The image, or null when UNIQLO doesn't have it (404 / 403 / not an image). Network errors, timeouts and 5xx throw:
- * falling back to the styled catalogue photo then would be cached for the whole session.
- */
 async function fetchImage(url: string): Promise<Blob | null> {
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_MS) });
   if (res.status === 404 || res.status === 403 || res.status === 410) return null;
@@ -102,11 +79,6 @@ async function fetchImage(url: string): Promise<Blob | null> {
   return res.blob();
 }
 
-/**
- * The best photo of a garment for the try-on: garment-only when UNIQLO has one, else the catalogue photo. Its type is
- * judged on the photo as UNIQLO framed it (the detector looks where a model's head would be), then it is cropped to
- * the garment (`frame: false` keeps it as is, for the eval's before/after).
- */
 export async function loadGarmentPhoto(url: string, { frame = true }: { frame?: boolean } = {}): Promise<GarmentPhoto | null> {
   const plain = garmentOnlyUrl(url);
   for (const candidate of plain ? [plain, url] : [url]) {
@@ -116,7 +88,6 @@ export async function loadGarmentPhoto(url: string, { frame = true }: { frame?: 
     try {
       type = await photoType(blob);
     } catch {
-      // can't inspect it: treat it as worn, the setting that copes with either
     }
     return { blob: frame ? await frameGarment(blob) : blob, type, url: candidate };
   }

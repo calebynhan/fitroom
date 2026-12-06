@@ -1,4 +1,3 @@
-"""Unit tests for baked per-vertex ambient occlusion."""
 from __future__ import annotations
 
 import os
@@ -20,9 +19,9 @@ def test_hemisphere_is_unit_and_upward():
 def test_corner_is_darker_than_open_floor():
     floor = (np.array([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], float), np.array([[0, 1, 2], [0, 2, 3]]))
     wall = (np.array([[0.05, -1, 0], [0.05, 1, 0], [0.05, 1, 1], [0.05, -1, 1]], float), np.array([[0, 1, 2], [0, 2, 3]]))
-    pts = np.array([[0.04, 0.0, 0.0], [0.0, 0.0, 0.0], [-0.8, 0.0, 0.0]])   # 1 cm / 5 cm / far from the wall
+    pts = np.array([[0.04, 0.0, 0.0], [0.0, 0.0, 0.0], [-0.8, 0.0, 0.0]])
     up = np.tile([0.0, 0.0, 1.0], (3, 1))
     ao = bake_ao.vertex_ao(pts, up, [floor, wall])
-    assert ao[2] > 0.99                    # nothing within the AO radius
-    assert ao[0] < ao[1] < ao[2]           # closer to the wall = darker
+    assert ao[2] > 0.99
+    assert ao[0] < ao[1] < ao[2]
     assert ao[0] < 0.75

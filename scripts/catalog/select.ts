@@ -1,10 +1,6 @@
-// Pure selection and validation logic for scripts/build-catalog.ts (no I/O, unit-tested).
 import type { CatalogItem } from '../../api/_lib/uniqlo.ts';
 import type { UniqloListingItem } from '../../api/_lib/uniqloClient.ts';
 
-// Curated-catalog filter (pasted links are judged by mapShape alone). Drops variants that duplicate another item
-// (Tall), prints the tint-only viewer cannot show (stripes, checks, colour blocks), innerwear, and cuts our three
-// meshes would misrepresent (polos, cardigans, shorts, tights, tanks, vests).
 const CURATED_EXCLUDE =
   /\btall\b|strip|pattern|color block|bicolor|\bcheck\b|plaid|herringbone|heattech|\bpolo\b|cardigan|\bshorts\b|\bjorts\b|tights|leggings|tank top|sleeveless|\bvests?\b/i;
 
@@ -19,7 +15,6 @@ export interface PickOptions {
   limit: number;
 }
 
-/** Product IDs worth fetching details for: heroes first, then the most-reviewed eligible listing items. */
 export function pickCandidates(listing: UniqloListingItem[], opts: PickOptions): string[] {
   const heroes = new Set(opts.heroes);
   const seen = new Set<string>();
@@ -33,7 +28,6 @@ export function pickCandidates(listing: UniqloListingItem[], opts: PickOptions):
     .filter((l) => heroes.has(l.productId) || (l.sizeGender === 'MEN' && !CURATED_EXCLUDE.test(l.name ?? '')))
     .sort((a, b) => (b.rating?.count ?? 0) - (a.rating?.count ?? 0));
 
-  // Heroes are fetched even when the listing no longer shows them (sold out, moved category).
   const rest = eligible
     .filter((l) => !heroes.has(l.productId))
     .slice(0, opts.limit)
@@ -50,7 +44,6 @@ export interface GroupOptions {
   target: number;
 }
 
-/** Heroes first (all of them), then items in the given order, skipping same-name duplicates, up to `target`. */
 export function selectGroup(items: CatalogItem[], opts: GroupOptions): CatalogItem[] {
   const heroRank = (id: string) => opts.heroes.indexOf(id);
   const heroes = items.filter((i) => heroRank(i.id) >= 0).sort((a, b) => heroRank(a.id) - heroRank(b.id));
@@ -80,7 +73,6 @@ function sizeChartProblems(item: CatalogItem): string[] {
   return extra.length > 0 ? [...problems, `sizeChart has sizes not in sizes: ${extra.join(', ')}`] : problems;
 }
 
-/** Checks an item against the catalog contract in CLAUDE.md. Returns a list of problems (empty = valid). */
 export function validateCatalogItem(item: CatalogItem): string[] {
   const checks: [boolean, string][] = [
     [typeof item.name === 'string' && item.name.trim() !== '', 'name is empty'],
@@ -106,7 +98,6 @@ export function validateCatalogItem(item: CatalogItem): string[] {
   ];
 }
 
-/** Runs `fn` over `items` with at most `limit` in flight; results keep input order. */
 export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;

@@ -1,5 +1,3 @@
-// The account dialog: sign in before the first try-on, buy more after the free ones, wait for a payment in the other
-// tab, thanks. Opened by the gate (account/gate.ts), the rail's account section and Stripe's return link.
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { startCheckout, watchPurchase } from '../account/checkout';
@@ -9,7 +7,6 @@ import { GoogleButton } from './GoogleButton';
 
 const FOCUSABLE = 'button:not(:disabled), a[href], iframe';
 
-/** Keeps Tab / Shift+Tab inside the dialog (Google's button is an iframe, so it counts). */
 function trapFocus(e: KeyboardEvent, dialog: HTMLElement | null): void {
   const items = Array.from(dialog?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
   if (items.length === 0) return;
@@ -25,12 +22,10 @@ function trapFocus(e: KeyboardEvent, dialog: HTMLElement | null): void {
   }
 }
 
-/** What a try-on is, in one line (both dialogs and the rail say the same). */
 export function lookRule(freeLooks: number): string {
   return `${freeLine(freeLooks)} A try-on is a new outfit on your photo, or the same outfit with one piece changed; trying the same outfit again, or on your side photo, is free.`.trim();
 }
 
-/** Paying doesn't buy GPU time: the free try-on still runs on Hugging Face's daily allowance. */
 export const GPU_CAVEAT = "Each try-on still runs on Hugging Face's free GPUs, which allow a few a day per connection.";
 
 function Body({ dialog }: { dialog: Dialog }) {
@@ -39,7 +34,6 @@ function Body({ dialog }: { dialog: Dialog }) {
   const close = useAccount((s) => s.closeDialog);
   const user = view?.user ?? null;
   const freeLooks = view?.freeLooks ?? 0;
-  // Asked to buy while signed out (e.g. signed out in another tab): sign in first.
   const kind = dialog.kind === 'buy' && !user ? 'signin' : dialog.kind;
 
   switch (kind) {
@@ -134,7 +128,6 @@ export function AccountDialog() {
   const open = dialog !== null;
   const waiting = dialog?.kind === 'waiting';
 
-  // Modal for real: the page behind is inert, focus starts inside and goes back where it came from.
   useEffect(() => {
     if (!open) return undefined;
     const opener = document.activeElement as HTMLElement | null;

@@ -4,9 +4,9 @@ import type { CatalogItem, Selection, Slot } from '../catalog/types';
 import { DEFAULT_SCENE, SCENE_IDS, type SceneId } from '../look/scenes';
 import type { PhotoSlot, PreparedPhoto } from '../photos/prepare';
 
-export const DEFAULT_TOP_ID = 'E453754-000'; // Washable Milano Ribbed Sweater
-export const DEFAULT_BOTTOM_ID = 'E475598-000'; // Ultra Stretch Pants
-const DEFAULT_COLORS: Record<string, string> = { [DEFAULT_TOP_ID]: '67', [DEFAULT_BOTTOM_ID]: '09' }; // blue over black
+export const DEFAULT_TOP_ID = 'E453754-000';
+export const DEFAULT_BOTTOM_ID = 'E475598-000';
+const DEFAULT_COLORS: Record<string, string> = { [DEFAULT_TOP_ID]: '67', [DEFAULT_BOTTOM_ID]: '09' };
 const OUTFIT_KEY = 'fitroom.outfit.v1';
 
 type Outfit = Record<Slot, Selection | null>;
@@ -16,9 +16,7 @@ interface AppState {
   outfit: Outfit;
   scene: SceneId;
   profile: Profile;
-  /** In memory only (never persisted). */
   photos: Record<PhotoSlot, PreparedPhoto | null>;
-  /** Bumps on every photo change, so a new photo means a new look. */
   photoVersion: number;
 
   setCatalog: (items: CatalogItem[]) => void;
@@ -27,7 +25,6 @@ interface AppState {
   setColor: (slot: Slot, colorCode: string) => void;
   setSize: (slot: Slot, size: string | undefined) => void;
   setScene: (scene: SceneId) => void;
-  /** Wears a saved or shared outfit (slots it leaves out stay as they are). Returns the slots it could apply. */
   applyOutfit: (outfit: Partial<Record<Slot, Selection>>, scene?: SceneId) => Slot[];
   setProfile: (patch: Partial<Profile>) => void;
   setPhoto: (slot: PhotoSlot, photo: PreparedPhoto | null) => void;
@@ -52,8 +49,6 @@ function isSelection(v: unknown): v is Selection {
   return !!s && typeof s.itemId === 'string' && typeof s.colorCode === 'string' && (s.size === undefined || typeof s.size === 'string');
 }
 
-/** `selection` checked against the catalog: null if the item is gone or in the other slot; an unknown colour becomes
- * the item's first, an unknown size is dropped (the shopper's own size is picked instead). */
 export function validSelection(items: CatalogItem[], selection: unknown, slot: Slot): Selection | null {
   if (!isSelection(selection)) return null;
   const item = items.find((i) => i.id === selection.itemId && i.slot === slot);
@@ -63,7 +58,6 @@ export function validSelection(items: CatalogItem[], selection: unknown, slot: S
   return { itemId: item.id, colorCode, ...(sizeOk ? { size: selection.size } : {}) };
 }
 
-/** A saved selection still valid against the catalog (same colour), else the default item for the slot. */
 function resolveSelection(items: CatalogItem[], saved: unknown, id: string, slot: Slot): Selection | null {
   const valid = validSelection(items, saved, slot);
   if (valid && isSelection(saved) && valid.colorCode === saved.colorCode) return valid;
@@ -123,14 +117,12 @@ export const useApp = create<AppState>()((set, get) => ({
   setPhoto: (slot, photo) => set((s) => ({ photos: { ...s.photos, [slot]: photo }, photoVersion: s.photoVersion + 1 })),
 }));
 
-// Measurements, outfit and setting survive a reload; photos deliberately do not.
 useApp.subscribe((s, prev) => {
   if (s.profile !== prev.profile) saveProfile(s.profile);
   if (s.outfit !== prev.outfit || s.scene !== prev.scene) {
     try {
       safeStorage()?.setItem(OUTFIT_KEY, JSON.stringify({ outfit: s.outfit, scene: s.scene }));
     } catch {
-      // storage unavailable: nothing to persist to
     }
   }
 });

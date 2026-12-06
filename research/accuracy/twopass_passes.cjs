@@ -1,12 +1,6 @@
-// I4: the app's own two-pass try-on, for real, in Chromium: the photo -> the top (crop, Space, composite) -> the
-// trousers on that composite, with the shipped code (photos/body.ts, tryon/pass.ts, tryon/space.ts). Each pass is saved
-// as soon as it is made and reused on a rerun, so a failure never costs a pass twice. Two GPU passes.
-// Needs the dev server (VITE_TRYON_SPACE picks the Space) and Playwright; from a cloud session, HTTPS_PROXY.
-// Usage: node twopass_passes.cjs <dir> <tag> <photo> <top garment photo> <top hex> <bottom garment photo> <bottom hex>
-//   -> <dir>/appflow/<tag>_photo.img, _top.img (the photo wearing the top), _finished.img
 const { chromium } = require('playwright');
 const fs = require('fs');
-const DEV = process.env.FITROOM_DEV || 'http://localhost:5173'; // the app's dev server (cd web && npm run dev)
+const DEV = process.env.FITROOM_DEV || 'http://localhost:5173';
 const [S, tag, photoPath, topGarment, topHex, bottomGarment, bottomHex] = process.argv.slice(2);
 const sniff = (f) => { const b = fs.readFileSync(f); return b.slice(0, 4).toString('latin1') === 'RIFF' ? 'image/webp' : b[0] === 0x89 ? 'image/png' : 'image/jpeg'; };
 const url = (f) => `data:${sniff(f)};base64,${fs.readFileSync(f).toString('base64')}`;
@@ -28,7 +22,6 @@ const saved = (name) => { const f = `${out}/${tag}_${name}.img`; return fs.exist
     const { loadGarmentPhoto } = await import('/src/tryon/garment.ts');
     const { skinColouredHex } = await import('/src/tryon/composite.ts');
     const log = (...a) => console.log('[run]', ...a);
-    // the photo as the app prepares it (front slot: at most 1536 px, JPEG)
     let photo = savedPhoto;
     if (!photo) {
       const blob = await (await fetch(photoSrc)).blob();

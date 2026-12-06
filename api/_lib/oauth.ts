@@ -1,9 +1,3 @@
-// FitRoom as an OAuth 2.1 authorization server for ChatGPT plugins (MCP authorization spec): the shopper links their
-// FitRoom account (their Google sign-in) to ChatGPT, so try-ons in ChatGPT use the same looks as the website.
-// - Clients identify themselves with Client ID Metadata Documents (CIMD): the client_id is an HTTPS URL on an allowed
-//   host (chatgpt.com, openai.com), whose JSON lists its redirect URIs. Public clients only (PKCE S256, no secret).
-// - Codes, access and refresh tokens are HMAC-signed with SESSION_SECRET (no token store); a code works once (ledger).
-// - Authorization responses carry `iss` (RFC 9207); access tokens carry the MCP resource as their audience.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const SCOPE = 'tryon';
@@ -16,11 +10,9 @@ const CLIENT_FETCH_MS = 5000;
 const CLIENT_DOC_MAX_CHARS = 64 * 1024;
 const DEFAULT_CLIENT_HOSTS = ['chatgpt.com', 'openai.com'];
 
-/** The protected resource: the plugin's MCP endpoint (api/mcp.ts). */
 export const mcpResource = (origin: string) => `${origin}/api/mcp`;
 export const resourceMetadataUrl = (origin: string) => `${origin}/.well-known/oauth-protected-resource`;
 
-/** RFC 9728: where ChatGPT learns which authorization server guards /mcp. */
 export function protectedResourceMetadata(origin: string) {
   return {
     resource: mcpResource(origin),
@@ -33,7 +25,6 @@ export function protectedResourceMetadata(origin: string) {
   };
 }
 
-/** RFC 8414: how to run the authorization-code + PKCE flow against FitRoom. */
 export function authorizationServerMetadata(origin: string) {
   return {
     issuer: origin,
@@ -51,26 +42,18 @@ export function authorizationServerMetadata(origin: string) {
   };
 }
 
-// ---- Signed tokens ----
-
 export type TokenKind = 'code' | 'access' | 'refresh' | 'csrf';
 
 export interface Claims {
   k: TokenKind;
-  /** Google account id and email: the FitRoom account. */
   sub: string;
   em: string;
-  /** Expiry, seconds since the epoch. */
   exp: number;
-  /** Audience: the MCP resource (code, access, refresh). */
   aud?: string;
-  /** OAuth client id (code, access, refresh). */
   cid?: string;
   scope?: string;
-  /** Code only: redirect URI and PKCE challenge. CSRF only: digest of the authorization request. */
   ru?: string;
   cc?: string;
-  /** Unique id (codes are single-use by it). */
   jti?: string;
 }
 
@@ -89,7 +72,6 @@ export function signToken(claims: Claims, secret: string): string {
   return `${PREFIX}.${payload}.${mac(`${PREFIX}.${payload}`, secret)}`;
 }
 
-/** The claims of a genuine, unexpired token of `kind`, else null. */
 export function readToken(token: unknown, secret: string, kind: TokenKind, now: number = Date.now()): Claims | null {
   if (typeof token !== 'string' || token.length > 4096) return null;
   const [prefix, payload, sig, extra] = token.split('.');
@@ -109,15 +91,12 @@ export function readToken(token: unknown, secret: string, kind: TokenKind, now: 
 export const newId = () => randomBytes(16).toString('base64url');
 export const expiresIn = (seconds: number, now: number = Date.now()) => Math.floor(now / 1000) + seconds;
 
-/** PKCE S256: base64url(SHA-256(verifier)) === challenge, with a well-formed verifier (RFC 7636). */
 export function pkceOk(verifier: unknown, challenge: string | undefined): boolean {
   if (typeof verifier !== 'string' || !challenge || !/^[A-Za-z0-9\-._~]{43,128}$/.test(verifier)) return false;
   const expected = Buffer.from(createHash('sha256').update(verifier).digest('base64url'));
   const given = Buffer.from(challenge);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
-
-// ---- Clients (CIMD) ----
 
 export interface OAuthClient {
   id: string;
@@ -130,7 +109,6 @@ export function clientHosts(env: NodeJS.ProcessEnv = process.env): string[] {
   return listed?.length ? listed : DEFAULT_CLIENT_HOSTS;
 }
 
-/** True when `clientId` is an HTTPS URL on an allowed host (or the host's subdomain). Off Vercel, http://localhost too. */
 export function clientIdAllowed(clientId: string, env: NodeJS.ProcessEnv = process.env): boolean {
   let url: URL;
   try {
@@ -147,12 +125,10 @@ export function clientIdAllowed(clientId: string, env: NodeJS.ProcessEnv = proce
 
 const clients = new Map<string, { client: OAuthClient; until: number }>();
 
-/** Forgets fetched client documents (tests). */
 export function resetClients(): void {
   clients.clear();
 }
 
-/** The client behind a CIMD client_id, fetched from that URL (cached for an hour); null if it isn't one we accept. */
 export async function loadClient(clientId: unknown, env: NodeJS.ProcessEnv = process.env, now: number = Date.now()): Promise<OAuthClient | null> {
   if (typeof clientId !== 'string' || clientId.length > 2048 || !clientIdAllowed(clientId, env)) return null;
   const cached = clients.get(clientId);
@@ -178,8 +154,6 @@ export async function loadClient(clientId: unknown, env: NodeJS.ProcessEnv = pro
   return client;
 }
 
-// ---- Authorization requests ----
-
 export interface AuthorizeRequest {
   clientId: string;
   redirectUri: string;
@@ -193,11 +167,9 @@ export const AUTHORIZE_FIELDS = ['response_type', 'client_id', 'redirect_uri', '
 
 export type ParsedAuthorize =
   | { ok: true; request: AuthorizeRequest; client: OAuthClient }
-  /** `redirect` false: the client or redirect URI can't be trusted, so show the error instead of sending it there. */
   | { ok: false; redirect: false; message: string }
   | { ok: false; redirect: true; redirectUri: string; state: string | null; error: string; description: string };
 
-/** Checks an authorization request (RFC 6749 4.1.1 + PKCE + resource indicators). */
 export async function parseAuthorize(params: URLSearchParams, origin: string, env: NodeJS.ProcessEnv = process.env): Promise<ParsedAuthorize> {
   const clientId = params.get('client_id') ?? '';
   const redirectUri = params.get('redirect_uri') ?? '';
@@ -217,7 +189,6 @@ export async function parseAuthorize(params: URLSearchParams, origin: string, en
   return { ok: true, client, request: { clientId, redirectUri, state, codeChallenge, scope: SCOPE, resource: mcpResource(origin) } };
 }
 
-/** Where the browser goes after the shopper approves (code) or declines (error), with `iss` (RFC 9207). */
 export function authorizeRedirect(redirectUri: string, origin: string, state: string | null, result: { code: string } | { error: string; description?: string }): string {
   const url = new URL(redirectUri);
   if ('code' in result) url.searchParams.set('code', result.code);
@@ -230,7 +201,6 @@ export function authorizeRedirect(redirectUri: string, origin: string, state: st
   return url.toString();
 }
 
-/** Digest of an authorization request, so a consent form can only approve the request it was shown for. */
 export function requestDigest(r: AuthorizeRequest): string {
   return createHash('sha256').update(JSON.stringify([r.clientId, r.redirectUri, r.state, r.codeChallenge, r.resource])).digest('base64url');
 }
@@ -261,7 +231,6 @@ export function issueTokens(user: { sub: string; em: string }, aud: string, cid:
   };
 }
 
-/** The account behind a request's bearer token: none, a genuine one for this MCP server, or invalid (expired, forged). */
 export function bearerUser(request: Request, origin: string, secret: string | null, now: number = Date.now()):
   | { status: 'none' }
   | { status: 'ok'; user: { sub: string; email: string } }
@@ -275,7 +244,6 @@ export function bearerUser(request: Request, origin: string, secret: string | nu
   return { status: 'ok', user: { sub: claims.sub, email: claims.em } };
 }
 
-/** The WWW-Authenticate challenge that sends ChatGPT to link the account. */
 export function authChallenge(origin: string, error = 'invalid_token', description = 'Sign in to FitRoom to try clothes on.'): string {
   return `Bearer resource_metadata="${resourceMetadataUrl(origin)}", scope="${SCOPE}", error="${error}", error_description="${description.replace(/"/g, "'")}"`;
 }

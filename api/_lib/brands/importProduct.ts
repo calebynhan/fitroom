@@ -1,6 +1,3 @@
-// A product link from a brand FitRoom reads -> a catalog item (POST /api/product). Only the hosts below are fetched,
-// and never the pasted URL itself: the product id is parsed out and the brand's own URL rebuilt from it (no SSRF).
-// Caches per warm instance: items, and each Gap Inc. brand's chart index and chart files.
 import { sampleChipHex } from '../chipColor';
 import type { SizeChart } from '../sizeChart';
 import { chartFileFor, chartFilePath, chartIndexPath, GAP_BRANDS, parseGapChart, parseGapPage, parseGapPid, type GapBrand } from './gapinc';
@@ -34,7 +31,6 @@ function parseUrl(input: string): URL | null {
   }
 }
 
-/** Which brand and product a pasted link names, or null when it is no brand's product link that FitRoom reads. */
 export function brandRef(input: string): BrandRef | null {
   const url = parseUrl(input);
   if (!url) return null;
@@ -56,11 +52,6 @@ async function get(url: string, timeoutMs: number): Promise<Response> {
   return fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
 }
 
-/**
- * A brand's product page. Gap Inc. answers a first request that doesn't ask for HTML with a cookie and a redirect to
- * itself, and a redirect followed without that cookie ends on /CookieFailure.do (checked 2026-12-06). So: ask for HTML,
- * and carry the cookies through at most 3 redirects, on the same host only.
- */
 async function getPage(url: string, timeoutMs: number): Promise<Response> {
   const signal = AbortSignal.timeout(timeoutMs);
   const host = new URL(url).host;
@@ -93,7 +84,6 @@ function cachedJson(cache: Map<string, Promise<unknown>>, url: string): Promise<
     hit = get(url, SMALL_TIMEOUT_MS)
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
-    // a failure is not kept: the next lookup tries again
     hit.then((v) => v === null && cache.delete(url));
     cache.set(url, hit);
   }
@@ -120,7 +110,6 @@ async function importGap(ref: Extract<BrandRef, { kind: 'gap' }>): Promise<Impor
   const page = parseGapPage(await res.text(), ref.brand, ref.pid);
   if (!page) return { ok: false, status: 404, body: { error: `That ${ref.brand.brand} page has no product FitRoom can read.`, code: 'not_found' } };
   const chart = await gapChart(ref.brand, page.chartId, page.product.sizes);
-  // the one size the page measured gets its garment length
   if (chart && page.measuredSize?.lengthCm && chart[page.measuredSize.size]) {
     const spec = chart[page.measuredSize.size];
     chart[page.measuredSize.size] = { ...spec, lengthCm: page.measuredSize.lengthCm, garment: { ...spec.garment, lengthCm: page.measuredSize.lengthCm } };
@@ -143,7 +132,6 @@ async function importShopify(ref: Extract<BrandRef, { kind: 'shopify' }>): Promi
   return 'error' in mapped ? { ok: false, status: 422, body: { error: mapped.error, code: 'unsupported' } } : { ok: true, item: mapped.item };
 }
 
-/** The product a brand link names (see brandRef), from the cache or the brand. Never throws. */
 export async function importProduct(input: string): Promise<ImportResult> {
   const ref = brandRef(input);
   if (!ref) {

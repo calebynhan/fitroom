@@ -18,7 +18,6 @@ describe('fit card', () => {
       { main: '10 cm', sub: 'regular' },
       { main: '16 cm', sub: 'relaxed' },
     ]);
-    // 0.39 x 178 = 69.4 cm to the hip
     expect(card.rows[1].cells).toEqual([
       { main: '65 cm', sub: '4.5 cm above hip' },
       { main: '68 cm', sub: 'at the hip' },
@@ -35,7 +34,6 @@ describe('fit card', () => {
       { main: '76–84 cm', sub: 'loose by 1 cm' },
     ]);
     expect(card.rows[1].cells[0]).toEqual({ main: '8 cm', sub: 'regular' });
-    // inseam 71 vs 84 - 4 = 80: 9 cm short
     expect(card.rows[2].cells[0]).toEqual({ main: '71 cm', sub: 'ankle length' });
   });
 
@@ -49,10 +47,9 @@ describe('fit card', () => {
   });
 
   it('calls a stretch tee cut under the body "stretches", not tight, when the body is inside its range', () => {
-    // AIRism T-Shirt S: made for a 88-96 cm chest, garment chest 91 cm
     const card = fitCard(item('E482514-000'), ['S'], { ...CALEB, chestCm: 93 }, 'metric')!;
     expect(card.rows[0].cells[0]).toEqual({ main: 'stretches 2 cm', sub: 'snug by design' });
-    const over = fitCard(item('E482514-000'), ['S'], { ...CALEB, chestCm: 101 }, 'metric')!; // 5 cm over its range
+    const over = fitCard(item('E482514-000'), ['S'], { ...CALEB, chestCm: 101 }, 'metric')!;
     expect(over.rows[0].cells[0]).toEqual({ main: '10 cm tight', sub: 'close' });
   });
 

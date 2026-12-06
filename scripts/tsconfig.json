@@ -1,5 +1,4 @@
 {
-  "//": "Typecheck only (never emits): the catalog script and the API functions. Vercel never reads this file.",
   "compilerOptions": {
     "target": "ES2022",
     "lib": [

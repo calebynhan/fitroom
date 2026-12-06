@@ -1,6 +1,3 @@
-// Google Sign-In (Google Identity Services): loaded only when a sign-in button is shown, so shoppers who never need
-// one never load Google's script. The button gives us an ID token; /api/account checks it and signs the shopper in.
-// The site's origins must be listed on the OAuth client ("Authorized JavaScript origins") or Google refuses the button.
 import { signIn } from './store';
 
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client';
@@ -41,13 +38,12 @@ function loadScript(): Promise<GoogleId> {
       document.head.appendChild(script);
     });
     loading.catch(() => {
-      loading = null; // let the next button try again
+      loading = null;
     });
   }
   return loading;
 }
 
-/** Draws Google's "Sign in with Google" button into `parent`. Rejects if Google's script can't load. */
 export async function renderGoogleButton(parent: HTMLElement, clientId: string): Promise<void> {
   const id = await loadScript();
   if (initializedFor !== clientId) {

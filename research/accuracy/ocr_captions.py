@@ -1,9 +1,3 @@
-"""Reads the model caption UNIQLO prints in its catalogue photos ("Height:6'/183cm Size:L") with Tesseract.
-Usage: python3 ocr_captions.py <dir of photos named <ID>_<colour>.jpg> <out captions.json>
-Download the photos first (every colourway's `image` in web/public/catalog.json):
-    python3 -c "import json; [print(c['image'], i['id']+'_'+c['code']+'.jpg') for i in json.load(open('web/public/catalog.json'))['items'] for c in i['colors'] if c.get('image')]" \\
-      | xargs -P 8 -n 2 sh -c 'curl -s -o "$1" "$0"'
-Needs the `tesseract` binary (apt-get install tesseract-ocr)."""
 import glob
 import json
 import os
@@ -29,7 +23,7 @@ def parse(text):
 def ocr_band(im, y0, y1, tmp):
     w, h = im.size
     c = im.crop((0, int(h * y0), w, int(h * y1)))
-    text = (np.asarray(c).astype(float) < 150).astype(np.uint8) * 255  # dark caption text on the light backdrop
+    text = (np.asarray(c).astype(float) < 150).astype(np.uint8) * 255
     Image.fromarray(255 - text).resize((c.width * 2, c.height * 2)).save(tmp)
     return ' '.join(subprocess.run(['tesseract', tmp, '-', '--psm', '6'], capture_output=True, text=True).stdout.split())
 
@@ -42,7 +36,7 @@ def main(photo_dir, out_path):
             try:
                 im = Image.open(path).convert('L')
             except UnidentifiedImageError:
-                continue  # a 404 page saved as .jpg
+                continue
             best = (None, None, '')
             for y0, y1 in [(0.86, 1.0), (0.80, 0.92), (0.90, 1.0)]:
                 text = ocr_band(im, y0, y1, tmp)

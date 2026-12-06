@@ -99,7 +99,7 @@ describe('POST /api/photoreal', () => {
 
     expect(captured.productFetches).toEqual([PRODUCT_URL]);
     const form = captured.form!;
-    expect(form.getAll('image[]')).toHaveLength(4); // front, side, face, top product photo
+    expect(form.getAll('image[]')).toHaveLength(4);
     expect(form.get('input_fidelity')).toBe('high');
     expect(form.get('size')).toBe('1024x1536');
     const prompt = String(form.get('prompt'));
@@ -115,7 +115,7 @@ describe('POST /api/photoreal', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('set-cookie')).toBeNull();
     expect(await res.json()).toMatchObject({ view: 'back', remaining: LOOK_LIMIT });
-    expect(captured.form!.getAll('image[]')).toHaveLength(5); // + finished front shot
+    expect(captured.form!.getAll('image[]')).toHaveLength(5);
     expect(String(captured.form!.get('prompt'))).toContain('Image 4: the finished front photo');
 
     const again = await call(look({ view: 'back', reference: PHOTO, lookToken: front.lookToken }));
@@ -125,7 +125,7 @@ describe('POST /api/photoreal', () => {
   it('compares a size with the token at no extra look, editing the finished front shot', async () => {
     mockUpstream(okImage, captured);
     const front = await (await call(look())).json();
-    const reference = 'data:image/jpeg;base64,QUJDREVG'; // 6 bytes, unlike the 3 photos
+    const reference = 'data:image/jpeg;base64,QUJDREVG';
     const compare = { slot: 'top', size: 'M', ease: 'relaxed', delta: { chestCm: 6, lengthCm: 3 } };
     const res = await call(look({ reference, lookToken: front.lookToken, compare }));
     expect(res.status).toBe(200);
@@ -135,7 +135,7 @@ describe('POST /api/photoreal', () => {
 
     const images = captured.form!.getAll('image[]') as File[];
     expect(images).toHaveLength(5);
-    expect(images[0].size).toBe(6); // the photo to edit leads
+    expect(images[0].size).toBe(6);
     const prompt = String(captured.form!.get('prompt'));
     expect(prompt).toContain('Change only the top: it is now size M instead of size S');
     expect(prompt).toContain('rib knit, size M.');
@@ -251,7 +251,7 @@ describe('POST /api/photoreal with paid try-ons on', () => {
     expect(res.headers.get('set-cookie')).toBeNull();
     await call(look({ view: 'side', lookToken: data.lookToken, reference: PHOTO }), signedIn);
     expect(await ledger().balance(ME.sub)).toEqual({ freeUsed: 1, credits: 0 });
-    await call(look(), signedIn); // shooting the same look again is a new paid image: it costs a look again
+    await call(look(), signedIn);
     expect(await ledger().balance(ME.sub)).toEqual({ freeUsed: 2, credits: 0 });
   });
 

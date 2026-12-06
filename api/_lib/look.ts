@@ -1,5 +1,3 @@
-// Contract for POST /api/photoreal: one photograph (one view) of a personalised look.
-// Pure and dependency-free: the web app imports these types and constants through the @api alias.
 import type { AccountView, BillingCode } from './accountTypes';
 
 export const VIEWS = ['front', 'three_quarter', 'side', 'back'] as const;
@@ -14,9 +12,7 @@ export const VIEW_LABEL: Record<View, string> = {
 export const SCENES = ['studio', 'city', 'night'] as const;
 export type Scene = (typeof SCENES)[number];
 
-/** Room in the garment around the body (tops: chest, bottoms: hips), from the size chart. */
 export type Ease = 'close' | 'regular' | 'relaxed' | 'oversized';
-/** Where the hem lands. Tops: cropped | regular | long. Bottoms: cropped | ankle | full | long. */
 export type Length = 'cropped' | 'regular' | 'long' | 'ankle' | 'full';
 
 export interface BodySpec {
@@ -36,20 +32,15 @@ export interface LookPiece {
   size?: string;
   ease?: Ease;
   length?: Length;
-  /** UNIQLO product photo in the chosen colour (https://image.uniqlo.com/... only). */
   image?: string;
 }
 
 export interface LookPhotos {
-  /** Full body, facing the camera. */
   front: string;
-  /** Full body, turned 90 degrees. */
   side: string;
-  /** Close-up of the face in left profile. */
   face: string;
 }
 
-/** Garment differences (cm) of the compared size against the size in the finished front shot. */
 export interface SizeDelta {
   chestCm?: number;
   lengthCm?: number;
@@ -58,10 +49,6 @@ export interface SizeDelta {
 }
 export const DELTA_KEYS = ['chestCm', 'lengthCm', 'hipsCm', 'inseamCm'] as const;
 
-/**
- * A size comparison: the finished front shot again, with one item in another size. Only the size of one slot can
- * change (the token is checked against the outfit as it was shot), so it costs one photo, not a look.
- */
 export interface SizeCompare {
   slot: 'top' | 'bottom';
   size: string;
@@ -76,24 +63,17 @@ export interface LookRequest {
   body: BodySpec;
   items: LookPiece[];
   photos: LookPhotos;
-  /** The finished front shot of this look; required for every other view so all four match. */
   reference?: string;
-  /** Returned by the front shot; the other three views of the same look need it and cost no extra look. */
   lookToken?: string;
-  /** Front view only, with `lookToken` and `reference`: the same shot with one item in another size. */
   compare?: SizeCompare;
 }
 
 export interface LookSuccess {
   image: string;
   view: View;
-  /** Echoed on a size comparison. */
   compare?: { slot: 'top' | 'bottom'; size: string };
-  /** Only on the front shot. */
   lookToken?: string;
-  /** Looks this visitor has left (the cookie limit; ignore it when `account` says paid try-ons are on). */
   remaining: number;
-  /** Paid try-ons on: the person's looks after this one. */
   account?: AccountView;
 }
 
@@ -102,15 +82,12 @@ export interface LookFailure {
   detail?: string;
   retryable: boolean;
   remaining?: number;
-  /** Paid try-ons: sign in first, or out of looks. */
   code?: BillingCode;
   account?: AccountView;
 }
 
 export const PHOTO_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
-/** Per image ceiling (~1.1 MB decoded). The browser aims far lower (photos/prepare.ts budgets). */
 export const MAX_PHOTO_CHARS = 1_500_000;
-/** All images of one request together; Vercel rejects request bodies over 4.5 MB. */
 export const MAX_TOTAL_PHOTO_CHARS = 4_000_000;
 export const PRODUCT_IMAGE_RE = /^https:\/\/image\.uniqlo\.com\/[A-Za-z0-9/_\-.]+\.(jpg|jpeg|png|webp)$/i;
 
@@ -132,7 +109,6 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
 
-/** Letters, digits and plain punctuation only: these strings go into the image prompt. */
 export function cleanText(v: unknown, max = MAX_FIELD): string {
   return typeof v === 'string' ? v.replace(/[^\p{L}\p{N} .,'&\-/|]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 }
@@ -183,7 +159,6 @@ export function parsePieces(v: unknown): LookPiece[] {
   return pieces.sort((a, b) => (a.slot === b.slot ? 0 : a.slot === 'top' ? -1 : 1));
 }
 
-/** The outfit as a size comparison shows it: the compared slot in its new size, ease and length. */
 export function comparedItems(items: LookPiece[], compare: SizeCompare | undefined): LookPiece[] {
   if (!compare) return items;
   return items.map((p) => {
@@ -196,7 +171,6 @@ export function comparedItems(items: LookPiece[], compare: SizeCompare | undefin
   });
 }
 
-/** The `compare` field against the outfit it changes: one slot that is worn, in a size other than the one shot. */
 export function parseCompare(v: unknown, items: LookPiece[]): Parsed<SizeCompare> {
   if (!v || typeof v !== 'object') return fail('Unknown size comparison.');
   const r = v as Record<string, unknown>;
@@ -218,7 +192,6 @@ export function parseCompare(v: unknown, items: LookPiece[]): Parsed<SizeCompare
   return { ok: true, value: compare };
 }
 
-/** Validates a POST /api/photoreal body. Error messages are shown to the shopper as-is. */
 export function parseLookRequest(body: Record<string, unknown> | null): Parsed<LookRequest> {
   if (!body) return fail('Expected a JSON body.');
   const view = body.view ?? 'front';

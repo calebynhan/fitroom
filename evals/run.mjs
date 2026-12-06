@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// npm run eval: the vitest suites (web, and api + scripts + evals at the root), the sizing sweep over the shipped size
-// pick and fit card, and metrics.ts on the try-on fixtures (web/e2e/eval.mjs), compared with evals/baseline.json.
-// Prints a table; fails when any gated metric is worse than its baseline. Capabilities are recorded and never fail.
-// Evidence (the table, every metric, the logs) goes to evals/evidence/<time>/.
-//
-//   npm run eval                          compare with the baseline; exit 0 = none worse, 1 = worse, 2 = couldn't run
-//   npm run eval -- --update-baseline     the same, then write today's values as the baseline; refused while a count
-//                                         of failures isn't 0, a gate wasn't measured or a gate is worse, unless
-//                                         that gate is named: --accept-worse tests.web.passed,sizing.cases
 import { execFileSync, spawn } from 'node:child_process';
 import { createWriteStream } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -20,7 +11,6 @@ import { METRICS, notes, valuesOf } from './metrics.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const WEB = join(ROOT, 'web');
 const BASELINE = join(ROOT, 'evals', 'baseline.json');
-/** A step that runs longer than this is stopped (the whole eval takes under 10 s). */
 const STEP_TIMEOUT_MS = 10 * 60_000;
 
 const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z').replace(/:/g, '-');
@@ -33,10 +23,6 @@ function commit() {
   }
 }
 
-/**
- * Runs a command with its output in `log`; resolves with its exit code, or null when it ran past STEP_TIMEOUT_MS and
- * was killed (then without waiting for its output to close: a worker it left behind may still hold the pipes).
- */
 function run(cmd, args, cwd, log) {
   return new Promise((resolve, reject) => {
     const out = createWriteStream(log);
@@ -71,11 +57,6 @@ async function readJson(file, what, log) {
   }
 }
 
-/**
- * The three steps, one after another: side by side, two vitest worker pools, vite and Chromium made the sleeve lock's
- * 0.7 s test take 7 s and fail on vitest's 5 s timeout. vitest exits 1 when a test fails; its JSON says which, so only
- * a missing JSON stops the eval.
- */
 async function collect(dir) {
   const vitest = (cwd, args, name) => {
     const json = join(dir, `${name}.json`);
@@ -106,7 +87,6 @@ async function readBaseline() {
 async function writeBaseline(values) {
   const metrics = Object.fromEntries(compareMetrics(METRICS, values, {}).rows.filter((r) => r.kind !== 'info').map((r) => [r.id, r.value]));
   const file = {
-    '//': 'npm run eval fails when a gated metric is worse than this. Rewrite with `npm run eval -- --update-baseline`, only for a change that is meant.',
     updatedAt: new Date().toISOString(),
     commit: commit(),
     metrics,

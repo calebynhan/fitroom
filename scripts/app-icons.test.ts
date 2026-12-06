@@ -1,4 +1,3 @@
-// The installable web app: the manifest and the icons it and web/index.html point at (made by scripts/app-icons.mjs).
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -14,7 +13,6 @@ const manifest = JSON.parse(readFileSync(`${pub}manifest.webmanifest`, 'utf8')) 
   icons: { src: string; sizes: string; type: string; purpose: string }[];
 };
 
-/** Width, height and whether the PNG has an alpha channel (colour types 4 and 6), from its IHDR chunk. */
 function png(path: string) {
   const b = readFileSync(path);
   expect(b.subarray(1, 4).toString()).toBe('PNG');
@@ -25,7 +23,7 @@ function png(path: string) {
 describe('installable web app', () => {
   it('has a manifest browsers accept for install', () => {
     expect(manifest.name).toBe('FitRoom');
-    expect(manifest.short_name.length).toBeLessThanOrEqual(12); // the home-screen label
+    expect(manifest.short_name.length).toBeLessThanOrEqual(12);
     expect(manifest.start_url).toBe('/');
     expect(manifest.scope).toBe('/');
     expect(manifest.display).toBe('standalone');

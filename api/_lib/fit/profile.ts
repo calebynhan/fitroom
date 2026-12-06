@@ -1,13 +1,8 @@
-// The shopper's measurements. Height and weight are required; chest, waist, hips and inseam are optional and
-// estimated from height + weight when blank. Stored in metric; shown in either unit system.
-// Also how they like clothes to fit: a preference per slot, and optionally a garment of their own that fits well,
-// measured laid flat (people know fit by the clothes they own better than by a tape measure).
 import type { BodySpec } from '../look';
 
 export type Units = 'metric' | 'imperial';
 export const OPTIONAL = ['chestCm', 'waistCm', 'hipsCm', 'inseamCm'] as const;
 export type OptionalKey = (typeof OPTIONAL)[number];
-/** A garment of the shopper's own that fits well: top chest and pants hips laid flat (half the circumference). */
 export const REFERENCE = ['refTopChestFlatCm', 'refTopLengthCm', 'refBottomHipsFlatCm', 'refBottomInseamCm'] as const;
 export type ReferenceKey = (typeof REFERENCE)[number];
 export type MeasureKey = 'heightCm' | 'weightKg' | OptionalKey | ReferenceKey;
@@ -47,7 +42,6 @@ export const EMPTY_PROFILE: Profile = {
   refBottomInseamCm: null,
 };
 
-/** Accepted ranges (metric). Inside the server's own limits in api/_lib/look.ts. */
 export const LIMITS: Record<MeasureKey, [number, number]> = {
   heightCm: [140, 215],
   weightKg: [40, 180],
@@ -61,8 +55,6 @@ export const LIMITS: Record<MeasureKey, [number, number]> = {
   refBottomInseamCm: [40, 100],
 };
 
-// ANSUR II (2012) men, linear regression on height + weight; copied from web/public/models/fit_model.json `estimate`
-// (pipeline/fit_model.py). Residual SD: chest 3.2 cm, waist 4.4, hips 2.6, inseam 2.3.
 const ESTIMATE: Record<OptionalKey, { intercept: number; heightCm: number; weightKg: number }> = {
   chestCm: { intercept: 103.6434, heightCm: -0.29094, weightKg: 0.62349 },
   waistCm: { intercept: 102.4906, heightCm: -0.43577, weightKg: 0.79624 },
@@ -77,7 +69,6 @@ export function inRange(key: MeasureKey, value: number | null): value is number 
   return value !== null && Number.isFinite(value) && value >= LIMITS[key][0] && value <= LIMITS[key][1];
 }
 
-/** Estimated chest / waist / hips / inseam for this height and weight. */
 export function estimate(heightCm: number, weightKg: number): Record<OptionalKey, number> {
   const out = {} as Record<OptionalKey, number>;
   for (const key of OPTIONAL) {
@@ -87,7 +78,6 @@ export function estimate(heightCm: number, weightKg: number): Record<OptionalKey
   return out;
 }
 
-/** A body for sizing: which optional measurements were typed in (true) rather than estimated. */
 export type SizingBody = BodySpec & { measured?: Partial<Record<OptionalKey, boolean>> };
 
 export function sizingBody(p: Profile): SizingBody | null {
@@ -97,10 +87,6 @@ export function sizingBody(p: Profile): SizingBody | null {
   return { ...body, measured };
 }
 
-/**
- * How this shopper likes one slot to fit. `chestCm` / `hipsCm` are the full garment circumference of their own
- * well-fitting top / pants (twice the flat width), comparable with UNIQLO's garment measurements.
- */
 export interface SlotPrefs {
   pref: FitPref;
   chestCm?: number;
@@ -126,7 +112,6 @@ export function fitPrefs(p: Profile): FitPrefs {
   return { top, bottom };
 }
 
-/** Full body for the photo request (entered values, estimates for the blanks), or null without height + weight. */
 export function completeBody(p: Profile): BodySpec | null {
   if (!inRange('heightCm', p.heightCm) || !inRange('weightKg', p.weightKg)) return null;
   const est = estimate(p.heightCm, p.weightKg);
@@ -141,7 +126,6 @@ export function completeBody(p: Profile): BodySpec | null {
   };
 }
 
-// Unit conversion. Values are stored in cm / kg; imperial fields convert on the way in and out.
 export const CM_PER_IN = 2.54;
 export const KG_PER_LB = 0.45359237;
 
@@ -150,10 +134,6 @@ export function toDisplay(key: MeasureKey, metric: number, units: Units): number
   return key === 'weightKg' ? Math.round(metric / KG_PER_LB) : Math.round((metric / CM_PER_IN) * 2) / 2;
 }
 
-/**
- * The accepted range as shown in `units`, rounded inward (min up, max down) so every value it offers is accepted:
- * rounding to the nearest showed 90 cm as 35.5 in, which is 90.2 cm and was then rejected.
- */
 export function displayRange(key: MeasureKey, units: Units): [number, number] {
   const [min, max] = LIMITS[key];
   if (units === 'metric') return [min, max];
@@ -161,7 +141,6 @@ export function displayRange(key: MeasureKey, units: Units): [number, number] {
   return [Math.ceil((min / CM_PER_IN) * 2) / 2, Math.floor((max / CM_PER_IN) * 2) / 2];
 }
 
-/** Height range in whole inches, rounded inward, as feet + inches. */
 export function heightRangeFeet(): [{ ft: number; in: number }, { ft: number; in: number }] {
   const [min, max] = LIMITS.heightCm;
   const lo = Math.ceil(min / CM_PER_IN);
@@ -182,7 +161,6 @@ export function unitLabel(key: MeasureKey, units: Units): string {
   return units === 'metric' ? 'cm' : 'in';
 }
 
-/** 178 -> { ft: 5, in: 10 } */
 export function toFeetInches(cm: number): { ft: number; in: number } {
   const total = Math.round(cm / CM_PER_IN);
   return { ft: Math.floor(total / 12), in: total % 12 };
@@ -228,7 +206,6 @@ export function saveProfile(p: Profile, storage: Pick<Storage, 'setItem'> | null
   try {
     storage?.setItem(STORAGE_KEY, JSON.stringify(p));
   } catch {
-    // private mode / quota: measurements just won't persist
   }
 }
 

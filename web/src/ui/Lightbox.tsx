@@ -14,7 +14,6 @@ interface LightboxProps {
   onNavigate: (view: View) => void;
 }
 
-/** Keeps Tab / Shift+Tab cycling inside the open dialog. */
 function trapFocus(e: KeyboardEvent): void {
   const dialog = document.querySelector('.lightbox');
   const items = Array.from(dialog?.querySelectorAll<HTMLElement>('button, a[href], input') ?? []);
@@ -31,7 +30,6 @@ function trapFocus(e: KeyboardEvent): void {
   }
 }
 
-/** One photo, large, with previous / next across the finished views. Esc closes; arrow keys move; Tab stays inside. */
 export function Lightbox({ look, view, onClose, onNavigate }: LightboxProps) {
   const done = look.order.filter((v) => look.views[v].kind === 'done');
   const index = done.indexOf(view);
@@ -42,7 +40,6 @@ export function Lightbox({ look, view, onClose, onNavigate }: LightboxProps) {
   const prev = done[(index - 1 + done.length) % done.length];
   const next = done[(index + 1) % done.length];
 
-  // Modal for real: everything behind it is inert while it is open, and focus goes back where it came from.
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const root = document.getElementById('root');
@@ -57,7 +54,7 @@ export function Lightbox({ look, view, onClose, onNavigate }: LightboxProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Tab') return trapFocus(e);
       if (e.key === 'Escape') onClose();
-      if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return; // the compare slider uses the arrow keys
+      if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
       if (e.key === 'ArrowRight' && next !== view) onNavigate(next);
       if (e.key === 'ArrowLeft' && prev !== view) onNavigate(prev);
     };

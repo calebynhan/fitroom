@@ -1,7 +1,3 @@
-// Free try-on photos in ChatGPT: TRYON_FREE_PER_MONTH (default 5) outfit photos per person per calendar month, and
-// TRYON_DAILY_CAP (default 100) for everyone together per UTC day, which bounds spend. The person is ChatGPT's
-// anonymised user id (`openai/subject`), hashed before it is used as a key; no FitRoom account.
-// Counters live in the plugin's store (store.ts): Upstash Redis when configured, else memory per warm instance.
 import { createHash } from 'node:crypto';
 import type { Store } from './store';
 
@@ -9,7 +5,6 @@ export { memoryStore, storeFromEnv, upstashStore } from './store';
 
 type Env = Record<string, string | undefined>;
 
-/** The quota only needs counters; any Store (store.ts) is one. */
 export type QuotaStore = Pick<Store, 'incr'>;
 
 function positive(raw: string | undefined, fallback: number): number {
@@ -21,7 +16,6 @@ export function limitsFromEnv(env: Env = process.env): { perMonth: number; perDa
   return { perMonth: positive(env.TRYON_FREE_PER_MONTH, 5), perDay: positive(env.TRYON_DAILY_CAP, 100) };
 }
 
-/** "subject:<hash>" from ChatGPT's anonymised user id; the conversation id, then the IP, when there is none. */
 export function userKey(meta: Record<string, unknown> | undefined, ip: string): string {
   const pick = (k: string) => (typeof meta?.[k] === 'string' && (meta[k] as string).trim() ? (meta[k] as string) : null);
   const subject = pick('openai/subject');
@@ -37,7 +31,6 @@ function monthKey(t: Date): string {
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Takes one free photo for this person (and from today's shared cap); `release` gives it back if nothing was made. */
 export async function reserve(
   store: QuotaStore,
   user: string,
@@ -83,10 +76,6 @@ export type DailyReservation =
   | { ok: true; release: () => Promise<void> }
   | { ok: false; reason: 'everyone' | 'store' };
 
-/**
- * Takes one photo from today's shared cap only (paid try-ons on: the person's own count is their FitRoom account, in
- * the ledger). The cap still bounds what FitRoom spends on FASHN in a day.
- */
 export async function reserveDaily(store: QuotaStore, limits: { perDay: number }, now: number = Date.now()): Promise<DailyReservation> {
   const dayK = `fr:tryon:day:${new Date(now).toISOString().slice(0, 10)}`;
   try {

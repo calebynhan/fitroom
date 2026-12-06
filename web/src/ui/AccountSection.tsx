@@ -1,4 +1,3 @@
-// The rail's account section: sign in, try-ons left, buy more, sign out. Hidden while try-ons are free for everyone.
 import { leftText, signOut, useAccount } from '../account/store';
 import { TRY_ON } from '../look/engine';
 import { GPU_CAVEAT, lookRule } from './AccountDialog';

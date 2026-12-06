@@ -8,7 +8,7 @@ describe('fit reports', () => {
     const add = (user: string, size: string, verdict: 'too_small' | 'just_right' | 'too_big', where: 'chest' | 'length' | null = null) =>
       addReport(store, user, 'E1', size, verdict, where);
     expect(await add('a', 'M', 'too_big', 'length')).toBe(true);
-    expect(await add('a', 'S', 'just_right')).toBe(false); // one report per person per item
+    expect(await add('a', 'S', 'just_right')).toBe(false);
     await add('b', 'M', 'too_big', 'length');
     await add('c', 'M', 'just_right');
     await add('d', 'M', 'just_right');

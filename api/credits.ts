@@ -1,8 +1,3 @@
-// POST /api/credits { action: "charge" | "refund", look } -> { ok, charged?, account } | { error, code, account? }
-// The free try-on runs in the shopper's browser, so the browser asks here before each new look: "charge" spends one
-// (free first, then paid; the same look again costs nothing), "refund" gives it back when the try-on made no photo.
-// `look` is the browser's digest of the photo and outfit. 401 signin, 402 payment (out of looks), 400 bad_input,
-// 429 rate_limited, 503 unavailable. Billing off: always { ok: true }.
 import { admit, asker, giveBack, LOOK_ID_RE } from './_lib/account';
 import { fromThisSite, json, readJson } from './_lib/http';
 import { clientIp } from './_lib/rateLimit';

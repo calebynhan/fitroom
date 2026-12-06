@@ -50,7 +50,6 @@
       <p class="fine"><a href="/">FitRoom</a> · <a href="/privacy.html">Privacy</a> · Not affiliated with UNIQLO.</p>
     </main>
     <script>
-      // The current numbers, from the same place the app reads them (nothing here starts a purchase).
       fetch('/api/account')
         .then((r) => (r.ok ? r.json() : null))
         .then((a) => {

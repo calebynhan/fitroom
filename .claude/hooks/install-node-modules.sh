@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# SessionStart hook (.claude/settings.json): `npm ci` in the repo root and in web/ when its node_modules is missing, as in
-# a fresh cloud session or a new git worktree. Does nothing when both are there (npm ci would delete and reinstall them).
-# npm's output goes to stderr: a SessionStart hook's stdout becomes context for Claude, so only a one-line summary goes
-# there. A failure exits 2, which shows the error without blocking the session.
 
 cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}" || exit 0
 installed=""

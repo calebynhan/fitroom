@@ -8,7 +8,6 @@ interface WordTabsProps<T extends string> {
   className?: string;
 }
 
-/** Text-only segmented control from the design ("scene as words"): active word is underlined. */
 export function WordTabs<T extends string>({ label, options, value, onChange, className = '' }: WordTabsProps<T>) {
   const anyChecked = options.some((o) => o.id === value);
   return (

@@ -1,16 +1,6 @@
-// What the try-on model is shown. It works at a fixed 576x864 (2:3), with 12 px patches: a full-length photo leaves the
-// chest about 150 px wide there, too few pixels to draw knit, waffle or denim, and UNIQLO's garment-only shots leave a
-// wide white margin around the garment. So the model gets, at its own 2:3 shape:
-// - the shopper's photo cropped to the part being dressed (head to mid-thigh for a top, chest to the floor for bottoms),
-//   from body landmarks found on the device (photos/body.ts); composite.ts puts the result back into the full photo;
-// - the garment photo cropped to the garment and padded with its own backdrop.
-// Measured on the Space (2026-11-14, 9 passes): fine detail in the same patch of the body 2.3x (Milano Ribbed Sweater,
-// which also got back its rib hem, cuffs and collar band), 1.6x (Waffle T) and 2.1x (jeans). Without landmarks, or
-// when a crop would gain little, the whole photo is sent as before.
 import type { Body, BodyPoint } from '../photos/body';
 import type { TryOnCategory } from './space';
 
-/** A rectangle in pixels. */
 export interface Box {
   x: number;
   y: number;
@@ -18,12 +8,9 @@ export interface Box {
   h: number;
 }
 
-/** The model's working size (FASHN VTON v1.5): width x height. */
 const MODEL_W = 576;
 const MODEL_H = 864;
-/** A landmark counts when the model is at least this sure it's visible. */
 const VISIBLE = 0.5;
-/** Crop only when the model gets at least this much more resolution on the body than with the whole photo. */
 export const MIN_GAIN = 1.15;
 
 const NOSE = 0;
@@ -34,12 +21,10 @@ const WRISTS = [15, 16];
 const HANDS = [17, 18, 19, 20, 21, 22];
 const HIPS = [23, 24];
 const KNEES = [25, 26];
-const FEET = [27, 28, 29, 30, 31, 32]; // ankles, heels, toes
+const FEET = [27, 28, 29, 30, 31, 32];
 
-/** Scale the Space applies to fit an image of this size into 576x864. */
 const fitScale = (w: number, h: number) => Math.min(MODEL_W / w, MODEL_H / h);
 
-/** `box` grown to 2:3 around its centre, then kept inside the image (where the image is too small, it stays narrower). */
 export function grow23(box: Box, width: number, height: number): Box {
   let { w, h } = box;
   if (w / h > 2 / 3) h = w * 1.5;
@@ -53,11 +38,6 @@ export function grow23(box: Box, width: number, height: number): Box {
   return { x, y, w, h };
 }
 
-/**
- * The part of a photo to send for `category`, in the photo's pixels, or null for the whole photo (no clear body, or a
- * crop that would gain little). Margins are generous: composite.ts fades back to the photo at a crop's inner edges, so
- * a garment that reached past the crop would show the old one beyond it.
- */
 export function personBox(body: Body | null, category: TryOnCategory, width: number, height: number): Box | null {
   if (!body || body.length !== 33 || width < 64 || height < 64) return null;
   const at = (i: number): BodyPoint & { px: number; py: number } => ({ ...body[i], px: body[i].x * width, py: body[i].y * height });
@@ -69,7 +49,7 @@ export function personBox(body: Body | null, category: TryOnCategory, width: num
   const shoulderY = mean(shoulders);
   const hipY = mean(hips);
   const torso = hipY - shoulderY;
-  if (torso < height * 0.08) return null; // tiny, lying down or upside down: not a photo to crop
+  if (torso < height * 0.08) return null;
   const shoulderWidth = Math.abs(shoulders[0].px - shoulders[1].px);
   const maxY = (ps: { py: number }[]) => Math.max(...ps.map((p) => p.py));
   const knees = seen(KNEES);
@@ -80,7 +60,6 @@ export function personBox(body: Body | null, category: TryOnCategory, width: num
   let sides: BodyPoint[];
   let margin: number;
   if (category === 'tops') {
-    // the whole head (the model places the neckline from it), down to mid-thigh: below any top's hem and the old one's
     const nose = at(NOSE);
     top = nose.v >= VISIBLE && nose.py < shoulderY ? nose.py - 1.25 * (shoulderY - nose.py) : shoulderY - 0.95 * torso;
     bottom = knees.length ? hipY + 0.7 * (mean(knees) - hipY) : hipY + 0.6 * torso;
@@ -88,7 +67,6 @@ export function personBox(body: Body | null, category: TryOnCategory, width: num
     sides = seen([...EARS, ...SHOULDERS, ...ELBOWS, ...WRISTS, ...HANDS, ...HIPS]);
     margin = 0.35;
   } else {
-    // from the chest (the top's hem and the waistband are both well inside) to below the feet
     top = shoulderY + 0.45 * torso;
     const feet = seen(FEET);
     bottom = feet.length ? maxY(feet) + 0.15 * torso : height;
@@ -109,7 +87,6 @@ export function personBox(body: Body | null, category: TryOnCategory, width: num
   return box;
 }
 
-/** Garment photo framing: the crop of the photo and where it sits on a 2:3 canvas filled with the backdrop. */
 export interface GarmentFrame {
   crop: Box;
   canvas: { w: number; h: number };
@@ -117,14 +94,9 @@ export interface GarmentFrame {
   backdrop: [number, number, number];
 }
 
-/** A channel this far from the backdrop is garment; the four corners this close to each other are a plain backdrop. */
 const OFF_BACKDROP = 20;
 const PLAIN = 20;
 
-/**
- * Where the garment is on a product photo with a plain backdrop (pixels of a small copy, RGBA), as a box in those pixels,
- * plus the backdrop colour; null when the corners disagree (no plain backdrop) or nothing stands out.
- */
 export function garmentBounds(px: Uint8ClampedArray, width: number, height: number): { box: Box; backdrop: [number, number, number] } | null {
   const at = (x: number, y: number, k: number) => px[(y * width + x) * 4 + k];
   const corners = [
@@ -145,7 +117,6 @@ export function garmentBounds(px: Uint8ClampedArray, width: number, height: numb
       }
     }
   }
-  // a column / row counts with a few garment pixels in it, so JPEG specks don't stretch the box
   const minCol = Math.max(2, Math.round(height * 0.01));
   const minRow = Math.max(2, Math.round(width * 0.01));
   const x0 = cols.findIndex((c) => c >= minCol);
@@ -156,10 +127,6 @@ export function garmentBounds(px: Uint8ClampedArray, width: number, height: numb
   return { box: { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }, backdrop };
 }
 
-/**
- * The garment photo's framing at full size (`box` in its pixels, from garmentBounds scaled up): the garment plus a 3%
- * margin, centred on a 2:3 canvas. Null when the garment already fills the photo (nothing to gain).
- */
 export function garmentFrame(box: Box, width: number, height: number, backdrop: [number, number, number]): GarmentFrame | null {
   const mx = Math.max(6, Math.round(box.w * 0.03));
   const my = Math.max(6, Math.round(box.h * 0.03));
@@ -167,7 +134,6 @@ export function garmentFrame(box: Box, width: number, height: number, backdrop: 
   const y = Math.max(0, box.y - my);
   const crop = { x, y, w: Math.min(width, box.x + box.w + mx) - x, h: Math.min(height, box.y + box.h + my) - y };
   const canvas = crop.w / crop.h > 2 / 3 ? { w: crop.w, h: Math.round(crop.w * 1.5) } : { w: Math.round((crop.h * 2) / 3), h: crop.h };
-  // the garment's size at the model's resolution, framed vs as photographed
   if (fitScale(canvas.w, canvas.h) / fitScale(width, height) < MIN_GAIN) return null;
   return { crop, canvas, at: { x: Math.round((canvas.w - crop.w) / 2), y: Math.round((canvas.h - crop.h) / 2) }, backdrop };
 }
@@ -185,7 +151,6 @@ function toJpeg(c: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('could not encode the crop'))), 'image/jpeg', 0.95));
 }
 
-/** `box` of an image (data URL or blob) as a JPEG, at its own resolution (the Space resizes with Lanczos / area). */
 export async function cropImage(src: string | Blob, box: Box): Promise<Blob> {
   const bitmap = await createImageBitmap(typeof src === 'string' ? await (await fetch(src)).blob() : src);
   try {
@@ -197,7 +162,6 @@ export async function cropImage(src: string | Blob, box: Box): Promise<Blob> {
   }
 }
 
-/** Width x height of an image (data URL or blob). */
 export async function imageSize(src: string | Blob): Promise<{ width: number; height: number }> {
   const bitmap = await createImageBitmap(typeof src === 'string' ? await (await fetch(src)).blob() : src);
   const size = { width: bitmap.width, height: bitmap.height };
@@ -205,7 +169,6 @@ export async function imageSize(src: string | Blob): Promise<{ width: number; he
   return size;
 }
 
-/** The garment photo cropped to the garment on a 2:3 canvas of its backdrop; the photo itself when that gains little. */
 export async function frameGarment(photo: Blob): Promise<Blob> {
   try {
     const bitmap = await createImageBitmap(photo);

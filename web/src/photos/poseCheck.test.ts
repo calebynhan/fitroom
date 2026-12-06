@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Body } from './body';
 import { MAX_POSE_TIPS, POSE_TIP_TEXT, poseTips, type PosePerson } from './poseCheck';
 
-// MediaPipe Pose Landmarker lite on verify's two fixtures (e2e/fixtures, 832 x 1248), read in Chromium 2026-12-06.
 const W = 832;
 const H = 1248;
 type Row = [number, number, number];
 const body = (rows: Row[]): Body => rows.map(([x, y, v]) => ({ x, y, v }));
-// person-standing.png: front-on, standing, arms hanging a finger from the body (the width lock reads `hidden` on it)
 const STANDING: Row[] = [
   [0.4973, 0.1747, 1], [0.5117, 0.1579, 1], [0.5201, 0.1577, 1], [0.5271, 0.1576, 1], [0.4791, 0.1594, 1], [0.4681, 0.1601, 1],
   [0.4586, 0.1611, 1], [0.5368, 0.1643, 1], [0.4506, 0.1672, 1], [0.516, 0.1911, 1], [0.4803, 0.1919, 1], [0.6207, 0.2781, 1],
@@ -17,7 +15,6 @@ const STANDING: Row[] = [
   [0.5393, 0.8739, 0.99], [0.4403, 0.8713, 0.99], [0.5263, 0.8909, 0.79], [0.4491, 0.8917, 0.81], [0.5655, 0.9317, 0.98],
   [0.3957, 0.9321, 0.98],
 ];
-// person.png: sat on a ledge, one hand on the thigh in front of the hip, the boots cut off by the frame
 const SEATED: Row[] = [
   [0.5576, 0.1574, 1], [0.5733, 0.1318, 1], [0.59, 0.1292, 1], [0.6054, 0.1267, 1], [0.5353, 0.1387, 1], [0.5259, 0.1414, 1],
   [0.5176, 0.144, 1], [0.6339, 0.1346, 1], [0.5176, 0.1598, 1], [0.5969, 0.1776, 1], [0.5533, 0.1861, 1], [0.7978, 0.2709, 1],
@@ -27,10 +24,8 @@ const SEATED: Row[] = [
   [0.4224, 0.9457, 0.94], [0.2323, 0.849, 0.88], [0.4346, 0.9703, 0.89], [0.2677, 0.8889, 0.84], [0.3071, 1.0393, 0.9],
   [0.0814, 0.9692, 0.83],
 ];
-// verify's shopper: 178 cm, 72 kg, the rest estimated (body/profile.ts estimate)
 const PERSON: PosePerson = { heightCm: 178, chestCm: 96.6, waistCm: 82.9, hipsCm: 96.3 };
 
-/** The standing photo with both arms swung out about the shoulders so the wrists end `cm` further from the body. */
 function armsOut(cm: number): Body {
   const b = body(STANDING);
   const pxPerCm = (0.5303 - 0.2813) * H / (0.304 * 178);
@@ -51,7 +46,6 @@ describe('poseTips', () => {
 
   it("arms a hand's width out: nothing to say", () => {
     expect(poseTips(armsOut(10), W, H, PERSON)).toEqual([]);
-    // the fixture's real gap is ~1.7 cm at the waist; 3 cm more gives a side room to move, 1 cm more doesn't
     expect(poseTips(armsOut(3), W, H, PERSON)).toEqual([]);
     expect(poseTips(armsOut(1), W, H, PERSON)).toEqual(['arms']);
   });

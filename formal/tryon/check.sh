@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
-# Model-checks the try-on run (formal/tryon/TryOnRun.tla) with TLC: the code as it is, and one broken variant per guard,
-# each of which must fail (a check never seen failing proves nothing).
-# Usage (repo root): npm run formal     Needs Java 11+; uses the TLC jar in ~/.cache/tlaplus/ when there (the cloud
-# environment's setup script puts it there), else downloads it once into formal/.tools/ (gitignored).
-# Output, counterexamples included: formal/tryon/out/<case>.out (gitignored).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TOOLS="$HERE/../.tools"
 OUT="$HERE/out"
-TLC_VERSION="v1.7.4" # the last stable release (Aug 2024); v1.8.0 is a rolling pre-release whose jar changes
+TLC_VERSION="v1.7.4"
 TLC_URL="https://github.com/tlaplus/tlaplus/releases/download/$TLC_VERSION/tla2tools.jar"
-TLC_SHA256="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88" # tla2tools.jar of v1.7.4
+TLC_SHA256="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 JAR="$TOOLS/tla2tools-$TLC_VERSION.jar"
 SHARED_JAR="${XDG_CACHE_HOME:-$HOME/.cache}/tlaplus/tla2tools-$TLC_VERSION.jar"
 [[ -f "$JAR" || ! -f "$SHARED_JAR" ]] || JAR="$SHARED_JAR"
@@ -31,13 +26,11 @@ elif [[ "$actual" != "$TLC_SHA256" ]]; then
   exit 2
 fi
 
-# The code today. Each case below changes some of these.
 CODE="AbortOnPhotoChange=TRUE AbortCheckBeforeSend=TRUE VersionCheckBeforeShow=TRUE PartialVersionCheck=TRUE RefundWhenNothingMade=TRUE"
 
 failures=0
 printf '%-24s %-40s %-14s %-14s %s\n' CASE PROPERTIES EXPECTED GOT NOTE
 
-# case_ <name> <properties, comma-separated> <expected: pass, or the property that must be violated> <note> [Guard=VALUE ...]
 case_() {
   local name="$1" props="$2" expect="$3" note="$4"
   shift 4
@@ -66,7 +59,7 @@ case_() {
   elif grep -q "Invariant .* is violated" "$log"; then
     got="$(grep -Eo 'Invariant [A-Za-z]+ is violated' "$log" | head -1 | cut -d' ' -f2)"
   else
-    got=error # a parse error, out of memory...: read the log
+    got=error
   fi
   local states
   states="$(grep -Eo '[0-9,]+ distinct states found' "$log" | tail -1 | cut -d' ' -f1 || true)"
@@ -79,9 +72,7 @@ case_() {
 }
 
 ALL="NoStaleSend,NoStaleShown,ChargedHasPhoto"
-# The code as it is: every property holds.
 case_ code "$ALL" pass "the code"
-# Broken variants (one guard removed each): each must break the property its guard keeps.
 case_ broken-no-abort "$ALL" NoStaleSend "without the subscription's abort" AbortOnPhotoChange=FALSE
 case_ broken-no-send-check "$ALL" NoStaleSend "without the abort checks before sending" AbortCheckBeforeSend=FALSE
 case_ broken-no-show-check "$ALL" NoStaleShown "without the version check before showing" VersionCheckBeforeShow=FALSE

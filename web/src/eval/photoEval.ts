@@ -1,8 +1,3 @@
-// The photo side of `npm run eval`, run in a browser page on vite dev (web/e2e/eval.mjs), on one of the verify fixtures
-// (e2e/lib/fixtures.mjs): the shopper's photo and a finished try-on of it from the real Space (the black Crew Neck
-// T-Shirt, and on the seated one the beige Ultra Stretch Pants too). Scores them with eval/metrics.ts, and measures "size
-// up looks roomier" through the shipped top lock (hem, sleeves, width) with landmarks found on the device, as the app
-// shows the photo; and, when asked, the width lock on a drawn standing photo whose sides can be seen (eval/widthScene.ts).
 import { EMPTY_PROFILE, sizingBody } from '../body/profile';
 import { parseCatalog, type CatalogItem } from '../catalog/types';
 import { chartSizes, pickSize, sizeAdvice, TOP_TAPER_CM } from '../fit/sizing';
@@ -14,15 +9,12 @@ import { chestWidthCm, roomier, type Roomier } from './roomier';
 import { drawnWidthEval, type DrawnWidthEval } from './widthScene';
 
 export interface PhotoEvalInput {
-  /** The shopper's photo and the finished try-on (same size), as URLs on this origin. */
   person: string;
   result: string;
   top: { name: string; colour: string };
-  /** The bottoms in the try-on; absent when it is a top pass alone (the trousers are the photo's own). */
   bottom?: { name: string; colour: string };
   heightCm: number;
   weightKg: number;
-  /** Also run the drawn standing photo (once per eval, with the first fixture). */
   drawn?: boolean;
 }
 
@@ -32,13 +24,10 @@ interface Pixels {
   h: number;
 }
 
-/** The top as shown at one size: the hem lock's photo, or the try-on as drawn when the lock left it (and why). */
 export interface ShownAt {
   size: string;
   lock: string;
-  /** The top's width across the chest in the photo as shown (cm), or null when it can't be read. */
   widthCm: number | null;
-  /** What the top lock set at this size: the hem, both short sleeves, the sides (cm each; 0 = the chart size's width already). */
   hem: boolean;
   sleeves: boolean;
   sidesCm: number | null;
@@ -48,12 +37,9 @@ export interface PhotoEval {
   width: number;
   height: number;
   landmarks: boolean;
-  /** The whole try-on against the top's colour: aboveGarment = identity drift above it, colourDE = the top's colour. */
   top: TryOnScores;
-  /** The try-on with the top's own pixels put back, against the bottoms' colour (null without landmarks or bottoms). */
   bottom: TryOnScores | null;
   roomier: (Roomier & { pick: ShownAt; up: ShownAt }) | { unmeasured: string; pick?: ShownAt; up?: ShownAt };
-  /** The width lock on a drawn standing photo whose sides can be seen (when `drawn` was asked for). */
   drawn?: DrawnWidthEval;
 }
 
@@ -79,7 +65,6 @@ async function dataUrlOf(src: string): Promise<string> {
   });
 }
 
-/** The product's colour as a plain swatch (catalog.json's colour, from UNIQLO's chip): what colourDE is measured against. */
 function swatch(item: CatalogItem, colour: string): { px: Uint8ClampedArray; width: number; height: number; fabric: [number, number, number, number] } {
   const hex = item.colors.find((c) => c.name.toLowerCase() === colour.toLowerCase())?.hex;
   if (!hex) throw new Error(`${item.name} has no colour ${colour} in catalog.json`);
@@ -95,7 +80,6 @@ function itemNamed(items: CatalogItem[], name: string): CatalogItem {
   return item;
 }
 
-/** The try-on with the top's own pixels (as hemLock.garmentOf finds them) put back to the photo: only the bottoms' change left. */
 function withoutTop(person: Pixels, result: Pixels, body: Body): Uint8ClampedArray | null {
   const isTop = garmentOf(person.px, result.px, person.w, person.h, body);
   if (!isTop) return null;
@@ -110,7 +94,6 @@ function withoutTop(person: Pixels, result: Pixels, body: Body): Uint8ClampedArr
   return out;
 }
 
-/** What the sides of `size` need, as hemShown.ts hemRequest builds it: the chart size is what the try-on shows. */
 function widthFor(item: CatalogItem, size: string, input: PhotoEvalInput): TopWidth | undefined {
   const body = sizingBody({ ...EMPTY_PROFILE, heightCm: input.heightCm, weightKg: input.weightKg });
   const chart = body ? pickSize(item, body)?.chart : undefined;
@@ -120,7 +103,6 @@ function widthFor(item: CatalogItem, size: string, input: PhotoEvalInput): TopWi
   return { body: { chestCm: body.chestCm, waistCm: body.waistCm, hipsCm: body.hipsCm }, garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular }, anchorChestCm };
 }
 
-/** The top at `size` as the app would show it: locked to the size's length, short sleeves and width, or as drawn. */
 async function shownAt(item: CatalogItem, size: string, input: PhotoEvalInput, person: Pixels, body: Body): Promise<ShownAt> {
   const spec = item.sizeChart?.[size];
   const lengthCm = spec?.garment?.lengthCm ?? spec?.lengthCm;

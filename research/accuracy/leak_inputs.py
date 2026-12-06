@@ -1,17 +1,3 @@
-"""Does the try-on still copy the length of the shopper's own top when the Space masks the clothes first?
-(docs/accuracy-research.md I5.) I1 found the leak with `segmentation_free` on, the app's setting: 12 cm of the
-shopper's own tee moved the product's hem 5.7 cm. With it off, the Space cuts the shopper's clothes out before it
-draws, so the leak may be gone; the 2026-11-11 comparison of the two settings predates I1 and never measured it.
-
-  python3 leak_inputs.py make <person.png> <garment.jpg> <dir>     the photo with its own tee 6 cm shorter and longer,
-                                                                   and two job lists (4 passes in all)
-  python3 space_queue.py <dir>/jobs_free.txt                       the app's setting (segmentation_free on)
-  SEG_FREE=0 python3 space_queue.py <dir>/jobs_masked.txt          the clothes masked first
-  python3 leak_inputs.py measure <dir>                             the product's hem in each result, and the leak
-
-Defaults are for web/e2e/fixtures/person-standing.png (832 x 1248; 178 cm; white tee over beige chinos) and a dark
-garment (the black Crew Neck T's garment-only shot): hue_hem.py reads a dark hem over warm trousers. Each pass spends
-this connection's free ZeroGPU time (about 3 a day without a Hugging Face token)."""
 import argparse
 import os
 import sys
@@ -30,7 +16,6 @@ def make(a):
     os.makedirs(a.dir, exist_ok=True)
     img = Image.open(a.person).convert('RGB')
     px = SHIFT_CM / a.cm_px
-    # the band stops short of the hands beside the hem (they would stretch with it), with a narrow fade
     for name, to in (('own_short', a.hem - px), ('own_long', a.hem + px)):
         lock_hem(img, a.hem, to, a.x0, a.x1, a.top, feather=6).save(os.path.join(a.dir, f'{name}.png'))
     Image.open(a.garment).convert('RGB').save(os.path.join(a.dir, 'garment.jpg'), quality=95)
@@ -43,7 +28,7 @@ def make(a):
 
 def measure(a):
     from hue_hem import hem_row
-    cm_row = a.cm_px * a.width / 640  # hue_hem reads on a 640-wide grid
+    cm_row = a.cm_px * a.width / 640
     for mode in MODES:
         rows = {}
         for name in ('own_short', 'own_long'):

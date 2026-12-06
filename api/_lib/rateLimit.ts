@@ -1,18 +1,15 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
-// A look is four photos (front, three-quarter, side, back). The visitor pays one look when the front shot
-// succeeds; the other three angles ride on the look token it returns (lookToken.ts).
-export const LOOK_LIMIT = 3; // looks per visitor (signed cookie)
-export const IP_IMAGE_CEILING = 48; // photos per IP per instance-day, high enough for shared venue wifi
-export const IP_CONCURRENCY = 4; // generations in flight per IP (a look runs three angles at once)
+export const LOOK_LIMIT = 3;
+export const IP_IMAGE_CEILING = 48;
+export const IP_CONCURRENCY = 4;
 export const PHOTOS_PER_LOOK = 4;
 const BUSY_RETRY_AFTER_S = 5;
-const DEFAULT_INSTANCE_DAILY_CAP = 200; // photos per warm instance per day; override with PHOTOREAL_DAILY_CAP
+const DEFAULT_INSTANCE_DAILY_CAP = 200;
 export const COOKIE_NAME = 'fr_looks';
 const COOKIE_MAX_AGE_S = 60 * 60 * 24 * 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// In-memory counters are per warm instance (best effort); the signed cookie is the per-visitor limit.
 let day = { start: Date.now(), count: 0, ips: new Map<string, number>() };
 const inFlight = new Map<string, number>();
 
@@ -28,7 +25,6 @@ export function encodeCount(count: number, secret: string): string {
   return `${count}.${sign(count, secret)}`;
 }
 
-/** Returns the verified count from the cookie value, or 0 if missing/tampered. */
 export function decodeCount(value: string | undefined, secret: string): number {
   if (!value) return 0;
   const [raw, sig] = value.split('.');
@@ -62,7 +58,6 @@ function today() {
 }
 
 export interface Usage {
-  /** Looks this visitor has started (front shots that succeeded). */
   looks: number;
   ip: string;
 }
@@ -77,11 +72,6 @@ export function looksLeft(usage: Usage): number {
   return Math.max(0, LOOK_LIMIT - usage.looks);
 }
 
-/**
- * Decides whether this visitor may start a photo now. `newLook` is true for the front shot, which must leave room
- * for all four photos of the look today, so nobody pays for a front whose angles can't be made. `visitorLimit`: apply
- * the per-visitor cookie limit (off when paid try-ons are on: the person's looks are counted in the ledger instead).
- */
 export function check(usage: Usage, newLook: boolean, visitorLimit = true): Verdict {
   if (process.env.PHOTOREAL_DISABLED === '1') return { ok: false, status: 503, error: 'Photos are paused right now.', retryable: false };
   if (visitorLimit && newLook && usage.looks >= LOOK_LIMIT) {
@@ -108,14 +98,12 @@ export function end(ip: string): void {
   else inFlight.set(ip, n);
 }
 
-/** Counts one billed photo toward the IP ceiling and the instance's daily cap. */
 export function recordImage(ip: string): void {
   const d = today();
   d.ips.set(ip, (d.ips.get(ip) ?? 0) + 1);
   d.count += 1;
 }
 
-/** Set-Cookie header value charging this visitor one more look. */
 export function lookCookie(usage: Usage, secret: string): string {
   return `${COOKIE_NAME}=${encodeCount(usage.looks + 1, secret)}; Path=/api; Max-Age=${COOKIE_MAX_AGE_S}; HttpOnly; SameSite=Lax; Secure`;
 }

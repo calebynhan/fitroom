@@ -1,7 +1,3 @@
-// Research only (docs/accuracy-research.md N12): the app's own front try-on, both passes, the way shoot.ts runs them
-// (a primed top pass when prime.ts applies, then the trousers pass keeping the top), and the shipped top lock at every
-// size, with the hem as read on the top-only photo and whether the finished photo still has it (sameHem). For
-// research/accuracy/twopass.mjs. Not part of the app.
 import { EMPTY_PROFILE, sizingBody } from '../../src/body/profile';
 import { parseCatalog, productImage } from '../../src/catalog/types';
 import { chartSizes, pickSize, TOP_TAPER_CM } from '../../src/fit/sizing';
@@ -66,7 +62,6 @@ export async function twoPass(input: TwoPassInput) {
   ).image;
   const seconds = (Date.now() - started) / 1000;
 
-  // the hem as read on the top-only photo, and whether the finished photo still has it
   const diag: Record<string, unknown> = { primed: Boolean(primed), landmarks: Boolean(body) };
   if (body) {
     const [b, t, f] = [await rgba(topBefore), await rgba(made), await rgba(final)];
@@ -74,7 +69,6 @@ export async function twoPass(input: TwoPassInput) {
     const cm = cmPerPx(body, b.w, b.h, input.heightCm)!;
     diag.hem = hem && { row: hem.row, x0: Math.round(hem.x0), x1: Math.round(hem.x1) };
     diag.cmPx = cm;
-    // as the trousers pass runs it: the bottoms crop at the model's size (pass.ts topKeeper)
     const box = await frameFor(base, photo, body, 'bottoms');
     if (box) {
       const cw = 576;
@@ -92,7 +86,6 @@ export async function twoPass(input: TwoPassInput) {
       const keep = topKeep(crop(b), crop(t), cw, chh, inBox);
       diag.keepCrop = keep ? Math.round(keep.reduce((a, v) => a + v, 0)) : null;
       if (keep) {
-        // the kept area over the top-only crop, for a look (red = kept)
         const t2 = crop(t);
         for (let i = 0; i < keep.length; i += 1) if (keep[i] > 0) t2[i * 4] = Math.min(255, t2[i * 4] + 120);
         const c = new OffscreenCanvas(cw, chh);
@@ -108,7 +101,6 @@ export async function twoPass(input: TwoPassInput) {
     }
     if (hem) {
       diag.same = sameHem(b.px, t.px, f.px, b.w, b.h, body, hem, cm);
-      // the share of the garment's pixels in the 3 cm over the hem that the trousers pass changed (sameHem: <= 10%)
       const parts = garmentParts(b.px, t.px, b.w, b.h, body)!;
       const changed = changedMask(t.px, f.px, b.w, b.h);
       const rows: string[] = [];

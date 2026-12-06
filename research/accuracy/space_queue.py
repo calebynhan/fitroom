@@ -1,5 +1,3 @@
-"""Runs a list of try-on jobs on the Space, retrying while the queue is full; stops on a GPU-quota error.
-Usage: python3 space_queue.py jobs.txt   (each line: person garment category type out; done jobs are skipped)"""
 import os
 import subprocess
 import sys

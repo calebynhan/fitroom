@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Meshopt-compress pipeline GLBs in place with gltfpack, then decode the result and verify it still meets the
-// Body/Garment GLB contracts before replacing the original.
-//
-// gltfpack -vpf / -vtf keep POSITION (incl. morph targets) and TEXCOORD as float32 after decoding (meshopt's
-// exponential filter): the viewer measures fabric tiling from raw positions and UVs (metresPerUv) and swaps
-// the material, which would drop a quantization texture transform. Normals and weights are quantized.
-// drei's useGLTF registers the meshopt decoder by default.
-//
-// Usage: node pipeline/compress_glb.mjs <file.glb> [more.glb ...]
 import { execFile } from 'node:child_process';
 import { rename, rm, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -19,9 +10,9 @@ import { MeshoptDecoder } from 'meshoptimizer';
 const run = promisify(execFile);
 const require = createRequire(import.meta.url);
 const GLTFPACK = require.resolve('gltfpack/cli.js');
-const GLTFPACK_ARGS = ['-cc', '-vpf', '-vtf', '-kv', '-kn', '-km', '-ke']; // -kv: keep UVs (no texture uses them)
+const GLTFPACK_ARGS = ['-cc', '-vpf', '-vtf', '-kv', '-kn', '-km', '-ke'];
 const IBM_TOL = 1e-4;
-const BOUNDS_TOL = 1e-3; // metres
+const BOUNDS_TOL = 1e-3;
 
 function summary(doc) {
   const root = doc.getRoot();

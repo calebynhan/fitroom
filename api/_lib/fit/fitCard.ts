@@ -1,5 +1,3 @@
-// The fit card: how each of two sizes sits on this body, in numbers from UNIQLO's size chart. Numbers can't drift
-// the way generated pixels can, so the card keeps the size comparison honest even when a photo blurs it.
 import { CM_PER_IN, type SizingBody, type SlotPrefs, type Units } from './profile';
 import type { CatalogItem, SizeSpec } from './catalogItem';
 import { easeFor, formatSize, overCm } from './sizing';
@@ -20,14 +18,10 @@ export interface FitCard {
   notes: string[];
 }
 
-// Same rules as lengthFor: a top's hem sits at the hip at about 39% of height; pants are full length when the
-// garment inseam is about 4 cm under the body's inseam.
 const TOP_LENGTH_PER_HEIGHT = 0.39;
 const PANTS_INSEAM_ALLOWANCE_CM = 4;
-/** Closer than this to the hip counts as "at the hip" (the 39% rule is rough). */
 const AT_HIP_CM = 2;
 
-/** 14 -> "14 cm" | "5.5 in" */
 export function formatLength(cm: number, units: Units): string {
   if (units === 'imperial') {
     const inches = Math.round((cm / CM_PER_IN) * 2) / 2;
@@ -37,7 +31,6 @@ export function formatLength(cm: number, units: Units): string {
   return `${Object.is(rounded, -0) ? 0 : rounded} cm`;
 }
 
-/** +2 -> "+2 cm", -1 -> "−1 cm", 0 -> "same" */
 export function formatDiff(cm: number, units: Units): string {
   const text = formatLength(Math.abs(cm), units);
   if (text.startsWith('0 ')) return 'same';
@@ -50,10 +43,6 @@ function rangeText([min, max]: [number, number], units: Units): string {
   return `${a.split(' ')[0]}–${b}`;
 }
 
-/**
- * Room as the shopper should read it. A garment smaller than the body is either a stretch fabric cut snug on purpose
- * (the body is inside the size's own range: AIRism tees, stretch pants) or genuinely too small (the body is over it).
- */
 function roomCell(item: CatalogItem, size: string, room: number, body: SizingBody, units: Units): FitCell {
   const ease = easeFor(item, size, body);
   if (room < -0.5) {
@@ -85,7 +74,7 @@ function waistCell(spec: SizeSpec, body: SizingBody, units: Units): FitCell | nu
   const range = spec.body?.waistCm ?? (spec.waistCm ? ([spec.waistCm, spec.waistCm] as [number, number]) : undefined);
   if (!range) return null;
   const [min, max] = range;
-  const tolerance = min === max ? 1.5 : 0; // single-number ranges (inch sizes) name one waist
+  const tolerance = min === max ? 1.5 : 0;
   const sub =
     body.waistCm > max + tolerance
       ? `snug by ${formatLength(body.waistCm - max, units)}`
@@ -99,7 +88,6 @@ function plain(v: number | undefined, units: Units): FitCell | null {
   return typeof v === 'number' ? { main: formatLength(v, units) } : null;
 }
 
-/** "+2 cm chest" / "−1 cm length" against the shopper's own garment. */
 function versusCell(parts: [string, number | undefined, number | undefined][], units: Units): FitCell | null {
   const known = parts.filter((p): p is [string, number, number] => typeof p[1] === 'number' && typeof p[2] === 'number');
   if (known.length === 0) return null;
@@ -112,7 +100,6 @@ function row(label: string, cells: (FitCell | null)[]): FitRow | null {
   return { label, cells: cells.map((c) => c ?? { main: '—' }) };
 }
 
-/** Rows comparing `sizes` (usually the chosen size and one other) on this body; null without a size chart. */
 export function fitCard(item: CatalogItem, sizes: string[], body: SizingBody, units: Units, prefs?: SlotPrefs): FitCard | null {
   const specs = sizes.map((s) => item.sizeChart?.[s]).filter((s): s is SizeSpec => Boolean(s));
   if (specs.length === 0 || specs.length !== sizes.length) return null;

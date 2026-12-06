@@ -1,5 +1,4 @@
 {
-  "//": "npm run eval fails when a gated metric is worse than this. Rewrite with `npm run eval -- --update-baseline`, only for a change that is meant.",
   "updatedAt": "2026-12-05T22:33:30.900Z",
   "commit": "03e2fac",
   "metrics": {

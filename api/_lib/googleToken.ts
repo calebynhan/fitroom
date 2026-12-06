@@ -1,6 +1,3 @@
-// Verifies a Google Sign-In ID token (the `credential` Google Identity Services gives the browser): an RS256 JWT signed
-// by one of Google's published keys, for our client id, unexpired, with a verified email. Keys are fetched from Google
-// and kept until their Cache-Control max-age (refetched once when a token names an unknown key: Google rotates them).
 import { createPublicKey, verify, type JsonWebKey } from 'node:crypto';
 
 export const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
@@ -23,7 +20,6 @@ interface Jwk extends JsonWebKey {
 
 let cached: { keys: Jwk[]; expires: number } | null = null;
 
-/** Forgets Google's keys (tests). */
 export function resetGoogleKeys(): void {
   cached = null;
 }

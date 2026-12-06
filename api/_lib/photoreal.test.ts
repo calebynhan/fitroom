@@ -233,7 +233,7 @@ describe('rate limit policy', () => {
     const usage = currentUsage(req('6.6.6.6'), SECRET);
     for (let i = 0; i < IP_IMAGE_CEILING - 3; i += 1) recordImage(usage.ip);
     expect(check(usage, true)).toMatchObject({ ok: false, status: 429, retryable: false });
-    expect(check(usage, false)).toEqual({ ok: true }); // the angles of a started look can still finish
+    expect(check(usage, false)).toEqual({ ok: true });
   });
 
   it('caps concurrent generations per IP, and says a retry will help', () => {
@@ -287,7 +287,7 @@ describe('look token', () => {
     expect(claimAngle(id, 'side')).toMatchObject({ ok: false, status: 429 });
 
     expect(claimAngle(id, 'three_quarter')).toEqual({ ok: true });
-    settleAngle(id, 'three_quarter', 'free'); // a failure that cost nothing frees the angle for a retry
+    settleAngle(id, 'three_quarter', 'free');
     expect(claimAngle(id, 'three_quarter')).toEqual({ ok: true });
   });
 
@@ -303,9 +303,9 @@ describe('look token', () => {
 
     const free = shotKey('front', { slot: 'bottom', size: 'XS' });
     expect(claimAngle(id, free)).toEqual({ ok: true });
-    settleAngle(id, free, 'free'); // cost nothing: does not use up a comparison
+    settleAngle(id, free, 'free');
     expect(claimAngle(id, shotKey('front', { slot: 'bottom', size: 'M' }))).toEqual({ ok: true });
     expect(claimAngle(id, shotKey('front', { slot: 'bottom', size: 'L' }))).toMatchObject({ ok: false, status: 429, error: expect.stringMatching(/compare 2 sizes/) });
-    expect(claimAngle(id, 'side')).toEqual({ ok: true }); // the angles are counted separately
+    expect(claimAngle(id, 'side')).toEqual({ ok: true });
   });
 });

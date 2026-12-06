@@ -1,8 +1,3 @@
-"""Tape-measure style body measurements on a mesh, pure numpy/scipy.
-
-Circumference = convex-hull perimeter of the torso cross-section (a tape bridges concavities).
-Arms are excluded by skin weight so they never enter the chest slice.
-"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -11,23 +6,22 @@ import numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial import ConvexHull
 
-# Landmark search bands as fractions of standing height (z up, feet at min z).
 CHEST_BAND = (0.70, 0.745)
 WAIST_BAND = (0.60, 0.70)
 HIPS_BAND = (0.47, 0.56)
-UNDERBUST_BAND = (0.665, 0.695)  # just below the bust (female fit only)
+UNDERBUST_BAND = (0.665, 0.695)
 BAND_SAMPLES = 17
 ARM_WEIGHT_CUTOFF = 0.15
-REGULARISATION = 0.15  # cm-equivalent penalty per unit of PCA weight
+REGULARISATION = 0.15
 
 
 @dataclass(frozen=True)
 class BodyGeometry:
-    base: np.ndarray        # (n, 3) metres, z up
-    deltas: np.ndarray      # (k, n, 3) morph deltas, metres
-    edges: np.ndarray       # (e, 2)
-    torso_edge: np.ndarray  # (e,) bool, both endpoints off the arms
-    torso_v: np.ndarray     # (n,) bool, vert off the arms
+    base: np.ndarray
+    deltas: np.ndarray
+    edges: np.ndarray
+    torso_edge: np.ndarray
+    torso_v: np.ndarray
 
     def coords(self, weights: np.ndarray) -> np.ndarray:
         return self.base + np.tensordot(weights, self.deltas, axes=1)
@@ -47,20 +41,19 @@ def slice_perimeter(co: np.ndarray, edges: np.ndarray, z0: float) -> float:
     a, b = co[edges[cross, 0]], co[edges[cross, 1]]
     t = ((z0 - a[:, 2]) / (b[:, 2] - a[:, 2]))[:, None]
     pts = (a + t * (b - a))[:, :2]
-    return float(ConvexHull(pts).area)  # 2D hull: .area is the perimeter
+    return float(ConvexHull(pts).area)
 
 
 def _band(co, edges, z_min, height, band, pick):
     zs = z_min + height * np.linspace(band[0], band[1], BAND_SAMPLES)
     za, zb = co[edges[:, 0], 2], co[edges[:, 1], 2]
-    near = (np.minimum(za, zb) <= zs[-1]) & (np.maximum(za, zb) >= zs[0])   # edges that can cross the band
+    near = (np.minimum(za, zb) <= zs[-1]) & (np.maximum(za, zb) >= zs[0])
     vals = np.array([slice_perimeter(co, edges[near], z) for z in zs])
     i = int(pick(vals))
     return vals[i], zs[i]
 
 
 def measure(co: np.ndarray, geo: BodyGeometry, target_height_m: float) -> dict:
-    """Measurements in cm after uniform scaling to target height."""
     z_min, z_max = co[:, 2].min(), co[:, 2].max()
     height = z_max - z_min
     s = target_height_m / height
@@ -88,7 +81,6 @@ def measure(co: np.ndarray, geo: BodyGeometry, target_height_m: float) -> dict:
 
 
 def shape_features(co: np.ndarray, geo: BodyGeometry, z_min: float, height: float) -> dict:
-    """Silhouette widths (m): bideltoid shoulder width, hip width, and bust projection over the underbust."""
     z = (co[:, 2] - z_min) / height
     sh = (np.abs(z - 0.815) < 0.008) & (np.abs(co[:, 0]) < 0.30)
     hp = (np.abs(z - 0.51) < 0.01) & geo.torso_v
@@ -103,7 +95,6 @@ def shape_features(co: np.ndarray, geo: BodyGeometry, z_min: float, height: floa
 
 
 def fit_weights(geo: BodyGeometry, target: dict, target_height_m: float, bound: float = 3.0):
-    """Fit all morphs in geo to the target measurements present in `target` (cm)."""
     keys = tuple(n for n in ("chest", "underbust", "waist", "hips", "shoulder_width", "hip_width",
                              "bust_projection") if n in target)
     k = geo.deltas.shape[0]
@@ -117,7 +108,6 @@ def fit_weights(geo: BodyGeometry, target: dict, target_height_m: float, bound: 
 
 
 def jacobian(geo: BodyGeometry, weights: np.ndarray, target_height_m: float, step: float = 0.25):
-    """d(measurement cm)/d(weight) around `weights`, central differences."""
     keys = ("chest", "waist", "hips")
     cols = []
     for i in range(len(weights)):

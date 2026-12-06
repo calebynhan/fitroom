@@ -1,13 +1,9 @@
-"""Shared Blender helpers: scene reset, FBX/GLB import, transform baking, export.
-
-bpy must be imported before bmesh (bpy-as-module bootstraps Blender).
-"""
 from __future__ import annotations
 
 import json
 import os
 
-import bpy  # noqa: F401  (must load first)
+import bpy  # noqa: F401
 import numpy as np
 
 ARM_TOKENS = ("uparm", "lowarm", "wrist", "pinky", "ring", "middle", "index", "thumb")
@@ -38,10 +34,6 @@ def select_only(objs) -> None:
 
 
 def bake_transforms(armature: bpy.types.Object, mesh: bpy.types.Object) -> None:
-    """Apply loc/rot/scale on armature + mesh so both live in metres, identity matrices.
-
-    Pitfall: rigged meshes in cm under a scaled armature give wrong sizes downstream.
-    """
     select_only([armature, mesh])
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     bpy.context.view_layer.update()
@@ -66,7 +58,6 @@ def edge_array(mesh: bpy.types.Object) -> np.ndarray:
 
 
 def weight_matrix(mesh: bpy.types.Object) -> tuple[np.ndarray, list[str]]:
-    """Dense (n_verts, n_groups) skin weight matrix + group names."""
     names = [g.name for g in mesh.vertex_groups]
     w = np.zeros((len(mesh.data.vertices), len(names)), dtype=np.float32)
     for v in mesh.data.vertices:
@@ -81,14 +72,12 @@ def arm_weight(weights: np.ndarray, names: list[str]) -> np.ndarray:
 
 
 def assert_all_weighted(mesh: bpy.types.Object) -> None:
-    """Pitfall: verts with zero weights produce a neutral_bone in the GLB."""
     bad = [v.index for v in mesh.data.vertices if sum(g.weight for g in v.groups) <= 1e-6]
     if bad:
         raise RuntimeError(f"{mesh.name}: {len(bad)} vertices have no skin weight (e.g. {bad[:5]})")
 
 
 def evaluated_coords(mesh) -> np.ndarray:
-    """World-space vertex positions after shape keys and the armature pose."""
     deps = bpy.context.evaluated_depsgraph_get()
     ev = mesh.evaluated_get(deps)
     me = ev.to_mesh()
@@ -99,7 +88,6 @@ def evaluated_coords(mesh) -> np.ndarray:
 
 
 def export_glb(path: str, objs, animations: bool = False, colors: bool = False) -> None:
-    """Export to a temp file, then rename: the viewer never loads a half-written GLB."""
     select_only(list(objs))
     tmp = f"{path}.tmp.glb"
     bpy.ops.export_scene.gltf(
@@ -117,7 +105,7 @@ def export_glb(path: str, objs, animations: bool = False, colors: bool = False) 
         export_leaf_bone=False,
         export_rest_position_armature=True,
         export_materials="EXPORT",
-        export_vertex_color="ACTIVE" if colors else "NONE",   # garments: rib-band mask in COLOR_0
+        export_vertex_color="ACTIVE" if colors else "NONE",
     )
     os.replace(tmp, path)
 

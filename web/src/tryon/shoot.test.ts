@@ -11,7 +11,6 @@ import { useAllowance } from './allowance';
 import { addSideView, canAddSide, canRetryTryOn, cancelTryOn, forgetPasses, makeTryOnLook, passesNeeded, reachableLooks, retryTryOnView, setBodyFinder, tryOnInput } from './shoot';
 import { SpaceError, type GarmentPhotoType, type TryOnCategory, type TryOnRunner } from './space';
 
-// Something the shopper does while a new photo's hem is worked out (up to 4 s); the hem lock itself is the real one.
 const hemWarm = vi.hoisted(() => ({ during: null as (() => void) | null }));
 vi.mock('./hemShown', async (original) => {
   const real = await original<typeof import('./hemShown')>();
@@ -29,9 +28,8 @@ vi.mock('./hemShown', async (original) => {
 const PHOTO = { dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==', width: 600, height: 900 };
 
 let version = 0;
-/** A fresh photo version per call, so no finished pass carries over between tests. */
 function readyState(side = false) {
-  version += 100; // setPhoto bumps the store's version too: stay well clear of it
+  version += 100;
   useApp.setState({
     catalog: parseCatalog(catalog),
     outfit: { top: { itemId: 'E453754-000', colorCode: '67' }, bottom: { itemId: 'E475598-000', colorCode: '09' } },
@@ -42,7 +40,6 @@ function readyState(side = false) {
   });
 }
 
-/** A fake Space: records each pass, returns "<input>+<category>" so the chain of passes is visible in the result. */
 function fakeSpace(fail?: (category: TryOnCategory, n: number) => SpaceError | null) {
   const passes: { person: string; category: TryOnCategory; garment?: string; type?: GarmentPhotoType }[] = [];
   const run: TryOnRunner = async (person, garment, category, type, onStatus) => {
@@ -64,11 +61,9 @@ beforeEach(() => {
   readyState();
   hemWarm.during = null;
   useLooks.setState({ looks: {}, busy: null, latest: null, remaining: null });
-  useAccount.setState({ view: FREE, dialog: null, pending: false }); // paid try-ons off unless a test turns them on
+  useAccount.setState({ view: FREE, dialog: null, pending: false });
   forgetAdmitted();
-  setBodyFinder(async () => null); // Node has no WASM pose model or canvas: the whole photo is sent, as without landmarks
-  // The person photo arrives as a data URL ("me"); a pass starts from the previous pass's photo, also a data URL (what
-  // it holds is decoded, so the chain shows); garment photos come from the same-site /uniqlo/ proxy.
+  setBodyFinder(async () => null);
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
@@ -79,7 +74,7 @@ beforeEach(() => {
           : new Response(new Blob([`garment ${url}`], { type: 'image/jpeg' })),
     ),
   );
-  vi.spyOn(console, 'warn').mockImplementation(() => undefined); // no canvas in Node: results stay unsharpened
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -130,7 +125,6 @@ describe('makeTryOnLook', () => {
     await addSideView(key, space.run);
     expect(space.passes).toHaveLength(4);
     expect(canAddSide(key)).toBe(false);
-    // the garment-only shot is tried first; with no canvas to inspect it, it's sent as worn ("model")
     expect(space.passes[0].garment).toBe('garment /uniqlo/UQ/ST3/WesternCommon/imagesgoods/453754/item/goods_67_453754_3x4.jpg');
     expect(space.passes[0].type).toBe('model');
     const look = useLooks.getState().looks[useLooks.getState().latest!];
@@ -140,7 +134,6 @@ describe('makeTryOnLook', () => {
       expect(state.kind).toBe('done');
       if (state.kind === 'done') {
         expect(decode(state.image)).toBe('me+tops+bottoms');
-        // the photo wearing only the top, where the hem lock reads the hem the model drew
         expect(decode(state.top!)).toBe('me+tops');
       }
     }
@@ -189,7 +182,7 @@ describe('makeTryOnLook', () => {
     let failing = false;
     const space = fakeSpace(() => (failing ? new SpaceError('busy', true) : null));
     await makeTryOnLook(space.run);
-    forgetPasses(); // otherwise the reshoot is free and can't fail
+    forgetPasses();
     failing = true;
     await makeTryOnLook(space.run);
     const look = useLooks.getState().looks[useLooks.getState().latest!];
@@ -216,7 +209,7 @@ describe('reusing finished passes', () => {
     expect(space.passes.map((p) => `${p.person}:${p.category}`)).toEqual(['me:tops', 'me+tops:bottoms', 'me+tops:bottoms']);
     const front = useLooks.getState().looks[useLooks.getState().latest!].views.front;
     expect(front.kind === 'done' && decode(front.image)).toBe('me+tops+bottoms');
-    expect(front.kind === 'done' && decode(front.top!)).toBe('me+tops'); // the reused top pass
+    expect(front.kind === 'done' && decode(front.top!)).toBe('me+tops');
   });
 
   it('keeps no top-only photo for bottoms alone', async () => {
@@ -253,22 +246,22 @@ describe('reusing finished passes', () => {
     await makeTryOnLook(space.run);
     const firstOutfit = useApp.getState().outfit;
     useApp.getState().setColor('bottom', otherBottomColour());
-    await new Promise((r) => setTimeout(r, 2)); // a later start time
+    await new Promise((r) => setTimeout(r, 2));
     await makeTryOnLook(space.run);
     const list = reachableLooks(useLooks.getState().looks);
     expect(list).toHaveLength(2);
     expect(list[1].outfit?.bottom?.colorCode).toBe(firstOutfit.bottom?.colorCode);
     useApp.getState().applyOutfit(list[1].outfit!);
     const input = tryOnInput(useApp.getState());
-    expect(input.ready && input.key).toBe(list[1].key); // the earlier look is on screen again, at no cost
+    expect(input.ready && input.key).toBe(list[1].key);
     useApp.getState().setPhoto('front', PHOTO);
-    expect(reachableLooks(useLooks.getState().looks)).toHaveLength(0); // made from the old photo
+    expect(reachableLooks(useLooks.getState().looks)).toHaveLength(0);
   });
 
   it('a new photo starts from scratch', async () => {
     const space = fakeSpace();
     await makeTryOnLook(space.run);
-    useApp.getState().setPhoto('front', PHOTO); // the same picture, chosen again: a new version
+    useApp.getState().setPhoto('front', PHOTO);
     await makeTryOnLook(space.run);
     expect(space.passes).toHaveLength(4);
   });
@@ -284,14 +277,13 @@ describe('garment photo fallback', () => {
         return new Response(new Blob([`garment ${url}`], { type: 'image/jpeg' }));
       }),
     );
-    useApp.getState().setColor('bottom', '08'); // a colour not fetched by earlier tests (photos are cached per URL)
+    useApp.getState().setColor('bottom', '08');
     const space = fakeSpace();
     await makeTryOnLook(space.run);
     expect(space.passes[1].garment).toBe('garment /uniqlo/UQ/ST3/us/imagesgoods/475598/item/usgoods_08_475598_3x4.jpg');
   });
 });
 
-/** A Space that waits until released, and honours cancellation like runSpace does. */
 function heldSpace() {
   const sent: string[] = [];
   let release: (() => void) | null = null;
@@ -323,7 +315,6 @@ describe('cancel, removed photos and safe retries', () => {
   });
 
   it('shows nothing made from a photo that was replaced as the last pass finished', async () => {
-    // the Space answers the last pass, and the shopper swaps the photo before the result is shown
     const space = fakeSpace((category) => {
       if (category === 'bottoms') useApp.getState().setPhoto('front', { ...PHOTO, dataUrl: `${PHOTO.dataUrl}AA` });
       return null;
@@ -336,14 +327,12 @@ describe('cancel, removed photos and safe retries', () => {
   });
 
   it('shows no partial photo of a photo that was replaced while its hem was worked out', async () => {
-    // the top is on, the trousers pass fails, and the shopper swaps the photo during the partial photo's hem lock
-    // (formal/tryon finding F1: the success path checked the photo version after its warm-up; this path didn't)
     const space = fakeSpace((category) => (category === 'bottoms' ? new SpaceError('Busy.', true) : null));
     hemWarm.during = () => useApp.getState().setPhoto('front', { ...PHOTO, dataUrl: `${PHOTO.dataUrl}BB` });
     await makeTryOnLook(space.run);
     const key = useLooks.getState().latest!;
     expect(space.passes).toHaveLength(2);
-    expect(hemWarm.during).toBeNull(); // the warm-up ran, and the photo changed during it
+    expect(hemWarm.during).toBeNull();
     expect(useLooks.getState().looks[key].views.front).toMatchObject({ kind: 'error', message: 'Stopped: your photos changed.', retryable: false });
     expect(useLooks.getState().busy).toBeNull();
   });
@@ -354,7 +343,7 @@ describe('cancel, removed photos and safe retries', () => {
     const shooting = makeTryOnLook(space.run);
     await space.started();
     const key = useLooks.getState().latest!;
-    useApp.getState().setPhoto('front', null); // the shopper removes their front photo mid-run
+    useApp.getState().setPhoto('front', null);
     await shooting;
     expect(useLooks.getState().busy).toBeNull();
     expect(useLooks.getState().looks[key].views.front).toMatchObject({ kind: 'error', message: 'Stopped: your photos changed.', retryable: false });
@@ -363,18 +352,18 @@ describe('cancel, removed photos and safe retries', () => {
     expect(canAddSide(key)).toBe(false);
     await retryTryOnView(key, 'front', space.run);
     await addSideView(key, space.run);
-    expect(space.sent.length).toBe(sentBefore); // nothing uploaded
+    expect(space.sent.length).toBe(sentBefore);
   });
 
   it('a retry that fails keeps the photo already there', async () => {
     const quota = new SpaceError('quota gone', true, true);
     const space = fakeSpace((category) => (category === 'bottoms' ? quota : null));
-    await makeTryOnLook(space.run); // top on, bottoms refused: a partial photo with a note
+    await makeTryOnLook(space.run);
     const key = useLooks.getState().latest!;
     const partial = useLooks.getState().looks[key].views.front;
     expect(partial.kind).toBe('done');
-    forgetPasses(); // so the retry has to start over (otherwise it reuses the top, tested above)
-    const stillOut = fakeSpace(() => quota); // the retry fails on the first pass
+    forgetPasses();
+    const stillOut = fakeSpace(() => quota);
     await retryTryOnView(key, 'front', stillOut.run);
     const after = useLooks.getState().looks[key].views.front;
     expect(after.kind).toBe('done');
@@ -395,7 +384,7 @@ describe('product photo loading', () => {
         return new Response(new Blob([`garment ${url}`], { type: 'image/jpeg' }));
       }),
     );
-    useApp.getState().setColor('top', '09'); // a colour no earlier test cached
+    useApp.getState().setColor('top', '09');
     const space = fakeSpace();
     await makeTryOnLook(space.run);
     expect(space.passes).toHaveLength(0);
@@ -479,7 +468,7 @@ describe('paid try-ons', () => {
 
   it('sends nothing and gives the look back when the photo changes while the look is being charged', async () => {
     answer = () => {
-      useApp.getState().setPhoto('front', { ...PHOTO, dataUrl: 'data:image/jpeg;base64,bmV3' }); // replaced mid-check
+      useApp.getState().setPhoto('front', { ...PHOTO, dataUrl: 'data:image/jpeg;base64,bmV3' });
       return Response.json({ ok: true, charged: true, account: PAID });
     };
     const space = fakeSpace();

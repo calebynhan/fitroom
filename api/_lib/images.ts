@@ -1,5 +1,3 @@
-// Image inputs for the photo model: shopper photos arrive as data URLs; product photos are fetched from UNIQLO's
-// image CDN (and only from there: the URL pattern is checked again here, and redirects are refused).
 import { PHOTO_DATA_URL_RE, PRODUCT_IMAGE_RE } from './look';
 
 export interface ImageInput {
@@ -8,7 +6,7 @@ export interface ImageInput {
 }
 
 const MAX_PRODUCT_BYTES = 4_000_000;
-const PRODUCT_TIMEOUT_MS = 4_000; // keeps the whole function inside its time limit
+const PRODUCT_TIMEOUT_MS = 4_000;
 const MIME_RE = /^image\/(jpeg|png|webp)\b/;
 
 export function decodeDataUrl(dataUrl: string): ImageInput | null {
@@ -18,7 +16,6 @@ export function decodeDataUrl(dataUrl: string): ImageInput | null {
   return bytes.byteLength > 0 ? { bytes, mime: `image/${m[1]}` as ImageInput['mime'] } : null;
 }
 
-/** The product photo, or null if it can't be fetched (the prompt then describes the garment in words). */
 export async function fetchProductImage(url: string, fetcher: typeof fetch = fetch): Promise<ImageInput | null> {
   if (!PRODUCT_IMAGE_RE.test(url)) return null;
   try {

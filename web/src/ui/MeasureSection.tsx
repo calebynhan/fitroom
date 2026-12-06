@@ -37,7 +37,6 @@ const LABEL: Record<MeasureKey, string> = {
   refBottomInseamCm: 'Inseam',
 };
 
-/** How to measure a garment laid flat; shown under the field label. */
 const HINT: Partial<Record<MeasureKey, string>> = {
   refTopChestFlatCm: 'armpit to armpit',
   refTopLengthCm: 'collar seam to hem',
@@ -57,11 +56,9 @@ interface NumberBoxProps {
   suffix: string;
   invalid: boolean;
   onCommit: (value: number | null) => void;
-  /** The text went back to the stored value (clears a stale range error). */
   onRevert: () => void;
 }
 
-/** Free-typed number; commits on blur / Enter, and only when the text really changed (no unit-rounding drift). */
 function NumberBox({ id, name, describedBy, value, placeholder, label, suffix, invalid, onCommit, onRevert }: NumberBoxProps) {
   const [text, setText] = useState(fmt(value));
   useEffect(() => setText(fmt(value)), [value]);
@@ -137,7 +134,6 @@ function HeightField() {
   );
 }
 
-/** Feet + inches as one value: both boxes are read together, so typing inches first is fine. */
 interface FeetInchesProps {
   id: string;
   describedBy: string;
@@ -159,7 +155,7 @@ function FeetInchesBox({ id, describedBy, value, invalid, onCommit, onRevert }: 
   const commit = () => {
     if (ft.trim() === fmt(fi?.ft ?? null) && inch.trim() === fmt(fi?.in ?? null)) return onRevert();
     if (ft.trim() === '' && inch.trim() === '') return onCommit(null);
-    if (ft.trim() === '') return; // wait for the feet
+    if (ft.trim() === '') return;
     const f = Number(ft);
     const i = Number(inch.trim() || '0');
     if (Number.isFinite(f) && Number.isFinite(i) && f > 0 && i >= 0) onCommit(fromFeetInches(f, i));
@@ -219,7 +215,6 @@ interface FieldProps {
   label: string;
   htmlFor: string;
   required: boolean;
-  /** Shown instead of "optional" (how to measure it). */
   hint?: string;
   error: string | null;
   children: ReactNode;
@@ -245,7 +240,6 @@ export function MeasureSection() {
   const setProfile = useApp((s) => s.setProfile);
   const est = inRange('heightCm', profile.heightCm) && inRange('weightKg', profile.weightKg) ? estimate(profile.heightCm, profile.weightKg) : null;
   const estimated = est && (['chestCm', 'waistCm', 'hipsCm', 'inseamCm'] as const).some((k) => profile[k] === null);
-  // chest decides tops and waist decides pants: the two worth a tape measure
   const deciding = (['chestCm', 'waistCm'] as const).filter((k) => profile[k] === null).map((k) => (k === 'chestCm' ? 'chest' : 'waist'));
 
   return (
@@ -284,7 +278,6 @@ export function MeasureSection() {
 
 const PREF_OPTIONS: { id: FitPref; label: string }[] = FIT_PREFS.map((id) => ({ id, label: id.charAt(0).toUpperCase() + id.slice(1) }));
 
-/** "That top has 12 cm of room on you: a regular fit." from the shopper's own garment against their body. */
 function referenceFeedback(slot: 'top' | 'bottom', garmentCm: number | undefined, bodyCm: number | undefined, units: Units): string | null {
   if (garmentCm === undefined || bodyCm === undefined) return null;
   const room = garmentCm - bodyCm;
@@ -293,21 +286,18 @@ function referenceFeedback(slot: 'top' | 'bottom', garmentCm: number | undefined
   if (room < 0) {
     return `${what} ${measure} ${formatLength(-room, units)} less around the ${where} than you do. Check ${slot === 'top' ? 'it was' : 'they were'} laid flat and measured straight across.`;
   }
-  // more than double the most oversized fit: almost always measured all the way round instead of flat
   if (room > 50) {
     return `${what} would give you ${formatLength(room, units)} of room at the ${where}, far more than any fit. Lay ${slot === 'top' ? 'it' : 'them'} flat and measure straight across the front only, not all the way around.`;
   }
   return `${what} ${give} you ${formatLength(room, units)} of room at the ${where}: a ${easeOfRoom(slot, room)} fit. Sizes are matched to it.`;
 }
 
-/** How the shopper likes clothes to fit: a preference per slot, or a garment of their own that fits well. */
 export function FitSection() {
   const profile = useApp((s) => s.profile);
   const setProfile = useApp((s) => s.setProfile);
   const prefs = fitPrefs(profile);
   const body = completeBody(profile);
   const hasRef = REFERENCE.some((k) => profile[k] !== null);
-  // open when there are measurements, then the shopper's to close: clearing the last field must not snap it shut
   const [refOpen, setRefOpen] = useState(hasRef);
   const topFeedback = referenceFeedback('top', prefs.top.chestCm, body?.chestCm, profile.units);
   const bottomFeedback = referenceFeedback('bottom', prefs.bottom.hipsCm, body?.hipsCm, profile.units);

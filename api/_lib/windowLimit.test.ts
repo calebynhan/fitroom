@@ -19,7 +19,7 @@ describe('createWindowLimiter', () => {
     const limiter = createWindowLimiter({ limit: 1, windowMs: 60_000, maxKeys: 2 });
     limiter.hit('a', 0);
     limiter.hit('b', 0);
-    limiter.hit('c', 0); // over maxKeys: table resets
+    limiter.hit('c', 0);
     expect(limiter.hit('a', 1).ok).toBe(true);
   });
 });

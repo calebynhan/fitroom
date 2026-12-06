@@ -1,7 +1,3 @@
-// Paid try-ons: every person gets FREE_LOOKS free looks (a new outfit, or the same outfit with one piece changed),
-// then buys a pack. "Person" = a Google account (sign-in); the count lives in the ledger (ledger.ts), never photos.
-// Off unless configured (GOOGLE_CLIENT_ID + SESSION_SECRET + a ledger): then the app works as before, free and open.
-// Buying needs Stripe on top (STRIPE_SECRET_KEY); without it the free looks still count and the paywall says so.
 import { createHash } from 'node:crypto';
 import type { AccountView, Balance } from './accountTypes';
 import { ledgerConfigured } from './ledger';
@@ -14,15 +10,12 @@ export const DEFAULT_PACK_CENTS = 499;
 const DEFAULT_CURRENCY = 'usd';
 const MIN_SECRET_CHARS = 32;
 
-/** The owner's account never pays. Stored as a SHA-256 so the address isn't in the repository. */
 const OWNER_EMAIL_SHA256 = new Set(['5156d39c2bb60794d87ff7009bccc4f39a161ea80b2b146661984f03fa1238cc']);
 
 export interface Pack {
   looks: number;
-  /** Price in the currency's smallest unit (cents). */
   amount: number;
   currency: string;
-  /** A Stripe Price to charge instead of `amount` (its amount should match, for the label). */
   priceId: string | null;
 }
 
@@ -31,7 +24,6 @@ export interface BillingConfig {
   freeLooks: number;
   googleClientId: string | null;
   sessionSecret: string | null;
-  /** Stripe secret key; null = buying isn't set up (the free looks still count). */
   stripeKey: string | null;
   stripeWebhookSecret: string | null;
   pack: Pack;
@@ -74,7 +66,6 @@ export function normalEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-/** True for accounts that never pay: the owner, and anyone in BILLING_EXEMPT_EMAILS (comma-separated). */
 export function isExempt(email: string, env: NodeJS.ProcessEnv = process.env): boolean {
   const e = normalEmail(email);
   if (OWNER_EMAIL_SHA256.has(createHash('sha256').update(e).digest('hex'))) return true;

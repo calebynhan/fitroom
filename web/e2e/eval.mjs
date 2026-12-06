@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// The measurements behind `npm run eval` (repo root: evals/run.mjs) that need the web app's own code: the sizing sweep
-// (src/eval/sizingSweep.ts, in Node through vite) and the photo scores (src/eval/photoEval.ts, in headless Chromium on
-// vite dev, where the pose model and the hem lock run as they do in the app), on verify's fixtures (e2e/lib/fixtures.mjs:
-// `photo` = the seated one, with the drawn standing photo; `standing` = the standing one) and outfit.
-//
-//   node e2e/eval.mjs --out <file.json>     one JSON object { sizing, photo, standing, page }; exit 0 when all ran, 2 if not
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,11 +9,8 @@ import { BODY, IGNORED_CONSOLE, OUTFIT } from './lib/flow.mjs';
 import { startVite } from './lib/vite.mjs';
 
 const WEB_DIR = fileURLToPath(new URL('..', import.meta.url));
-/** An empty page served by vite dev (not built), so the app's modules load from vite exactly as the app's do. */
 const PAGE_PATH = 'e2e/eval-page.html';
-/** The pose model's first load (WASM + 5.8 MB) and two hem locks per fixture; a few seconds on a laptop. */
 const PHOTO_TIMEOUT_MS = 120_000;
-/** What each fixture's try-on wears: the seated one both garments, the standing one the top pass alone. */
 const SCORED = [
   { key: 'photo', fixture: FIXTURES.seated, bottom: true, drawn: true },
   { key: 'standing', fixture: FIXTURES.standing, bottom: false, drawn: false },
@@ -31,7 +22,6 @@ async function sizing(server) {
   return sizingSweep(parseCatalog(catalog));
 }
 
-/** Console errors and uncaught exceptions of the eval page; the pose model's info line is not an error. */
 function watch(page) {
   const seen = { consoleErrors: [], pageErrors: [] };
   page.on('console', (msg) => {
@@ -43,7 +33,6 @@ function watch(page) {
   return seen;
 }
 
-/** photoEval on one fixture in `page`, given PHOTO_TIMEOUT_MS (page.evaluate has no timeout of its own). */
 async function scoreFixture(page, { fixture, bottom, drawn }) {
   const input = {
     person: `/e2e/fixtures/${fixture.person}`,
@@ -62,7 +51,6 @@ async function scoreFixture(page, { fixture, bottom, drawn }) {
   return Promise.race([scored, timeout]).finally(() => clearTimeout(timer));
 }
 
-/** Every fixture's scores, one after another in one page (the pose model loads once): { photo, standing, page }. */
 async function photos(baseUrl) {
   const browser = await chromium.launch();
   try {

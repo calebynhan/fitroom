@@ -1,4 +1,3 @@
-"""Unit tests for fit_model.json evaluation and the ANSUR estimate regression."""
 from __future__ import annotations
 
 import os
@@ -30,16 +29,16 @@ def test_evaluate_normalises_girths_to_reference_height():
     assert w[0] == pytest.approx(2.0) and w[2] == pytest.approx(1.0) and w[1] == pytest.approx(-0.5)
     assert scale == pytest.approx(1.0)
     w2, scale2 = fs.evaluate(toy_model(), 2 * 178.0, 70.0, {"chest": 40.0, "waist": 20.0, "hips": 90.0, "inseam": 2.0})
-    assert np.allclose(w, w2) and scale2 == pytest.approx(2.0)   # same proportions, twice as tall
+    assert np.allclose(w, w2) and scale2 == pytest.approx(2.0)
 
 
 def test_evaluate_clamps_and_estimates_missing_inputs():
     model = toy_model()
     model["weights"]["coef"]["waistCm"] = [0, 0, 0.01, 0, 0, 0]
     w, _ = fs.evaluate(model, 178.0, 70.0, {"chest": 500.0, "waist": None, "hips": None, "inseam": None})
-    assert w[0] == 3.0                                    # clamped to max
-    assert w[2] == pytest.approx(0.01 * (10 + 0.5 * 178 + 0.1 * 70))   # waist estimated from height + weight
-    assert w[5] == pytest.approx(3.0)                     # estimated inseam (106) -> clamped
+    assert w[0] == 3.0
+    assert w[2] == pytest.approx(0.01 * (10 + 0.5 * 178 + 0.1 * 70))
+    assert w[5] == pytest.approx(3.0)
 
 
 def test_estimate_model_recovers_a_linear_relation():
@@ -74,7 +73,6 @@ def test_male_bounds_forbid_a_bust():
 
 
 class _LinearHeightGeo:
-    """Stand-in BodyGeometry: mesh height grows 2 cm per unit of body_0 and ignores the rest."""
 
     def coords(self, w):
         return np.array([[0, 0, 0.0], [0, 0, 1.78 + 0.02 * w[0]]])
@@ -83,7 +81,7 @@ class _LinearHeightGeo:
 def test_height_model_gives_constant_weights_zero_slope():
     rng = np.random.default_rng(3)
     w = rng.normal(size=(30, 6))
-    w[:, 1] = -1.28                                   # fixed for men
+    w[:, 1] = -1.28
     h0, per_w = fs.height_model(_LinearHeightGeo(), w)
     assert h0 == pytest.approx(178.0, abs=1e-6)
     assert per_w[0] == pytest.approx(2.0, abs=1e-6)

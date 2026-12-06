@@ -1,5 +1,3 @@
-// Wears a saved or shared outfit. Items outside the bundled catalog (pasted links) are fetched from UNIQLO first, the
-// same way a pasted link is. A notice says what loaded and what didn't.
 import { productUrlForId } from '@api/brands/hosts';
 import { productPageUrl } from '@api/uniqlo';
 import { create } from 'zustand';
@@ -18,7 +16,6 @@ export const setOutfitNotice = (notice: OutfitNotice | null) => useOutfitNotice.
 
 const SLOT_WORD: Record<Slot, string> = { top: 'top', bottom: 'pants' };
 
-/** Wears `o`; resolves to the slots it applied. */
 export async function loadOutfit(o: SharedOutfit, source: 'link' | 'saved'): Promise<Slot[]> {
   const app = useApp.getState();
   const slots = (['top', 'bottom'] as const).filter((s) => o.outfit[s]);
@@ -44,7 +41,6 @@ export async function loadOutfit(o: SharedOutfit, source: 'link' | 'saved'): Pro
     const lost = missed.map((s) => `the ${SLOT_WORD[s]}`).join(' and ');
     const kept = applied.length ? ` Loaded ${names.join(' + ')}.` : '';
     const failure = failures[0];
-    // not_found / unsupported: the item itself is gone; anything else (UNIQLO or our server unreachable) may pass
     const why = !failure
       ? ''
       : failure.code === 'not_found' || failure.code === 'unsupported'
@@ -57,7 +53,6 @@ export async function loadOutfit(o: SharedOutfit, source: 'link' | 'saved'): Pro
 
 let handled = false;
 
-/** Once, after the catalog is in: wears the outfit in the page's URL and tidies the URL (a reload keeps the outfit). */
 export async function loadOutfitFromUrl(): Promise<void> {
   if (handled || typeof window === 'undefined') return;
   handled = true;

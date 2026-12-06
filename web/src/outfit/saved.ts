@@ -1,4 +1,3 @@
-// Saved outfits: a short list in this browser (localStorage), like the measurements. Never photos.
 import { create } from 'zustand';
 import { safeStorage } from '../body/profile';
 import type { Selection, Slot } from '../catalog/types';
@@ -10,7 +9,6 @@ export const MAX_SAVED = 20;
 
 export interface SavedOutfit {
   id: string;
-  /** "Washable Milano Ribbed Sweater + Ultra Stretch Pants", fixed at save time (items can leave the catalog). */
   name: string;
   outfit: Partial<Record<Slot, Selection>>;
   scene: SceneId;
@@ -19,7 +17,6 @@ export interface SavedOutfit {
 
 const SCENES: readonly string[] = ['studio', 'city', 'night'];
 
-/** Drops anything malformed (storage is shared with whatever ran on this origin before). */
 export function parseSaved(raw: unknown): SavedOutfit[] {
   if (!Array.isArray(raw)) return [];
   const out: SavedOutfit[] = [];
@@ -59,7 +56,6 @@ const sameOutfit = (a: SavedOutfit['outfit'], b: SavedOutfit['outfit']) =>
 
 interface SavedStore {
   saved: SavedOutfit[];
-  /** Saves (newest first); saving the same outfit again moves it to the top instead of duplicating it. */
   save: (entry: Omit<SavedOutfit, 'id' | 'savedAt'>) => void;
   remove: (id: string) => void;
 }
@@ -80,6 +76,5 @@ useSaved.subscribe((s, prev) => {
   try {
     safeStorage()?.setItem(KEY, JSON.stringify(s.saved));
   } catch {
-    // storage full or blocked: the list lasts until reload
   }
 });

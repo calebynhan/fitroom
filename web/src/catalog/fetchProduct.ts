@@ -2,7 +2,6 @@ import type { CatalogItem } from './types';
 
 export type ProductResponse = CatalogItem | { error: string; code?: string };
 
-/** Any UNIQLO US product link -> a catalog item, via /api/product (see CLAUDE.md for the error codes). */
 export async function fetchProduct(url: string): Promise<ProductResponse> {
   try {
     const res = await fetch('/api/product', {

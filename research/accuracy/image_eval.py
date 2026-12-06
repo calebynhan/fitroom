@@ -1,9 +1,3 @@
-"""I1-I3: where the try-on puts a top's hem, sleeves and chest width vs where the size chart says each size goes;
-whether the garment photo moves them; and the hem locked to a size, measured again.
-
-Usage: python3 image_eval.py <person.png> <stature cm> <item id> <colour code> <out dir> base.png [variant.png ...]
-The first result is the baseline (I1); others are compared with it (I2). Writes a contact sheet to <out dir>.
-"""
 import json
 import sys
 from pathlib import Path
@@ -33,7 +27,7 @@ def main(person, stature, item_id, colour, out_dir, results):
         meas = measure_top(m, p, f)
         s = f['s']
         pred = {size: predict_top(p, f, stature, 92.0, spec['garment']) for size, spec in item['sizeChart'].items() if spec.get('garment')}
-        for size, spec in item['sizeChart'].items():  # hem rows from the calibrated landmark predictor (N1)
+        for size, spec in item['sizeChart'].items():
             if size in pred and spec['garment'].get('lengthCm'):
                 pred[size]['hem_y'] = predict_top_hem_landmarks(p['pts'], stature, spec['garment']['lengthCm'])[0]
         hem_cm = (f['floor'] - meas['hem_y']) * s if meas['hem_y'] is not None else None
@@ -41,7 +35,6 @@ def main(person, stature, item_id, colour, out_dir, results):
                    width_cm=round(meas['width_cm'], 1) if meas['width_cm'] else None,
                    sleeves_cm=[round(v, 1) if v else None for v in meas['sleeve_cm']],
                    garment_px=int(m.sum()))
-        # which size's predicted hem is closest to the drawn one
         if hem_cm:
             diffs = {size: round(hem_cm - (f['floor'] - q['hem_y']) * s, 1) for size, q in pred.items()}
             row['drawn_minus_predicted_hem_cm'] = diffs
@@ -50,10 +43,8 @@ def main(person, stature, item_id, colour, out_dir, results):
             row['predicted_sleeve_cm'] = {size: round(q['sleeve_cm'], 1) for size, q in pred.items()}
         rows.append(row)
         print(json.dumps(row))
-        # I3: lock the baseline's hem to each size's predicted row, then measure it again
         if k == 0 and meas['hem_y'] is not None:
             sh, hp = mid(p['pts'], 11, 12), mid(p['pts'], 23, 24)
-            # the garment's columns over its bottom 6% (one row can be narrower than the hem the checker reads)
             hy = int(meas['hem_y'])
             cols = np.flatnonzero(m[max(0, hy - int(0.06 * m.shape[0])): hy + 1].any(0))
             x0, x1 = cols.min(), cols.max()

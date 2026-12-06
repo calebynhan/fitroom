@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { POST } from './product';
 
-// product.ts caches per product ID at module level, so every test uses its own ID.
 interface Upstream {
   details?: { status: number; body?: unknown } | 'network';
   sizeCharts?: { status: number; body?: unknown } | 'network';
@@ -50,7 +49,7 @@ function stubUniqlo(upstream: Upstream): string[] {
       calls.push(url);
       const reply = url.includes('/size-charts') ? upstream.sizeCharts : url.includes('/details') ? upstream.details : undefined;
       if (reply === 'network') throw new TypeError('fetch failed');
-      if (!reply) return new Response('', { status: 404 }); // swatch chips -> colour-code fallback
+      if (!reply) return new Response('', { status: 404 });
       return new Response(JSON.stringify(reply.body ?? {}), { status: reply.status });
     }),
   );

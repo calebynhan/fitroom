@@ -15,7 +15,7 @@ describe('standing fixture metrics', () => {
     const v = valuesOf(data(fixture(r)));
     expect(v['standing.hemLocked']).toBe(2);
     expect(v['standing.sleevesLocked']).toBe(1);
-    expect(v['capability.widthLock.standing']).toBe(1); // 0 cm = the chart size's width already: set
+    expect(v['capability.widthLock.standing']).toBe(1);
     expect(v['capability.sizeUpRoomier.standing']).toBe(0.14);
     expect(v['standing.identityDrift']).toBe(0.27);
     expect(v['standing.landmarks']).toBe(1);

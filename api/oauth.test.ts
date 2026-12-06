@@ -1,5 +1,3 @@
-// FitRoom's OAuth for the ChatGPT plugin, end to end as ChatGPT runs it: discovery, the approve page, code + PKCE,
-// tokens, refresh, and the refusals (unknown clients, redirects, cross-site approvals).
 import { createHash, generateKeyPairSync, randomBytes, sign as rsaSign } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as mcpPost } from './mcp';
@@ -49,8 +47,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
-
-// ---- OAuth, as ChatGPT runs it ----
 
 function pkce() {
   const verifier = randomBytes(32).toString('base64url');
@@ -161,12 +157,12 @@ describe('OAuth for ChatGPT', () => {
     const approved = await oauthPost(
       new Request(`${ORIGIN}/api/oauth?step=authorize`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: ORIGIN }, body: form }),
     );
-    expect(approved.headers.get('set-cookie')).toContain(SESSION_COOKIE); // signed in on the website too
+    expect(approved.headers.get('set-cookie')).toContain(SESSION_COOKIE);
     const code = new URL(approved.headers.get('location')!).searchParams.get('code')!;
     const exchange = (body: Record<string, string>) =>
       oauthPost(new Request(`${ORIGIN}/api/oauth?step=token`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) }));
     const base = { grant_type: 'authorization_code', code, redirect_uri: REDIRECT, client_id: CLIENT_ID };
-    expect((await exchange({ ...base, code_verifier: randomBytes(32).toString('base64url') })).status).toBe(400); // wrong verifier
+    expect((await exchange({ ...base, code_verifier: randomBytes(32).toString('base64url') })).status).toBe(400);
     const ok = await exchange({ ...base, code_verifier: verifier });
     expect(ok.status).toBe(200);
     const again = await exchange({ ...base, code_verifier: verifier });
@@ -224,7 +220,7 @@ describe('the linked account on /api/mcp', () => {
 
   it('accepts the access token from the flow: try_on needs the account, and the account tools answer', async () => {
     const { access } = await linkAccount();
-    process.env.FASHN_API_KEY = 'test-key'; // try_on is only listed where it can run
+    process.env.FASHN_API_KEY = 'test-key';
     const list = await mcp('tools/list', {}, access).finally(() => delete process.env.FASHN_API_KEY);
     const tools = Object.fromEntries(list.body.result.tools.map((t: any) => [t.name, t]));
     expect(tools.try_on._meta.securitySchemes).toEqual([{ type: 'oauth2', scopes: ['tryon'] }]);

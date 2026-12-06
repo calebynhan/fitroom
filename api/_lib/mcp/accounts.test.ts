@@ -1,6 +1,3 @@
-// try_on with paid try-ons on: the linked FitRoom account's looks are spent (the same ledger as the website), the
-// owner and exempt accounts never pay, a photo that isn't made is given back, and an empty account is told why with
-// an informational link: never a price or a checkout (ChatGPT plugin rules).
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -80,7 +77,7 @@ describe('try_on with FitRoom accounts', () => {
     expect(r.isError).toBeFalsy();
     expect(sc(r)).toMatchObject({ status: 'ok', remaining: 4, remainingText: '4 try-ons left on your FitRoom account.', resetsAt: null });
     expect(await ledger().balance(ME.sub)).toEqual({ freeUsed: 1, credits: 0 });
-    await tryOn(c); // every photo is a new paid image
+    await tryOn(c);
     expect(await ledger().balance(ME.sub)).toEqual({ freeUsed: 2, credits: 0 });
     expect(runs()).toBe(2);
   });
