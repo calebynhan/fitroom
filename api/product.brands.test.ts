@@ -14,6 +14,7 @@ function stubBrands(): string[] {
     [/bananarepublic\.gap\.com\/browse\/product\.do\?pid=999999002$/, () => new Response('', { status: 404 })],
     [/\/data\/br\/us_charts\.js$/, () => new Response(fixture('br-us_charts.json'))],
     [/\/data\/br\/current\/menShirts\.js$/, () => new Response(fixture('br-chart-menShirts.json'))],
+    [/\/data\/br\/current\/womenDresses\.js$/, () => new Response(fixture('br-chart-womenDresses.json'))],
     [/us\.brandymelville\.com\/products\/imogen-top\.js$/, () => new Response(fixture('brandy-imogen-top.json'))],
     [/us\.brandymelville\.com\/products\/taya-tank\.js$/, () => new Response(fixture('brandy-taya-tank.json'))],
   ];
@@ -60,13 +61,14 @@ describe('POST /api/product with other brands', () => {
     expect(item.colors.map((c: { code: string }) => c.code)).toEqual(['dark-navy-blue', 'black', 'navy-blue']);
   });
 
-  it('kinds not tried on yet (a dress, a tank) are 422 with the reason', async () => {
+  it('a dress (one piece, sized as a top) and a tank load', async () => {
     stubBrands();
     const dress = await POST(post('bananarepublic.gap.com/browse/product.do?pid=873161002'));
-    expect(dress.status).toBe(422);
-    expect((await dress.json()).error).toMatch(/not supported yet/);
+    expect(dress.status).toBe(200);
+    expect(await dress.json()).toMatchObject({ shape: 'dress', slot: 'top', gender: 'women' });
     const tank = await POST(post('https://us.brandymelville.com/products/taya-tank'));
-    expect(tank.status).toBe(422);
+    expect(tank.status).toBe(200);
+    expect(await tank.json()).toMatchObject({ shape: 'tank', slot: 'top' });
   });
 
   it('an unknown product is 404; a brand link that is not a product page is 400; other sites are 400 and not fetched', async () => {

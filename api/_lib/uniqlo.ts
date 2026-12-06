@@ -2,7 +2,10 @@ import type { SizeChart } from './sizeChart';
 
 export type { SizeChart, SizeSpec } from './sizeChart';
 export type Slot = 'top' | 'bottom';
-export type Shape = 'tee' | 'sweater' | 'pants';
+export const SHAPES = ['tee', 'sweater', 'tank', 'shirt', 'dress', 'pants', 'shorts', 'skirt'] as const;
+export type Shape = (typeof SHAPES)[number];
+export const SHAPE_SLOT: Record<Shape, Slot> = { tee: 'top', sweater: 'top', tank: 'top', shirt: 'top', dress: 'top', pants: 'bottom', shorts: 'bottom', skirt: 'bottom' };
+export const isOnePiece = (item: { shape: Shape }): boolean => item.shape === 'dress';
 export type Fit = 'slim' | 'regular' | 'relaxed';
 
 export interface CatalogColor {
@@ -62,13 +65,18 @@ export interface ShapeMapping {
 
 const UNSUPPORTED = new RegExp(
   [
-    '\\bshorts\\b', '\\bjorts\\b', '\\bskirts?\\b', '\\bskorts?\\b', '\\bdress(es)?\\b(?! (pants|shirts?|trousers))',
-    '\\btights\\b', '\\bleggings\\b', '\\btank top\\b', '\\bsleeveless\\b', '\\bboxers?\\b', '\\bbriefs?\\b', '\\btrunks\\b', '\\bsocks?\\b',
-    '\\bjackets?\\b', '\\bcoats?\\b', '\\bparkas?\\b', '\\bblazers?\\b',
+    '\\btights\\b', '\\bleggings\\b', '\\bboxers?\\b', '\\bbriefs?\\b', '\\btrunks\\b', '\\bsocks?\\b', '\\bbras?\\b', '\\bbralettes?\\b',
+    '\\bswim', '\\bbikinis?\\b',
+    '\\bjackets?\\b', '\\bcoats?\\b', '\\bparkas?\\b', '\\bblazers?\\b', '\\bshackets?\\b', '\\bpuffers?\\b',
   ].join('|'),
   'i',
 );
-const UNSUPPORTED_NAME = /\bvests?\b|\bhood(ed|ie|ies)?\b|\bfull[- ]zip\b|\bcardigans?\b/i;
+const UNSUPPORTED_NAME = /\bjumpsuits?\b|\brompers?\b|\boveralls\b|\bvests?\b|\bhood(ed|ie|ies)?\b|\bfull[- ]zip\b|\bcardigans?\b/i;
+const DRESS = /\bdress(es)?\b(?! ?(pants|shirts?|trousers|shoes))|\bgowns?\b|\bsundress/i;
+const SKIRT = /\bskirts?\b|\bskorts?\b/i;
+const SHORTS = /\bshorts\b|\bjorts\b|\bbermudas?\b/i;
+const TANK = /\btanks?\b|\btank tops?\b|\bsleeveless\b|\bcamis?(soles?)?\b|\btube tops?\b/i;
+const SHIRT = /\bshirts?\b|\bblouses?\b|\boxfords?\b|\bbutton[- ](up|down)\b|\bflannels?\b/i;
 const PANTS = /\bpants?\b|\btrousers?\b|\bchinos?\b|\bjeans?\b|\bjoggers?\b|\bsweatpants?\b|\bslacks?\b|\bbottoms?\b/i;
 const TOP = /\bt-?shirts?\b|\btees?\b|\bsweaters?\b|\bknit|\bsweatshirts?\b|\bpullovers?\b|\bturtlenecks?\b|\bhenleys?\b/i;
 export function unsupportedGarmentText(text: string): boolean {
@@ -80,10 +88,16 @@ const LONG_BY_DEFAULT = /\bsweaters?\b|\bknit|\bsweatshirts?\b|\bpullovers?\b|\b
 const SHORT_SLEEVE_TAGS = new Set(['short', 'half', 'half-sleeve', 'french']);
 const NO_SLEEVE_TAGS = new Set(['sleeveless', 'no-sleeve', 'none']);
 
-function slotOf(categoryText: string, name: string): Slot | null {
-  for (const text of [categoryText, name]) {
-    if (PANTS.test(text)) return 'bottom';
+function kindOf(categoryText: string, name: string, sleeve?: string): Shape | 'top' | null {
+  const sleeveless = !!sleeve && NO_SLEEVE_TAGS.has(sleeve);
+  for (const text of [name, categoryText]) {
+    if (DRESS.test(text)) return 'dress';
+    if (SKIRT.test(text)) return 'skirt';
+    if (SHORTS.test(text)) return 'shorts';
+    if (PANTS.test(text)) return 'pants';
+    if (TANK.test(text) || (sleeveless && (TOP.test(text) || SHIRT.test(text)))) return 'tank';
     if (TOP.test(text)) return 'top';
+    if (SHIRT.test(text)) return 'shirt';
   }
   return null;
 }
@@ -96,8 +110,16 @@ function isLongSleeve(categoryText: string, name: string, sleeve?: string): bool
   return LONG_BY_DEFAULT.test(`${name} ${categoryText}`);
 }
 
-function fabricOf(slot: Slot, text: string): string {
-  if (slot === 'bottom') {
+function fabricOf(shape: Shape, text: string): string {
+  if (/corduroy/i.test(text)) return 'twill';
+  if (/\bjean|denim|chambray/i.test(text)) return 'denim';
+  if (shape === 'shirt') return /knit|jersey|polo/i.test(text) ? 'jersey' : 'woven';
+  if (shape === 'dress' || shape === 'skirt' || shape === 'shorts') {
+    if (/rib/i.test(text)) return 'rib_knit';
+    if (/knit|jersey|sweat|fleece|t-?shirt|tee\b|tank|stretch cotton|modal/i.test(text)) return 'jersey';
+    return /twill|chino|cargo|corduroy|khaki/i.test(text) ? 'twill' : 'woven';
+  }
+  if (shape === 'pants') {
     if (/corduroy/i.test(text)) return 'twill';
     if (/jean|denim/i.test(text)) return 'denim';
     return /sweat|jogger|jersey|fleece/i.test(text) ? 'jersey' : 'twill';
@@ -108,12 +130,10 @@ function fabricOf(slot: Slot, text: string): string {
 
 export function mapShape(categoryText: string, name = '', sleeve?: string): ShapeMapping | null {
   if (UNSUPPORTED.test(`${categoryText} ${name}`) || UNSUPPORTED_NAME.test(name)) return null;
-  if (sleeve && NO_SLEEVE_TAGS.has(sleeve)) return null;
-  const slot = slotOf(categoryText, name);
-  if (!slot) return null;
-  const fabric = fabricOf(slot, `${name} ${categoryText}`);
-  if (slot === 'bottom') return { shape: 'pants', slot, fabric };
-  return { shape: isLongSleeve(categoryText, name, sleeve) ? 'sweater' : 'tee', slot, fabric };
+  const kind = kindOf(categoryText, name, sleeve);
+  if (!kind) return null;
+  const shape: Shape = kind === 'top' ? (isLongSleeve(categoryText, name, sleeve) ? 'sweater' : 'tee') : kind;
+  return { shape, slot: SHAPE_SLOT[shape], fabric: fabricOf(shape, `${name} ${categoryText}`) };
 }
 
 export interface UniqloTag {
@@ -260,7 +280,7 @@ export function toCatalogItem(
   if (!mapped) {
     const crumbs = raw.breadcrumbs ?? {};
     const label = crumbs.category?.locale ?? crumbs.class?.locale ?? 'this category';
-    return { error: `${name} (${label}) is not supported yet. Try a T-shirt, sweater or pants.` };
+    return { error: `${name} (${label}) is not supported yet. FitRoom tries on T-shirts, tanks, sweaters, shirts, dresses, pants, shorts and skirts so far.` };
   }
 
   const main = raw.images?.main ?? {};

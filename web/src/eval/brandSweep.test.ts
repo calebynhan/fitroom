@@ -12,8 +12,10 @@ describe('brand sweep', () => {
       ['Banana Republic', 'men', 'tee', 6],
       ['Banana Republic', 'men', 'sweater', 6],
       ['Banana Republic', 'men', 'pants', expect.any(Number)],
+      ['Banana Republic', 'women', 'dress', expect.any(Number)],
       ['Brandy Melville', 'women', 'sweater', 1],
       ['Brandy Melville', 'women', 'pants', 1],
+      ['Brandy Melville', 'women', 'tank', 1],
     ]);
   });
 

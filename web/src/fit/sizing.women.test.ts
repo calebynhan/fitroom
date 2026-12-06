@@ -3,9 +3,9 @@ import { EMPTY_PROFILE, estimate, parseProfile, sizingBody, type Profile } from 
 import { BRAND_FIXTURES } from '../eval/brandFixtures';
 import { brandItems } from '../eval/brandSweep';
 import { fitCard } from './fitCard';
-import { estimateSd, garmentFitsUpTo, pickSize, sizeAdvice } from './sizing';
+import { estimateSd, garmentFitsUpTo, labelFitsUpTo, pickSize, sizeAdvice } from './sizing';
 
-const [brWomenTee, brMenTee, , , imogen, sweatpants] = brandItems(BRAND_FIXTURES);
+const [brWomenTee, brMenTee, , , , imogen, sweatpants] = brandItems(BRAND_FIXTURES);
 const woman = (p: Partial<Profile> = {}): Profile => ({ ...EMPTY_PROFILE, units: 'metric', sizing: 'women', heightCm: 165, weightKg: 60, ...p });
 
 describe("women's body estimates", () => {
@@ -54,18 +54,23 @@ describe("a women's chart (Banana Republic tee, bust ranges)", () => {
 });
 
 describe('one-size pieces measured on the garment (Brandy Melville)', () => {
-  it('a jersey top gives about 12% round the bust; it fits a small bust and runs small past that', () => {
-    expect(garmentFitsUpTo(imogen, imogen.sizeChart!['XS/S'], 'chestCm')).toBeCloseTo(80.6, 1);
-    const fits = sizeAdvice(imogen, sizingBody(woman({ chestCm: 80 }))!)!;
+  it("a knit top fits as far as the brand's own label says (XS/S: a women's S bust, 89.5 cm), never past 30% stretch", () => {
+    expect(garmentFitsUpTo(imogen, imogen.sizeChart!['XS/S'], 'chestCm')).toBe(89.5);
+    expect(labelFitsUpTo(imogen, 'XS/S', 'chestCm')).toBe(89.5);
+    expect(labelFitsUpTo({ ...imogen, gender: 'men' }, 'XS/S', 'chestCm')).toBe(94);
+    expect(labelFitsUpTo(imogen, 'One Size', 'chestCm')).toBeUndefined();
+    const tiny = { ...imogen, sizeChart: { 'XS/S': { garment: { chestCm: 60 } } } };
+    expect(garmentFitsUpTo(tiny, tiny.sizeChart['XS/S'], 'chestCm')).toBe(78);
+    const fits = sizeAdvice(imogen, sizingBody(woman({ chestCm: 88 }))!)!;
     expect(fits.fits).toBe(true);
     expect(fits.text).toBe('One size (XS/S): it fits you.');
     const small = sizeAdvice(imogen, sizingBody(woman({ chestCm: 92 }))!)!;
     expect(small.fits).toBe(false);
-    expect(small.text).toBe('Runs small for you: one size (XS/S), 72 cm round the bust (stretches to about 80.5 cm); your bust is 92 cm.');
+    expect(small.text).toBe('Runs small for you: one size (XS/S), 72 cm round the bust (stretches to about 89.5 cm); your bust is 92 cm.');
   });
 
   it('says "about" for an estimated bust', () => {
-    expect(sizeAdvice(imogen, sizingBody(woman({ weightKg: 70 }))!)!.text).toContain('your bust is about');
+    expect(sizeAdvice(imogen, sizingBody(woman({ weightKg: 80 }))!)!.text).toContain('your bust is about');
   });
 
   it('an elastic waist (said to stretch) takes 20% more; the hips are judged on the garment too', () => {
@@ -78,8 +83,8 @@ describe('one-size pieces measured on the garment (Brandy Melville)', () => {
     expect(sizeAdvice(sweatpants, sizingBody(woman({ waistCm: 90 }))!)!.text).toContain('stretches to about 85 cm');
   });
 
-  it('a woven garment needs room: its measurement minus the ease a body needs', () => {
-    const woven = { ...imogen, fabric: 'twill' as const };
+  it("a woven garment needs room: its measurement minus the ease a body needs, whatever its label", () => {
+    const woven = { ...imogen, fabric: 'woven' as const };
     expect(garmentFitsUpTo(woven, imogen.sizeChart!['XS/S'], 'chestCm')).toBe(66);
   });
 });
@@ -88,7 +93,8 @@ describe("the fit card for a woman and for garment-only pieces", () => {
   it("says bust, with the women's estimate error, and how far a knit stretches", () => {
     const card = fitCard(imogen, ['XS/S'], sizingBody(woman())!, 'metric')!;
     expect(card.rows[0].label).toBe('Bust room');
-    expect(card.rows[0].cells[0]).toEqual({ main: '16.5 cm tight', sub: 'stretches to 80.5 cm' });
+    expect(card.rows[0].cells[0]).toEqual({ main: 'stretches 16.5 cm', sub: 'snug by design' });
+    expect(fitCard(imogen, ['XS/S'], sizingBody(woman({ chestCm: 95 }))!, 'metric')!.rows[0].cells[0]).toEqual({ main: '23 cm tight', sub: 'stretches to 89.5 cm' });
     expect(card.notes).toContain('Room is against your estimated bust (±4 cm); measure it for exact numbers.');
   });
 
