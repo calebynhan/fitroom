@@ -188,13 +188,10 @@ Brandy's shirts (3), dresses (2) and shorts (6) with a chart. Found on the way a
 them too): an Old Navy page groups sibling styles (`primary_style_id`) and the link could load another product;
 Athleta's and Gap's women's bottoms charts label sizes as ranges ("0 - 2") and pairs ("00/24"), and the inch-waist
 fallback had read women's 24 and 26 as inches; "Legging" (singular) passed as pants and halter tops weren't tanks. Open:
-Quince and Nike (no size data), a nightly re-run (stock and prices move; the files
+the "choose a brand" screen itself, Quince and Nike (no size data), a nightly re-run (stock and prices move; the files
 say when they were pulled). The plugin's find_clothes searches these catalogues since 2026-12-06 (brand and gender read
 from the arguments or the query, every garment type, brands interleaved); building it showed four Banana Republic tops
 ("Ribbed Boatneck Top", "Ribbed Elbow-Sleeve Polo", "Stretch-Cotton Volume-Sleeve Top", a tunic) filed as shorts, because
 their names held no garment word FitRoom knew and the category was women's shorts. A name that says only top, polo or
 tunic is now a top unless the category names a top kind, and the Banana Republic file was rebuilt (women's shorts now 8
-real shorts). The app's "choose a brand" screen (2026-12-06, web/src/ui/BrandScreen.tsx) offers them: pills at the
-top of Outfit, then a brand's pieces by department (the shopper's "Size me as" first) and garment type, with photo,
-price and the shopper's size on every piece; a tap wears the catalogue item as it is (verify wears and tries on a Banana Republic dress from it, mocked Space).
-Not yet: a piece picked there on the real model (it is the same item as its pasted link), the live URL.
+real shorts).

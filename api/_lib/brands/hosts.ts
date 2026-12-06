@@ -48,24 +48,6 @@ export const BRAND_IMAGE_ORIGINS = [
   ...Object.values(JSONLD_STORES).flatMap((s) => s.images.map((h) => `https://${h}`)),
 ];
 
-const GAP_PHOTO_ORIGINS = new Set(Object.values(GAP_BRANDS).map((b) => b.origin));
-
-export function sizedPhoto(url: string, width: number): string {
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return url;
-  }
-  if (parsed.protocol !== 'https:' || !Number.isInteger(width) || width <= 0) return url;
-  if (GAP_PHOTO_ORIGINS.has(parsed.origin) && parsed.pathname.startsWith('/webcontent/') && !parsed.search && !parsed.hash) return `${url}?imwidth=${width}`;
-  if (parsed.host === 'cdn.shopify.com' && parsed.pathname.startsWith('/s/files/')) {
-    parsed.searchParams.set('width', String(width));
-    return parsed.href;
-  }
-  return url;
-}
-
 export function productUrlForId(id: string): string | null {
   const at = id.indexOf(':');
   if (at < 0) return null;

@@ -11,7 +11,7 @@ const brands = `${BRAND_NAMES.slice(0, -1).join(', ')} or ${BRAND_NAMES[BRAND_NA
 type Status =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'added'; name: string; id: string }
+  | { kind: 'added'; name: string }
   | { kind: 'error'; message: string; blocked: boolean };
 
 const CONSOLE_SNIPPET =
@@ -30,17 +30,17 @@ function itemFromPastedJson(text: string, link: string): CatalogItem | string {
   }
 }
 
-function statusText(status: Status, worn: boolean): string {
+function statusText(status: Status): string {
   switch (status.kind) {
     case 'loading':
       return 'Fetching the product…';
     case 'added':
-      if (worn) return `Added ${status.name} — now wearing`;
-      break;
+      return `Added ${status.name} — now wearing`;
     case 'error':
       return status.message;
+    default:
+      return `Tops, dresses, pants, shorts and skirts from ${brands}`;
   }
-  return `Tops, dresses, pants, shorts and skirts from ${brands}`;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -63,7 +63,6 @@ export function PasteLink() {
   const [link, setLink] = useState('');
   const [pasted, setPasted] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
-  const stillWorn = useApp((s) => status.kind === 'added' && (s.outfit.top?.itemId === status.id || s.outfit.bottom?.itemId === status.id));
 
   const accept = (item: CatalogItem, source: string) => {
     const linkColor = linkColorCode(source);
@@ -71,7 +70,7 @@ export function PasteLink() {
     wear(item, item.colors.some((c) => c.code === linkColor) ? linkColor : undefined);
     setLink('');
     setPasted('');
-    setStatus({ kind: 'added', name: item.name, id: item.id });
+    setStatus({ kind: 'added', name: item.name });
   };
 
   const submit = async (value: string) => {
@@ -123,7 +122,7 @@ export function PasteLink() {
         />
       </form>
       <p className={`msg ${status.kind === 'error' ? 'error' : ''}`} aria-live="polite">
-        {statusText(status, stillWorn)}
+        {statusText(status)}
       </p>
       {status.kind === 'error' && status.blocked && (
         <details className="fallback" open>
