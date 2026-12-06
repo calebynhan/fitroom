@@ -110,6 +110,51 @@ describe('tryOnInput', () => {
   });
 });
 
+describe('tryOnInput with the new garment types', () => {
+  const crew = () => parseCatalog(catalog).find((i) => i.id === 'E422992-000')!;
+  const pants = () => parseCatalog(catalog).find((i) => i.id === 'E475598-000')!;
+  const dress = () => ({ ...crew(), id: 'test:dress', name: 'Midi Dress', shape: 'dress' as const, fabric: 'jersey' as const });
+  const shorts = () => ({ ...pants(), id: 'test:shorts', name: 'Chino Shorts', shape: 'shorts' as const });
+
+  it('a dress is the whole outfit: one one-pieces pass and no bottoms', () => {
+    const d = dress();
+    useApp.setState({
+      catalog: [...parseCatalog(catalog), d],
+      outfit: { top: { itemId: d.id, colorCode: d.colors[0].code }, bottom: { itemId: 'E475598-000', colorCode: '09' } },
+    });
+    const input = tryOnInput(useApp.getState());
+    if (!input.ready) throw new Error('not ready');
+    expect(input.garments.map((g) => [g.slot, g.category, g.shape])).toEqual([['top', 'one-pieces', 'dress']]);
+    expect(input.caption.bottom).toBeNull();
+    expect(passesNeeded(input)).toBe(1);
+  });
+
+  it('shorts and a tank go through as bottoms and tops', () => {
+    const s = shorts();
+    const tank = { ...crew(), id: 'test:tank', name: 'Ribbed Tank', shape: 'tank' as const };
+    useApp.setState({
+      catalog: [...parseCatalog(catalog), s, tank],
+      outfit: { top: { itemId: tank.id, colorCode: tank.colors[0].code }, bottom: { itemId: s.id, colorCode: s.colors[0].code } },
+    });
+    const input = tryOnInput(useApp.getState());
+    if (!input.ready) throw new Error('not ready');
+    expect(input.garments.map((g) => [g.category, g.shape])).toEqual([['tops', 'tank'], ['bottoms', 'shorts']]);
+  });
+
+  it('runs a dress in one pass on the Space with category one-pieces', async () => {
+    const d = dress();
+    useApp.setState({
+      catalog: [...parseCatalog(catalog), d],
+      outfit: { top: { itemId: d.id, colorCode: d.colors[0].code }, bottom: { itemId: 'E475598-000', colorCode: '09' } },
+    });
+    const space = fakeSpace();
+    await makeTryOnLook(space.run);
+    expect(space.passes.map((p) => p.category)).toEqual(['one-pieces']);
+    const look = useLooks.getState().looks[useLooks.getState().latest!];
+    expect(look.views.front.kind).toBe('done');
+  });
+});
+
 describe('makeTryOnLook', () => {
   it('puts the top on, then the bottoms on that result: the front first, the side on request', async () => {
     readyState(true);

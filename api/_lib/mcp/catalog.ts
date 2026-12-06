@@ -43,6 +43,8 @@ function words(text: string): string[] {
 export type Resolved = { ok: true; item: CatalogItem } | { ok: false; message: string; notCovered?: boolean };
 
 export const COVERAGE = "FitRoom sizes UNIQLO men's T-shirts, sweaters, sweatshirts and pants (jeans, chinos, trousers)";
+const PLUGIN_SHAPES = new Set<CatalogItem['shape']>(['tee', 'sweater', 'pants']);
+const PLUGIN_UNCOVERED = /\bshorts\b|\bjorts\b|\bskirts?\b|\bskorts?\b|\bdress(es)?\b(?! ?(pants|trousers))|\btank\b|\bsleeveless\b|\bcamis?\b/i;
 const NOT_COVERED_EXTRA = /\bpuffers?\b|\bouterwear\b|\bdown\b|\bpolos?\b|\bblouses?\b|\bswim\w*|\bunderwear\b|\bhats?\b|\bcaps?\b|\bshoes?\b|\bsneakers?\b|\bbags?\b|\bbras?\b|\bscarf|\bscarves\b|\bgloves?\b|\bbelts?\b/i;
 const OTHER_PEOPLE = /\bwomen'?s?\b|\bwomens\b|\bladies\b|\bgirls?\b|\bkids?\b|\bboys?\b|\bbab(y|ies)\b|\btoddlers?\b/i;
 
@@ -51,7 +53,7 @@ export function notCoveredMessage(text: string): string | null {
   if (OTHER_PEOPLE.test(text)) {
     return `${COVERAGE}; women's and kids' sizing isn't covered yet. Don't guess a size: UNIQLO's size guide on the product page has the chart.`;
   }
-  if (unsupportedGarmentText(text) || NOT_COVERED_EXTRA.test(text) || buttonUp) {
+  if (unsupportedGarmentText(text) || PLUGIN_UNCOVERED.test(text) || NOT_COVERED_EXTRA.test(text) || buttonUp) {
     return `${COVERAGE}. It can't size that item yet, so don't guess a size: UNIQLO's size guide on the product page has the chart.`;
   }
   return null;
@@ -65,6 +67,7 @@ export async function resolveProduct(query: string): Promise<Resolved> {
     const known = catalogItems().find((i) => i.id === id);
     if (known) return { ok: true, item: known };
     const res = await getProduct(id);
+    if (res.ok && !PLUGIN_SHAPES.has(res.item.shape)) return { ok: false, message: `${res.item.name}: ${COVERAGE}; don't guess a size.`, notCovered: true };
     if (res.ok) return { ok: true, item: res.item };
     if (res.body.code === 'blocked') return { ok: false, message: `UNIQLO didn't answer for ${id}. Try again in a minute.` };
     if (res.body.code === 'unsupported') return { ok: false, message: `${res.body.error} ${COVERAGE}; don't guess a size.`, notCovered: true };

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { View } from '@api/look';
 import { fitPrefs, sizingBody, type Profile } from '../body/profile';
-import type { CatalogItem, Selection } from '../catalog/types';
+import type { CatalogItem, Selection, Shape } from '../catalog/types';
 import { pickSize, preferredSize, TOP_TAPER_CM } from '../fit/sizing';
 import { trackHemLock } from '../analytics';
 import { bodyOf, type Body } from '../photos/body';
@@ -29,6 +29,8 @@ export type HemResult =
   | { image: string; hem: boolean; hemSkip?: SkipReason; movedCm: number; sleeves: boolean; widthCm: number | null; crop: Crop | null }
   | { skipped: SkipReason | 'error' };
 
+export const LOCKED_SHAPES: ReadonlySet<Shape> = new Set<Shape>(['tee', 'sweater']);
+
 export function hemRequest(
   look: Look,
   view: View,
@@ -45,7 +47,7 @@ export function hemRequest(
   const selection = outfitTop && outfitTop.itemId === shot.itemId ? outfitTop : shot;
   const item = catalog.find((i) => i.id === selection.itemId);
   const body = sizingBody(profile);
-  if (!item?.sizeChart || !body) return null;
+  if (!item?.sizeChart || !body || !LOCKED_SHAPES.has(item.shape)) return null;
   const chosen = size ?? selection.size ?? preferredSize(item, body, fitPrefs(profile).top);
   const spec = chosen ? item.sizeChart[chosen] : undefined;
   const lengthCm = spec?.garment?.lengthCm ?? spec?.lengthCm;

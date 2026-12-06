@@ -189,6 +189,10 @@ bottoms (10)".
 - Advice: `#outfit .size-note` (first = top). The fit card: `#outfit .fit-card` (table, two sizes). "Measure my
   chest" (`.measure-link`) focuses that field. "View on UNIQLO": `a.uniqlo-link`.
 
+A dress (shape `dress`, slot top) is the whole outfit: its card says "Dress", the bottoms slot shows
+`.size-note.slot-covered` ("Bottoms aren't worn with <name>: a dress is the whole outfit. …") and wearing any bottoms
+drops the dress. Dresses, skirts and shorts have a Length / Inseam row saying where the hem lands ("at the knee").
+
 **Traps:** changing item or colour makes the photo on screen out of date and needs a new try-on (1 pass when only the
 bottoms change, 2 for a new top); changing a size does not: the photo stays and only the numbers (and, where a lock
 applies, the hem) move. Two items can share words: match names exactly. With height + weight only, most advice reads
@@ -218,7 +222,9 @@ women's item with Men's sizing uses men's estimates. A one-size Brandy Melville 
 
 **Checked:** [browser] a non-link, the blocked fallback, a mocked 422; 2026-12-06 with live links and our try-on server:
 Banana Republic Luxury-Touch T-Shirt (sized "Between S and M", tried on, 52 s), Brandy Melville Imogen Top (one size
-note, tried on), a BR dress and a Brandy tank (422 "not supported yet"). [not checked] a real UNIQLO item loading.
+note, tried on); M3 (2026-12-06, our server): the BR maxi dress (one one-pieces pass), Brandy tank + Cara skirt, Salome
+top + Patricia shorts, all loaded and tried on. [verify] a mocked dress link (standing fixture) and its one pass. [not
+checked] a real UNIQLO item loading.
 
 ## Save and share outfits
 

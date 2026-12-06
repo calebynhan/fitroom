@@ -1,5 +1,5 @@
 import type { Body } from '../photos/body';
-import { compositePass, sameFraming, type KeepBase } from './composite';
+import { compositePass, sameFraming, skinTone, type KeepBase, type Tone } from './composite';
 import { cropImage, imageSize, personBox, type Box } from './frame';
 import { bodyInBox, topKeep } from './keepTop';
 import { cancelledError, type GarmentPhotoType, type SpaceStatus, type TryOnCategory, type TryOnRunner } from './space';
@@ -64,6 +64,32 @@ export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase
   };
 }
 
+const TONE_POINTS = [0, 15, 16, 17, 18, 19, 20, 21, 22];
+const TONE_VISIBLE = 0.5;
+const TONE_RADIUS = 0.012;
+
+export async function toneOf(photo: string, body: Body | null): Promise<Tone | null> {
+  const points = body?.filter((p, i) => TONE_POINTS.includes(i) && p.v >= TONE_VISIBLE) ?? [];
+  if (points.length === 0) return null;
+  try {
+    const bitmap = await createImageBitmap(await (await fetch(photo)).blob());
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(bitmap, 0, 0);
+      const data = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      return skinTone(data, bitmap.width, bitmap.height, points, Math.max(2, Math.round(TONE_RADIUS * bitmap.width)));
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
 export async function dressPass(
   base: string,
   photo: string,
@@ -83,6 +109,7 @@ export async function dressPass(
   const result = await run(person, garment.blob, garment.category, garment.type, onStatus, signal);
   const from = garment.keepFrom;
   const keep = garment.keepTop && body && base !== photo ? (from ? topKeeper(from.photo, body, from.top) : topKeeper(photo, body)) : undefined;
-  const image = await compositePass(base, result, box, await blobToDataUrl(result), { keepSkin: !garment.skinTone, keep });
+  const tone = garment.skinTone ? null : await toneOf(photo, body);
+  const image = await compositePass(base, result, box, await blobToDataUrl(result), { keepSkin: !garment.skinTone, keep, tone, body });
   return { image, box };
 }

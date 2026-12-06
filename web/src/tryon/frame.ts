@@ -66,6 +66,13 @@ export function personBox(body: Body | null, category: TryOnCategory, width: num
     if (hands.length) bottom = Math.max(bottom, maxY(hands) + 0.15 * torso);
     sides = seen([...EARS, ...SHOULDERS, ...ELBOWS, ...WRISTS, ...HANDS, ...HIPS]);
     margin = 0.35;
+  } else if (category === 'one-pieces') {
+    const nose = at(NOSE);
+    top = nose.v >= VISIBLE && nose.py < shoulderY ? nose.py - 1.25 * (shoulderY - nose.py) : shoulderY - 0.95 * torso;
+    const feet = seen(FEET);
+    bottom = feet.length ? maxY(feet) + 0.15 * torso : height;
+    sides = seen([...EARS, ...SHOULDERS, ...ELBOWS, ...WRISTS, ...HANDS, ...HIPS, ...KNEES, ...FEET]);
+    margin = 0.35;
   } else {
     top = shoulderY + 0.45 * torso;
     const feet = seen(FEET);

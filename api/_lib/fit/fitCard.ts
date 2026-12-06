@@ -1,6 +1,6 @@
 import { CM_PER_IN, type SizingBody, type SlotPrefs, type Units } from './profile';
 import type { CatalogItem, SizeSpec } from './catalogItem';
-import { easeFor, estimateSd, formatSize, garmentFitsUpTo, overCm } from './sizing';
+import { easeFor, estimateSd, formatSize, garmentFitsUpTo, hemLengthCm, hemline, overCm } from './sizing';
 
 export interface FitCell {
   main: string;
@@ -43,13 +43,13 @@ function rangeText([min, max]: [number, number], units: Units): string {
   return `${a.split(' ')[0]}–${b}`;
 }
 
-function roomCell(item: CatalogItem, size: string, room: number, body: SizingBody, units: Units): FitCell {
+function roomCell(item: CatalogItem, size: string, room: number, body: SizingBody, units: Units, girth?: 'chestCm' | 'hipsCm'): FitCell {
   const ease = easeFor(item, size, body);
   if (room < -0.5) {
     const spec = item.sizeChart?.[size];
     const over = spec ? overCm(item, spec, body) : null;
     if (over !== null && over <= 0) return { main: `stretches ${formatLength(-room, units)}`, sub: 'snug by design' };
-    const key = item.slot === 'top' ? 'chestCm' : 'hipsCm';
+    const key = girth ?? (item.slot === 'top' ? 'chestCm' : 'hipsCm');
     const g = spec?.garment?.[key];
     const upTo = spec ? garmentFitsUpTo(item, spec, key) : undefined;
     const stretch = typeof g === 'number' && upTo !== undefined && upTo > g && !spec?.body ? `stretches to ${formatLength(upTo, units)}` : 'close';
@@ -64,6 +64,20 @@ function topLength(spec: SizeSpec, body: SizingBody, units: Units): FitCell | nu
   const d = length - TOP_LENGTH_PER_HEIGHT * body.heightCm;
   const sub = Math.abs(d) <= AT_HIP_CM ? 'at the hip' : `${formatLength(Math.abs(d), units)} ${d > 0 ? 'below' : 'above'} hip`;
   return { main: formatLength(length, units), sub };
+}
+
+function hemCell(item: CatalogItem, size: string, body: SizingBody, units: Units): FitCell | null {
+  const length = hemLengthCm(item, size);
+  const where = hemline(item, size, body);
+  if (!length || !where) return null;
+  return { main: `${length.graded ? 'about ' : ''}${formatLength(length.cm, units)}`, sub: where };
+}
+
+function bodyRangeCell(range: [number, number] | undefined, mine: number, units: Units): FitCell | null {
+  if (!range) return null;
+  const [min, max] = range;
+  const sub = mine > max ? `snug by ${formatLength(mine - max, units)}` : mine < min ? `loose by ${formatLength(min - mine, units)}` : 'fits you';
+  return { main: rangeText(range, units), sub };
 }
 
 function pantsLength(spec: SizeSpec, body: SizingBody, units: Units): FitCell | null {
@@ -136,7 +150,18 @@ export function fitCard(item: CatalogItem, sizes: string[], body: SizingBody, un
               : null,
         ),
       ),
-      row('Length', specs.map((spec) => topLength(spec, body, units))),
+      ...(item.shape === 'dress'
+        ? [
+            row('Waist', specs.map((spec) => bodyRangeCell(spec.body?.waistCm, body.waistCm, units))),
+            row(
+              'Hip room',
+              specs.map((spec, i) =>
+                spec.garment?.hipsCm ? roomCell(item, sizes[i], spec.garment.hipsCm - body.hipsCm, body, units, 'hipsCm') : bodyRangeCell(spec.body?.hipsCm, body.hipsCm, units),
+              ),
+            ),
+            row('Length', sizes.map((size) => hemCell(item, size, body, units))),
+          ]
+        : [row('Length', specs.map((spec) => topLength(spec, body, units)))]),
       row('Shoulders', specs.map((spec) => plain(spec.garment?.shoulderCm, units))),
       row('Sleeve', specs.map((spec) => plain(spec.garment?.sleeveCm, units))),
     );
@@ -167,7 +192,7 @@ export function fitCard(item: CatalogItem, sizes: string[], body: SizingBody, un
         'Hip room',
         specs.map((spec, i) => (spec.garment?.hipsCm ? roomCell(item, sizes[i], spec.garment.hipsCm - body.hipsCm, body, units) : null)),
       ),
-      row('Inseam', specs.map((spec) => pantsLength(spec, body, units))),
+      item.shape === 'pants' ? row('Inseam', specs.map((spec) => pantsLength(spec, body, units))) : row(item.shape === 'shorts' ? 'Inseam' : 'Length', sizes.map((size) => hemCell(item, size, body, units))),
       row('Thigh', specs.map((spec) => plain(spec.garment?.thighCm, units))),
     );
     if (prefs?.hipsCm) {

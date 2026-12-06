@@ -7,6 +7,8 @@ import {
   garmentRegion,
   garmentTop,
   isSkin,
+  majority,
+  matchSkin,
   placement,
   regionAlpha,
   sameFraming,
@@ -14,6 +16,12 @@ import {
   SHARPEN,
   sharpenAmount,
   skinColouredHex,
+  hueDeg,
+  isSkinLike,
+  limbMask,
+  ownSkin,
+  skinTone,
+  toneGains,
   unsharp,
 } from './composite';
 
@@ -141,6 +149,126 @@ describe("keeping the shopper's own skin", () => {
     expect(skin[100 * w + 20]).toBeCloseTo(1, 2);
     expect(skin[100 * w + 50]).toBe(0);
     expect(skin[100 * w + 80]).toBe(0);
+  });
+});
+
+describe("the shopper's own skin tone", () => {
+  const arm: [number, number, number] = [190, 140, 115];
+  const shadedLeg: [number, number, number] = [58, 29, 15];
+  const modelLeg: [number, number, number] = [200, 137, 120];
+  const khaki: [number, number, number] = [190, 170, 130];
+  const all = new Float32Array(w * h).fill(1);
+
+  it('counts deep and shaded skin as skin-like, where the strict test stops at brightness 40', () => {
+    expect(isSkin(...shadedLeg)).toBe(false);
+    expect(isSkinLike(...shadedLeg)).toBe(true);
+    expect(isSkinLike(20, 20, 20)).toBe(false);
+    expect(isSkinLike(40, 60, 90)).toBe(false);
+  });
+
+  it("reads the tone from the landmarks' patches, ignoring what isn't skin (a phone in the hand)", () => {
+    const photo = image(w, h, (x, y) => (y < 20 && x < 50 ? arm : y < 20 ? [30, 30, 32] : [120, 120, 120]));
+    expect(skinTone(photo, w, h, [{ x: 0.2, y: 0.05 }, { x: 0.8, y: 0.05 }], 4)).toEqual(arm);
+    expect(skinTone(photo, w, h, [{ x: 0.8, y: 0.05 }], 4)).toBeNull();
+  });
+
+  it("keeps the shopper's own shaded legs where the model repainted them pale (a skirt over bare legs), never khaki trousers", () => {
+    expect(Math.abs(hueDeg(...shadedLeg) - hueDeg(...arm))).toBeLessThan(10);
+    expect(Math.abs(hueDeg(...khaki) - hueDeg(...arm))).toBeGreaterThan(10);
+    const photo = image(w, h, (x) => (x >= 20 && x < 40 ? shadedLeg : x >= 60 && x < 80 ? khaki : [120, 120, 120]));
+    const out = image(w, h, (x) => ((x >= 20 && x < 40) || (x >= 60 && x < 80) ? modelLeg : [120, 120, 120]));
+    const own = ownSkin(photo, out, w, h, arm);
+    expect(own[100 * w + 30]).toBe(1);
+    expect(own[100 * w + 70]).toBe(0);
+    expect(sameSkin(photo, out, w, h)[100 * w + 30]).toBe(0);
+  });
+
+  it('never keeps the bare leg through a skin-like garment the model drew over it (pink plaid)', () => {
+    const plaid: [number, number, number] = [232, 178, 190];
+    expect(isSkinLike(...plaid)).toBe(true);
+    const photo = image(w, h, (x) => (x >= 20 && x < 40 ? shadedLeg : [120, 120, 120]));
+    const out = image(w, h, (x) => (x >= 20 && x < 40 ? plaid : [120, 120, 120]));
+    expect(ownSkin(photo, out, w, h, arm)[100 * w + 30]).toBe(0);
+  });
+
+  it('never keeps the bare leg through a check pattern whose average colour passes as skin', () => {
+    const rose: [number, number, number] = [205, 120, 115];
+    const cream: [number, number, number] = [245, 215, 200];
+    const photo = image(w, h, (x) => (x >= 10 && x < 60 ? shadedLeg : [120, 120, 120]));
+    const out = image(w, h, (x, y) => (x >= 10 && x < 60 ? ((x >> 1) + (y >> 1)) % 2 ? rose : cream : [120, 120, 120]));
+    expect(isSkinLike(...rose) && isSkinLike(...cream)).toBe(true);
+    expect(ownSkin(photo, out, w, h, arm)[100 * w + 35]).toBe(0);
+  });
+
+  it("never keeps a warm-lit white tee (skin-like hue, little colour) or a patterned rug from the photo", () => {
+    const tee: [number, number, number] = [200, 185, 170];
+    expect(isSkinLike(...tee)).toBe(true);
+    const photo = image(w, h, (x, y) => (x >= 10 && x < 40 ? tee : x >= 60 && x < 95 ? ((x + y) % 4 < 2 ? [150, 70, 50] : [40, 40, 70]) : [120, 120, 120]));
+    const out = image(w, h, (x) => ((x >= 10 && x < 40) || (x >= 60 && x < 95) ? [200, 137, 120] : [120, 120, 120]));
+    const own = ownSkin(photo, out, w, h, arm);
+    expect(own[100 * w + 25]).toBe(0);
+    expect(own[100 * w + 78]).toBe(0);
+  });
+
+  it("the same-place rule, given the shopper's tone, no longer keeps a warm-lit white tee where the model drew skin (a V-neck)", () => {
+    const tee: [number, number, number] = [200, 185, 170];
+    const photo = image(w, h, (x) => (x >= 10 && x < 40 ? tee : [120, 120, 120]));
+    const out = image(w, h, (x) => (x >= 10 && x < 40 ? [205, 160, 140] : [120, 120, 120]));
+    expect(sameSkin(photo, out, w, h)[100 * w + 25]).toBeCloseTo(1, 2);
+    expect(sameSkin(photo, out, w, h, arm)[100 * w + 25]).toBe(0);
+  });
+
+  it("only near the body: the limbs, torso and neck from the landmarks, in the crop's pixels", () => {
+    const body = Array.from({ length: 33 }, () => ({ x: 0, y: 0, v: 0 }));
+    const set = (i: number, x: number, y: number) => (body[i] = { x, y, v: 1 });
+    set(11, 0.4, 0.2); set(12, 0.6, 0.2); set(23, 0.42, 0.5); set(24, 0.58, 0.5); set(25, 0.42, 0.7); set(27, 0.42, 0.9);
+    const mask = limbMask(body, 200, 400, { x: 0, y: 0, w: 200, h: 400 }, 100, 200)!;
+    expect(mask[Math.round(0.6 * 200) * 100 + 42]).toBe(1);
+    expect(mask[Math.round(0.6 * 200) * 100 + 90]).toBe(0);
+    expect(mask[Math.round(0.35 * 200) * 100 + 50]).toBe(1);
+    const cropped = limbMask(body, 200, 400, { x: 0, y: 200, w: 200, h: 200 }, 100, 100)!;
+    expect(cropped[Math.round(0.4 * 100) * 100 + 42]).toBe(1);
+    expect(limbMask(body.map((p) => ({ ...p, v: 0 })), 200, 400, { x: 0, y: 0, w: 200, h: 400 }, 100, 200)).toBeNull();
+    const photo = image(w, h, () => shadedLeg);
+    const out = image(w, h, () => [200, 137, 120]);
+    const own = ownSkin(photo, out, w, h, arm, mask);
+    expect(own[120 * w + 42]).toBe(1);
+    expect(own[120 * w + 90]).toBe(0);
+  });
+
+  it('drops specks and fills pinholes in what is kept', () => {
+    const mask = new Uint8Array(w * h);
+    for (let y = 50; y < 150; y += 1) for (let x = 20; x < 40; x += 1) mask[y * w + x] = 1;
+    mask[100 * w + 30] = 0;
+    mask[20 * w + 80] = 1;
+    const out = majority(mask, w, h, 2);
+    expect(out[100 * w + 30]).toBe(1);
+    expect(out[20 * w + 80]).toBe(0);
+    expect(out[100 * w + 25]).toBe(1);
+  });
+
+  it("brings skin the model invented (trousers to shorts) to the shopper's tone; garments untouched", () => {
+    const deep: [number, number, number] = [120, 74, 50];
+    const photo = image(w, h, (x) => (x >= 20 && x < 40 ? [30, 35, 60] : [120, 120, 120]));
+    const out = image(w, h, (x, y) => (x >= 20 && x < 40 && y >= 60 ? modelLeg : y < 60 && x >= 20 && x < 40 ? [40, 90, 150] : [120, 120, 120]));
+    const own = ownSkin(photo, out, w, h, deep);
+    const gains = toneGains(out, all, own, w, h, deep)!;
+    expect(gains).not.toBeNull();
+    const fixed = out.slice();
+    matchSkin(fixed, gains);
+    const at = (x: number, y: number) => [...fixed.slice((y * w + x) * 4, (y * w + x) * 4 + 3)];
+    at(30, 150).forEach((v, c) => expect(Math.abs(v - deep[c])).toBeLessThanOrEqual(1));
+    expect(at(30, 20)).toEqual([40, 90, 150]);
+    expect(at(90, 150)).toEqual([120, 120, 120]);
+  });
+
+  it('leaves the model alone when it kept the tone, or drew too little skin to judge', () => {
+
+    const same = image(w, h, (x) => (x >= 20 && x < 40 ? [arm[0] + 3, arm[1] + 2, arm[2]] : [120, 120, 120]));
+    expect(toneGains(same, all, new Uint8Array(w * h), w, h, arm)).toBeNull();
+    const speck = image(w, h, (x, y) => (x === 30 && y === 100 ? modelLeg : [120, 120, 120]));
+    expect(toneGains(speck, all, new Uint8Array(w * h), w, h, arm)).toBeNull();
+    expect(toneGains(image(w, h, (x) => (x >= 20 && x < 40 ? modelLeg : [120, 120, 120])), new Float32Array(w * h), new Uint8Array(w * h), w, h, arm)).toBeNull();
   });
 });
 

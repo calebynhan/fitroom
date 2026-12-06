@@ -12,7 +12,7 @@ export const TOP_TAPER_CM: Record<CatalogItem['fit'], number> = { slim: 8, regul
 
 export function topWaistRoomCm(item: CatalogItem, spec: SizeSpec, body: SizingBody): number | null {
   const chest = spec.garment?.chestCm;
-  if (item.slot !== 'top' || typeof chest !== 'number') return null;
+  if (item.slot !== 'top' || item.shape === 'dress' || typeof chest !== 'number') return null;
   return chest - (TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular) - body.waistCm;
 }
 
@@ -28,12 +28,34 @@ export function garmentOnly(spec: SizeSpec): boolean {
   return !spec.body && spec.chestCm === undefined && spec.waistCm === undefined && spec.hipsCm === undefined && !!spec.garment;
 }
 
+const LETTERS = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'];
+export const LETTER_BODY_CM: Record<'women' | 'men', Partial<Record<Girth, number[]>>> = {
+  women: {
+    chestCm: [79.4, 84.5, 89.5, 94.6, 102.2, 112.4, 117.5],
+    waistCm: [62.2, 67.3, 72.4, 77.5, 85.1, 95.3, 100.3],
+    hipsCm: [87, 92.1, 97.2, 102.2, 109.9, 120, 125.1],
+  },
+  men: {
+    chestCm: [83.8, 88.9, 94, 101.6, 111.8, 121.9, 132.1],
+    waistCm: [66, 71.1, 78.7, 86.4, 96.5, 106.7, 116.8],
+  },
+};
+export const MAX_LABEL_STRETCH = 0.3;
+
+export function labelFitsUpTo(item: CatalogItem, size: string, key: Girth): number | undefined {
+  const at = Math.max(-1, ...size.toUpperCase().split(/[\s/-]+/).map((part) => LETTERS.indexOf(part)));
+  if (at < 0) return undefined;
+  return LETTER_BODY_CM[item.gender === 'women' ? 'women' : 'men'][key]?.[at];
+}
+
 export function garmentFitsUpTo(item: CatalogItem, spec: SizeSpec, key: Girth): number | undefined {
   const g = spec.garment?.[key];
   if (typeof g !== 'number') return undefined;
-  if (spec.stretches) return g * (1 + GARMENT_GIVE.stretch[key]);
-  if (KNITS.has(item.fabric)) return g * (1 + GARMENT_GIVE.knit[key]);
-  return g - WOVEN_MIN_ROOM_CM[key];
+  const give = spec.stretches ? GARMENT_GIVE.stretch[key] : KNITS.has(item.fabric) ? GARMENT_GIVE.knit[key] : null;
+  if (give === null) return g - WOVEN_MIN_ROOM_CM[key];
+  const size = Object.entries(item.sizeChart ?? {}).find(([, v]) => v === spec)?.[0];
+  const label = size ? labelFitsUpTo(item, size, key) : undefined;
+  return Math.max(g * (1 + give), Math.min(label ?? 0, g * (1 + MAX_LABEL_STRETCH)));
 }
 
 export function overCm(item: CatalogItem, spec: SizeSpec, body: SizingBody): number | null {
@@ -43,11 +65,12 @@ export function overCm(item: CatalogItem, spec: SizeSpec, body: SizingBody): num
   const pairs: [number | undefined, number][] = [];
   if (item.slot === 'top') {
     pairs.push([max('chestCm'), body.chestCm]);
-    if (typed('waistCm')) {
+    if (typed('waistCm') && !byGarment) {
       const room = topWaistRoomCm(item, spec, body);
       if (room !== null) pairs.push([room, WAIST_MIN_ROOM_CM]);
       else pairs.push([spec.waistCm, body.waistCm]);
     }
+    if (item.shape === 'dress' && (typed('hipsCm') || byGarment)) pairs.push([max('hipsCm'), body.hipsCm]);
   } else {
     pairs.push([max('waistCm'), body.waistCm]);
     if (typed('hipsCm') || byGarment) pairs.push([max('hipsCm'), body.hipsCm]);
@@ -117,9 +140,57 @@ export function easeFor(item: CatalogItem, size: string, body: SizingBody): Ease
 const TOP_LENGTH_PER_HEIGHT = 0.39;
 const PANTS_INSEAM_ALLOWANCE_CM = 4;
 
+export const KNEE_PER_HEIGHT = 0.285;
+export const MID_CALF_PER_HEIGHT = 0.17;
+export const ANKLE_PER_HEIGHT = 0.045;
+export const WAIST_PER_HEIGHT = 0.615;
+export const NECK_PER_HEIGHT = 0.83;
+
+export const LENGTH_GRADE_CM = 1.25;
+
+export function hemLengthCm(item: CatalogItem, size: string): { cm: number; graded: boolean } | null {
+  const own = (s: string) => {
+    const spec = item.sizeChart?.[s];
+    return item.shape === 'shorts' ? (spec?.garment?.inseamCm ?? spec?.inseamCm) : (spec?.garment?.lengthCm ?? spec?.lengthCm);
+  };
+  const mine = own(size);
+  if (mine) return { cm: mine, graded: false };
+  const sizes = chartSizes(item);
+  const at = sizes.indexOf(size);
+  if (at < 0) return null;
+  const known = sizes.map((s, i) => [i, own(s)] as const).filter((k): k is readonly [number, number] => typeof k[1] === 'number');
+  if (known.length === 0) return null;
+  const [i, cm] = known.reduce((best, k) => (Math.abs(k[0] - at) < Math.abs(best[0] - at) ? k : best));
+  return { cm: item.shape === 'shorts' ? cm : cm + (at - i) * LENGTH_GRADE_CM, graded: true };
+}
+
+export function hemHeightCm(item: CatalogItem, size: string, body: SizingBody): number | null {
+  const length = hemLengthCm(item, size)?.cm;
+  if (!length) return null;
+  if (item.shape === 'shorts') return body.inseamCm - length;
+  if (item.shape === 'skirt') return WAIST_PER_HEIGHT * body.heightCm - length;
+  if (item.shape === 'dress') return NECK_PER_HEIGHT * body.heightCm - length;
+  return null;
+}
+
+export function hemline(item: CatalogItem, size: string, body: SizingBody): string | null {
+  const hem = hemHeightCm(item, size, body);
+  if (hem === null) return null;
+  const h = body.heightCm;
+  const fromKnee = hem - KNEE_PER_HEIGHT * h;
+  if (fromKnee > 25) return 'upper thigh';
+  if (fromKnee > 12) return 'mid-thigh';
+  if (fromKnee > 4) return 'above the knee';
+  if (fromKnee >= -4) return 'at the knee';
+  if (hem > MID_CALF_PER_HEIGHT * h + 5) return 'below the knee';
+  if (hem >= MID_CALF_PER_HEIGHT * h - 5) return 'mid-calf';
+  if (hem > ANKLE_PER_HEIGHT * h + 3) return 'above the ankle';
+  return hem > 0 ? 'at the ankle' : 'to the floor';
+}
+
 export function lengthFor(item: CatalogItem, size: string, body: SizingBody): Length | undefined {
   const spec = item.sizeChart?.[size];
-  if (!spec) return undefined;
+  if (!spec || item.shape === 'dress' || item.shape === 'skirt' || item.shape === 'shorts') return undefined;
   if (item.slot === 'top') {
     const length = spec.garment?.lengthCm ?? spec.lengthCm;
     if (!length) return undefined;
