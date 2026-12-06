@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadStores, storeList } from './stores';
+import { parseCatalog, productImage } from '../catalog/types';
+import { browsableStores, loadStores, storeList } from './stores';
 
 const INDEX = {
   brands: [
@@ -33,5 +35,24 @@ describe('storeList', () => {
     const html = async () => new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } });
     const stores = await loadStores(html as unknown as typeof fetch);
     expect(stores[0]).toEqual({ key: 'uniqlo', name: 'UNIQLO', file: '/catalog.json' });
+  });
+});
+
+describe('the catalogues shipped in public/catalogs', () => {
+  const publicDir = new URL('../../public/', import.meta.url);
+  const shipped = JSON.parse(readFileSync(new URL('catalogs/index.json', publicDir), 'utf8'));
+
+  it('each loads as a store with pieces to add, photos and sizes', () => {
+    const stores = browsableStores(shipped);
+    expect(stores.length).toBeGreaterThan(1);
+    for (const store of stores) {
+      const items = parseCatalog(JSON.parse(readFileSync(new URL(store.file!.slice(1), publicDir), 'utf8')));
+      expect(items.length, store.name).toBeGreaterThan(0);
+      for (const item of items) {
+        expect(item.colors.length, `${store.name} ${item.id}`).toBeGreaterThan(0);
+        expect(item.sizes.length, `${store.name} ${item.id}`).toBeGreaterThan(0);
+        expect(productImage(item, item.colors[0].code), `${store.name} ${item.id}`).toBeTruthy();
+      }
+    }
   });
 });
