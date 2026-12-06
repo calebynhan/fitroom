@@ -12,6 +12,7 @@ os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 import gradio as gr  # noqa: E402
 from PIL import Image, ImageStat  # noqa: E402
+from parser_free import NeedsParser  # noqa: E402
 
 CATEGORIES = ["tops", "bottoms", "one-pieces"]
 PHOTO_TYPES = ["model", "flat-lay"]
@@ -116,12 +117,19 @@ def download_weights(weights_dir: Path) -> None:
 
 
 class FashnModel:
-    def __init__(self, weights_dir: Path, device: str, size: tuple[int, int]):
+    def __init__(self, weights_dir: Path, device: str, size: tuple[int, int], parser: str = "sam"):
+        self.parser = None
+        if parser != "fashn":
+            import parser_free
+
+            self.parser = parser_free.install(parser_free.SamGarments(device) if parser == "sam" else None)
         from fashn_vton import TryOnPipeline
 
         if not (weights_dir / "model.safetensors").exists():
             download_weights(weights_dir)
         self.pipeline = TryOnPipeline(weights_dir=str(weights_dir), device=device)
+        if self.parser and self.parser.segmenter:
+            self.parser.segmenter.pose_model = self.pipeline.pose_model
         self.size = size
         if size != MODELS["fashn"]["size"]:
             self.resize_to(size)
@@ -138,6 +146,8 @@ class FashnModel:
         self.pipeline.resize_pad_fn = ResizePad((width, height), backend="opencv")
 
     def __call__(self, person, garment, category, photo_type, steps, guidance, seed, segmentation_free):
+        if self.parser:
+            self.parser.expect(category, photo_type, segmentation_free)
         return self.pipeline(
             person_image=person,
             garment_image=garment,
@@ -267,7 +277,7 @@ def load_model(args, device: str):
     steps = args.steps or spec.get("steps")
     guidance = args.guidance if args.guidance is not None else spec.get("guidance")
     if args.model == "fashn":
-        return FashnModel(Path(args.weights_dir).expanduser(), device, size), size, None, None
+        return FashnModel(Path(args.weights_dir).expanduser(), device, size, args.parser), size, None, None
     if args.model == "flux2-klein":
         return KleinModel(device, size, steps, guidance), size, steps, guidance
     return QwenEditModel(device, size, steps, guidance, args.lora, args.offload), size, steps, guidance
@@ -296,6 +306,7 @@ def build(args) -> gr.Blocks:
         "steps": fixed_steps,
         "guidance": fixed_guidance,
         "lora": args.lora,
+        "parser": None if args.fake or args.model != "fashn" else args.parser,
         "passes": 0,
         "lastPass": None,
         "gpu": gpu_memory(torch_module, device),
@@ -322,7 +333,7 @@ def build(args) -> gr.Blocks:
             steps, guidance = fixed_steps, fixed_guidance
         cached = None
         if cache_dir:
-            settings = (stats["model"], stats["size"], stats["lora"], category, garment_photo_type, steps, guidance, seed, bool(segmentation_free), device)
+            settings = (stats["model"], stats["size"], stats["lora"], stats["parser"], category, garment_photo_type, steps, guidance, seed, bool(segmentation_free), device)
             key = cache_key(person_image, garment_image, *settings)
             cached = cache_dir / f"{key}.png"
             if cached.exists():
@@ -335,7 +346,10 @@ def build(args) -> gr.Blocks:
             time.sleep(args.fake_seconds)
             result = fake_try_on(person_image, garment_image, category)
         else:
-            result = model(person_image.convert("RGB"), garment_image.convert("RGB"), category, garment_photo_type, steps, guidance, seed, bool(segmentation_free))
+            try:
+                result = model(person_image.convert("RGB"), garment_image.convert("RGB"), category, garment_photo_type, steps, guidance, seed, bool(segmentation_free))
+            except NeedsParser as error:
+                raise gr.Error(str(error)) from error
             if torch_module is not None and device == "cuda":
                 torch_module.cuda.synchronize()
         seconds = round(time.time() - started, 1)
@@ -383,6 +397,7 @@ def main() -> None:
     parser.add_argument("--guidance", type=float, help="flux2-klein / qwen-edit: guidance (default 1.0 / true CFG 4.0); fashn takes the request's")
     parser.add_argument("--lora", help="qwen-edit: a LoRA as <repo>:<file>, e.g. a Lightning LoRA with --steps 8 --guidance 1")
     parser.add_argument("--offload", action="store_true", help="qwen-edit: keep idle parts in CPU memory (less GPU memory, slower)")
+    parser.add_argument("--parser", default="sam", choices=["sam", "none", "fashn"], help="fashn: garment photos worn by a model masked by SAM 2.1 (sam, default; Apache-2.0), refused (none), or FASHN's human parser (fashn: NVIDIA's SegFormer licence, research or evaluation only)")
     parser.add_argument("--weights-dir", default="~/.cache/fitroom-tryon/weights", help="fashn: model weights (downloaded here when missing)")
     parser.add_argument("--device", default="auto", choices=["auto", "cuda", "mps", "cpu"])
     parser.add_argument("--port", type=int, default=7860)

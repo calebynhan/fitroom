@@ -23,8 +23,8 @@ with the app's gradio client. Not yet checked: the app's two passes through it i
     cd tryon-server
     python3 -m venv .venv && source .venv/bin/activate
     pip install -r requirements.txt
-    pip install --no-deps "git+https://github.com/fashn-AI/fashn-vton-1.5.git"
-    python server.py            # first start downloads ~2.3 GB of weights to ~/.cache/fitroom-tryon/
+    pip install --no-deps "git+https://github.com/fashn-AI/fashn-vton-1.5.git@7c0f10af3f91ad4048fe9729c470a13ef905d25a"
+    python server.py            # first start downloads ~2.3 GB of weights to ~/.cache/fitroom-tryon/, ~0.9 GB of SAM 2.1 to ~/.cache/huggingface/
 
 Then, in another terminal:
 
@@ -46,14 +46,41 @@ The app now sends every try-on to your server only: no allowance notes, no count
 
 New notebook > Settings: Accelerator GPU T4, Internet on (needs a phone-verified account). One cell:
 
-    !pip -q install torch torchvision safetensors huggingface_hub pillow numpy opencv-python tqdm einops onnxruntime-gpu matplotlib fashn-human-parser gradio
+    !pip -q install torch torchvision safetensors huggingface_hub pillow numpy opencv-python tqdm einops onnxruntime-gpu matplotlib "transformers>=4.56" gradio
     !pip -q install --no-deps "git+https://github.com/fashn-AI/fashn-vton-1.5.git"
-    !wget -q https://raw.githubusercontent.com/calebynhan/fitroom/main/tryon-server/server.py
+    !wget -q https://raw.githubusercontent.com/calebynhan/fitroom/main/tryon-server/server.py https://raw.githubusercontent.com/calebynhan/fitroom/main/tryon-server/parser_free.py
     !python server.py --share --no-cache
 
 It prints `Running on public URL: https://<id>.gradio.live`. Put that in `web/.env.local` as `VITE_TRYON_URL` and
 restart `npm run dev`. The address changes every run and lasts while the notebook runs; anyone who has it can use the
 server, so don't post it. Photos go through gradio's relay to Kaggle's machine.
+
+## The human parser and its licence (`--parser`)
+
+FASHN's pipeline (fashn_vton at the pinned commit) runs FASHN's human parser on the person photo and on the garment
+photo in every pass. The parser's weights are a SegFormer-B4 fine-tuned from nvidia/mit-b4, under NVIDIA's SegFormer
+licence: "non-commercially ... for research or evaluation purposes only". Every other part is Apache-2.0 (the table and
+quotes: docs/tryon-hosting-costs.md, Risks). The pipeline only uses the parse in two places:
+
+- the person's, only with `segmentation_free=false` (the photo is masked first). The app always sends `true`.
+- the garment's, only when the garment photo is worn by a person (`garment_photo_type` "model"): everything but the
+  garment is greyed out. The app sends "model" for a product photo with a person in it (web/src/tryon/garment.ts).
+
+So the server doesn't load it. `parser_free.py` registers a stand-in module under the parser's name before fashn_vton is
+imported (FASHN's parser package is never imported, its weights never downloaded) that answers:
+
+| The pipeline asks for | The stand-in gives | Effect |
+|---|---|---|
+| the person's parse | nothing | none: the pipeline drops it (`segmentation_free`) |
+| a flat-lay garment's parse | nothing | none: the pipeline drops it |
+| a model shot's parse (`--parser sam`, default) | SAM 2.1 Hiera Large (Apache-2.0, ~0.9 GB, pinned revision), prompted at points from DWPose's keypoints: chest, belly and flanks for a top; the thighs for bottoms; both for a one-piece; the face, hands and feet (and the thighs for a top, the chest for bottoms) as points to leave out | the garment is greyed round as before, by SAM's mask instead of the parser's |
+| a model shot's parse (`--parser none`) | an error ("needs a garment segmenter") | the try-on fails with that message |
+| `segmentation_free=false` | an error | the try-on fails with that message |
+
+`--parser fashn` runs FASHN's own parser as before (`pip install fashn-human-parser`): for evaluation only. The cache
+key and `/stats` name the parser. The stand-in follows the pinned commit's call order (person first, then garment);
+a newer fashn_vton has to be checked again with `research/accuracy/parser/check.py run --inputs-only` (it records
+what the model is given, per case, without sampling) before the pin moves.
 
 ## Other models (`--model`)
 
@@ -109,7 +136,7 @@ EC2 > Launch instance: "Deep Learning OSS Nvidia Driver AMI GPU PyTorch" (Ubuntu
     ssh -i key.pem -L 7860:localhost:7860 ubuntu@<public-ip>      # the tunnel: the server is localhost:7860 on your computer
     source /opt/pytorch/bin/activate                              # the image's own PyTorch (GPU build)
     git clone https://github.com/calebynhan/fitroom && cd fitroom/tryon-server
-    pip install -r requirements.txt && pip install --no-deps "git+https://github.com/fashn-AI/fashn-vton-1.5.git"
+    pip install -r requirements.txt && pip install --no-deps "git+https://github.com/fashn-AI/fashn-vton-1.5.git@7c0f10af3f91ad4048fe9729c470a13ef905d25a"
     python server.py
 
 It bills (~$1/h) while it is on, used or not: Instance state > Stop instance when done (not Terminate, which deletes
