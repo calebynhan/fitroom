@@ -13,9 +13,10 @@ export type ViewState =
   /**
    * `note`: the photo is usable but incomplete (e.g. the top went on, the bottoms could not). `before`: the shopper's own
    * photo it was made from (try-on), for the before / after comparison. `top`: that photo wearing only the top (try-on
-   * with a top): where the hem lock reads the hem the model drew (tryon/hemShown.ts).
+   * with a top): where the hem lock reads the hem the model drew (tryon/hemShown.ts). `topBefore`: when the top pass ran
+   * on the photo with the trousers lifted to grey (tryon/prime.ts), that photo: `top` was made from it, not `before`.
    */
-  | { kind: 'done'; image: string; note?: string; before?: string; top?: string }
+  | { kind: 'done'; image: string; note?: string; before?: string; top?: string; topBefore?: string }
   | { kind: 'error'; message: string; detail: string | null; retryable: boolean };
 
 /** The front shot again with one item in another size (costs no look). */

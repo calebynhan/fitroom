@@ -24,7 +24,7 @@ How each entry was checked:
 | Prefer roles | Buttons, radios and textboxes have exact accessible names (below). Verify uses `getByRole(..., { exact: true })`; copy that. |
 | Radios | Units, fit preferences, colours, sizes and settings are `role="radiogroup"` with `role="radio"` buttons and `aria-checked`, not `<input type=radio>`. |
 | Numbers commit on blur or Enter | `fill()` alone changes nothing: `fill()`, then `press('Enter')`. |
-| Fixture path | `web/e2e/fixtures/person.png` (front photo, 9:16), 178 cm / 72 kg, black Crew Neck T-Shirt + beige Ultra Stretch Pants. Product photos exist as fixtures only for that outfit (`e2e/fixtures/network/`). |
+| Fixture path | `web/e2e/fixtures/person.png` (seated), `person-standing.png`, `person-standing-dark.png` (the standing person in charcoal trousers: the top pass runs primed, `tryon/prime.ts`); `e2e/lib/fixtures.mjs`, `--fixtures seated,standing,dark`. 178 cm / 72 kg, black Crew Neck T-Shirt + beige Ultra Stretch Pants. Product photos exist as fixtures only for that outfit (`e2e/fixtures/network/`). |
 | The Space | Mocked at the network by `e2e/lib/space-mock.mjs` (answers `*.hf.space`, refuses huggingface.co). `--pass-ms <ms>` sets how long a pass takes. |
 | No network | `e2e/lib/network-fixtures.mjs` serves Google Fonts and drawn product photos and refuses everything else outside localhost. |
 
@@ -69,9 +69,10 @@ Photos themselves are only in memory: a reload drops them (and every try-on), ke
 6. **Product photos outside the fixture outfit.** With verify's network fixtures, any other item or colour has no
    photo: thumbnails fall back, and a try-on of it fails with "Couldn't load the product photo." (a partial photo if
    the other garment worked). Record fixtures (`npm run verify -- --record-network`) or route `/uniqlo/**` yourself.
-7. **The fixture photo is seated with a tucked tee.** The hem, sleeve and width locks leave it as drawn at every
-   size, so the caption stays "Front" and the side-by-side size comparison never appears on it. Those are covered by
-   unit tests and `npm run eval` (drawn standing photo), not by any browser run.
+7. **The seated fixture has a tucked tee.** The hem, sleeve and width locks leave it as drawn at every size, so its
+   caption stays "Front" and the side-by-side size comparison never appears on it. Use `standing` or `dark` (their
+   captions name the locks); the mocked Space answers every pass with the same top-only result, so on `dark` the
+   "beige" trousers come out grey.
 8. **The Space mock's event stream is one-shot.** Pressing Retry within `--pass-ms` of Cancel leaves the frame at
    "Waiting for the free GPU…" (the cancelled pass's stream is still open and never carries the new job); wait
    longer than a pass before Retry. Seen with the mock only; not tried on the real Space.
@@ -292,13 +293,13 @@ notes. [not checked] busy, timeout and unreachable messages (unit tests: `tryon/
   when a lock moved something (`.frame-hem`).
 - "Download All": only with two or more finished photos; downloads 300 ms apart.
 
-**Traps:** trap 7: on the fixture the caption is always just "Front". While the lightbox is open nothing behind it can
+**Traps:** trap 7: on the seated fixture the caption is always just "Front". While the lightbox is open nothing behind it can
 be clicked. The arrow keys move the slider when it has focus, not the photo. Downloads are the photo as shown (with
 any lock applied). Photos are gone on reload: "download the ones you want to keep".
 
 **Checked:** [verify] Download (name, type, size, the black tee in it). [browser] lightbox, slider at 50, Escape,
-previous / next, Download All (two files). [not checked] a lock caption in a browser (unit tests `tryon/hemShown`,
-`hemLock`, `sleeveLock`, `widthLock`; `npm run eval`).
+previous / next, Download All (two files). [verify] the lock caption on `standing` and `dark` (mocked Space; with
+`--server`, the real model on our own server, 2026-12-06: "hem and width at size M" on both).
 
 ## Side photo
 

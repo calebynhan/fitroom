@@ -19,7 +19,7 @@ function dimensions(bytes) {
 
 describe('try-on fixtures', () => {
   it('lists the seated fixture first (verify:live sends its photo) and the standing one', () => {
-    expect(FIXTURE_IDS).toEqual(['seated', 'standing']);
+    expect(FIXTURE_IDS).toEqual(['seated', 'standing', 'dark']);
     for (const id of FIXTURE_IDS) expect(FIXTURES[id].id).toBe(id);
   });
 

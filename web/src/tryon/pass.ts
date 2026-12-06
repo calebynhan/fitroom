@@ -38,15 +38,23 @@ export interface PassGarment {
   skinTone?: boolean;
   /** `base` already wears the top and this pass must not redraw it (the trousers pass of a front photo: keepTop.ts). */
   keepTop?: boolean;
+  /**
+   * With keepTop, when the top pass ran on a primed photo (prime.ts): that photo and the top pass on it, where the top
+   * is found (on `photo` and `base` the top lies over trousers of its own colour, with no hem to read). Same size as
+   * `base`, whose top they share.
+   */
+  keepFrom?: { photo: string; top: string };
 }
 
 /**
  * For compositePass: keeps `base` wherever the top is that an earlier pass drew on `photo` (keepTop.ts). Compares the
- * part of the photo the model was shown with the same part of `base`. Any failure = keep nothing (the pass as before).
+ * part of the photo the model was shown with the same part of `base` (or of `wearing`: the top pass on a primed
+ * `photo`, prime.ts). Any failure = keep nothing (the pass as before).
  */
-export function topKeeper(photo: string, body: Body): KeepBase {
+export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase {
   return async (before, width, height, box, baseWidth, baseHeight) => {
     const bitmap = await createImageBitmap(await (await fetch(photo)).blob());
+    const worn = wearing ? await createImageBitmap(await (await fetch(wearing)).blob()) : null;
     try {
       // `base` must still be the photo's own framing: after a pass that came back in another shape the landmarks,
       // and the photo itself, no longer line up with it
@@ -61,9 +69,20 @@ export function topKeeper(photo: string, body: Body): KeepBase {
       const sx = bitmap.width / baseWidth;
       const sy = bitmap.height / baseHeight;
       ctx.drawImage(bitmap, box.x * sx, box.y * sy, box.w * sx, box.h * sy, 0, 0, width, height);
-      return topKeep(ctx.getImageData(0, 0, width, height).data, before, width, height, bodyInBox(body, box, baseWidth, baseHeight));
+      const photoPart = ctx.getImageData(0, 0, width, height).data;
+      let wearingPart = before;
+      if (worn) {
+        if (!sameFraming({ width: worn.width, height: worn.height }, { width: baseWidth, height: baseHeight })) return null;
+        const wx = worn.width / baseWidth;
+        const wy = worn.height / baseHeight;
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(worn, box.x * wx, box.y * wy, box.w * wx, box.h * wy, 0, 0, width, height);
+        wearingPart = ctx.getImageData(0, 0, width, height).data;
+      }
+      return topKeep(photoPart, wearingPart, width, height, bodyInBox(body, box, baseWidth, baseHeight));
     } finally {
       bitmap.close();
+      worn?.close();
     }
   };
 }
@@ -89,7 +108,8 @@ export async function dressPass(
   }
   if (signal?.aborted) throw cancelledError();
   const result = await run(person, garment.blob, garment.category, garment.type, onStatus, signal);
-  const keep = garment.keepTop && body && base !== photo ? topKeeper(photo, body) : undefined;
+  const from = garment.keepFrom;
+  const keep = garment.keepTop && body && base !== photo ? (from ? topKeeper(from.photo, body, from.top) : topKeeper(photo, body)) : undefined;
   const image = await compositePass(base, result, box, await blobToDataUrl(result), { keepSkin: !garment.skinTone, keep });
   return { image, box };
 }

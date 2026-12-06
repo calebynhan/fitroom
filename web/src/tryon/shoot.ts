@@ -22,6 +22,7 @@ import { skinColouredHex } from './composite';
 import { loadGarmentPhoto, type GarmentPhoto } from './garment';
 import { hemRequest, warmHemLock } from './hemShown';
 import { dressPass } from './pass';
+import { primePhoto } from './prime';
 import { cancelledError, describeStatus, garmentUrl, METERED, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
 
 type AppSnapshot = Pick<ReturnType<typeof useApp.getState>, 'catalog' | 'outfit' | 'photos' | 'photoVersion'>;
@@ -34,6 +35,8 @@ export interface TryOnGarment {
   image: string;
   /** The colour reads as skin (beige, tan, pink...): the compositor then doesn't keep the shopper's skin. */
   skinTone?: boolean;
+  /** The colour's swatch hex from the catalog (#rrggbb): a dark top over dark trousers primes the photo (prime.ts). */
+  hex?: string;
 }
 
 export type TryOnInput =
@@ -65,6 +68,7 @@ export function tryOnInput(state: AppSnapshot): TryOnInput {
       category: slot === 'top' ? 'tops' : 'bottoms',
       image: garmentUrl(image),
       skinTone: skinColouredHex(item.colors.find((c) => c.code === selection.colorCode)?.hex),
+      hex: item.colors.find((c) => c.code === selection.colorCode)?.hex,
     });
   }
   const missing: string[] = [];
@@ -92,10 +96,19 @@ const passes = new Map<string, string>();
 const MAX_PASSES = 16;
 const passKey = (version: number, view: View, garments: TryOnGarment[]) => [version, view, ...garments.map((g) => g.image)].join('|');
 
-function keepPass(key: string, image: string): void {
+/**
+ * Top passes made on a primed photo (prime.ts), by the same key: the primed photo and the pass on it, where the hem lock
+ * and the trousers pass read the top (`passes` holds the photo as shown, the shopper's trousers back).
+ */
+const primedTops = new Map<string, { photo: string; top: string }>();
+
+function keepPass(key: string, image: string, primed?: { photo: string; top: string }): void {
   passes.delete(key);
   passes.set(key, image);
+  if (primed) primedTops.set(key, primed);
+  else primedTops.delete(key);
   while (passes.size > MAX_PASSES) passes.delete(passes.keys().next().value!);
+  for (const k of primedTops.keys()) if (!passes.has(k)) primedTops.delete(k);
 }
 
 /** How many of `garments` are already on `view` from an earlier pass (the longest finished prefix). */
@@ -107,6 +120,7 @@ function reusable(input: Ready, view: View): number {
 /** Forgets every finished pass (tests). */
 export function forgetPasses(): void {
   passes.clear();
+  primedTops.clear();
 }
 
 /** GPU passes a try-on of `views` still needs (garments not already on each photo). */
@@ -167,6 +181,7 @@ useApp.subscribe((state, prev) => {
   }
   for (const [key, input] of inputs) if (input.version !== state.photoVersion) inputs.delete(key);
   for (const key of passes.keys()) if (!key.startsWith(`${state.photoVersion}|`)) passes.delete(key);
+  for (const key of primedTops.keys()) if (!passes.has(key)) primedTops.delete(key);
   if (running && running.version !== state.photoVersion) running.controller.abort();
 });
 
@@ -226,7 +241,10 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
   let worn: string[] = input.garments.slice(0, reused).map((g) => g.slot);
   // the photo wearing only the top (the hem lock reads the top's hem there): garments go top first
   const topFirst = input.garments[0]?.slot === 'top';
-  let top: string | undefined = topFirst && reused > 0 ? passes.get(passKey(input.version, view, input.garments.slice(0, 1))) : undefined;
+  const topKey = passKey(input.version, view, input.garments.slice(0, 1));
+  // a top pass made on a primed photo (prime.ts): the hem lock and the trousers pass read the top on that pair
+  let primedTop = topFirst && reused > 0 ? primedTops.get(topKey) : undefined;
+  let top: string | undefined = topFirst && reused > 0 ? (primedTop?.top ?? passes.get(topKey)) : undefined;
   const body = bodyFor(photo); // on the device, while the garment photo loads
   let found: Body | null | undefined;
   try {
@@ -238,14 +256,19 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
       // the garment from the model, everything else from `base` (composite.ts)
       // the trousers pass of the front photo leaves the top as the top pass drew it: the hem lock reads the hem there
       const keepTop = view === 'front' && garment.category === 'bottoms' && top !== undefined;
-      const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, keepTop };
-      base = (await dressPass(base, photo, landmarks, pass, run, (s) => working(describeStatus(s)), signal)).image;
+      const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, keepTop, ...(keepTop && primedTop ? { keepFrom: primedTop } : {}) };
+      // a dark top over dark trousers: drawn over the trousers lifted to grey, where its hem can be read (prime.ts)
+      const primed = view === 'front' && i === 0 && topFirst ? await primePhoto(photo, landmarks, garment.hex) : null;
+      if (signal.aborted) throw cancelledError();
+      const made = (await dressPass(primed?.photo ?? base, primed?.photo ?? photo, landmarks, pass, run, (s) => working(describeStatus(s)), signal)).image;
       if (METERED) recordPass();
-      keepPass(passKey(input.version, view, input.garments.slice(0, i + 1)), base);
-      if (i === 0 && topFirst) top = base;
+      if (primed) primedTop = { photo: primed.photo, top: made };
+      base = primed ? await primed.restore(made) : made;
+      keepPass(passKey(input.version, view, input.garments.slice(0, i + 1)), base, i === 0 && primed ? primedTop : undefined);
+      if (i === 0 && topFirst) top = primed ? made : base;
       worn = [...worn, garment.slot];
     }
-    const done = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}) };
+    const done = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}), ...(top && primedTop ? { topBefore: primedTop.photo } : {}) };
     // every pass reused: the landmarks weren't needed for a pass, but the hem lock needs them (cached, usually instant)
     found ??= top && !signal.aborted ? await Promise.race([body, new Promise<null>((r) => setTimeout(() => r(null), HEM_BODY_WAIT_MS))]) : null;
     await warmHem(key, view, done, found, signal);
@@ -267,7 +290,7 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
     }
     if (worn.length > 0) {
       const missingNames = input.garments.filter((g) => !worn.includes(g.slot)).map((g) => g.name.split(' in ')[0]);
-      const partial = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}), note: `Without the ${missingNames.join(' and ')}: ${e.message}` };
+      const partial = { kind: 'done' as const, image: base, before: photo, ...(top ? { top } : {}), ...(top && primedTop ? { topBefore: primedTop.photo } : {}), note: `Without the ${missingNames.join(' and ')}: ${e.message}` };
       if (!e.cancelled) await warmHem(key, view, partial, found ?? null, signal);
       // the photos were replaced or removed while its hem was worked out: as for a finished photo, nothing is shown
       looks.setView(key, view, input.version === useApp.getState().photoVersion ? partial : PHOTOS_CHANGED);

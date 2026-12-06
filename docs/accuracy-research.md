@@ -479,7 +479,7 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     inpainting model before the pass (another GPU model; not free in the browser).
   - Also seen: near-identical inputs can move a hem by 3 cm (above), and trousers recoloured from beige to grey moved
     the tee's hem 2 cm. The hem lock reads the hem after the pass, so it absorbs both.
-- **N10. Contrast priming for a dark top over dark trousers (2026-12-06, same server; feasible, not built).** The hem
+- **N10. Contrast priming for a dark top over dark trousers (2026-12-06, same server; built the same day: N12).** The hem
   lock reads no hem when the shopper's trousers are the top's colour (`no hem`). Fixture with the trousers made
   black, and the same with those trousers lifted to grey before the pass: the tee is drawn the same (mean difference
   1.7 of 255 inside it) and over grey its hem is plain to read. So a top pass on a primed photo, composited over the
