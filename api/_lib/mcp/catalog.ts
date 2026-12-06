@@ -46,10 +46,12 @@ export const COVERAGE = "FitRoom sizes UNIQLO men's T-shirts, sweaters, sweatshi
 const NOT_COVERED_EXTRA = /\bpuffers?\b|\bouterwear\b|\bdown\b|\bpolos?\b|\bblouses?\b|\bswim\w*|\bunderwear\b|\bhats?\b|\bcaps?\b|\bshoes?\b|\bsneakers?\b|\bbags?\b|\bbras?\b|\bscarf|\bscarves\b|\bgloves?\b|\bbelts?\b/i;
 const OTHER_PEOPLE = /\bwomen'?s?\b|\bwomens\b|\bladies\b|\bgirls?\b|\bkids?\b|\bboys?\b|\bbab(y|ies)\b|\btoddlers?\b/i;
 
+const OTHER_PEOPLE_MESSAGE = `${COVERAGE}; women's and kids' sizing isn't covered yet. Don't guess a size: UNIQLO's size guide on the product page has the chart.`;
+
 export function notCoveredMessage(text: string): string | null {
   const buttonUp = /\b(button[- ]?(up|down)s?|oxfords?|flannels?|dress shirts?|linen shirts?|denim shirts?|overshirts?|shirt jackets?)\b/i.test(text);
   if (OTHER_PEOPLE.test(text)) {
-    return `${COVERAGE}; women's and kids' sizing isn't covered yet. Don't guess a size: UNIQLO's size guide on the product page has the chart.`;
+    return OTHER_PEOPLE_MESSAGE;
   }
   if (unsupportedGarmentText(text) || NOT_COVERED_EXTRA.test(text) || buttonUp) {
     return `${COVERAGE}. It can't size that item yet, so don't guess a size: UNIQLO's size guide on the product page has the chart.`;
@@ -65,6 +67,7 @@ export async function resolveProduct(query: string): Promise<Resolved> {
     const known = catalogItems().find((i) => i.id === id);
     if (known) return { ok: true, item: known };
     const res = await getProduct(id);
+    if (res.ok && res.item.gender === 'women') return { ok: false, message: `${res.item.name} is sized for women. ${OTHER_PEOPLE_MESSAGE}`, notCovered: true };
     if (res.ok) return { ok: true, item: res.item };
     if (res.body.code === 'blocked') return { ok: false, message: `UNIQLO didn't answer for ${id}. Try again in a minute.` };
     if (res.body.code === 'unsupported') return { ok: false, message: `${res.body.error} ${COVERAGE}; don't guess a size.`, notCovered: true };

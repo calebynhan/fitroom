@@ -5,7 +5,9 @@ vi.mock('../productLookup', () => ({
   getProduct: async (id: string) =>
     id === 'E999999-000'
       ? { ok: false, status: 422, body: { error: 'Pocketable Parka (Jackets) is not supported yet. Try a T-shirt, sweater or pants.', code: 'unsupported' } }
-      : { ok: false, status: 404, body: { error: `No UNIQLO product ${id}.`, code: 'not_found' } },
+      : id === 'E479000-000'
+        ? { ok: true, complete: true, item: { id, name: 'Barrel Jeans', slot: 'bottom', shape: 'pants', gender: 'women', colors: [], sizes: [], sizeChart: null } }
+        : { ok: false, status: 404, body: { error: `No UNIQLO product ${id}.`, code: 'not_found' } },
 }));
 
 afterEach(() => vi.restoreAllMocks());
@@ -23,6 +25,14 @@ describe('what FitRoom does not cover', () => {
     expect(r).toMatchObject({ ok: false, notCovered: true });
     expect(!r.ok && r.message).toBe(
       "Pocketable Parka (Jackets) is not supported yet. Try a T-shirt, sweater or pants. FitRoom sizes UNIQLO men's T-shirts, sweaters, sweatshirts and pants (jeans, chinos, trousers); don't guess a size.",
+    );
+  });
+
+  it("does not size an item UNIQLO sizes for women: the plugin has no women's sizing", async () => {
+    const r = await resolveProduct('https://www.uniqlo.com/us/en/products/E479000-000/00');
+    expect(r).toMatchObject({ ok: false, notCovered: true });
+    expect(!r.ok && r.message).toBe(
+      "Barrel Jeans is sized for women. FitRoom sizes UNIQLO men's T-shirts, sweaters, sweatshirts and pants (jeans, chinos, trousers); women's and kids' sizing isn't covered yet. Don't guess a size: UNIQLO's size guide on the product page has the chart.",
     );
   });
 });
