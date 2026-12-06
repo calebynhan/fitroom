@@ -1,0 +1,495 @@
+{
+  "meta": {
+    "category": "Jeans & Bottoms",
+    "division": "Women",
+    "filename": "womenBottoms.js",
+    "id": "49373",
+    "language": "English"
+  },
+  "size_chart_section": {
+    "tables": [
+      {
+        "table_name": "regular",
+        "content": {
+          "sizes": {
+            "cells": [
+              {
+                "data": "XXS"
+              },
+              {
+                "data": "XXS"
+              },
+              {
+                "data": "XS"
+              },
+              {
+                "data": "XS"
+              },
+              {
+                "data": "S"
+              },
+              {
+                "data": "S"
+              },
+              {
+                "data": "M"
+              },
+              {
+                "data": "M"
+              },
+              {
+                "data": "L"
+              },
+              {
+                "data": "L"
+              },
+              {
+                "data": "XL"
+              },
+              {
+                "data": "XL"
+              },
+              {
+                "data": "XXL"
+              },
+              {
+                "data": "XXL"
+              }
+            ]
+          },
+          "size": {
+            "cells": [
+              {
+                "data": "000/23"
+              },
+              {
+                "data": "00/24"
+              },
+              {
+                "data": "0/25"
+              },
+              {
+                "data": "2/26"
+              },
+              {
+                "data": "4/27"
+              },
+              {
+                "data": "6/28"
+              },
+              {
+                "data": "8/29"
+              },
+              {
+                "data": "10/30"
+              },
+              {
+                "data": "12/31"
+              },
+              {
+                "data": "14/32"
+              },
+              {
+                "data": "16/33"
+              },
+              {
+                "data": "18/34"
+              },
+              {
+                "data": "20/35"
+              },
+              {
+                "data": "22/36"
+              }
+            ]
+          },
+          "WAIST": {
+            "cells": [
+              {
+                "data": {
+                  "inches": "23 ½",
+                  "cm": "60"
+                }
+              },
+              {
+                "data": {
+                  "inches": "24 ½",
+                  "cm": "62"
+                }
+              },
+              {
+                "data": {
+                  "inches": "25 ½",
+                  "cm": "65"
+                }
+              },
+              {
+                "data": {
+                  "inches": "26 ½",
+                  "cm": "67"
+                }
+              },
+              {
+                "data": {
+                  "inches": "27 ½",
+                  "cm": "70"
+                }
+              },
+              {
+                "data": {
+                  "inches": "28 ½",
+                  "cm": "72"
+                }
+              },
+              {
+                "data": {
+                  "inches": "29 ½",
+                  "cm": "75"
+                }
+              },
+              {
+                "data": {
+                  "inches": "30 ½",
+                  "cm": "77 ½"
+                }
+              },
+              {
+                "data": {
+                  "inches": "32",
+                  "cm": "81"
+                }
+              },
+              {
+                "data": {
+                  "inches": "33 ½",
+                  "cm": "85"
+                }
+              },
+              {
+                "data": {
+                  "inches": "35 ½",
+                  "cm": "90"
+                }
+              },
+              {
+                "data": {
+                  "inches": "37 ½",
+                  "cm": "95"
+                }
+              },
+              {
+                "data": {
+                  "inches": "39 ½",
+                  "cm": "100"
+                }
+              },
+              {
+                "data": {
+                  "inches": "41 ½",
+                  "cm": "105"
+                }
+              }
+            ]
+          },
+          "HIP": {
+            "cells": [
+              {
+                "data": {
+                  "inches": "33 ¼",
+                  "cm": "84 ½"
+                }
+              },
+              {
+                "data": {
+                  "inches": "34 ¼",
+                  "cm": "87"
+                }
+              },
+              {
+                "data": {
+                  "inches": "35 ¼",
+                  "cm": "89 ½"
+                }
+              },
+              {
+                "data": {
+                  "inches": "36 ¼",
+                  "cm": "92"
+                }
+              },
+              {
+                "data": {
+                  "inches": "37 ¼",
+                  "cm": "95"
+                }
+              },
+              {
+                "data": {
+                  "inches": "38 ¼",
+                  "cm": "97"
+                }
+              },
+              {
+                "data": {
+                  "inches": "39 ¼",
+                  "cm": "100"
+                }
+              },
+              {
+                "data": {
+                  "inches": "40 ¼",
+                  "cm": "102"
+                }
+              },
+              {
+                "data": {
+                  "inches": "41 ¾",
+                  "cm": "106"
+                }
+              },
+              {
+                "data": {
+                  "inches": "43 ¼",
+                  "cm": "110"
+                }
+              },
+              {
+                "data": {
+                  "inches": "45 ¼",
+                  "cm": "115"
+                }
+              },
+              {
+                "data": {
+                  "inches": "47 ¼",
+                  "cm": "120"
+                }
+              },
+              {
+                "data": {
+                  "inches": "49 ¼",
+                  "cm": "125"
+                }
+              },
+              {
+                "data": {
+                  "inches": "51 ¼",
+                  "cm": "130"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "table_name": "inseam",
+        "content": {
+          "sizes": {
+            "cells": [
+              {
+                "data": "PETITE"
+              },
+              {
+                "data": "SHORT"
+              },
+              {
+                "data": "REGULAR"
+              },
+              {
+                "data": "LONG"
+              },
+              {
+                "data": "TALL"
+              }
+            ]
+          },
+          "Inseam": {
+            "cells": [
+              {
+                "data": {
+                  "inches": "29",
+                  "cm": "73 ½"
+                }
+              },
+              {
+                "data": {
+                  "inches": "30",
+                  "cm": "75/76"
+                }
+              },
+              {
+                "data": {
+                  "inches": "31 ½",
+                  "cm": "80"
+                }
+              },
+              {
+                "data": {
+                  "inches": "33 ½",
+                  "cm": "85"
+                }
+              },
+              {
+                "data": {
+                  "inches": "35 ½",
+                  "cm": "90"
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "table_name": "unisex",
+        "content": {
+          "sizes": {
+            "cells": [
+              {
+                "data": "XS"
+              },
+              {
+                "data": "S"
+              },
+              {
+                "data": "M"
+              },
+              {
+                "data": "L"
+              },
+              {
+                "data": "XL"
+              },
+              {
+                "data": "XXL"
+              }
+            ]
+          },
+          "Numeric": {
+            "cells": [
+              {
+                "data": "0/25 - 2/26"
+              },
+              {
+                "data": "4/27 - 6/28"
+              },
+              {
+                "data": "8/29 - 10/30"
+              },
+              {
+                "data": "12/31 - 14/32"
+              },
+              {
+                "data": "16/33 - 18/34"
+              },
+              {
+                "data": "20/35 - 22/36"
+              }
+            ]
+          },
+          "Waist": {
+            "cells": [
+              {
+                "data": {
+                  "inches": "25 ½ - 26 ½",
+                  "cm": "65-67"
+                }
+              },
+              {
+                "data": {
+                  "inches": "27 ½ - 28 ½",
+                  "cm": "70-72"
+                }
+              },
+              {
+                "data": {
+                  "inches": "29 ½ - 30 ½",
+                  "cm": "75-77"
+                }
+              },
+              {
+                "data": {
+                  "inches": "32 - 33 ½",
+                  "cm": "81-85"
+                }
+              },
+              {
+                "data": {
+                  "inches": "35 ½ - 37 ½",
+                  "cm": "90-95"
+                }
+              },
+              {
+                "data": {
+                  "inches": "39 ½ - 41 ½",
+                  "cm": "100-105"
+                }
+              }
+            ]
+          },
+          "Hip": {
+            "cells": [
+              {
+                "data": {
+                  "inches": "35 ¼ - 36 ¼",
+                  "cm": "90-92"
+                }
+              },
+              {
+                "data": {
+                  "inches": "37 ¼ - 38 ¼",
+                  "cm": "95-97"
+                }
+              },
+              {
+                "data": {
+                  "inches": "39 ¼ - 40 ¼",
+                  "cm": "100-102"
+                }
+              },
+              {
+                "data": {
+                  "inches": "41 ¾ - 43 ¼",
+                  "cm": "106-110"
+                }
+              },
+              {
+                "data": {
+                  "inches": "45 ¼ - 47 ¼",
+                  "cm": "115-120"
+                }
+              },
+              {
+                "data": {
+                  "inches": "49 ¼ - 51 ¼",
+                  "cm": "125-130"
+                }
+              }
+            ]
+          },
+          "Men's size": {
+            "cells": [
+              {
+                "data": "XS"
+              },
+              {
+                "data": "S"
+              },
+              {
+                "data": "M"
+              },
+              {
+                "data": "L"
+              },
+              {
+                "data": "XL"
+              },
+              {
+                "data": ""
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

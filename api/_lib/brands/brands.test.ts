@@ -172,6 +172,48 @@ describe('Gap Inc. (Banana Republic)', () => {
     expect(gapStyleId('811426')).toBe('811426');
   });
 
+  it("a page grouping several styles: the linked one, not the first in the page's map", () => {
+    const ON = GAP_BRANDS['oldnavy.gap.com'];
+    const style = (id: string, description: string) => ({ style_id: id, primary_style_id: '1182480', description, copy_headers: [] });
+    const flight = JSON.stringify({
+      banner: { styles: { container: { textAlignLast: 'center' } } },
+      styles: { '907641': style('907641', 'Crew-Neck Wool-Blend Sweater'), '1182480': style('1182480', 'SoSoft Crew-Neck Sweater') },
+      variants: { REGULAR: { dimensions: [], customer_choices: { '1182698002': { customer_choice_id: '1182698002', description: 'Oatmeal', largeImagePath: '/webcontent/1/2.jpg' } } } },
+    });
+    const html = `<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`;
+    for (const pid of ['1182480', '1182480102']) {
+      const page = parseGapPage(html, ON, pid)!;
+      expect(page.product.id).toBe('on:1182480');
+      expect(page.product.name).toBe('SoSoft Crew-Neck Sweater');
+    }
+    expect(parseGapPage(html, ON, '1182999002')!.product.id).toBe('on:1182480');
+  });
+
+  it("Athleta bottoms: a column labelled 0-2 or 20-22W fits both sizes; a women's 26 is not a 26-inch waist", () => {
+    const sizes = ['00', '0', '2', '4', '6', '8', '10', '12', '14', '16', '18', '20', '22', '24', '26'];
+    const chart = parseGapChart(JSON.parse(fixture('at-chart-bottoms.json')), sizes)!;
+    expect(chart['0'].body?.waistCm).toEqual([64.1, 66.7]);
+    expect(chart['2'].body).toEqual(chart['0'].body);
+    expect(chart['14'].body?.hipsCm).toEqual([105.4, 109.2]);
+    expect(chart['18'].body?.waistCm).toEqual([100.3, 100.3]);
+    expect(chart['22'].body?.waistCm).toEqual([105.4, 110.5]);
+    expect(chart['24'].body?.waistCm).toEqual([116.8, 116.8]);
+    expect(chart['26']).toBeUndefined();
+    expect(parseGapChart(JSON.parse(fixture('at-chart-bottoms.json')), ['S', 'M'])!.M.body?.waistCm).toEqual([74.3, 76.8]);
+  });
+
+  it("Gap women's bottoms: a column labelled 00/24 fits numeric size 00 and denim size 24", () => {
+    const denim = parseGapChart(JSON.parse(fixture('gap-chart-womenBottoms.json')), ['23', '24', '26', '30', '35'])!;
+    expect(denim['23'].body?.waistCm).toEqual([59.7, 59.7]);
+    expect(denim['26'].body?.waistCm).toEqual([67.3, 67.3]);
+    expect(denim['26'].body?.hipsCm).toEqual([92.1, 92.1]);
+    expect(denim['35'].body?.waistCm).toEqual([100.3, 100.3]);
+    const numeric = parseGapChart(JSON.parse(fixture('gap-chart-womenBottoms.json')), ['000', '00', '2', '22'])!;
+    expect(numeric['2'].body).toEqual(denim['26'].body);
+    expect(numeric['00'].body).toEqual(denim['24'].body);
+    expect(numeric['22'].body?.waistCm).toEqual([105.4, 105.4]);
+  });
+
   it('nothing from a page without the style', () => {
     expect(parseGapPage('<html></html>', BR, '811426012')).toBeNull();
   });

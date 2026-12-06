@@ -26,6 +26,7 @@ export const chartFilePath = (b: GapBrand, file: string) => `/Asset_Archive/AllB
 
 interface GapStyle {
   style_id?: string;
+  primary_style_id?: string;
   description?: string;
   copy_headers?: { id?: string; bullets?: string[] }[];
   size_chart_id?: string;
@@ -137,12 +138,44 @@ export function gapStyleId(pid: string): string {
   return pid.length >= 9 ? pid.slice(0, -3) : pid;
 }
 
+const MAX_STYLE_MAPS = 6;
+
+function styleMapFor(flight: string, asked: string): Record<string, GapStyle> | null {
+  let first: Record<string, GapStyle> | null = null;
+  let seen = 0;
+  for (const m of flight.matchAll(/"styles":\{"\d+":\{/g)) {
+    if (seen++ >= MAX_STYLE_MAPS) break;
+    const body = objectAt(flight, m.index! + '"styles":'.length);
+    let map: Record<string, GapStyle> | null = null;
+    try {
+      map = body ? (JSON.parse(body) as Record<string, GapStyle>) : null;
+    } catch {
+      map = null;
+    }
+    if (!map) continue;
+    if (map[asked] || Object.values(map).some((s) => s?.primary_style_id === asked)) return map;
+    first ??= map;
+  }
+  return first;
+}
+
+function styleIn(styles: Record<string, GapStyle>, asked: string): string {
+  if (styles[asked]) return asked;
+  const ids = Object.keys(styles);
+  return (
+    ids.find((id) => styles[id]?.primary_style_id === asked) ??
+    ids.find((id) => styles[id]?.primary_style_id === id) ??
+    ids[0] ??
+    asked
+  );
+}
+
 export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPage | null {
   const flight = flightText(html);
   const asked = gapStyleId(pid);
-  const styleId = flight.includes(`"styles":{"${asked}"`) ? asked : (flight.match(/"styles":\{"(\d+)"/)?.[1] ?? asked);
-  const styles = jsonAfter(flight, `"styles":{"${styleId}"`) as Record<string, GapStyle> | null;
-  const style = styles?.[styleId];
+  const found = styleMapFor(flight, asked);
+  const styleId = found ? styleIn(found, asked) : asked;
+  const style = found?.[styleId];
   const variants = jsonAfter(flight, '"variants":{') as Record<string, GapVariant> | null;
   if (!style?.description || !variants) return null;
   const variant = variants.REGULAR ?? Object.values(variants)[0];
@@ -255,10 +288,23 @@ const cellsOf = (v: unknown): (ChartCell | string)[] | null => {
 
 const sizeKey = (s: string) => s.trim().toUpperCase().replace(/\s+/g, ' ').replace(/^(\d+)W$/, '$1');
 
+function labelKeys(label: string): string[] {
+  const key = sizeKey(label);
+  const pair = key.match(/^(\d+)W?\s*-\s*(\d+)W?$/) ?? key.match(/^(\d+)\s*\/\s*(\d+)$/);
+  return pair ? [pair[1], pair[2]] : [key];
+}
+
+const soldByWaist = (sizes: string[]) =>
+  sizes.every((s) => {
+    const key = sizeKey(s);
+    return !/^\d+$/.test(key) || Number(key) >= 24;
+  });
+
 export function parseGapChart(chart: unknown, sizes: string[]): SizeChart | null {
   const tables = (chart as { size_chart_section?: { tables?: ChartTable[] } } | null)?.size_chart_section?.tables;
   if (!Array.isArray(tables)) return null;
   const order = [...tables].sort((a, b) => rank(a.table_name) - rank(b.table_name));
+  const byWaist = soldByWaist(sizes);
   const out: SizeChart = {};
   for (const size of sizes) {
     const key = sizeKey(size);
@@ -268,7 +314,7 @@ export function parseGapChart(chart: unknown, sizes: string[]): SizeChart | null
       for (const labelKey of ['sizes', 'size']) {
         const labels = cellsOf(content[labelKey]);
         if (!labels) continue;
-        const cols = labels.map((c, i) => [i, labelOf(c)] as const).filter(([, l]) => sizeKey(l) === key).map(([i]) => i);
+        const cols = labels.map((c, i) => [i, labelOf(c)] as const).filter(([, l]) => labelKeys(l).includes(key)).map(([i]) => i);
         if (cols.length === 0) continue;
         const body: BodyRanges = {};
         for (const [name, values] of Object.entries(content)) {
@@ -287,7 +333,7 @@ export function parseGapChart(chart: unknown, sizes: string[]): SizeChart | null
       if (spec) break;
     }
     const waist = Number(key);
-    if (!spec && /^\d{2}$/.test(key) && waist >= 24 && waist <= 50) {
+    if (!spec && byWaist && /^\d{2}$/.test(key) && waist >= 24 && waist <= 50) {
       const range: RangeCm = [round1((waist - 0.5) * IN_CM), round1((waist + 0.5) * IN_CM)];
       spec = { body: { waistCm: range }, waistCm: range[1] };
     }

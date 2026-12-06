@@ -66,7 +66,7 @@ export interface ShapeMapping {
 
 const UNSUPPORTED = new RegExp(
   [
-    '\\btights\\b', '\\bleggings\\b', '\\bboxers?\\b', '\\bbriefs?\\b', '\\btrunks\\b', '\\bsocks?\\b', '\\bbras?\\b', '\\bbralettes?\\b',
+    '\\btights\\b', '\\bleggings?\\b', '\\bboxers?\\b', '\\bbriefs?\\b', '\\btrunks\\b', '\\bsocks?\\b', '\\bbras?\\b', '\\bbralettes?\\b',
     '\\bswim', '\\bbikinis?\\b',
     '\\bjackets?\\b', '\\bcoats?\\b', '\\bparkas?\\b', '\\bblazers?\\b', '\\bshackets?\\b', '\\bpuffers?\\b',
   ].join('|'),
@@ -76,7 +76,7 @@ const UNSUPPORTED_NAME = /\bjumpsuits?\b|\brompers?\b|\boveralls\b|\bvests?\b|\b
 const DRESS = /\bdress(es)?\b(?! ?(pants|shirts?|trousers|shoes))|\bgowns?\b|\bsundress/i;
 const SKIRT = /\bskirts?\b|\bskorts?\b/i;
 const SHORTS = /\bshorts\b|(?<!\|\s*)\bshort\b(?![- ]?(sleeves?|length|rise|wrap|sets?)\b)|\bjorts\b|\bbermudas?\b/i;
-const TANK = /\btanks?\b|\btank tops?\b|\bsleeveless\b|\bcamis?(soles?)?\b|\btube tops?\b/i;
+const TANK = /\btanks?\b|\btank tops?\b|\bsleeveless\b|\bcamis?(soles?)?\b|\btube tops?\b|\bhalter tops?\b/i;
 const SHIRT = /\bshirts?\b|\bblouses?\b|\boxfords?\b|\bbutton[- ](up|down)\b|\bflannels?\b/i;
 const PANTS = /\bpants?\b|\btrousers?\b|\bchinos?\b|\bjeans?\b|\bjoggers?\b|\bsweatpants?\b|\bslacks?\b|\bbottoms?\b/i;
 const TOP = /\bt-?shirts?\b|\btees?\b|\bsweaters?\b|\bknit|\bsweatshirts?\b|\bpullovers?\b|\bturtlenecks?\b|\bhenleys?\b/i;
@@ -89,18 +89,27 @@ const LONG_BY_DEFAULT = /\bsweaters?\b|\bknit|\bsweatshirts?\b|\bpullovers?\b|\b
 const SHORT_SLEEVE_TAGS = new Set(['short', 'half', 'half-sleeve', 'french']);
 const NO_SLEEVE_TAGS = new Set(['sleeveless', 'no-sleeve', 'none']);
 
+const GENERIC_TOP = /\btops?\b(?![- ]?stitch)|\bpolos?\b|\btunics?\b/i;
+const TOP_KINDS = new Set<Shape | 'top'>(['top', 'tank', 'shirt']);
+
+function namedKind(text: string, sleeveless: boolean): Shape | 'top' | null {
+  if (DRESS.test(text)) return 'dress';
+  if (SKIRT.test(text)) return 'skirt';
+  if (SHORTS.test(text)) return 'shorts';
+  if (PANTS.test(text)) return 'pants';
+  if (TANK.test(text) || (sleeveless && (TOP.test(text) || SHIRT.test(text)))) return 'tank';
+  if (TOP.test(text)) return 'top';
+  if (SHIRT.test(text)) return 'shirt';
+  return null;
+}
+
 function kindOf(categoryText: string, name: string, sleeve?: string): Shape | 'top' | null {
   const sleeveless = !!sleeve && NO_SLEEVE_TAGS.has(sleeve);
-  for (const text of [name, categoryText]) {
-    if (DRESS.test(text)) return 'dress';
-    if (SKIRT.test(text)) return 'skirt';
-    if (SHORTS.test(text)) return 'shorts';
-    if (PANTS.test(text)) return 'pants';
-    if (TANK.test(text) || (sleeveless && (TOP.test(text) || SHIRT.test(text)))) return 'tank';
-    if (TOP.test(text)) return 'top';
-    if (SHIRT.test(text)) return 'shirt';
-  }
-  return null;
+  const named = namedKind(name, sleeveless);
+  if (named) return named;
+  const listed = namedKind(categoryText, sleeveless);
+  if (GENERIC_TOP.test(name) && !(listed && TOP_KINDS.has(listed))) return sleeveless ? 'tank' : 'top';
+  return listed;
 }
 
 function isLongSleeve(categoryText: string, name: string, sleeve?: string): boolean {

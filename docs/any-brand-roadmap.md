@@ -177,3 +177,21 @@ no garment length (not on the page, not in the brand's chart files), so their he
 with no "hem at size" caption. A fixed length step per size would be a guess: UNIQLO's own steps run 0-3 cm by size.
 Not done: the photos themselves (the owner and volunteers, Stage 8).
 
+**Brand catalogues** (2026-12-06): every supported brand has a browsable catalogue like UNIQLO's catalog.json, so the
+app can offer "choose a brand" as well as paste-a-link (web/public/catalogs/<key>.json + index.json; contract in
+CLAUDE.md, "Brand catalogues"). Sources: Gap Inc.'s own search API (api.gap.com, one category id per garment type and
+gender; no key) and Shopify's /products.json; each listed style is then built by importProduct, as a pasted link is.
+All five brands answered from a cloud session. Built: Banana Republic 107, Gap 105, Old Navy 99, Athleta 57 (women's
+only) and Brandy Melville 51 (women's only), up to 8 per gender and garment type, every item with a size chart; short of
+8: men's tanks at the Gap Inc. brands (3, 1, 1: they sell few), women's shirts at Old Navy (2) and Athleta (1), and
+Brandy's shirts (3), dresses (2) and shorts (6) with a chart. Found on the way and fixed in the adapter (live links hit
+them too): an Old Navy page groups sibling styles (`primary_style_id`) and the link could load another product;
+Athleta's and Gap's women's bottoms charts label sizes as ranges ("0 - 2") and pairs ("00/24"), and the inch-waist
+fallback had read women's 24 and 26 as inches; "Legging" (singular) passed as pants and halter tops weren't tanks. Open:
+the "choose a brand" screen itself, Quince and Nike (no size data), a nightly re-run (stock and prices move; the files
+say when they were pulled). The plugin's find_clothes searches these catalogues since 2026-12-06 (brand and gender read
+from the arguments or the query, every garment type, brands interleaved); building it showed four Banana Republic tops
+("Ribbed Boatneck Top", "Ribbed Elbow-Sleeve Polo", "Stretch-Cotton Volume-Sleeve Top", a tunic) filed as shorts, because
+their names held no garment word FitRoom knew and the category was women's shorts. A name that says only top, polo or
+tunic is now a top unless the category names a top kind, and the Banana Republic file was rebuilt (women's shorts now 8
+real shorts).

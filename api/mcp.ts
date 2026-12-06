@@ -2,7 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { siteOrigin } from './_lib/account';
 import { billingConfig } from './_lib/billing';
 import { authChallenge, bearerUser } from './_lib/oauth';
-import { catalogItems } from './_lib/mcp/catalog';
+import { catalogItems, catalogues } from './_lib/mcp/catalog';
 import { readStats, statsAllowed } from './_lib/mcp/metrics';
 import { SERVER_NAME, SERVER_VERSION, createServer, toolsFor, widgetHtml } from './_lib/mcp/server';
 import { storeFromEnv } from './_lib/mcp/store';
@@ -82,11 +82,12 @@ export async function GET(request: Request): Promise<Response> {
   const info = {
     name: SERVER_NAME,
     version: SERVER_VERSION,
-    about: "FitRoom's ChatGPT plugin: the size to buy in UNIQLO men's basics, how it fits in numbers, what buyers reported, and try-on photos.",
+    about: "FitRoom's ChatGPT plugin: the size to buy in UNIQLO and other brands' tops, dresses and bottoms, how it fits in numbers, what buyers reported, clothes to browse, and try-on photos.",
     mcp: `${originOf(request)}/api/mcp`,
     transport: 'streamable-http (POST JSON-RPC)',
     tools: toolsFor({}).map((t) => t.name),
     catalogItems: catalogItems().length,
+    catalogues: Object.fromEntries(catalogues().map((c) => [c.brand, c.items.length])),
     widgetBytes: widgetHtml().length,
     tryOn: tryOnStatus().on ? 'on' : 'off',
     accounts: billingConfig().enabled ? 'FitRoom accounts (OAuth): try-ons come from the linked account' : 'off: monthly free allowance per ChatGPT user',
