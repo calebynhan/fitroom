@@ -50,7 +50,7 @@ const uploadShim = (host) => `(() => {
 
 export const hostPattern = (origin) => new URL(origin).host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export async function mockSpace(context, { imaging, origin, passMs, configPath, infoPath, uploadInPage = false, host = SPACE_HOST }) {
+export async function mockSpace(context, { imaging, origin, passMs, configPath, infoPath, uploadInPage = false, host = SPACE_HOST, bottomsUnchanged = false }) {
   const [config, info] = await Promise.all([readFile(configPath, 'utf8').then(JSON.parse), readFile(infoPath, 'utf8').then(JSON.parse)]);
   const uploads = new Map();
   const results = new Map();
@@ -84,7 +84,7 @@ export async function mockSpace(context, { imaging, origin, passMs, configPath, 
     const personFile = uploads.get(person?.path);
     if (!personFile) throw new Error(`person image ${person?.path ?? '(none)'} was never uploaded`);
     if (!uploads.get(garment?.path)) throw new Error(`garment image ${garment?.path ?? '(none)'} was never uploaded`);
-    const out = await imaging.answer(personFile.bytes);
+    const out = await imaging.answer(personFile.bytes, { unchanged: bottomsUnchanged && category === 'bottoms' });
     counter += 1;
     const path = `/tmp/gradio/result${counter}/image.jpg`;
     results.set(path, { bytes: out.bytes, type: out.type });

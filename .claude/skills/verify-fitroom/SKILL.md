@@ -21,7 +21,7 @@ scroll. It needs no network: Google Fonts and drawn stand-ins for UNIQLO's produ
 of pants in the colourway's colour) come from e2e/fixtures/network/, and any other request outside localhost is refused
 and counted as a failure. Then it runs the rack journey on the same three devices (below). Exit 0 = pass, 1 = a check
 failed, 2 = it couldn't run. The last lines give the rack's progress and name the folder:
-`rack 3/3 devices · 1 of 7 steps required · pending: ...` and `PASS: 12/12 devices · evidence/<time>/report.json`.
+`rack 3/3 devices · 5 of 7 steps required · pending: ...` and `PASS: 12/12 devices · evidence/<time>/report.json`.
 
 ### The rack journey and its gates
 
@@ -68,7 +68,9 @@ without a target or a comparison: only a better body measurement lowers them, an
 - Options: `--devices desktop,iphone13,pixel7`, `--journeys shopper,rack` (one of them while you iterate; the PR needs
   both), `--url <deployment>` (with `--journeys shopper`: a deployment is built without the rack) (a Vercel preview or the live URL, no vite),
   `--headed`, `--pass-ms <ms>` (how long a mocked pass takes), `--record-network` (save the fixtures again: fonts
-  fetched from Google, product photos drawn from catalog.json by e2e/lib/stand-ins.mjs, never fetched from UNIQLO).
+  fetched from Google, product photos drawn from catalog.json by e2e/lib/stand-ins.mjs, never fetched from UNIQLO; a
+  run of fewer devices, fixtures or journeys only adds what is missing and keeps every recorded file as it is: Google
+  answers a fresh font CSS with other file names, which the rest of the run never fetched).
 
 ## 2. Read the screenshots
 

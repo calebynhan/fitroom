@@ -34,7 +34,7 @@ export function fileFor(upstream, type, body = Buffer.alloc(0)) {
   return `${FIXTURE_HOSTS[url.host]}/${base}-${hash}${ext}`;
 }
 
-export async function openNetworkFixtures(dir, { record = false, draw = null } = {}) {
+export async function openNetworkFixtures(dir, { record = false, draw = null, refresh = true } = {}) {
   const index = JSON.parse(await readFile(join(dir, INDEX), 'utf8').catch(() => '{"entries":{}}'));
   const known = index.entries ?? {};
   const used = {};
@@ -67,6 +67,11 @@ export async function openNetworkFixtures(dir, { record = false, draw = null } =
     if (used[upstream]) {
       log.served += 1;
       return fulfillFrom(route, used[upstream]);
+    }
+    if (!refresh && known[upstream]) {
+      used[upstream] = known[upstream];
+      log.served += 1;
+      return fulfillFrom(route, known[upstream]);
     }
     const { status, headers, body } = await fetchUpstream(route, upstream);
     const entry = { status, headers, file: fileFor(upstream, headers['content-type'] ?? '', body) };

@@ -183,6 +183,7 @@ async function runRackOne({ id, imaging, options, app, network, browsers }) {
           infoPath: SPACE_INFO,
           uploadInPage: device.browser === 'webkit',
           host: hostPattern(MOCK_SERVER),
+          bottomsUnchanged: true,
         });
         return { space, network: offline };
       },
@@ -246,7 +247,8 @@ async function main() {
     const imagingFixtures = [...new Set([...(options.journeys.includes('shopper') ? options.fixtures : []), ...(rackApp ? [RACK_FIXTURE] : [])])];
     for (const f of imagingFixtures) imagings[f] = await startImaging({ personPath: join(FIXTURES, TRY_ONS[f].person), resultPath: join(FIXTURES, TRY_ONS[f].result) });
     const draw = options.recordNetwork ? await standIns(imagings[imagingFixtures[0]]) : null;
-    const network = await openNetworkFixtures(NETWORK_FIXTURES, { record: options.recordNetwork, draw });
+    const everything = options.ids.length === Object.keys(DEVICES).length && options.fixtures.length === FIXTURE_IDS.length && options.journeys.length === JOURNEYS.length;
+    const network = await openNetworkFixtures(NETWORK_FIXTURES, { record: options.recordNetwork, draw, refresh: everything });
     if (options.journeys.includes('shopper')) {
       for (const f of options.fixtures) {
         for (const [i, id] of options.ids.entries()) {

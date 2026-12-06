@@ -106,8 +106,11 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [ ] The rack (2026-12-06, docs/design/rack/: the approved design; behind VITE_RACK=1, which needs VITE_TRYON_URL):
       pick a store, add up to 12 pieces, each tried on alone in the size to buy, one at a time on our own server,
       results as they finish; keep, compare, share. Four steps, one PR each: (1) done means: the journey and its gates
-      in `npm run verify`, the flag, the store list read from data; (2) rack and queue; (3) results wall, piece view,
-      kept list, `?rack=`; (4) paid try-ons per piece, 8 free.
+      in `npm run verify`, the flag, the store list read from data; (2) rack and queue (built 2026-12-06: a store's
+      grid with tabs and colours, the rack, You, the line on the wall: Stop, Resume, Next, Retry, results as they
+      finish, a failure in a hidden tab retried when it is back, the photo changed = the line dropped; checked by
+      verify's journey to "results one by one" on three devices with the mocked server, and `npm run formal`'s queue
+      model); (3) results wall, piece view, kept list, `?rack=`; (4) paid try-ons per piece, 8 free.
 
 **Production**
 - [x] Error handling on every API call and Space call (deadlines, Cancel, shopper-facing messages); loading states.
@@ -248,7 +251,15 @@ removed from it by hand on 2026-11-10).
       rack/               the rack (being built, docs/design/rack/): flag.ts (RACK_ON = VITE_RACK=1 and an own server;
                           main.tsx shows RackApp instead of App), stores.ts (the stores from /catalogs/index.json, else
                           UNIQLO's catalog.json, then the link-only brands of BRAND_NAMES: new ones show with no code
-                          change), RackApp.tsx (`.rk-app[data-view]`)
+                          change), RackApp.tsx (`.rk-app[data-view][data-run]`; phone: one screen + its bar; desktop:
+                          main + aside "Your fitting room"), line.ts (the line, pure: cur, line, fin, failed, stopped;
+                          Stop puts cur back at the front, Next reorders, Retry only a failed piece), rack.ts (useRack:
+                          pieces in localStorage `fitroom.rack.v1`, max 12, the line, piece -> look key, errors; a
+                          photo change drops the line), runner.ts (one try-on at a time: each piece alone through
+                          tryOnInput + makeTryOnLook, the try-on itself untouched; a cancelled run is waited for and
+                          its result ignored; a failure in a hidden tab waits for the tab), Shop.tsx (stores, a
+                          store's grid, a link store), You.tsx (rack list, photo + height/weight, Try on bar),
+                          Wall.tsx (cards: done / cur / queued / failed / not tried, the clock), time.ts (23 s a piece)
       look/request.ts     app state -> the request every view shares + a key (same key = same photos)
       look/shoot.ts       front first, then three-quarter / side / back in parallel with the front shot attached;
                           shootCompare = the front again with one item in its comparison size
@@ -1046,10 +1057,14 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # (size right, hem, size-step errors) against fitroom-truth/baseline.json; no folder
                                    # (a cloud session) = "Ground truth: none", nothing gated
     npm run no-comments            # (repo root, ~2 s) every code comment in the repo; `-- --fix` removes them
-    npm run formal                 # (repo root, < 1 min, Java 11+) TLA+ model check of the try-on run (TLC, pinned, downloaded
-                                   # once): every order of photo changes, Cancel and retries against each await of a run;
-                                   # a replaced photo is never sent or shown, a charged look made a photo. When to run it
-                                   # and how to keep the model in step: .claude/skills/verify-tryon-run/SKILL.md
+    npm run formal                 # (repo root, ~1 min, Java 11+) TLA+ model checks (TLC, pinned, downloaded once,
+                                   # formal/tlc.sh): the try-on run (formal/tryon/: every order of photo changes, Cancel and
+                                   # retries against each await of a run; a replaced photo is never sent or shown, a
+                                   # charged look made a photo) and the rack's queue (formal/rack/: Stop, Resume, Next,
+                                   # Retry, Remove, a hidden tab, photo changes against each run's charge, pass and settle;
+                                   # one try-on at a time, a cancelled one never "Didn't work", no result of an old
+                                   # photo, no stall). When to run it and how to keep the models in step:
+                                   # .claude/skills/verify-tryon-run/SKILL.md
 
 Feature map: docs/feature-map.md (2026-12-05) lists every shopper-facing feature: how to reach it (route and clicks), how
 to control it (selectors, flags, fixtures, storage keys) and its traps, each checked against the running app. Update the

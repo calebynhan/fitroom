@@ -32,10 +32,10 @@ export async function startImaging({ personPath, resultPath }) {
     });
     return {
       size,
-      async answer(bytes) {
+      async answer(bytes, { unchanged = false } = {}) {
         const type = sniffImage(bytes);
         if (!type) throw new Error('the person image sent to the Space is not an image');
-        const out = await page.evaluate((args) => window.fitroomImageTools.answer(args), { cropB64: bytes.toString('base64'), cropType: type });
+        const out = await page.evaluate((args) => window.fitroomImageTools.answer(args), { cropB64: bytes.toString('base64'), cropType: type, unchanged });
         return { ...out, bytes: Buffer.from(out.b64, 'base64'), b64: undefined };
       },
       async inspect(bytes, patch) {

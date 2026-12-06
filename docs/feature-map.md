@@ -495,12 +495,33 @@ inside ChatGPT, `try_on` (no FASHN key; `api/mcp.test.ts`).
 
 **Reach:** a build with `VITE_RACK=1` and `VITE_TRYON_URL` set (our own try-on server; without one the flag stays off and
 today's flow shows). `/` opens "Pick a store" instead of today's page. Design: docs/design/rack/ (copies of the
-approved Claude Design canvas: phone and desktop prototypes, states, flow spec, decisions). Built so far (step 1 of 4):
-the store list; a store opens to its name only. Steps 2-4 (rack and queue, results and piece view, paid try-ons) follow.
+approved Claude Design canvas: phone and desktop prototypes, states, flow spec, decisions). Built so far (steps 1-2 of
+4): the store list; a store's grid (tabs by kind when it has two or more, colour swatches, + adds a piece in that
+colour, a tick takes it off; "Not yet" on a piece with no photo); a link-only store (paste a product link, Add); the
+rack (up to 12, × removes); You (photo, height, weight, chest or bust, units, "Size me as"); "Try on n · time" (it
+goes to You and focuses what is missing until the photo and height + weight are in); the wall: one try-on at a time,
+each piece alone, results as they finish (the likely size on each), Stop / Resume, Next on a queued piece, Retry on
+one that didn't work, + to add more (added pieces join the line). Steps 3-4 (piece view and kept list, paid try-ons)
+follow.
 
 **Control:**
-- Which screen: `.rk-app[data-view]` = `stores`, `store` (a store with a catalogue), `links` (a link-only store), and
-  later `you`, `wall` (with `data-run` running / stopped / done), `piece`, `kept`.
+- Which screen: `.rk-app[data-view]` = `stores`, `store` (a store with a catalogue), `links` (a link-only store),
+  `rack`, `you`, `wall`, later `piece`, `kept`; `data-run` = `none` / `running` / `stopped` / `done`; `data-wide`
+  (900 px and up: main + aside "Your fitting room", no rack or You screens of their own).
+- Store grid: add `getByRole('button', { name: /^Add <name>, <colour> to the rack$/ })` (then `Take ... off the
+  rack`), colours `getByRole('radio', { name: '<colour>' })` in the radiogroup "<name> colour", tabs `role=tab` in
+  "Kind". The grid is `ul.rk-grid`; every card's photo loads at once (no lazy loading), so the network fixtures hold
+  them all.
+- Rack: the header's `Rack, n pieces`; rows `Remove <name>`. Stored in localStorage `fitroom.rack.v1` (pieces with
+  their catalog item; photos never). A fresh profile (no height or weight) starts in cm · kg.
+- You: `#rk-photo-input` (file), `[data-photo=ready|loading|none]`, textboxes `Height`, `Weight`, `Chest`/`Bust`;
+  radios `cm · kg` / `in · lb`, `Men's` / `Women's`.
+- Wall: `li[data-card=<item id>.<colour code>][data-name][data-state=done|cur|queued|failed|notTried]`; a done card's
+  `img` is the hem-locked photo at the likely size (`useShown`). Buttons `Stop`, `Resume`, `Next`, `Retry`,
+  `Add pieces`; the header pill `n/N · time` while running, `On you` after.
+- The line (web/src/rack/line.ts) and the runner (runner.ts): `runnerState()` (the active piece, whether it was
+  cancelled, whether it waits for the tab), `setPieceRunner` (tests). Each piece runs as the outfit of that piece
+  alone through `makeTryOnLook`, so its look key, cache and charge are the try-on's own.
 - Stores: `getByRole('button', { name: 'UNIQLO', exact: true })`. The list is data: `/catalogs/index.json`
   (`{ brands: [{ key, brand, file, items }] }`, from the catalogue work in another branch), else UNIQLO's
   `/catalog.json`; then every link-only brand in `BRAND_NAMES` (api/_lib/brands/hosts.ts). A new catalogue file or
@@ -509,10 +530,21 @@ the store list; a store opens to its name only. Steps 2-4 (rack and queue, resul
 
 **Traps:** vite dev serves index.html for a missing `/catalogs/index.json`, so the list checks the content type and
 falls back to UNIQLO. verify starts a second vite (port 5181, `node_modules/.vite-rack`) with the flag on and a mocked
-try-on server at `https://tryon.fitroom.test/`.
+try-on server at `https://tryon.fitroom.test/`. The mock answers every tops pass with its one recorded result (a black
+tee, whatever the garment) and, for the rack only (`bottomsUnchanged`), every bottoms pass with the photo unchanged:
+the recorded result would put a black tee on a trousers-only try-on. So the wall's photos show the flow, not the
+garments; the real model is `verify --server`. Stop, Next-away or Remove while a try-on is still being charged can't
+cancel it (the try-on's `cancelTryOn` only aborts a running pass): it finishes, makes its photo (and keeps its
+charge), the rack ignores its result, and the piece's next run reuses that photo for free. Changing or removing the
+photo drops the line ("Photo removed, and its try-ons"). A try-on that fails while the tab is hidden is tried again
+when the tab is back, not shown as "Didn't work". The wake lock (screen stays on) is held only while the line runs.
 
-**Checked:** [verify] the rack journey on three devices (`<device>-rack-NN-*.png`): the store list, its words and a
-way forward; later steps report "pending" until they are built (web/e2e/lib/rack-journey.mjs `RACK_REQUIRED`).
+**Checked:** [verify] the rack journey on three devices (`<device>-rack-NN-*.png`): stores, a store's grid with three
+pieces added, You, the first result (9 taps, ~3 s mocked), all three in rack order one pass apart and never two at
+once, words and a way forward on every screen; piece and kept report "pending" (web/e2e/lib/rack-journey.mjs
+`RACK_REQUIRED`). [verify --server] the same on Pixel 7 against tryon-server/server.py `--fake --no-cache` (a real
+gradio server). [formal] `npm run formal`, formal/rack/RackQueue.tla. [unit] web/src/rack/line.test.ts,
+runner.test.ts (order, Stop/Resume, a cancelled run waited for, Next, a photo change, a hidden tab).
 
 ## Try-on eval page (dev only)
 
