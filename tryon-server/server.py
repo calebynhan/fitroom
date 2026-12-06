@@ -220,7 +220,6 @@ class QwenEditModel:
                 prompt=edit_prompt(category, photo_type, "Picture 1", "Picture 2"),
                 negative_prompt=" ",
                 true_cfg_scale=self.guidance,
-                guidance_scale=1.0,
                 height=height,
                 width=width,
                 num_inference_steps=self.steps,
