@@ -15,6 +15,10 @@
 //                                        fetched (after a change that shows new items or fonts: "no fixture for ...")
 //   npm run verify:live                  the first device with the first fixture uses the real FASHN Space (2 passes of
 //                                        today's free GPU allowance for this network: about 3 a day), the rest the mock
+//   VITE_TRYON_URL=<server> node e2e/verify.mjs --server --devices desktop --fixtures standing
+//                                        the app's own passes on our try-on server (tryon-server/), no Space and no
+//                                        allowance; fonts and product photos still from the fixtures, the server's
+//                                        address kept out of the evidence (behind HTTPS_PROXY the browser uses it)
 //   node e2e/verify.mjs --devices pixel7 --fixtures standing --url https://fitroom-woad.vercel.app --pass-ms 3000 --headed
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -62,6 +66,7 @@ function readOptions() {
   const { values } = parseArgs({
     options: {
       live: { type: 'boolean', default: false },
+      server: { type: 'boolean', default: false },
       devices: { type: 'string', default: Object.keys(DEVICES).join(',') },
       url: { type: 'string' },
       'pass-ms': { type: 'string', default: '1500' },
@@ -79,9 +84,34 @@ function readOptions() {
   if (new Set(fixtures).size !== fixtures.length) throw new Error('--fixtures: name each fixture once (their evidence files would collide)');
   // the live run sends the seated photo to the real Space, as it always has; never the others
   if (values.live && !fixtures.includes('seated')) throw new Error('--live: the live run uses the seated fixture, so --fixtures must include seated');
+  // our own try-on server: its address comes from the environment and is never written to the evidence
+  const server = values.server ? serverOrigin() : null;
+  if (values.server && values.live) throw new Error('--server and --live: one or the other');
+  if (values.server && values.url) throw new Error('--server builds the app with VITE_TRYON_URL, so it cannot check --url');
+  if (values.server && values['record-network']) throw new Error('--server: record the network fixtures in mock mode');
   const passMs = Number(values['pass-ms']);
   if (!Number.isFinite(passMs) || passMs < 0 || passMs > 60_000) throw new Error('--pass-ms: 0 to 60000');
-  return { live: values.live, ids, fixtures, url: values.url ?? null, passMs, headed: values.headed, recordNetwork: values['record-network'] };
+  return { live: values.live, server, ids, fixtures, url: values.url ?? null, passMs, headed: values.headed, recordNetwork: values['record-network'] };
+}
+
+/** The origin of the try-on server named by VITE_TRYON_URL (vite builds the app with the same variable). */
+function serverOrigin() {
+  const raw = process.env.VITE_TRYON_URL;
+  if (!raw) throw new Error('--server: set VITE_TRYON_URL to the try-on server (tryon-server/README.md) in the environment');
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error('--server: VITE_TRYON_URL is not a URL');
+  }
+  return url.origin;
+}
+
+/** The report without the try-on server's address: anyone who has it can use the GPU. */
+function withoutServer(report, server) {
+  if (!server) return report;
+  const host = new URL(server).host;
+  return JSON.parse(JSON.stringify(report).split(server).join('<try-on server>').split(host).join('<try-on server>'));
 }
 
 const stamp = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z').replace(/:/g, '-');
@@ -115,10 +145,13 @@ async function runDeviceSafely(device, ctx) {
 async function runOne({ id, fixture, imaging, live, options, app, network, browsers }) {
   const seated = fixture.id === 'seated';
   // the seated runs keep their names (desktop-01-start.png); the others carry the fixture's (desktop-standing-01-...)
-  const device = { ...DEVICES[id], id: seated ? id : `${id}-${fixture.id}`, label: seated ? DEVICES[id].label : `${DEVICES[id].label}, ${fixture.id}`, space: live ? 'live' : 'mock' };
+  const space = options.server ? 'server' : live ? 'live' : 'mock';
+  const device = { ...DEVICES[id], id: seated ? id : `${id}-${fixture.id}`, label: seated ? DEVICES[id].label : `${DEVICES[id].label}, ${fixture.id}`, space };
   const origin = new URL(app.url).origin;
-  browsers[device.browser] ??= await ENGINES[device.browser].launch({ headless: !options.headed });
-  console.log(`→ ${device.label} (${device.browser}, ${live ? 'live Space, network' : `mock Space, offline${options.recordNetwork ? ', recording' : ''}`})`);
+  // behind a proxy (a cloud session) the browser needs it to reach the server; the app itself stays direct
+  const proxy = options.server && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } } : {};
+  browsers[device.browser] ??= await ENGINES[device.browser].launch({ headless: !options.headed, ...proxy });
+  console.log(`→ ${device.label} (${device.browser}, ${options.server ? 'our try-on server, otherwise offline' : live ? 'live Space, network' : `mock Space, offline${options.recordNetwork ? ', recording' : ''}`})`);
   const record = await runDeviceSafely(device, {
     browser: browsers[device.browser],
     fixture,
@@ -127,9 +160,11 @@ async function runOne({ id, fixture, imaging, live, options, app, network, brows
     imaging,
     photoPath: join(FIXTURES, fixture.person),
     photoSize: imaging.size,
-    tryOnTimeoutMs: live ? LIVE_TRYON_MS : MOCK_TRYON_MS,
+    tryOnTimeoutMs: live || options.server ? LIVE_TRYON_MS : MOCK_TRYON_MS,
     prepare: async (context) => {
       if (live) return { space: null, network: null };
+      // the real model on our own server; everything else as offline as the mock run (fonts and drawn product photos)
+      if (options.server) return { space: null, network: await network.install(context, { origin, allow: [options.server] }) };
       // the network first: routes registered later (the Space's) take precedence over it
       const offline = await network.install(context, { origin });
       const space = await mockSpace(context, { imaging, origin, passMs: options.passMs, configPath: SPACE_CONFIG, infoPath: SPACE_INFO, uploadInPage: device.browser === 'webkit' });
@@ -157,7 +192,7 @@ async function main() {
   await mkdir(options.outDir, { recursive: true });
   const report = {
     startedAt: new Date().toISOString(),
-    mode: options.live ? 'live' : 'mock',
+    mode: options.server ? 'server' : options.live ? 'live' : 'mock',
     network: options.recordNetwork ? 'recording' : 'fixtures',
     fixtures: options.fixtures,
     baseUrl: null,
@@ -189,7 +224,7 @@ async function main() {
     await Promise.all(Object.values(imagings).map((im) => im.close()));
     await app.close();
   }
-  const file = await writeReport(options.outDir, report);
+  const file = await writeReport(options.outDir, withoutServer(report, options.server));
   console.log(`\n${report.ok ? 'PASS' : 'FAIL'}: ${report.devices.filter((d) => d.ok).length}/${report.devices.length} devices · ${relative(process.cwd(), file)}`);
   return report.ok ? 0 : 1;
 }

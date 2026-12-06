@@ -52,7 +52,7 @@ export function fileFor(upstream, type, body = Buffer.alloc(0)) {
 /**
  * The fixtures in `dir`. `record`: save instead of serving, fetching from the real hosts except DRAWN_HOSTS, whose
  * files come from `draw(upstream)` -> { status, headers, body } (required to record them). Use `install(context,
- * { origin })` per browser context (before the page opens), then `save({ complete })` once at the end of a recording.
+ * { origin, allow })` per browser context (before the page opens), then `save({ complete })` once at the end of a recording.
  */
 export async function openNetworkFixtures(dir, { record = false, draw = null } = {}) {
   const index = JSON.parse(await readFile(join(dir, INDEX), 'utf8').catch(() => '{"entries":{}}'));
@@ -102,7 +102,7 @@ export async function openNetworkFixtures(dir, { record = false, draw = null } =
   return {
     record,
     /** Routes `context`; returns its log { served, recorded, blocked, problems }, which fills in as the page runs. */
-    async install(context, { origin }) {
+    async install(context, { origin, allow = [] }) {
       const log = { served: 0, recorded: 0, blocked: [], problems: [] };
       // registered before any other mock, so those (the Space's) take precedence: this one sees what they leave
       await context.route('**/*', async (route) => {
@@ -114,7 +114,8 @@ export async function openNetworkFixtures(dir, { record = false, draw = null } =
             return route.abort('failed').catch(() => undefined);
           });
         }
-        if (new URL(href).origin === origin) return route.fallback();
+        // `allow`: origins let through to the network as they are (verify --server: our own try-on server)
+        if (new URL(href).origin === origin || allow.includes(new URL(href).origin)) return route.fallback();
         log.blocked.push(href.slice(0, 200));
         log.problems.push(`network: blocked ${href.slice(0, 200)} (verify's mock mode runs offline: mock it or keep it as a fixture)`);
         return route.abort('blockedbyclient');

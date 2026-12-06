@@ -258,7 +258,9 @@ async function shopperPath(page, { step, shot, ctx, record }) {
     return waitForTryOn(page, ctx.tryOnTimeoutMs);
   });
   await shot('result');
-  const { lockCaption } = ctx.fixture;
+  // on our own server the model draws its own photo, not the fixture's: which locks apply is its to say, so only
+  // that a size was set
+  const lockCaption = ctx.fixture.lockCaption && ctx.device.space === 'server' ? /\bat size \S+/i : ctx.fixture.lockCaption;
   if (lockCaption) await step('the photo shows the size (hem lock caption)', () => checkCaption(settled.caption, lockCaption));
   record.download = await step('download the photo', () => checkDownload(page, settled.front, { ...ctx, deviceId: ctx.device.id }));
   record.axe.push(await step('axe with the result', () => runAxe(page, 'result')));

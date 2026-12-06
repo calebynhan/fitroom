@@ -449,8 +449,14 @@ lasts about a week; never commit it: anyone who has it can use the GPU), then VI
 for the app (Playwright: `proxy: { server: HTTPS_PROXY, bypass: 'localhost' }`), `NODE_USE_ENV_PROXY=1
 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` for Node, `SPACE_URL` for research/accuracy/space_run.py; checked from a
 cloud session with the app's gradio client (standing fixture + the drawn black tee: 23.2 s, PNG 576x864). The
-instance bills while it is on, used or not: stop it (not terminate) after a session. Not yet checked: the app's own
-two passes through it in a browser, and that results match the Space's (other GPU, other noise for seed 42).
+instance bills while it is on, used or not: stop it (not terminate) after a session. The app's own two passes through
+it in a browser: `VITE_TRYON_URL=<server> node web/e2e/verify.mjs --server --devices desktop` (2026-12-06, both
+fixtures, ~45 s; the address never reaches the evidence). Its results are not the Space's pixels (other GPU, other
+noise for seed 42): the same person and framing, a differently drawn tee (docs/accuracy-research.md N11).
+Tested on it the same day (N8-N10): masking the clothes first does not stop the length leak (0.64 as the app runs
+it, 0.72 masked); trousers come out full length even over shorts; painting the shopper's clothes to steer the length
+is unreliable and once left the paint in the photo (not shipped); lifting dark trousers to grey before a dark top's
+pass makes its hem readable (feasible, not built).
 **Generated (openai, paid)**: four views from /api/photoreal (below), size comparison shots, settings, 3 looks per visitor.
 
 ## Paid try-ons
@@ -721,7 +727,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Knit, waffle, denim come out smooth or wrong | the model works at 576x864 (12 px patches): a full-length photo left the chest ~150 px wide; the bottoms pass redrew the top from a 486 px lossy WebP | crop to the part being dressed + crop the garment photo (tryon/frame.ts); each pass starts from the full-resolution composite (tryon/pass.ts) |
 | Try-on tests from a cloud session stop with "exceeded your ZeroGPU runs limit" | the session's IP has the anonymous ZeroGPU allowance (~9 passes at 30 steps on 2026-11-14) | test compositing with saved Space results and a fake runner (`makeTryOnLook(run)`); run the Space again the next day |
 | Only ~3 try-ons a day while testing | Hugging Face's ZeroGPU allowance per network, on every Space | our own server: tryon-server/ + VITE_TRYON_URL (needs a GPU: a PC's, a Mac's, or Kaggle's free one) |
-| Try-on trousers stop mid-shin with a plaid turn-up | shape leakage: FASHN copies the length and rolled cuffs of the trousers in the photo | photo tip (cuffs down, full length); trousers can't be hem-locked (the turn-up is invented fabric) |
+| Try-on trousers stop mid-shin with a plaid turn-up | shape leakage: FASHN copies the rolled cuffs of the trousers in the photo (length alone did not leak: full length even over shorts, N9) | photo tip (cuffs down, full length); trousers can't be hem-locked (the turn-up is invented fabric) |
 | Hands beside the hem look stretched (hem up) or squashed (hem down) after the hem lock | the remap's band took its columns from every garment-coloured pixel in reach, and stray ones beside the arms put both hands inside it | the garment's own run through the centre, a 1% fade, and a stop at each wrist (hemLock.ts measureHem, handLimits) |
 | A strip at one side of the top stays behind when the hem moves (a step in the hem) | the band's columns came from one colour +-40 for the whole garment; a top lit from one side falls partly outside it | the band's ends follow the fabric pixel to pixel (hemLock.ts sameFabric) |
 | Top comes out ~3 cm shorter once trousers are added, and the hem lock is ~3 cm off | the trousers pass redraws the top's hem inside its crop; the top's shadow on light trousers then read as the hem | the trousers pass keeps the top (keepTop.ts); the hem is read only on the top-only photo, `redrawn` = as drawn (hemLock.ts sameHem) |
@@ -774,6 +780,10 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
                                    # e2e/fixtures/network/, anything else outside localhost refused and failed
                                    # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); evidence
                                    # (screenshots, downloads, report.json) in web/evidence/<time>/
+    VITE_TRYON_URL=<server> node web/e2e/verify.mjs --server --devices desktop   # (from web/) the same path with the real
+                                   # model on our own try-on server (tryon-server/): no Space, no allowance; fonts and
+                                   # drawn product photos still from the fixtures, the server's address kept out of
+                                   # the evidence; fine in a cloud session (the browser goes through HTTPS_PROXY)
     cd web && npm run verify:live  # the same, the first device with the seated photo on the real Space (2 of the
                                    # network's ~3 free passes a day); never in a cloud session (Rules for every change)
     npm run eval                   # (repo root, ~10 s) vitest web + api/scripts/evals, the sizing sweep (shipped pickSize /
