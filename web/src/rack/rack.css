@@ -21,7 +21,7 @@
 
 .rk-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; margin: -12px 0 -12px; background: none; border: 0; font: 400 13px var(--sans); }
 
-.rk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border: 1px solid var(--ink); border-radius: 0; font: 600 11px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.rk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border: 1px solid var(--ink); border-radius: 0; font: 600 11px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; text-decoration: none; }
 .rk-btn-ink { background: var(--ink); color: var(--paper); }
 .rk-btn-ink:hover { background: var(--graphite); }
 .rk-btn-outline { background: var(--paper); color: var(--ink); }

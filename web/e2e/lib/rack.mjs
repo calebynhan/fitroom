@@ -215,6 +215,7 @@ export async function runRack(ctx) {
         const detail = await STEPS[step.id](page, j);
         record.steps.push({ name: step.name, id: step.id, status: 'pass', ok: true, ms: Date.now() - started, ...(detail ? { detail } : {}) });
         await shot(step.screens.at(-1).replace('-', ' '), { here: true });
+        if (step.id === 'piece') await shot('piece sizes', { at: '.rk-chips' });
       } catch (err) {
         const error = err.message.split('\n')[0];
         record.steps.push({ name: step.name, id: step.id, status: required ? 'fail' : 'pending', ok: !required, ms: Date.now() - started, error });
