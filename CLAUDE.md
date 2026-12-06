@@ -390,7 +390,8 @@ trousers passed for tee) and moved every size from the wrong row under a caption
 the photo wearing the top stays wherever the top is, i.e. above its hem (followed down the fabric per column, so not
 the shadow under it), across the hem's columns and out to the top's own edge or the dark strip beside an arm (never
 skin); a long sleeve hanging against the body (fabric that runs on 4 cm past the hem at either end of its columns) is
-left to the pass whole, not cut across at the hem; tucked tops and unreadable hems keep nothing, nor does a base that
+left to the pass whole, not cut across at the hem; tucked tops (a hem more than 0.17 torso lengths above the hip
+landmarks, `TUCK_SHARE`, also the hem lock's `tucked`) and unreadable hems keep nothing, nor does a base that
 no longer has the photo's framing. The same saved Space output composited again: the finished hem is the top pass's
 (row 518 = 518) and XS-XL land within 0.1 cm. (2) `pickHem` is gone: the hem is read only on the photo wearing the
 top, and `sameHem` checks that the finished photo still has it: above the hem, the garment's own pixels in the 3 cm
@@ -406,8 +407,9 @@ ones too; the shadow a dark top casts on khaki or beige trousers is warm and doe
 (khaki trousers) read as before.
 (4) Priming (2026-12-06, tryon/prime.ts, docs/accuracy-research.md N10, N12): for those looks the top pass of a front
 photo runs on the photo with the trousers lifted to mid grey (v -> 125 + v, only below the hips, only pixels near the
-trousers' colour, only when the top's catalog hex and the trousers are both dark (max channel <= 90) and within 70 of
-each other). The locks read the hem there: `top` = the pass on the primed photo, `topBefore` = the primed photo (the
+trousers' colour, only when the top's catalog hex and the trousers are both dark (max channel <= 90) and of one hue:
+within 30 once their own brightness is taken out (`sameDarkHue`; within 70 of each other missed real black trousers,
+5,5,10, under the catalog's black #2f2d34)). The locks read the hem there: `top` = the pass on the primed photo, `topBefore` = the primed photo (the
 done state; hemRequest's `photo`), the trousers pass finds the top on the same pair (PassGarment.keepFrom), and the
 shopper sees `restorePrimed`: the photo's own trousers wherever the composite is bright and not skin, and every lifted
 pixel the model left alone (within 24). Never over bare legs (more than 30% of the thigh strips skin: denim shorts were
@@ -423,6 +425,19 @@ top's shadow on trousers can fall): a hem band the model drew lighter than the t
 which removed it, so the finished tee was 2.8 cm shorter and read `redrawn`. Above the hem as read, keepTop's walk
 follows the fabric whether or not it changed (a dark print on the shopper's own tee, matched by a navy one, was
 unchanged and left a step in the kept top); below it only changed pixels count.
+(6) Dark over dark, on the owner's own photos (2026-12-06, our server, docs/accuracy-research.md N13): a black tee
+drawn over the shopper's own dark sweatshirt, sweater or jacket barely changes those pixels (under 24), so the
+reading stopped mid-torso and keepTop kept nothing: the trousers pass then drew the trousers 8-9 cm up over the tee.
+Now the hem walk and the hem's width also take unchanged pixels of the garment's colour and hue (`shadeOf`), bridging
+0.5% of the height (a sweater's flecks the model left in the tee); the garment's colour leaves skin out (a hand
+holding a phone in front of the torso), and where under 50 changed pixels are left, a dark torso that matches them is
+the colour (`darkOnDark`: in the trousers crop, scaled down, the flecks smooth away); the fabric grown along changed
+pixels stops 64 levels from the garment's own brightness (it climbed a black tee's soft hem into the lifted grey).
+keepTop follows the same colour above the hem, and below it stops at the first pixel the photo already had in the
+garment's colour (the shopper's own dark waistband). A hem that falls on an edge the photo itself had (dark above,
+not below, in more than half its columns: the line where priming starts lifting) is not read (`ownEdge`). Read by hand
+on the three dark-over-dark photos: 534 vs 533-536, 497 vs 497-502 and (before `ownEdge` dropped it) 745 vs 747 px,
+all within 1 cm.
 Not covered: one photo and one outfit only, light tops, a real sweater or patterned top (the fabric walk stops at a
 stripe and the band falls back to the single-colour run), the live URL. The trousers pass still redraws hands when the
 trousers are skin-coloured (beige: skin keeping is off for them).
@@ -889,6 +904,7 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Pink-white legs and feet after a dark top over denim shorts | priming took the thigh strips' mixed denim and skin for dark trousers, lifted the legs, and kept the lifted skin as "skin" | no priming over bare legs, skin never lifted, pixels the model left alone given back (prime.ts) |
 | Dark top over dark trousers: `no hem`; primed, still none at first | the hem was read against the shopper's photo, where the model's dark shadow under the tee on grey trousers counted as unchanged | read the primed pass against the primed photo (done.topBefore), never the original |
 | Bare legs under a new skirt or shorts redrawn pale over the shopper's darker skin, their own ankles left below (a "sock" line) | the model repaints skin; the strict skin box stops at luma 40 and the same-place rule at a difference of 48 | the shopper's tone from the landmarks; their own skin kept near the limbs by hue, saturation and smoothness; invented skin recoloured (composite.ts ownSkin, limbMask, toneGains) |
+| Dark top over their own dark top and dark trousers: trousers drawn 8-9 cm up over the new tee, `no hem` | the tee barely changed the dark pixels under it, so the hem read mid-torso (or not at all) and keepTop kept nothing; priming had missed black trousers 72 from the catalog's black | read the garment's colour on unchanged pixels too, priming by hue, keepTop down to the hem (hemLock.ts measureHem, darkOnDark, ownEdge; keepTop.ts; prime.ts sameDarkHue) |
 | Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | Brandy Melville oversized sweatshirt or sweater: "Runs small for you: one size, 63 cm round the bust" | a bust of 60 cm or more was read as all the way round; Brandy measures those flat too | flat when under 60 cm or narrower than the garment is long (brands/shopify.ts parseMeasurements) |

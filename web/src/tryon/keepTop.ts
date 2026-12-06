@@ -1,6 +1,6 @@
 import type { Body } from '../photos/body';
 import { changedMask } from './composite';
-import { followFabric, garmentParts, measureHem, shadowOf } from './hemLock';
+import { followFabric, garmentParts, measureHem, shadeOf, shadowOf, TUCK_SHARE } from './hemLock';
 
 export function bodyInBox(body: Body, box: { x: number; y: number; w: number; h: number }, photoWidth: number, photoHeight: number): Body {
   return body.map((p) => ({ ...p, x: (p.x * photoWidth - box.x) / box.w, y: (p.y * photoHeight - box.y) / box.h }));
@@ -20,7 +20,7 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
   const shoulders = ((body[11].y + body[12].y) / 2) * h;
   const hips = ((body[23].y + body[24].y) / 2) * h;
   const len = hips - shoulders;
-  if (!(len > 10) || hem.row < hips - 0.05 * len) return null;
+  if (!(len > 10) || hem.row < hips - TUCK_SHARE * len) return null;
   const changed = changedMask(photo, wearing, w, h);
   const parts = garmentParts(photo, wearing, w, h, body);
   const x0 = Math.max(0, Math.ceil(hem.x0));
@@ -30,25 +30,33 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
   const far = Math.min(h - 1, Math.round(hem.row + SIDE_REACH * len));
   const edges: number[] = [];
   const past: boolean[] = [];
+  const onTop = (x: number, y: number) => changed[y * w + x] || (parts !== null && y <= hem.row && shadeOf(wearing, (y * w + x) * 4, parts.col));
   for (let x = x0; x <= x1; x += 1) {
     let y = from;
-    while (y < from + 4 && !changed[y * w + x]) y += 1;
-    if (!changed[y * w + x]) {
+    while (y < from + 4 && !onTop(x, y)) y += 1;
+    if (!onTop(x, y)) {
       edges.push(NaN);
       past.push(false);
       continue;
     }
     const c = [0, 1, 2].map((k) => wearing[(y * w + x) * 4 + k]);
     let last = y;
+    let kept = y;
+    let theirs = false;
     for (let yy = y + 1; yy <= far && yy - last <= GAP; yy += 1) {
       const i = yy * w + x;
-      if ((changed[i] || yy <= hem.row) && followFabric(wearing, i * 4, c)) last = yy;
-      else if (changed[i] && parts?.grown(x, yy)) {
-        last = yy;
+      let on = false;
+      if ((changed[i] || yy <= hem.row) && followFabric(wearing, i * 4, c)) on = true;
+      else if ((changed[i] && parts?.grown(x, yy)) || (parts !== null && yy <= hem.row && shadeOf(wearing, i * 4, parts.col))) {
+        on = true;
         for (let k = 0; k < 3; k += 1) c[k] = wearing[i * 4 + k];
       }
+      if (!on) continue;
+      last = yy;
+      if (yy > hem.row && parts !== null && shadeOf(photo, i * 4, parts.col)) theirs = true;
+      if (!theirs) kept = yy;
     }
-    edges.push(Math.min(last, limit));
+    edges.push(Math.min(kept, limit));
     past.push(far > limit && last >= far);
   }
   const mostlyPast = (i: number, dir: 1 | -1) => {
