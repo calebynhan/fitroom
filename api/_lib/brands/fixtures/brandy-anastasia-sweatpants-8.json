@@ -1,0 +1,72 @@
+{
+ "id": 7925526495441,
+ "title": "Anastasia Sweatpants",
+ "handle": "anastasia-sweatpants-8",
+ "description": "<p>Thick sweatpants with a drawstring waistband inside and side pockets.<br><strong>Fabrics:</strong> 100% cotton<br><strong>Measurements:</strong> 11\" (28cm) rise, 30\" (76cm) inseam, 28\" (71cm) waist (stretches)<br><strong>Made in:</strong> China</p>",
+ "vendor": "Brandy Melville",
+ "type": "Sweatpants",
+ "tags": [
+  "anastasia sweatpants",
+  "Anastasia Tie Sweatpants",
+  "baggy sweatpants",
+  "Bottom",
+  "Bottoms",
+  "Bottomss",
+  "cotton sweatpants",
+  "cotton sweats"
+ ],
+ "price": 3500,
+ "compare_at_price": null,
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "Heather White",
+    "Light Heather Grey"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "S"
+   ]
+  }
+ ],
+ "url": "/products/anastasia-sweatpants-8",
+ "variants": [
+  {
+   "id": 43640134697169,
+   "title": "Heather White / S",
+   "option1": "Heather White",
+   "option2": "S",
+   "option3": null,
+   "available": true,
+   "price": 3500,
+   "compare_at_price": null,
+   "featured_image": {
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1950000.jpg?v=1796408260"
+   }
+  },
+  {
+   "id": 43640140333265,
+   "title": "Light Heather Grey / S",
+   "option1": "Light Heather Grey",
+   "option2": "S",
+   "option3": null,
+   "available": true,
+   "price": 3500,
+   "compare_at_price": null,
+   "featured_image": {
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1900000_01_08f9ec15-a59e-43b1-9751-126596ec8245.jpg?v=1796408766"
+   }
+  }
+ ],
+ "images": [
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1950000.jpg?v=1796408260",
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1950000-0.jpg?v=1796408271",
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1950000-4.jpg?v=1796408287"
+ ],
+ "featured_image": "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1950000.jpg?v=1796408260"
+}

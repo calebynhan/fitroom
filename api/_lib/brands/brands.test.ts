@@ -1,0 +1,124 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { chartFileFor, GAP_BRANDS, parseGapChart, parseGapPage, parseGapPid } from './gapinc';
+import { parseMeasurements, parseShopifyProduct, type ShopifyStore } from './shopify';
+import { parseInches } from './types';
+
+const fixture = (name: string) => readFileSync(join(__dirname, 'fixtures', name), 'utf8');
+const BR = GAP_BRANDS['bananarepublic.gap.com'];
+const BRANDY: ShopifyStore = { key: 'brandy', brand: 'Brandy Melville', origin: 'https://us.brandymelville.com', gender: 'women' };
+
+describe('inches as brands write them', () => {
+  it('reads fractions, ranges and stray spaces', () => {
+    expect(parseInches('30 ¼')).toEqual([30.25]);
+    expect(parseInches('35 ½ ')).toEqual([35.5]);
+    expect(parseInches('38 - 40')).toEqual([38, 40]);
+    expect(parseInches('13 - 13 ½')).toEqual([13, 13.5]);
+    expect(parseInches('33¼')).toEqual([33.25]);
+    expect(parseInches('')).toEqual([]);
+  });
+});
+
+describe('Shopify (Brandy Melville)', () => {
+  it('a one-size top: colours with their photos, the garment measured (bust flat, doubled)', () => {
+    const p = parseShopifyProduct(JSON.parse(fixture('brandy-imogen-top.json')), BRANDY)!;
+    expect(p.id).toBe('brandy:imogen-top');
+    expect(p.url).toBe('https://us.brandymelville.com/products/imogen-top');
+    expect(p.name).toBe('Imogen Top');
+    expect(p.price).toBe(26);
+    expect(p.gender).toBe('women');
+    expect(p.category).toBe('Long Sleeve');
+    expect(p.colors.map((c) => c.name)).toEqual(['Dark Navy Blue', 'Black', 'Navy Blue']);
+    expect(p.colors.every((c) => c.image?.startsWith('https://'))).toBe(true);
+    expect(p.sizes).toEqual(['XS/S']);
+    expect(p.chartBasis).toBe('garment');
+    expect(p.sizeChart).toEqual({ 'XS/S': { garment: { lengthCm: 58, chestCm: 72 }, lengthCm: 58, inseamCm: undefined } });
+    expect(p.fabricText).toBe('100% cotton');
+  });
+
+  it('sweatpants: waist all the way round (not doubled), inseam and rise', () => {
+    const p = parseShopifyProduct(JSON.parse(fixture('brandy-anastasia-sweatpants-8.json')), BRANDY)!;
+    expect(p.sizes).toEqual(['S']);
+    expect(p.sizeChart?.S.garment).toEqual({ riseCm: 28, inseamCm: 76, waistCm: 71 });
+  });
+
+  it('measurements: cm when given, inches otherwise, "stretches" noted', () => {
+    expect(parseMeasurements('Measurements: 24" length, 15" bust')?.garment).toEqual({ lengthCm: 61, chestCm: 76.2 });
+    expect(parseMeasurements('Measurements: 28" (71cm) waist (stretches)')?.stretches).toBe(true);
+    expect(parseMeasurements('Fabrics: cotton')).toBeNull();
+  });
+});
+
+describe('Gap Inc. (Banana Republic)', () => {
+  it('reads the pid from product links', () => {
+    expect(parseGapPid(new URL('https://bananarepublic.gap.com/browse/product.do?pid=811426012&cid=1&pcid=2'))).toBe('811426012');
+    expect(parseGapPid(new URL('https://bananarepublic.gap.com/browse/category.do?cid=1'))).toBeNull();
+  });
+
+  it("a men's tee: name, price, gender, category, fit, fabric, colours, sizes, model, chart id", () => {
+    const page = parseGapPage(fixture('br-men-tee.html'), BR, '811426012')!;
+    const p = page.product;
+    expect(p.id).toBe('br:811426');
+    expect(p.name).toBe('Luxury-Touch T-Shirt');
+    expect(p.gender).toBe('men');
+    expect(p.category).toContain('mens tees');
+    expect(p.fitText).toBe('Standard Fit: A straight and easy fit.');
+    expect(p.fabricText).toBe('100% cotton.');
+    expect(p.sizes).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL']);
+    expect(p.modelNote).toBe('Model: Size M, 6\'2"');
+    expect(p.colors[0].code).toBe('811426012'); // the colour the link names
+    expect(p.colors[0].image).toMatch(/^https:\/\/bananarepublic\.gap\.com\/webcontent\//);
+    expect(p.price).toBeGreaterThan(0);
+    expect(page.chartId).toBe('35401');
+  });
+
+  it("men's shirt chart: body chest and waist ranges per letter size", () => {
+    const file = chartFileFor(JSON.parse(fixture('br-us_charts.json')), '35401');
+    expect(file).toBe('menShirts.js');
+    const chart = parseGapChart(JSON.parse(fixture('br-chart-menShirts.json')), ['XS', 'S', 'M', 'L', 'XL', 'XXL'])!;
+    expect(chart.M.body?.chestCm).toEqual([96.5, 101.6]); // 38 - 40"
+    expect(chart.M.chestCm).toBe(101.6);
+    expect(chart.M.body?.waistCm).toEqual([81.3, 83.8]); // 32 - 33"
+    expect(Object.keys(chart)).toEqual(['XS', 'S', 'M', 'L', 'XL', 'XXL']);
+  });
+
+  it("women's tops chart: a letter spans two numeric sizes; bust, natural waist, hip", () => {
+    const chart = parseGapChart(JSON.parse(fixture('br-chart-womenTops.json')), ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL'])!;
+    expect(chart.S.body?.chestCm).toEqual([87, 89.5]); // sizes 4 and 6: 34 ¼ and 35 ¼"
+    expect(chart.S.body?.hipsCm).toEqual([94.6, 97.2]);
+    expect(chart.XXL.body?.chestCm).toEqual([117.5, 117.5]);
+    // numeric sizes match the numeric row
+    expect(parseGapChart(JSON.parse(fixture('br-chart-womenTops.json')), ['6'])?.['6'].chestCm).toBe(89.5);
+  });
+
+  it("men's chinos: waist sizes the chart doesn't list read from the name", () => {
+    const page = parseGapPage(fixture('br-men-chino.html'), BR, '649161022')!;
+    expect(page.product.sizes.slice(0, 3)).toEqual(['30W', '31W', '32W']);
+    const chart = parseGapChart(JSON.parse(fixture('br-chart-menPants.json')), page.product.sizes)!;
+    expect(chart['32W'].body?.waistCm).toEqual([80, 82.6]);
+    expect(page.product.fabricText).toBe('98% organic cotton, 2% elastane spandex.');
+  });
+
+  it("a women's dress: gender, one size's garment length", () => {
+    const page = parseGapPage(fixture('br-women-dress.html'), BR, '873161002')!;
+    expect(page.product.gender).toBe('women');
+    expect(page.product.fitText).toBe('Trapeze Fit: Fitted bust, straight through the waist, A-line skirt.');
+    expect(page.measuredSize).toEqual({ size: 'S', lengthCm: 134.6 });
+    expect(page.chartId).toBe('35409');
+  });
+
+  it("takes a colour's photo from a later copy when the first has none", () => {
+    const flight = JSON.stringify({
+      styles: { '811426': { description: 'Tee', copy_headers: [] } },
+      variants: { REGULAR: { dimensions: [], customer_choices: { '811426012': { customer_choice_id: '811426012', description: 'Black', images: [] } } } },
+      later: { '811426012': { customer_choice_id: '811426012', description: 'Black', largeImagePath: '/webcontent/1/2.jpg' } },
+    });
+    const page = parseGapPage(`<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`, BR, '811426012')!;
+    expect(page.product.colors[0].image).toBe('https://bananarepublic.gap.com/webcontent/1/2.jpg');
+  });
+
+  it('nothing from a page without the style', () => {
+    expect(parseGapPage('<html></html>', BR, '811426012')).toBeNull();
+  });
+});

@@ -1,0 +1,66 @@
+# Any brand, any shopper: roadmap (2026-12-06)
+
+**The goal.** Paste a product link from any favourite brand (UNIQLO, Banana Republic, Tommy Hilfiger, Brandy Melville,
+men's or women's) and get (1) the size to buy and (2) photos of yourself wearing it in that size, as true as standing
+in a fitting room.
+
+**Where FitRoom is today.** UNIQLO men's tees, sweaters and pants only (34 items + pasted UNIQLO links). Size from
+UNIQLO's garment charts against a men's body (ANSUR II estimates). One try-on photo of the shopper's own front photo
+(FASHN VTON v1.5, 576x864, ~3 free passes a day on a Space we don't control), with the top's hem, short sleeves and
+width moved to the size (calibrated on UNIQLO's model photos). Everything else about size lives in numbers.
+
+## What the brands actually give us (checked 2026-12-06 from a cloud session)
+
+| Brand | Platform | Product data | Size data | Reachable |
+|---|---|---|---|---|
+| UNIQLO | own commerce API | JSON API | **garment** chart per item and size + body ranges | Vercel and home only (refuses cloud IPs) |
+| Banana Republic (also Gap, Old Navy, Athleta) | Gap Inc. Next.js | JSON-LD + the page's embedded style object (colours, images, sizes, merchandise hierarchy WOMENS/WOVEN DRESSES, fit and fabric bullets, `size_chart_id`) | **body** chart per category (bust, natural waist, hip per size; regular and petite), JSON at /Asset_Archive/AllBrands/sizeChart/v3/data/br/ | yes |
+| Brandy Melville | Shopify | /products/<handle>.js (any Shopify store) | mostly **one size** ("XS/S"), with the **garment's** measurements in the description: "24.5" length, 15" bust" (flat) | yes |
+| Tommy Hilfiger | Salesforce Commerce Cloud (PVH) | JSON-LD expected | body charts expected | 403 (bot protection) from the cloud session; untested from Vercel |
+
+Three kinds of size data, so the sizing core must take all three: a garment chart per size (UNIQLO), a body chart per
+size (most brands), and one size with garment measurements (Brandy Melville and much of fast fashion).
+
+## The stages, and what each needs
+
+1. **Import any link.** Adapters per platform, not per brand: UNIQLO (have), Shopify (one adapter = thousands of
+   stores), Gap Inc. (four brands, one chart system), Salesforce Commerce Cloud (Tommy, Calvin Klein; may need a home or
+   residential fetch), and a schema.org JSON-LD fallback for the rest. Output one `ImportedProduct` (brand, gender,
+   category text, fit text, fabric content, colours with photos, sizes, size data of any of the three kinds). Only
+   allowlisted hosts are fetched (no SSRF); product photos through our proxy (brand CDNs send no CORS).
+2. **Women's bodies.** Profile: gender, bust, waist, hips (plus the men's chest), ANSUR II female regressions for
+   estimates from height and weight, women's numeric (00-20), petite and tall lines.
+3. **Sizing on any size data.** Body charts: the existing range logic, bust for women's tops, bust/waist/hip for
+   dresses, waist/hip for skirts. Garment-only (one size): fits / snug / loose from the garment against the body with a
+   stretch allowance (elastane in the fabric content, "stretches" in the text). Garment numbers for body-chart brands:
+   estimated from the body chart plus ease for the cut word (slim / regular / relaxed / oversized / trapeze), with the
+   priors measured on UNIQLO, where we have both.
+4. **More garment types in the photo.** FASHN takes tops, bottoms and one-pieces: add tanks, long-sleeve tops, shirts,
+   polos, hoodies, shorts, skirts, dresses and jumpsuits. Locks skip new shapes honestly at first (the photo as
+   drawn, the size in numbers), then: dress and skirt hem, trousers and shorts length, long sleeves. Outerwear is a
+   third pass over the outfit.
+5. **Size in the photo for every brand.** The locks' constants (where a hem lands for a chart length) come from UNIQLO's
+   model photos with printed captions; repeat for each new garment type, and check that brand charts measure the same
+   way (body length from the high shoulder point, flat or round).
+6. **Photo quality.** 576x864 can't draw knit, rib or lace texture: a higher-resolution model (FASHN API
+   tryon-v1.6 at 864x1296, or a newer open model on our own server), garment photos picked per brand (flat-lay or
+   ghost mannequin over model shots), more than the front view.
+7. **Capacity.** ~3 free passes a day can't carry the goal. Our own GPU in production (serverless GPU or an always-on
+   instance) with a cost per look, or FASHN's paid API; then paid try-ons make sense.
+8. **Ground truth.** The owner (and a few volunteers, men and women) photographed in two sizes of the same garment
+   from several brands; size bought vs. how it fit. The eval gates each brand and garment type on it.
+9. **Rules and upkeep.** Each brand's terms on using its product data and photos; "non-commercial demo" until settled;
+   adapters break when sites change, so a nightly check per adapter on saved and live pages.
+
+## Order of work
+
+| Milestone | What ships | Done means |
+|---|---|---|
+| M1 Import | /api/product takes UNIQLO, Banana Republic (+ Gap, Old Navy, Athleta) and Shopify links; items of the supported shapes load with their size data; others get a clear "not supported yet" | parser tests on saved pages; a live link of each loads in the app (local build); verify + eval |
+| M2 Women | profile gender + bust/hips, female estimates, women's charts and one-size garments sized | sizing tests on women's charts; the population test extended to women's bodies |
+| M3 Garment types | tanks, long-sleeve tops, shirts, shorts, skirts, dresses through the try-on (one-pieces in one pass) | verify fixtures per new type (drawn stand-ins); results checked on our server |
+| M4 Size in the photo | dress/skirt hem, trousers length, long sleeves; calibration per type | eval: hem error per type on captioned model photos |
+| M5 Capacity + resolution | own GPU in production, higher-resolution model | cost per look; texture score on knit and lace |
+| M6 Ground truth | real two-size photos across brands | per-brand gates in `npm run eval` |
+
+Started 2026-12-06 with M1.

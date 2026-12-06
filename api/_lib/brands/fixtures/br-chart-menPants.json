@@ -1,0 +1,497 @@
+{
+    "meta": {
+        "category": "Pants & Jeans",
+        "division": "Men",
+        "filename": "menPants.js",
+        "id": "35402",
+        "language": "English"
+    },
+    "size_chart_section": {
+        "tables": [
+            {
+                "table_name": "AVAILABILITY",
+                "headless": "true",
+                "headers": [
+                    "WAIST x INSEAM"
+                ],
+                "title": "The most sizes",
+                "subtitle": "Pants are available in 41 size combinations. See below for complete size variations online.",
+                "content": {
+                    "0": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "26 x 28",
+                                    "cm": "66.04 x 71.12"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "27 x 28",
+                                    "cm": "68.58 x 71.12"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "28 x 28",
+                                    "cm": "71.12 x 71.12"
+                                }
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            }
+                        ]
+                    },
+                    "1": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches":"26 x 30",
+                                    "cm": "66.04 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"27 x 30",
+                                    "cm": "68.58 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"28 x 30",
+                                    "cm": "71.12 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"29 x 30",
+                                    "cm": "73.66 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"30 x 30",
+                                    "cm": "76.2 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"32 x 30",
+                                    "cm": "81.28 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"33 x 30",
+                                    "cm": "83.82 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"34 x 30",
+                                    "cm": "86.36 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"35 x 30",
+                                    "cm": "88.9 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"36 x 30",
+                                    "cm": "91.44 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"37 x 30",
+                                    "cm": "93.98 x 76.2"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"38 x 30",
+                                    "cm": "96.52 x 76.2"
+                                }
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            }
+                        ]
+                    },
+                    "2": {
+                        "cells": [
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": {
+                                    "inches":"28 x 32",
+                                    "cm": "71.12 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"29 x 32",
+                                    "cm": "73.66 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"30 x 32",
+                                    "cm": "76.2 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"32 x 32",
+                                    "cm": "81.28 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"33 x 32",
+                                    "cm": "83.82 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"34 x 32",
+                                    "cm": "86.36 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"35 x 32",
+                                    "cm": "88.9 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"36 x 32",
+                                    "cm": "91.44 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"37 x 32",
+                                    "cm": "93.98 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"38 x 32",
+                                    "cm": "96.52 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"40 x 32",
+                                    "cm": "101.6 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"42 x 32",
+                                    "cm": "106.68 x 81.28"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"44 x 32",
+                                    "cm": "111.76 x 81.28"
+                                }
+                            }
+                        ]
+                    },
+                    "3": {
+                        "cells": [
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": {
+                                    "inches":"32 x 34",
+                                    "cm": "81.28 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"33 x 34",
+                                    "cm": "83.82 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"34 x 34",
+                                    "cm": "86.36 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"35 x 34",
+                                    "cm": "88.9 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"36 x 34",
+                                    "cm": "91.44 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"37 x 34",
+                                    "cm": "93.98 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"38 x 34",
+                                    "cm": "96.52 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"40 x 34",
+                                    "cm": "101.6 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"42 x 34",
+                                    "cm": "106.68 x 86.36"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"44 x 34",
+                                    "cm": "111.76 x 86.36"
+                                }
+                            }
+                        ]
+                    },
+                    "4": {
+                        "cells": [
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": {
+                                    "inches":"33 x 36",
+                                    "cm": "83.82 x 91.44"
+                                }
+                            },
+                            {
+                                "data": ""
+                            },
+                            {
+                                "data": {
+                                    "inches":"35 x 36",
+                                    "cm": "88.9 x 91.44"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"36 x 36",
+                                    "cm": "91.44 x 91.44"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"37 x 36",
+                                    "cm": "93.98 x 91.44"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"38 x 36",
+                                    "cm": "96.52 x 91.44"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"40 x 36",
+                                    "cm": "101.6 x 91.44"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches":"42 x 36",
+                                    "cm": "106.68 x 91.44"
+                                }
+                            },
+                            {
+                                "data": ""
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "table_name": "bottoms",
+                "content": {
+                    "sizes": {
+                        "cells": [
+                            {
+                                "data": "XXS"
+                            },
+                            {
+                                "data": "XS"
+                            },
+                            {
+                                "data": "S"
+                            },
+                            {
+                                "data": "M"
+                            },
+                            {
+                                "data": "L"
+                            },
+                            {
+                                "data": "XL"
+                            },
+                            {
+                                "data": "XXL"
+                            }
+                        ]
+                    },
+                    "WAIST": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "25 - 26",
+                                    "cm": "63.5 - 66"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "27 - 28",
+                                    "cm": "68.5 - 71"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "29 - 31",
+                                    "cm": "74 - 79"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "32 - 34",
+                                    "cm": "81 - 84"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "36 - 38",
+                                    "cm": "86 - 89"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "40 - 42",
+                                    "cm": "91 - 94"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "44 - 46",
+                                    "cm": "96 - 99"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "measuring_tips": {
+        "section": "MEASURING TIPS",
+        "elementClass": "measuring_tips_section",
+        "header": "How to measure",
+        "subhead": "",
+        "image_url": "",
+        "contents": [
+            {
+                "title": "Waist",
+                "desc": "Measure around your waist where your pants usually fall. Keep one finger between the tape and your body to ensure an accurate fit. "
+            },
+            {
+                "title": "Inseam",
+                "desc": "Using a pair of pants that fit you well (of a similar material to those you are buying), measure along the inside of the pant leg from the crotch to the bottom opening. The number of inches is the inseam length, rounded to the nearest ½”. "
+            }
+        ]
+    }
+}

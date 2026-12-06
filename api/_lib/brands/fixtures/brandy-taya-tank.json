@@ -1,0 +1,58 @@
+{
+ "id": 7922896011473,
+ "title": "Dahlia Tank",
+ "handle": "taya-tank",
+ "description": "<p>Spaghetti strap tank with a seam under the bust, three-button-down detailing.<br><strong>Fabrics:</strong> 100% cotton<br><strong>Measurements:</strong> 17\" (43cm) length, 13.5\" (34cm) bust<br><strong>Made in:</strong> Italy</p>",
+ "vendor": "Brandy Melville",
+ "type": "Tanks",
+ "tags": [
+  "100% Cotton",
+  "100% cotton shirt",
+  "100% cotton top",
+  "100% cottton",
+  "baby pink",
+  "Button Detail",
+  "Button Detailing",
+  "button tank"
+ ],
+ "price": 2100,
+ "compare_at_price": null,
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "Pink"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "XS/S"
+   ]
+  }
+ ],
+ "url": "/products/taya-tank",
+ "variants": [
+  {
+   "id": 43634506432721,
+   "title": "Pink / XS/S",
+   "option1": "Pink",
+   "option2": "XS/S",
+   "option3": null,
+   "available": true,
+   "price": 2100,
+   "compare_at_price": null,
+   "featured_image": {
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614"
+   }
+  }
+ ],
+ "images": [
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614",
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-0.jpg?v=1796318682",
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-1.jpg?v=1796318698"
+ ],
+ "featured_image": "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614"
+}
