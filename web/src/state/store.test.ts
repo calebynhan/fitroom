@@ -32,3 +32,20 @@ describe('applyOutfit', () => {
     expect(useApp.getState().scene).toBe('night');
   });
 });
+
+describe('wear', () => {
+  it('bottoms replace a worn dress; a top replaces it too', () => {
+    const dress = { ...item('test:dress', 'top', ['S']), shape: 'dress' } as CatalogItem;
+    const pants = { ...item('E475598-000', 'bottom', ['S']), shape: 'pants' } as CatalogItem;
+    const tee = { ...item('E453754-000', 'top', ['S']), shape: 'tee' } as CatalogItem;
+    useApp.getState().setCatalog([dress, pants, tee]);
+    useApp.getState().wear(dress);
+    expect(useApp.getState().outfit.top?.itemId).toBe('test:dress');
+    useApp.getState().wear(pants);
+    expect(useApp.getState().outfit.top).toBeNull();
+    expect(useApp.getState().outfit.bottom?.itemId).toBe('E475598-000');
+    useApp.getState().wear(tee);
+    useApp.getState().wear(pants);
+    expect(useApp.getState().outfit.top?.itemId).toBe('E453754-000');
+  });
+});

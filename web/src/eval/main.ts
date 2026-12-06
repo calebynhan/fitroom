@@ -16,6 +16,9 @@ const GARMENTS: { id: string; color: string; why: string }[] = [
   { id: 'E475598-000', color: '09', why: 'black pants, garment-only' },
   { id: 'E482868-000', color: '', why: 'jeans, garment-only' },
   { id: 'E471809-000', color: '', why: 'tall flat pants (detector edge case)' },
+  { id: 'E484780-000', color: '', why: 'waffle knit tee' },
+  { id: 'E481004-000', color: '', why: 'milano rib knitted tee' },
+  { id: 'E482321-000', color: '', why: '3D knit sweater' },
 ];
 const FABRIC: Record<'top' | 'bottom', [number, number, number, number]> = { top: [0.35, 0.4, 0.65, 0.6], bottom: [0.42, 0.45, 0.58, 0.65] };
 
@@ -72,7 +75,8 @@ async function run(): Promise<void> {
     const person = await preparePhoto(file, 'front');
     const body = crop ? await bodyOf(person.dataUrl) : null;
     if (crop && !body) log(`${file.name}: no body found, so the whole photo is sent`);
-    for (const g of GARMENTS) {
+    const only = new URLSearchParams(location.search).get('only')?.split(',').map(Number);
+    for (const g of GARMENTS.filter((_, i) => !only || only.includes(i))) {
       const item = items.find((i) => i.id === g.id) as CatalogItem | undefined;
       if (!item) continue;
       const code = g.color && item.colors.some((c) => c.code === g.color) ? g.color : item.colors[0].code;
@@ -88,7 +92,7 @@ async function run(): Promise<void> {
         log(`${file.name} x ${label} (${photo.type}, ${framing})...`);
         const hex = item.colors.find((c) => c.code === code)?.hex;
         const category = item.slot === 'top' ? 'tops' : 'bottoms';
-        const pass = { blob: photo.blob, type: photo.type, category, skinTone: skinColouredHex(hex) } as const;
+        const pass = { blob: photo.blob, type: photo.type, category, skinTone: skinColouredHex(hex), hex } as const;
         const { image: shown, box } = await dressPass(person.dataUrl, person.dataUrl, body, pass, runSpace, () => undefined);
         row.box = box ? `${box.w}x${box.h} at ${box.x},${box.y}` : 'whole photo';
         row.seconds = Math.round((performance.now() - t0) / 100) / 10;

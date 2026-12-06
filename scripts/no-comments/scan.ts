@@ -161,6 +161,8 @@ export function jsonComments(text: string): Found[] {
   return dedupe(out);
 }
 
+const UNQUOTED_URL = /^url\([^"']/i;
+
 export function cssComments(text: string): Found[] {
   const out: Found[] = [];
   let i = 0;
@@ -175,6 +177,9 @@ export function cssComments(text: string): Found[] {
       const end = close < 0 ? text.length : close + 2;
       out.push({ start: i, end, text: text.slice(i, end) });
       i = end;
+    } else if (UNQUOTED_URL.test(text.slice(i, i + 5)) && !/[\w-]/.test(text[i - 1] ?? '')) {
+      const close = text.indexOf(')', i + 4);
+      i = close < 0 ? text.length : close + 1;
     } else i++;
   }
   return out;

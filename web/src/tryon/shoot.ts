@@ -2,7 +2,7 @@ import type { View } from '@api/look';
 import { admit, billingOff, lookId, release, type Ticket } from '../account/gate';
 import { outcomeOf, trackTryOn } from '../analytics';
 import { recordPass, recordQuota } from './allowance';
-import { colorLabel, productImage, type Slot } from '../catalog/types';
+import { colorLabel, isOnePiece, productImage, type Shape, type Slot } from '../catalog/types';
 import type { LookCaption } from '../look/request';
 import { exclusive } from '../look/shoot';
 import { doneCount, useLooks, type Look, type ViewState } from '../state/looks';
@@ -10,7 +10,7 @@ import { useApp } from '../state/store';
 import { bodyOf, keepBodies, prefetchBody, type Body } from '../photos/body';
 import { skinColouredHex } from './composite';
 import { loadGarmentPhoto, type GarmentPhoto } from './garment';
-import { hemRequest, warmHemLock } from './hemShown';
+import { hemRequest, LOCKED_SHAPES, warmHemLock } from './hemShown';
 import { dressPass } from './pass';
 import { primePhoto } from './prime';
 import { cancelledError, describeStatus, garmentUrl, METERED, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
@@ -19,9 +19,11 @@ type AppSnapshot = Pick<ReturnType<typeof useApp.getState>, 'catalog' | 'outfit'
 
 export interface TryOnGarment {
   slot: Slot;
+  shape: Shape;
   name: string;
   category: TryOnCategory;
   image: string;
+  alts?: string[];
   skinTone?: boolean;
   hex?: string;
 }
@@ -41,16 +43,21 @@ type Ready = Extract<TryOnInput, { ready: true }>;
 
 export function tryOnInput(state: AppSnapshot): TryOnInput {
   const garments: TryOnGarment[] = [];
+  const top = state.outfit.top && state.catalog.find((i) => i.id === state.outfit.top!.itemId);
+  const dress = !!top && isOnePiece(top);
   for (const slot of ['top', 'bottom'] as const) {
+    if (slot === 'bottom' && dress) continue;
     const selection = state.outfit[slot];
     const item = selection && state.catalog.find((i) => i.id === selection.itemId);
     const image = item && selection ? productImage(item, selection.colorCode) : undefined;
     if (!item || !selection || !image) continue;
     garments.push({
       slot,
+      shape: item.shape,
       name: `${item.name} in ${colorLabel(item, selection.colorCode)}`,
-      category: slot === 'top' ? 'tops' : 'bottoms',
+      category: isOnePiece(item) ? 'one-pieces' : slot === 'top' ? 'tops' : 'bottoms',
       image: garmentUrl(image),
+      alts: item.colors.find((c) => c.code === selection.colorCode)?.alts?.map(garmentUrl),
       skinTone: skinColouredHex(item.colors.find((c) => c.code === selection.colorCode)?.hex),
       hex: item.colors.find((c) => c.code === selection.colorCode)?.hex,
     });
@@ -153,12 +160,12 @@ export function canRetryTryOn(key: string): boolean {
   return inputs.get(key)?.version === useApp.getState().photoVersion;
 }
 
-function garmentPhoto(url: string): Promise<GarmentPhoto> {
+function garmentPhoto(url: string, alts: string[] = []): Promise<GarmentPhoto> {
   let photo = garmentPhotos.get(url);
   if (!photo) {
-    photo = loadGarmentPhoto(url).then(
+    photo = loadGarmentPhoto(url, { alts }).then(
       (p) => {
-        if (!p) throw new SpaceError("UNIQLO doesn't have a photo of this item to try on.", false, false, url);
+        if (!p) throw new SpaceError("The shop has no photo of this item to try on.", false, false, url);
         return p;
       },
       (err: unknown) => {
@@ -207,12 +214,12 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
   try {
     for (const [i, garment] of input.garments.entries()) {
       if (i < reused) continue;
-      const g = await within(garmentPhoto(garment.image), GARMENT_WAIT_MS, signal, () => new SpaceError("Couldn't load the product photo. Try again.", true));
+      const g = await within(garmentPhoto(garment.image, garment.alts), GARMENT_WAIT_MS, signal, () => new SpaceError("Couldn't load the product photo. Try again.", true));
       const landmarks = await within(body, BODY_WAIT_MS + 1000, signal, () => new Error('no body')).catch(rethrowCancel);
       found = landmarks;
       const keepTop = view === 'front' && garment.category === 'bottoms' && top !== undefined;
-      const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, keepTop, ...(keepTop && primedTop ? { keepFrom: primedTop } : {}) };
-      const primed = view === 'front' && i === 0 && topFirst ? await primePhoto(photo, landmarks, garment.hex) : null;
+      const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, hex: garment.hex, shape: garment.shape, keepTop, keepOwnTop: view === 'front' && garment.category === 'bottoms' && top === undefined, ...(keepTop && primedTop ? { keepFrom: primedTop } : {}) };
+      const primed = view === 'front' && i === 0 && topFirst && LOCKED_SHAPES.has(garment.shape) ? await primePhoto(photo, landmarks, garment.hex) : null;
       if (signal.aborted) throw cancelledError();
       const made = (await dressPass(primed?.photo ?? base, primed?.photo ?? photo, landmarks, pass, run, (s) => working(describeStatus(s)), signal)).image;
       if (METERED) recordPass();

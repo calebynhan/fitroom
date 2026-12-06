@@ -32,7 +32,11 @@ export interface ShopifyStore {
   gender?: Gender;
 }
 
-const https = (src: string | undefined | null) => (!src ? undefined : src.startsWith('//') ? `https:${src}` : src);
+function https(src: string | undefined | null): string | undefined {
+  if (!src) return undefined;
+  const url = src.startsWith('//') ? `https:${src}` : src;
+  return /^https:\/\/[a-z0-9.-]+\//i.test(url) ? url : undefined;
+}
 
 export const slug = (text: string) =>
   text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -40,6 +44,8 @@ export const slug = (text: string) =>
 function optionNames(p: ShopifyProduct): string[] {
   return (p.options ?? []).map((o) => (typeof o === 'string' ? o : o?.name ?? '').toLowerCase());
 }
+
+const FLAT_CHEST_BELOW_CM = 60;
 
 function cmOf(inches: string, cm: string | undefined): number {
   return cm !== undefined ? Number(cm) : Number(inches) * 2.54;
@@ -50,17 +56,23 @@ export function parseMeasurements(text: string): { garment: NonNullable<SizeSpec
   if (!line) return null;
   const garment: NonNullable<SizeSpec['garment']> = {};
   const re = /(\d+(?:\.\d+)?)\s*(?:"|”|in\b)\s*(?:\((\d+(?:\.\d+)?)\s*cm\))?\s*(length|bust|chest|waist|hips?|inseam|rise|sleeve|shoulders?)/gi;
+  let chestAsWritten: number | undefined;
   for (const m of line.matchAll(re)) {
     const cm = cmOf(m[1], m[2]);
     const what = m[3].toLowerCase();
-    if (what === 'bust' || what === 'chest') garment.chestCm = round1(cm < 60 ? cm * 2 : cm);
-    else if (what === 'waist') garment.waistCm = round1(cm < 45 ? cm * 2 : cm);
+    if (what === 'bust' || what === 'chest') {
+      chestAsWritten = cm;
+      garment.chestCm = round1(cm < FLAT_CHEST_BELOW_CM ? cm * 2 : cm);
+    } else if (what === 'waist') garment.waistCm = round1(cm < 45 ? cm * 2 : cm);
     else if (what.startsWith('hip')) garment.hipsCm = round1(cm < 45 ? cm * 2 : cm);
     else if (what === 'length') garment.lengthCm = round1(cm);
     else if (what === 'inseam') garment.inseamCm = round1(cm);
     else if (what === 'rise') garment.riseCm = round1(cm);
     else if (what === 'sleeve') garment.sleeveCm = round1(cm);
     else if (what.startsWith('shoulder')) garment.shoulderCm = round1(cm);
+  }
+  if (chestAsWritten !== undefined && chestAsWritten >= FLAT_CHEST_BELOW_CM && garment.lengthCm !== undefined && chestAsWritten < garment.lengthCm) {
+    garment.chestCm = round1(chestAsWritten * 2);
   }
   return Object.keys(garment).length > 0 ? { garment, stretches: /stretch/i.test(line) } : null;
 }

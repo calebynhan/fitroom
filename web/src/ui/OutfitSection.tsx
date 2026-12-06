@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fitPrefs, sizingBody } from '../body/profile';
-import { colorImage, colorLabel, findColor, formatMoney, formatPrice, type CatalogItem, type Selection, type Slot } from '../catalog/types';
+import { colorImage, isOnePiece, colorLabel, findColor, formatMoney, formatPrice, noChartText, type CatalogItem, type Selection, type Slot } from '../catalog/types';
 import { fitCard } from '../fit/fitCard';
 import { chartSizes, easeFor, fitSummary, formatSize, lengthFor, shortSize, sizeAdvice, sizePair } from '../fit/sizing';
 import { useApp } from '../state/store';
@@ -37,7 +37,7 @@ function SizePicker({ item, selection }: { item: CatalogItem; selection: Selecti
   const pair = sizePair(selection.size, advice);
   const card = body && pair ? fitCard(item, pair.compare ? [pair.size, pair.compare] : [pair.size], body, profile.units, prefs) : null;
 
-  if (sizes.length === 0) return <p className="size-note">No size chart for this item, so the shots show your usual size.</p>;
+  if (sizes.length === 0) return <p className="size-note">{noChartText(item)}</p>;
   return (
     <div className="sizes">
       <div className="size-chips" role="radiogroup" aria-label={`${item.name} size`} onKeyDown={onRadioKeys}>
@@ -87,7 +87,7 @@ function ProductCard({ item, selection }: { item: CatalogItem; selection: Select
       <Thumb item={item} code={color.code} slot={item.slot} />
       <div className="product-body">
         <div className="product-meta">
-          <span>{item.slot === 'top' ? 'Top' : 'Bottoms'}</span>
+          <span>{isOnePiece(item) ? 'Dress' : item.slot === 'top' ? 'Top' : 'Bottoms'}</span>
           <span>{colorLabel(item, color.code)}</span>
         </div>
         <div className="product-name" translate="no">
@@ -131,10 +131,17 @@ function SlotGroup({ slot }: { slot: Slot }) {
   const wear = useApp((s) => s.wear);
   const worn = selection ? catalog.find((i) => i.id === selection.itemId) : undefined;
   const others = catalog.filter((i) => i.slot === slot && i.id !== worn?.id);
+  const topSelection = useApp((s) => s.outfit.top);
+  const topItem = topSelection ? catalog.find((i) => i.id === topSelection.itemId) : undefined;
+  const coveredBy = slot === 'bottom' && topItem && isOnePiece(topItem) ? topItem : undefined;
 
   return (
     <div className="slot-group">
-      {worn && selection && <ProductCard item={worn} selection={selection} />}
+      {coveredBy ? (
+        <p className="size-note slot-covered">Bottoms aren't worn with {coveredBy.name}: a dress is the whole outfit. Pick bottoms below to swap the dress for them.</p>
+      ) : (
+        worn && selection && <ProductCard item={worn} selection={selection} />
+      )}
       {others.length > 0 && (
         <details className="alternates">
           <summary>

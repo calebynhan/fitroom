@@ -1,11 +1,12 @@
 import type { Body } from '../photos/body';
-import { changedMask } from './composite';
+import { changedMask, isSkin } from './composite';
 import { armOf, lockSleeve, MAX_SIDE_GAP_CM, measureSleeve, predictSleeveEnd, SHORT_SLEEVE_CM, sleeveSkip, type Side, type SleeveMeasure } from './sleeveLock';
 import { lockWidth, measureWidth, planWidth, type WidthBody, type WidthGarment, type WidthPlan, type WidthSkip } from './widthLock';
 
 export const TAU = 0.304;
 export const EPS = 0.062;
 export const MAX_MOVE_CM = 8;
+export const TUCK_SHARE = 0.17;
 const VISIBLE = 0.5;
 const COLOUR_TOL = 40;
 const HEM_FEATHER = 0.01;
@@ -65,17 +66,24 @@ export function garmentParts(
   const r: number[] = [];
   const g: number[] = [];
   const b: number[] = [];
+  const all: number[][] = [[], [], []];
+  const cloth: number[][] = [[], [], []];
   for (let y = y0b; y <= y1b; y += 2) {
     for (let x = x0b; x <= x1b; x += 2) {
       const i = y * w + x;
+      for (let k = 0; k < 3; k += 1) all[k].push(after[i * 4 + k]);
       if (!changed[i]) continue;
       r.push(after[i * 4]);
       g.push(after[i * 4 + 1]);
       b.push(after[i * 4 + 2]);
+      if (isSkin(after[i * 4], after[i * 4 + 1], after[i * 4 + 2])) continue;
+      for (let k = 0; k < 3; k += 1) cloth[k].push(after[i * 4 + k]);
     }
   }
-  if (r.length < 50) return null;
-  const col = [median(r), median(g), median(b)];
+  if (r.length < MIN_CHANGED) return null;
+  const changedCol = cloth[0].length >= MIN_SAMPLES ? cloth.map((v) => median(v)) : [median(r), median(g), median(b)];
+  const col = cloth[0].length >= MIN_SAMPLES || r.length >= MIN_SAMPLES ? changedCol : darkOnDark(all, changedCol);
+  if (!col) return null;
   const mask = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i += 1) {
     if (!changed[i]) continue;
@@ -110,7 +118,9 @@ function growFabric(mask: Uint8Array, after: Uint8ClampedArray, changed: Uint8Ar
     const [r, g, b] = [after[j * 4], after[j * 4 + 1], after[j * 4 + 2]];
     const along = r * col[0] + g * col[1] + b * col[2];
     const size = r * r + g * g + b * b;
-    return size - (norm > 0 ? (along * along) / norm : 0) < Math.max(HUE_STEP * HUE_STEP, GROW_HUE * GROW_HUE * size) || lit(r, g, b);
+    if (lit(r, g, b)) return true;
+    if (Math.abs(r + g + b - s) > 3 * GROW_LIGHT) return false;
+    return size - (norm > 0 ? (along * along) / norm : 0) < Math.max(HUE_STEP * HUE_STEP, GROW_HUE * GROW_HUE * size);
   };
   const ref = new Float32Array(n * 3);
   const queue = new Int32Array(n);
@@ -137,7 +147,7 @@ function growFabric(mask: Uint8Array, after: Uint8ClampedArray, changed: Uint8Ar
   }
 }
 
-function shadeOf(px: Uint8ClampedArray, i: number, col: number[]): boolean {
+export function shadeOf(px: Uint8ClampedArray, i: number, col: number[]): boolean {
   const d = [px[i] - col[0], px[i + 1] - col[1], px[i + 2] - col[2]];
   const step = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
   if (step >= COLOUR_TOL * COLOUR_TOL) return false;
@@ -161,8 +171,35 @@ function shadeShare(px: Uint8ClampedArray, w: number, h: number, y0: number, y1:
 
 const UNDER = [0.01, 0.055] as const;
 const UNDER_SHARE = 0.5;
+const WALK_GAP = 0.005;
+const OWN_EDGE_PX = 3;
+const OWN_EDGE_SHARE = 0.5;
+
+function ownEdge(before: Uint8ClampedArray, w: number, h: number, row: number, x0: number, x1: number, col: number[]): boolean {
+  const r = Math.round(row);
+  if (r - OWN_EDGE_PX < 0 || r + 2 * OWN_EDGE_PX >= h) return false;
+  let edge = 0;
+  let total = 0;
+  for (let x = Math.max(0, Math.ceil(x0)); x <= Math.min(w - 1, Math.floor(x1)); x += 1) {
+    total += 1;
+    const above = shadeOf(before, ((r - OWN_EDGE_PX) * w + x) * 4, col) || shadeOf(before, (r * w + x) * 4, col);
+    const below = shadeOf(before, ((r + 2 * OWN_EDGE_PX) * w + x) * 4, col);
+    if (above && !below) edge += 1;
+  }
+  return total > 0 && edge > OWN_EDGE_SHARE * total;
+}
 
 const GROW_HUE = 0.14;
+const MIN_SAMPLES = 50;
+const MIN_CHANGED = 8;
+const DARK_GARMENT = 90;
+
+function darkOnDark(all: number[][], changed: number[]): number[] | null {
+  const whole = all.map((v) => median(v));
+  if (Math.max(...whole) > DARK_GARMENT || Math.max(...changed) > DARK_GARMENT) return null;
+  return Math.hypot(whole[0] - changed[0], whole[1] - changed[1], whole[2] - changed[2]) < COLOUR_TOL ? whole : null;
+}
+const GROW_LIGHT = 64;
 const LIT_CHROMA = 60;
 const LIT_SHARE = 0.3;
 const LIT_STEP = 14;
@@ -206,16 +243,18 @@ export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, 
   const cx = Math.round((t.sh.x + t.hp.x) / 2);
   const half = Math.max(4, Math.round(0.35 * t.hipWidth));
   const start = Math.round(t.sh.y + 0.5 * (t.hp.y - t.sh.y));
+  const cloth = (x: number, y: number) => garment(x, y) || shadeOf(after, (y * w + x) * 4, parts.col);
+  const walkGap = Math.max(GAP, Math.round(WALK_GAP * h));
   const edges: number[] = [];
   let tried = 0;
   for (let x = cx - half; x <= cx + half; x += 2) {
     if (x < 0 || x >= w) continue;
     tried += 1;
     let y = start;
-    while (y < start + 4 && !garment(x, y)) y += 1;
-    if (!garment(x, y)) continue;
+    while (y < start + 4 && !cloth(x, y)) y += 1;
+    if (!cloth(x, y)) continue;
     let last = y;
-    for (let yy = y + 1; yy < h && yy - last <= GAP; yy += 1) if (garment(x, yy)) last = yy;
+    for (let yy = y + 1; yy < h && yy - last <= walkGap; yy += 1) if (cloth(x, yy)) last = yy;
     edges.push(last);
   }
   if (tried === 0 || edges.length < 0.4 * tried) return null;
@@ -227,14 +266,14 @@ export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, 
   for (let y = Math.max(0, Math.round(row - 0.06 * h)); y <= Math.min(h - 1, Math.round(row)); y += 1) {
     let seed = -1;
     for (let dx = 0; dx <= half && seed < 0; dx += 1) {
-      if (cx + dx < w && garment(cx + dx, y)) seed = cx + dx;
-      else if (cx - dx >= 0 && garment(cx - dx, y)) seed = cx - dx;
+      if (cx + dx < w && cloth(cx + dx, y)) seed = cx + dx;
+      else if (cx - dx >= 0 && cloth(cx - dx, y)) seed = cx - dx;
     }
     if (seed < 0) continue;
     let left = seed;
-    for (let x = seed - 1; x >= 0 && left - x <= gap; x -= 1) if (garment(x, y)) left = x;
+    for (let x = seed - 1; x >= 0 && left - x <= gap; x -= 1) if (cloth(x, y)) left = x;
     let right = seed;
-    for (let x = seed + 1; x < w && x - right <= gap; x += 1) if (garment(x, y)) right = x;
+    for (let x = seed + 1; x < w && x - right <= gap; x += 1) if (cloth(x, y)) right = x;
     lefts.push(sameFabric(after, parts.changed, w, y, left, -1));
     rights.push(sameFabric(after, parts.changed, w, y, right, 1));
   }
@@ -243,6 +282,7 @@ export function measureHem(before: Uint8ClampedArray, after: Uint8ClampedArray, 
   const x1 = median(rights);
   if (!(x1 > x0)) return null;
   if (shadeShare(after, w, h, row + UNDER[0] * t.len, row + UNDER[1] * t.len, x0, x1, parts.col) > UNDER_SHARE) return null;
+  if (ownEdge(before, w, h, row, x0, x1, parts.col)) return null;
   return { row, x0, x1 };
 }
 
@@ -305,7 +345,7 @@ export function skipReason(body: Body, w: number, h: number, hem: HemMeasure | n
   const t = torso(body, w, h);
   if (!t || target === null || cmPx === null) return 'no landmarks';
   if (!hem) return 'no hem';
-  if (hem.row < t.hp.y - 0.05 * t.len && target > t.hp.y) return 'tucked';
+  if (hem.row < t.hp.y - TUCK_SHARE * t.len && target > t.hp.y) return 'tucked';
   const xs = [body[11].x * w, body[12].x * w].sort((a, b) => a - b);
   for (const i of [15, 16]) {
     const p = at(body, i, w, h);
@@ -450,9 +490,9 @@ export function torsoCrop(body: Body, w: number, h: number): Crop | null {
   return { x: x / w, y: y / h, w: cw / w, h: ch / h, aspect: cw / ch };
 }
 
-const MEASURE_W = 640;
+export const MEASURE_W = 640;
 
-async function pixelsOf(src: string, w: number, h: number): Promise<Uint8ClampedArray> {
+export async function pixelsOf(src: string, w: number, h: number): Promise<Uint8ClampedArray> {
   const bmp = await createImageBitmap(await (await fetch(src)).blob());
   try {
     const c = new OffscreenCanvas(w, h);
@@ -463,6 +503,16 @@ async function pixelsOf(src: string, w: number, h: number): Promise<Uint8Clamped
   } finally {
     bmp.close();
   }
+}
+
+export async function encodeJpeg(data: Uint8ClampedArray, W: number, H: number): Promise<string> {
+  const c = new OffscreenCanvas(W, H);
+  c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), W, H), 0, 0);
+  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:image/jpeg;base64,${btoa(binary)}`;
 }
 
 export async function lockTopHem(
@@ -513,14 +563,8 @@ export async function lockTopHem(
     if (left && right && Math.abs(left.measure.end - right.measure.end) * cmPx! <= MAX_SIDE_GAP_CM) plan = { moves: [left, right], to };
   }
   const { data: locked, sleeves } = applyTopLock(await pixelsOf(image, W, H), W, H, body, hemOk ? hem : null, hemOk ? target : null, k, cmPx!, plan, widthPlan);
-  const c = new OffscreenCanvas(W, H);
-  c.getContext('2d')!.putImageData(new ImageData(locked, W, H), 0, 0);
-  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return {
-    image: `data:image/jpeg;base64,${btoa(binary)}`,
+    image: await encodeJpeg(locked, W, H),
     hem: hemOk,
     ...(hemOk ? {} : { hemSkip: skip! }),
     movedCm: hemOk ? Math.round((target! - hem!.row) * cmPx! * 10) / 10 : 0,

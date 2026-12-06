@@ -33,40 +33,52 @@ describe('mapShape', () => {
   it('returns null for unsupported categories', () => {
     expect(mapShape('Outerwear Jackets', 'Puffer Jacket')).toBeNull();
   });
-  it('rejects bottoms and tops our meshes would misrepresent (shorts, tights, vests, tanks)', () => {
-    expect(mapShape('Bottoms Shorts', 'Chino Shorts | 8.5"')).toBeNull();
-    expect(mapShape('Bottoms Sweatpants', 'Wide Sweat Shorts')).toBeNull();
-    expect(mapShape('Bottoms Jeans', 'Jorts | 13"')).toBeNull();
+  it('maps shorts, tanks and sleeveless tops; still rejects tights and vests', () => {
+    expect(mapShape('Bottoms Shorts', 'Chino Shorts | 8.5"')).toEqual({ shape: 'shorts', slot: 'bottom', fabric: 'twill' });
+    expect(mapShape('Bottoms Sweatpants', 'Wide Sweat Shorts')).toEqual({ shape: 'shorts', slot: 'bottom', fabric: 'jersey' });
+    expect(mapShape('Bottoms Jeans', 'Jorts | 13"')).toEqual({ shape: 'shorts', slot: 'bottom', fabric: 'denim' });
+    expect(mapShape('Skirts & Shorts · Shorts', '5" Linen Paperbag Short')?.shape).toBe('shorts');
+    expect(mapShape('Pants · Bottoms', 'Jacquard Pull-On Short')?.shape).toBe('shorts');
+    expect(mapShape('Shirts · Tops', 'Linen Short-Sleeve Shirt')?.shape).toBe('shirt');
+    expect(mapShape('Dresses', 'Short Wrap Dress')?.shape).toBe('dress');
     expect(mapShape('Bottoms Leggings & Tights', 'HEATTECH Tights')).toBeNull();
     expect(mapShape('Sweaters & Knitwear Sweaters & Cardigans', 'Knitted Vest')).toBeNull();
-    expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts', 'DRY Color Ribbed Tank Top')).toBeNull();
-    expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts Sleeveless', 'AIRism Cotton T-Shirt | Sleeveless')).toBeNull();
+    expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts', 'DRY Color Ribbed Tank Top')).toEqual({ shape: 'tank', slot: 'top', fabric: 'jersey' });
+    expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts Sleeveless', 'AIRism Cotton T-Shirt | Sleeveless')?.shape).toBe('tank');
+    expect(mapShape('T-Shirts', 'AIRism Cotton T-Shirt', 'sleeveless')?.shape).toBe('tank');
   });
-  it('rejects skirts and dresses even though they sit under Bottoms / T-shirts', () => {
-    expect(mapShape('Bottoms Skirts', 'Satin Narrow Skirt')).toBeNull();
-    expect(mapShape('Dresses & Jumpsuits', 'Mercerized Cotton T-Shirt Dress')).toBeNull();
+
+  it('maps skirts and dresses (a dress is one piece worn as the top), not dress pants or dress shirts', () => {
+    expect(mapShape('Bottoms Skirts', 'Satin Narrow Skirt')).toEqual({ shape: 'skirt', slot: 'bottom', fabric: 'woven' });
+    expect(mapShape('Dresses & Jumpsuits', 'Mercerized Cotton T-Shirt Dress')).toEqual({ shape: 'dress', slot: 'top', fabric: 'jersey' });
     expect(mapShape('Bottoms Dress Pants', 'Smart Pants')?.shape).toBe('pants');
+    expect(mapShape('Shirts Dress Shirts', 'Easy Care Dress Shirt')).toEqual({ shape: 'shirt', slot: 'top', fabric: 'woven' });
+    expect(mapShape('Dresses & Jumpsuits', 'Linen Blend Jumpsuit')).toBeNull();
   });
+
   it('falls back to the product name when the category is a collection or technology line', () => {
     expect(mapShape('Uniqlo U', 'AIRism Cotton T-Shirt | Long Sleeve', 'long')).toEqual({ shape: 'sweater', slot: 'top', fabric: 'jersey' });
     expect(mapShape('AIRism Tops', 'AIRism T-Shirt')?.shape).toBe('tee');
     expect(mapShape('Uniqlo U', 'Wide Cargo Pants')?.shape).toBe('pants');
-    expect(mapShape('Polo Shirts', 'Rugger Shirt')).toBeNull();
+    expect(mapShape('Polo Shirts', 'Rugger Shirt')).toEqual({ shape: 'shirt', slot: 'top', fabric: 'jersey' });
   });
+
   it('rejects outerwear, hoodies and open-front tops even when the class says T-Shirts or Knit', () => {
     expect(mapShape('T-Shirts, Sweats & Fleece Sweatshirts & Hoodies', 'Sweat Pullover Hoodie')).toBeNull();
     expect(mapShape('T-Shirts, Sweats & Fleece Fleece', 'Fleece Full-Zip Jacket')).toBeNull();
     expect(mapShape('Outerwear Jackets & Parkas', 'Knitted Jacket')).toBeNull();
-    expect(mapShape('Shirts Dress Shirts', 'Easy Care Dress Shirt')).toBeNull();
-    expect(mapShape('T-Shirts', 'AIRism Cotton T-Shirt', 'sleeveless')).toBeNull();
+    expect(mapShape('Shirts Casual Shirts', 'Overshirt Jacket')).toBeNull();
   });
-  it('rejects cardigans, button-up shirts (even denim ones) and underwear', () => {
+
+  it('maps button-up shirts (denim ones in denim); rejects cardigans and underwear', () => {
     expect(mapShape('Sweaters & Knitwear Sweaters & Cardigans', 'Souffle Yarn Cardigan')).toBeNull();
-    expect(mapShape('Shirts Casual Shirts', 'Denim Shirt')).toBeNull();
+    expect(mapShape('Shirts Casual Shirts', 'Denim Shirt')).toEqual({ shape: 'shirt', slot: 'top', fabric: 'denim' });
+    expect(mapShape('Shirts Casual Shirts', 'Oxford Shirt | Long Sleeve')).toEqual({ shape: 'shirt', slot: 'top', fabric: 'woven' });
     expect(mapShape('Innerwear & Underwear Boxers & Briefs', 'AIRism Boxer Briefs')).toBeNull();
     expect(mapShape('AIRism Bottoms', 'AIRism Ultra Seamless Boxer Briefs')).toBeNull();
     expect(mapShape('Bottoms Jeans', 'Straight Jeans')?.shape).toBe('pants');
   });
+
   it('does not read "Sweatshirts" as T-shirts; sweatshirts go on the long-sleeve mesh in jersey', () => {
     expect(mapShape('T-Shirts, Sweats & Fleece Sweatshirts & Hoodies', 'Sweatshirt')).toEqual({ shape: 'sweater', slot: 'top', fabric: 'jersey' });
   });
@@ -228,13 +240,19 @@ describe('toCatalogItem', () => {
     const out = toCatalogItem('E453754-000', raw);
     expect('item' in out && out.item.image).toBe('https://image.uniqlo.com/09.jpg');
   });
-  it('rejects shorts with a clear message', () => {
-    const out = toCatalogItem('E482944-000', {
+  it('maps shorts, and rejects tights with a clear message', () => {
+    const shorts = toCatalogItem('E482944-000', {
       ...RAW,
       name: 'Chino Shorts | 8.5"',
       breadcrumbs: { class: { locale: 'Bottoms' }, category: { locale: 'Shorts' } },
     });
-    expect(out).toEqual({ error: 'Chino Shorts | 8.5" (Shorts) is not supported yet. Try a T-shirt, sweater or pants.' });
+    expect('item' in shorts && [shorts.item.shape, shorts.item.slot]).toEqual(['shorts', 'bottom']);
+    const out = toCatalogItem('E482944-000', {
+      ...RAW,
+      name: 'HEATTECH Tights',
+      breadcrumbs: { class: { locale: 'Bottoms' }, category: { locale: 'Leggings & Tights' } },
+    });
+    expect(out).toEqual({ error: 'HEATTECH Tights (Leggings & Tights) is not supported yet. FitRoom tries on T-shirts, tanks, sweaters, shirts, dresses, pants, shorts and skirts so far.' });
   });
   it('drops promo prices that are not lower than base', () => {
     const out = toCatalogItem('E453754-000', { ...RAW, prices: { base: { value: 19.9 }, promo: { value: 19.9 } } });
@@ -246,7 +264,7 @@ describe('toCatalogItem', () => {
       name: 'Puffer Jacket',
       breadcrumbs: { class: { locale: 'Outerwear' }, category: { locale: 'Jackets' } },
     });
-    expect(out).toEqual({ error: 'Puffer Jacket (Jackets) is not supported yet. Try a T-shirt, sweater or pants.' });
+    expect(out).toEqual({ error: 'Puffer Jacket (Jackets) is not supported yet. FitRoom tries on T-shirts, tanks, sweaters, shirts, dresses, pants, shorts and skirts so far.' });
   });
   it('rejects responses without name or price', () => {
     expect('error' in toCatalogItem('E1', { ...RAW, name: undefined })).toBe(true);

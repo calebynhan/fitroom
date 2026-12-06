@@ -44,6 +44,19 @@ describe('the part of the photo the model is shown', () => {
     expect(gain(box)).toBeGreaterThan(1.55);
   });
 
+  it('a dress: the whole head to below the feet; a full-length photo that already fills the frame is sent whole', () => {
+    expect(personBox(STANDING, 'one-pieces', W, H)).toBeNull();
+    const far = STANDING.map((p) => ({ ...p, x: 0.5 + (p.x - 0.5) * 0.55, y: 0.2 + p.y * 0.55 }));
+    const box = personBox(far, 'one-pieces', W, H)!;
+    expect(box).not.toBeNull();
+    expect(inside(box)).toBe(true);
+    expect(box.w / box.h).toBeCloseTo(2 / 3, 2);
+    const y = (i: number) => far[i].y * H;
+    expect(box.y).toBeLessThan(y(0) - 0.5 * (y(11) - y(0)));
+    expect(box.y + box.h).toBeGreaterThanOrEqual(y(31) + 20);
+    expect(gain(box)).toBeGreaterThan(1.15);
+  });
+
   it('scales with the photo: the same body at another size gives the same framing', () => {
     const a = personBox(STANDING, 'tops', W, H)!;
     const b = personBox(STANDING, 'tops', W / 2, H / 2)!;

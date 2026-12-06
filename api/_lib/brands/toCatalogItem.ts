@@ -36,7 +36,7 @@ export function brandToCatalogItem(p: ImportedProduct, hexOf: (code: string) => 
   const shape = mapShape(category, p.name, sleeveOf(`${category} ${p.name}`));
   if (!shape) {
     const kind = p.category.split(' · ').pop() || 'this kind of garment';
-    return { error: `${p.name} (${kind}) is not supported yet. FitRoom tries on T-shirts, sweaters and pants so far.` };
+    return { error: `${p.name} (${kind}) is not supported yet. FitRoom tries on T-shirts, tanks, sweaters, shirts, dresses, pants, shorts and skirts so far.` };
   }
   if (p.colors.length === 0) return { error: `${p.name} has no colours listed.` };
   const colors: CatalogColor[] = p.colors.map((c) => ({
@@ -45,6 +45,7 @@ export function brandToCatalogItem(p: ImportedProduct, hexOf: (code: string) => 
     hex: hexOf(c.code) ?? hexFromColorName(c.name) ?? '#8c8c8a',
     swatch: c.swatch ?? '',
     ...(c.image ? { image: c.image } : {}),
+    ...(c.alts?.length ? { alts: c.alts } : {}),
   }));
   return {
     item: {

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { colorLabel, findColor, parseCatalog, productImage } from '../fit/catalogItem';
+import { brandColorUrl } from '../brands/hosts';
+import { BRAND_NAMES, importProduct, isBrandHost, linkColorCode, productUrlForId } from '../brands/importProduct';
+import { brandName, colorLabel, findColor, parseCatalog, productImage } from '../fit/catalogItem';
 import { getProduct } from '../productLookup';
 import { parseProductId, unsupportedGarmentText, type CatalogColor, type CatalogItem } from '../uniqlo';
 
@@ -42,24 +44,48 @@ function words(text: string): string[] {
 
 export type Resolved = { ok: true; item: CatalogItem } | { ok: false; message: string; notCovered?: boolean };
 
-export const COVERAGE = "FitRoom sizes UNIQLO men's T-shirts, sweaters, sweatshirts and pants (jeans, chinos, trousers)";
-const NOT_COVERED_EXTRA = /\bpuffers?\b|\bouterwear\b|\bdown\b|\bpolos?\b|\bblouses?\b|\bswim\w*|\bunderwear\b|\bhats?\b|\bcaps?\b|\bshoes?\b|\bsneakers?\b|\bbags?\b|\bbras?\b|\bscarf|\bscarves\b|\bgloves?\b|\bbelts?\b/i;
-const OTHER_PEOPLE = /\bwomen'?s?\b|\bwomens\b|\bladies\b|\bgirls?\b|\bkids?\b|\bboys?\b|\bbab(y|ies)\b|\btoddlers?\b/i;
+const OTHER_BRANDS = BRAND_NAMES.filter((b) => b !== 'UNIQLO');
+const brandList = (names: string[]) => `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+export const COVERAGE =
+  "FitRoom sizes men's and women's T-shirts, tanks, sweaters, sweatshirts, shirts, dresses, pants (jeans, chinos, trousers), " +
+  `shorts and skirts from a product link (UNIQLO, ${brandList(OTHER_BRANDS)}), and UNIQLO men's tees, sweaters and pants by name`;
+const LINK_HINT = `paste the product link (UNIQLO, ${brandList(OTHER_BRANDS)})`;
+const NOT_COVERED_EXTRA = /\bpuffers?\b|\bouterwear\b|(?<!button[- ]?)\bdown\b|\bswim\w*|\bunderwear\b|\bhats?\b|\bcaps?\b|\bshoes?\b|\bsneakers?\b|\bbags?\b|\bbras?\b|\bscarf|\bscarves\b|\bgloves?\b|\bbelts?\b/i;
+const BY_LINK =
+  /\b(button[- ]?(up|down)s?|oxfords?|overshirts?|flannels?|dress shirts?|linen shirts?|denim shirts?|blouses?|polos?|shorts|jorts|bermudas?|skirts?|skorts?|gowns?|tanks?|sleeveless|camis?(soles?)?)\b|\bdress(es)?\b(?! ?(pants|trousers|shoes))/i;
+const KIDS = /\bgirls?\b|\bkids?\b|\bboys?\b|\bbab(y|ies)\b|\btoddlers?\b/i;
+const WOMENS = /\bwomen'?s?\b|\bwomens\b|\bladies\b/i;
 
 export function notCoveredMessage(text: string): string | null {
-  const buttonUp = /\b(button[- ]?(up|down)s?|oxfords?|flannels?|dress shirts?|linen shirts?|denim shirts?|overshirts?|shirt jackets?)\b/i.test(text);
-  if (OTHER_PEOPLE.test(text)) {
-    return `${COVERAGE}; women's and kids' sizing isn't covered yet. Don't guess a size: UNIQLO's size guide on the product page has the chart.`;
+  if (KIDS.test(text)) {
+    return `${COVERAGE}; kids' sizing isn't covered. Don't guess a size: the size guide on the product page has the chart.`;
   }
-  if (unsupportedGarmentText(text) || NOT_COVERED_EXTRA.test(text) || buttonUp) {
-    return `${COVERAGE}. It can't size that item yet, so don't guess a size: UNIQLO's size guide on the product page has the chart.`;
+  if (unsupportedGarmentText(text) || NOT_COVERED_EXTRA.test(text)) {
+    return `${COVERAGE}. It can't size that item yet, so don't guess a size: the size guide on the product page has the chart.`;
+  }
+  if (WOMENS.test(text)) {
+    return `FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. For a women's piece, ${LINK_HINT}: FitRoom sizes it, with women's sizing (sizing: "women") if that's how the shopper wants to be sized; don't guess a size.`;
+  }
+  if (BY_LINK.test(text)) {
+    return `FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. To size that piece, ${LINK_HINT}: FitRoom sizes it from the brand's own chart; don't guess a size.`;
   }
   return null;
 }
 
+function importFailure(res: Extract<Awaited<ReturnType<typeof importProduct>>, { ok: false }>): Resolved {
+  if (res.body.code === 'unsupported') return { ok: false, message: `${res.body.error} ${COVERAGE}; don't guess a size.`, notCovered: true };
+  return { ok: false, message: res.body.error };
+}
+
 export async function resolveProduct(query: string): Promise<Resolved> {
   const text = query.trim().slice(0, 500);
-  if (!text) return { ok: false, message: 'Name a UNIQLO product, or paste its link.' };
+  if (!text) return { ok: false, message: 'Name a UNIQLO product, or paste a product link.' };
+  const brandUrl = isBrandHost(text) ? text : /^[a-z]{2,8}:[A-Za-z0-9_-]{1,200}$/.test(text) ? productUrlForId(text) : null;
+  if (brandUrl) {
+    const res = await importProduct(brandUrl);
+    return res.ok ? { ok: true, item: res.item } : importFailure(res);
+  }
   const id = parseProductId(text);
   if (id) {
     const known = catalogItems().find((i) => i.id === id);
@@ -71,7 +97,7 @@ export async function resolveProduct(query: string): Promise<Resolved> {
     return { ok: false, message: res.body.error };
   }
   const wanted = words(text);
-  if (wanted.length === 0) return { ok: false, message: 'Name a UNIQLO product, or paste its link.' };
+  if (wanted.length === 0) return { ok: false, message: 'Name a UNIQLO product, or paste a product link.' };
   const key = (list: string[]) => [...new Set(list)].sort().join(' ');
   const exact = catalogItems().find((item) => key(words(item.name)) === key(wanted));
   if (exact) return { ok: true, item: exact };
@@ -92,12 +118,12 @@ export async function resolveProduct(query: string): Promise<Resolved> {
     ok: false,
     message: close.length
       ? `Which one: ${close.join(', ')}? Pass its ID or link.`
-      : `"${text}" isn't in FitRoom's catalog. Paste the UNIQLO US product link instead, or search with find_clothes. ${COVERAGE}; don't guess a size for anything else.`,
+      : `"${text}" isn't in FitRoom's catalog. To size it, ${LINK_HINT}, or search UNIQLO basics with find_clothes. ${COVERAGE}; don't guess a size for anything else.`,
   };
 }
 
 export function colorFromLink(text: string | undefined): string | undefined {
-  return text?.match(/[?&]colorDisplayCode=(\d{2})\b/)?.[1];
+  return text ? linkColorCode(text) : undefined;
 }
 
 export function resolveColor(item: CatalogItem, query: string | undefined): { color: CatalogColor; matched: boolean } {
@@ -113,6 +139,7 @@ export function resolveColor(item: CatalogItem, query: string | undefined): { co
 
 export interface ProductCard {
   id: string;
+  brand: string;
   name: string;
   price: number;
   salePrice: number | null;
@@ -126,6 +153,7 @@ export interface ProductCard {
 }
 
 export function productUrl(item: CatalogItem, colorCode: string, env: Record<string, string | undefined> = process.env): string {
+  if (item.brand) return brandColorUrl(item.id, item.url, colorCode);
   const page = `${item.url}?colorDisplayCode=${encodeURIComponent(colorCode)}`;
   const template = env.AFFILIATE_URL_TEMPLATE?.trim();
   return template && template.includes('{url}') ? template.replace('{url}', encodeURIComponent(page)) : page;
@@ -135,6 +163,7 @@ export function productCard(item: CatalogItem, colorCode: string): ProductCard {
   const color = findColor(item, colorCode);
   return {
     id: item.id,
+    brand: brandName(item),
     name: item.name,
     price: item.price,
     salePrice: item.salePrice,

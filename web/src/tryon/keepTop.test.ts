@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../photos/body';
-import { bodyInBox, topKeep } from './keepTop';
+import { bodyInBox, ownTopKeep, topKeep } from './keepTop';
 
 const W = 200;
 const H = 400;
@@ -123,7 +123,7 @@ describe('keeping the top through the trousers pass', () => {
     expect(keep[261 * W + 125]).toBe(0);
   });
 
-  it('leaves a long sleeve hanging against the body to the pass, whole', () => {
+  it('keeps a long sleeve hanging against the body whole, down to its end, so the trousers pass neither cuts nor covers it', () => {
     const a = photo();
     rect(a, 60, 90, 140, 260, [30, 30, 40]);
     rect(a, 60, 260, 70, 320, [30, 30, 40]);
@@ -135,7 +135,10 @@ describe('keeping the top through the trousers pass', () => {
       expect(keep[250 * W + x]).toBe(1);
       expect(keep[262 * W + x]).toBe(0);
     }
-    for (const x of [62, 66, 133, 138]) for (const y of [200, 250, 258, 262, 300]) expect(keep[y * W + x]).toBe(0);
+    for (const x of [62, 66, 133, 138]) {
+      for (const y of [200, 250, 258, 262, 300, 318]) expect(keep[y * W + x]).toBe(1);
+      for (const y of [324, 340]) expect(keep[y * W + x]).toBe(0);
+    }
   });
 
   it('keeps nothing over trousers of the top\'s own colour, where the hem can\'t be read', () => {
@@ -149,6 +152,41 @@ describe('keeping the top through the trousers pass', () => {
     expect(topKeep(base, a, W, H, body())).toBeNull();
   });
 
+  it('keeps a top the model drew short, ending a little above the hips (two real photos: 0.10 and 0.14 of the torso)', () => {
+    const keep = topKeep(photo(), wearing(188), W, H, body());
+    expect(keep).not.toBeNull();
+    expect(keep![150 * W + 100]).toBe(1);
+    expect(keep![192 * W + 100]).toBe(0);
+  });
+
+  it('keeps a dark tee over a dark top of their own, changed or not, down to its hem', () => {
+    const before = photo();
+    rect(before, 70, 90, 130, 240, [40, 40, 46]);
+    rect(before, 90, 120, 110, 140, [80, 80, 85]);
+    rect(before, 72, 240, 128, H, [135, 135, 145]);
+    const after = new Uint8ClampedArray(before);
+    rect(after, 70, 90, 130, 260, [26, 26, 34]);
+    rect(after, 70, 205, 85, 215, [48, 50, 58]);
+    const keep = topKeep(before, after, W, H, body());
+    expect(keep).not.toBeNull();
+    for (const x of [72, 78, 100, 127]) {
+      expect(keep![230 * W + x]).toBe(1);
+      expect(keep![256 * W + x]).toBe(1);
+      expect(keep![264 * W + x]).toBe(0);
+    }
+  });
+
+  it("keeps nothing when a dark tee seems to end where their own unlifted dark trousers turn to the lifted grey (a real photo: a strip of jeans left under the tee)", () => {
+    const before = photo();
+    rect(before, 70, 90, 130, 240, [40, 40, 46]);
+    rect(before, 90, 120, 110, 140, [80, 80, 85]);
+    rect(before, 72, 240, 128, 262, [24, 26, 36]);
+    rect(before, 72, 262, 128, H, [135, 135, 145]);
+    const after = new Uint8ClampedArray(before);
+    rect(after, 70, 90, 130, 250, [26, 26, 34]);
+    expect(topKeep(before, after, W, H, body())).toBeNull();
+  });
+
   it('keeps nothing when the top is tucked in, or was not drawn', () => {
     expect(topKeep(photo(), wearing(180), W, H, body())).toBeNull();
     expect(topKeep(photo(), photo(), W, H, body())).toBeNull();
@@ -160,5 +198,37 @@ describe('keeping the top through the trousers pass', () => {
     expect(inBox[0].x).toBeCloseTo((448 - 176) / 510, 6);
     expect(inBox[0].y).toBeCloseTo((768 - 515) / 765, 6);
     expect(inBox[0].v).toBe(0.9);
+  });
+});
+
+describe("keeping the shopper's own top when only bottoms are tried on", () => {
+  const SKIN: [number, number, number] = [196, 140, 108];
+  function own(topTo: number, trousers: [number, number, number] | 'same' = KHAKI, top: [number, number, number] = BLUE): Uint8ClampedArray {
+    const a = new Uint8ClampedArray(W * H * 4);
+    rect(a, 0, 0, W, H, WALL);
+    if (trousers === 'same') return own(H, KHAKI, top);
+    rect(a, 72, 200, 128, H, trousers);
+    for (let x = 70; x < 130; x += 1) {
+      const lit = Math.round(((x - 70) / 59) * 60);
+      rect(a, x, 90, x + 1, topTo, [top[0] - 60 + lit, top[1] - 60 + lit, top[2] - 60 + lit]);
+    }
+    return a;
+  }
+
+  it('keeps the top down to its hem across its width, lit side and shaded side alike', () => {
+    const keep = ownTopKeep(own(215), W, H, body());
+    expect(keep).not.toBeNull();
+    const at = (x: number, y: number) => keep![y * W + x];
+    for (const x of [72, 100, 127]) {
+      expect(at(x, 150)).toBe(1);
+      expect(at(x, 212)).toBe(1);
+      expect(at(x, 222)).toBe(0);
+      expect(at(x, 300)).toBe(0);
+    }
+  });
+
+  it('keeps nothing when the top runs on into trousers of its own colour, or reads as skin', () => {
+    expect(ownTopKeep(own(215, 'same'), W, H, body())).toBeNull();
+    expect(ownTopKeep(own(215, KHAKI, SKIN), W, H, body())).toBeNull();
   });
 });

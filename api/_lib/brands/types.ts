@@ -7,13 +7,14 @@ export interface ImportedColor {
   name: string;
   image?: string;
   swatch?: string;
+  alts?: string[];
 }
 
 export type ChartBasis = 'body' | 'garment';
 
 export interface ImportedProduct {
   brand: string;
-  platform: 'uniqlo' | 'gapinc' | 'shopify';
+  platform: 'uniqlo' | 'gapinc' | 'shopify' | 'jsonld';
   id: string;
   url: string;
   name: string;

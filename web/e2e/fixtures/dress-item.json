@@ -1,0 +1,21 @@
+{
+  "link": "https://us.brandymelville.com/products/fitroom-e2e-slip-dress",
+  "image": "https://cdn.shopify.com/s/files/fitroom-e2e/slip-dress.jpg",
+  "item": {
+    "id": "brandy:fitroom-e2e-slip-dress",
+    "name": "E2E Slip Dress",
+    "brand": "Brandy Melville",
+    "gender": "women",
+    "price": 38,
+    "salePrice": null,
+    "slot": "top",
+    "shape": "dress",
+    "fabric": "jersey",
+    "fit": "regular",
+    "url": "https://us.brandymelville.com/products/fitroom-e2e-slip-dress",
+    "image": "https://cdn.shopify.com/s/files/fitroom-e2e/slip-dress.jpg",
+    "colors": [{ "code": "black", "name": "Black", "hex": "#151515", "swatch": "", "image": "https://cdn.shopify.com/s/files/fitroom-e2e/slip-dress.jpg" }],
+    "sizes": ["XS/S"],
+    "sizeChart": { "XS/S": { "garment": { "chestCm": 76, "waistCm": 66, "hipsCm": 90, "lengthCm": 96 } } }
+  }
+}

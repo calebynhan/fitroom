@@ -519,8 +519,34 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     strips' median mixed denim and skin), the legs lifted, and restorePrimed's skin rule kept them pale: pink-white legs
     and feet in the finished photo -> no priming when over 30% of the thigh strips are skin, skin is never lifted,
     and a lifted pixel the model left alone (within 24) is given back whatever it reads as.
-  - Not met: N10's gate (3 real photos of a dark top over dark trousers, hand-read hems). Not covered: the Space's own
+  - N10's gate: met on the owner's photos (N13). Not covered: the Space's own
     pixels, phones, patterned or knit tops, light tops over light trousers.
+- **N13. The owner's own photos, both passes on our server (2026-12-06).** Four real photos of one person (never in the
+  repo; tried on only on our server): a dark sweatshirt over black trousers, an open puffer over a sweater and dark
+  jeans with a shopping bag, a fitting-room mirror selfie (dark sweater, raw denim, phone in front of the chest), a
+  tucked shirt with backpack straps. Black Crew Neck T + beige Ultra Stretch Pants, 178 cm / 65 kg (size S), the app's
+  own two passes in a browser. Face, glasses, hair, hands, shoes, the bag, the straps and the background above the
+  head and under the feet kept (0% changed there); the old jacket's and long sleeves' area is background the model
+  drew, softer than the photo beside it.
+  - *Found and fixed*: (1) priming missed the black trousers (5,5,10 is 72 from the catalog's #2f2d34, the rule said
+    70) -> same hue, brightness aside (`sameDarkHue`). (2) A black tee over the shopper's own dark top changes few
+    pixels: the hem read mid-torso or not at all, keepTop kept nothing, and the trousers pass drew the trousers 8-9 cm
+    up over the tee on two photos -> the reading and keepTop take unchanged pixels of the garment's colour above the
+    hem, the garment's colour leaves out skin and falls back to a matching dark torso, and keepTop's "tucked" is a
+    hem more than 0.17 torso lengths above the hips (the tucked shirt: 0.21; two untucked tees the model drew short:
+    0.10 and 0.14). (3) keepTop kept 1% of the height under the hem, the shopper's own waistband: a band of jeans
+    with a straight edge under the tee -> below the hem it stops at the photo's own garment-coloured pixels. (4) The
+    mirror photo's "hem" lay on the line where priming starts lifting (745 vs 748): the model may have ended the tee
+    there because the grey began there -> a hem on an edge the photo itself has is not read (`ownEdge`).
+  - *N10's gate*: three real photos of a dark top over dark trousers, read by hand on the primed pass: 534 vs 533-536,
+    497 vs 497-502, 745 vs 747 px, all within 1 cm (N10 asks 1 cm); no seam left at the hem but a ~4 px grey line on one (the tee's
+    soft edge drawn towards the lifted grey). Of the three, the lock moves one (sweatshirt, -1.8 cm at S, on the
+    pass's landmarks; on the shopper's own landmarks it skips `hands`, as the pose tip warned); the others skip
+    `too far` (the tee drawn ~9 cm short: the length leak) and `no hem` (the prime line). Every caption claimed
+    nothing it didn't set.
+  - *Not fixed*: the phone in the mirror photo is painted out (the hand holds nothing) and no tip says so; the model
+    drew a necklace on a bare neck and left the sweater's flecks in the tee; the tucked shirt's belt is gone under the
+    trousers pass; short tees over dark trousers stay short (I1).
 
 ## How to rerun
 

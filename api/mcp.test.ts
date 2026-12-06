@@ -432,7 +432,7 @@ describe('items FitRoom does not cover', () => {
       expect(text(r), product).toContain("don't guess a size");
     }
     const womens = await call(client, 'recommend_size', { product: "women's wide jeans", ...CALEB });
-    expect(text(womens)).toContain("women's and kids' sizing isn't covered yet");
+    expect(text(womens)).toContain("For a women's piece, paste the product link");
     const browse = await call(client, 'find_clothes', { query: 'puffer jacket' });
     expect(sc(browse)).toMatchObject({ status: 'not_covered', items: [] });
     expect(sc(await call(client, 'find_clothes', { query: 'black shirts' })).status).not.toBe('not_covered');

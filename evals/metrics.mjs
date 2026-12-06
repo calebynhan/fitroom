@@ -1,6 +1,6 @@
 import { summarizeVitest } from './compare.mjs';
 
-const LOCK_TESTS = /web\/src\/tryon\/(hemLock|sleeveLock|widthLock|hemShown)\.test\.ts$/;
+const LOCK_TESTS = /web\/src\/(tryon\/(hemLock|sleeveLock|widthLock|hemShown|hemlineLock)|eval\/hemlineScene)\.test\.ts$/;
 const web = (d) => summarizeVitest(d.webTests);
 const locks = (d) => summarizeVitest(d.webTests, (name) => LOCK_TESTS.test(name));
 const root = (d) => summarizeVitest(d.rootTests);
@@ -16,14 +16,15 @@ const BRANDS = 'Brand sweep: saved Banana Republic + Brandy Melville pages x 100
 const PHOTO = 'Try-on fixture, seated: metrics.ts scoreTryOn on e2e/fixtures (person.png -> space-result.jpg)';
 const STANDING = 'Try-on fixture, standing: the real top pass (person-standing.png -> space-result-standing.jpg)';
 const WIDTH = 'Width lock on a drawn standing photo, sides visible (web/src/eval/widthScene.ts)';
+const HEMLINE = 'Hemline lock on a drawn standing photo: a dress, a skirt and shorts, a size longer and shorter (web/src/eval/hemlineScene.ts)';
 const CAPS = 'Capabilities (recorded, allowed to fail)';
 const count = (id, group, label, value) => ({ id, group, label, kind: 'gate', better: 'lower', must: 0, value });
 
 export const METRICS = [
   count('tests.web.failed', TESTS, 'web: failed (or did not load)', (d) => web(d).failed),
   { id: 'tests.web.passed', group: TESTS, label: 'web: passed', kind: 'gate', better: 'higher', value: (d) => web(d).passed },
-  count('tests.locks.failed', TESTS, 'hem, sleeve + width lock (hemLock, sleeveLock, widthLock, hemShown): failed', (d) => locks(d).failed),
-  { id: 'tests.locks.passed', group: TESTS, label: 'hem, sleeve + width lock: passed', kind: 'gate', better: 'higher', value: (d) => locks(d).passed },
+  count('tests.locks.failed', TESTS, 'hem, sleeve, width + hemline lock (hemLock, sleeveLock, widthLock, hemShown, hemlineLock, hemlineScene): failed', (d) => locks(d).failed),
+  { id: 'tests.locks.passed', group: TESTS, label: 'hem, sleeve, width + hemline lock: passed', kind: 'gate', better: 'higher', value: (d) => locks(d).passed },
   count('tests.root.failed', TESTS, 'api + scripts + evals: failed (or did not load)', (d) => root(d).failed),
   { id: 'tests.root.passed', group: TESTS, label: 'api + scripts + evals: passed', kind: 'gate', better: 'higher', value: (d) => root(d).passed },
 
@@ -61,6 +62,10 @@ export const METRICS = [
   { id: 'width.drawn.sideErrorCm', group: WIDTH, label: "a side's distance from where the lock planned it (cm, S and L)", kind: 'gate', better: 'lower', tolerance: 0.05, digits: 2, value: (d) => photo(d)?.drawn?.sideErrorCm ?? null },
   count('width.drawn.strayPixels', WIDTH, 'pixels changed off the tee and the wall beside it (arms, hands, head)', (d) => photo(d)?.drawn?.strayPixels ?? null),
   { id: 'width.drawn.movedUpCm', group: WIDTH, label: 'a size up (M -> L): each side moves out (cm; chart: 0.9 x 8 / 4 = 1.8)', kind: 'info', digits: 1, value: (d) => photo(d)?.drawn?.movedCm.up ?? null },
+
+  { id: 'hemline.drawn.locked', group: HEMLINE, label: 'hems locked, of 9 (3 shapes x longer, shorter over bare legs, shorter over covered legs)', kind: 'gate', better: 'higher', value: (d) => photo(d)?.hemline?.locked ?? null },
+  { id: 'hemline.drawn.errorCm', group: HEMLINE, label: "the locked hem's distance from where the size ends (cm, worst of 9)", kind: 'gate', better: 'lower', tolerance: 0.05, digits: 2, value: (d) => photo(d)?.hemline?.errorCm ?? null },
+  count('hemline.drawn.strayPixels', HEMLINE, 'pixels changed off the garment and the legs', (d) => photo(d)?.hemline?.strayPixels ?? null),
 
   { id: 'capability.sizeUpRoomier', group: CAPS, label: 'size up looks roomier: photo width gain / chart gain', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => photo(d).roomier.ratio ?? null },
   { id: 'capability.sizeUpRoomier.drawn', group: CAPS, label: 'size up looks roomier, drawn standing photo (sides visible)', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => photo(d)?.drawn?.roomier.ratio ?? null },

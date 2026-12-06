@@ -49,6 +49,27 @@ describe('hem lock', () => {
     expect(TAU).toBe(0.304);
   });
 
+  function darkOverDark(hem: number) {
+    const before = image(BEIGE);
+    rect(before, 70, 90, 130, 240, [40, 40, 46]);
+    rect(before, 90, 120, 110, 140, [80, 80, 85]);
+    rect(before, 72, 240, 128, H, [135, 135, 145]);
+    const after = new Uint8ClampedArray(before);
+    rect(after, 70, 90, 130, hem, [26, 26, 34]);
+    for (let k = 0; k < 8; k += 1) rect(after, 70, hem + k, 130, hem + k + 1, [26 + 14 * k, 26 + 14 * k, 34 + 14 * k]);
+    for (let y = 150; y < hem; y += 7) rect(after, 70, y, 130, y + 1, [70, 70, 78]);
+    return { before, after };
+  }
+
+  it('reads a dark tee over a dark top of their own, where most of it did not change (a real photo: dark sweatshirt, primed trousers)', () => {
+    const { before, after } = darkOverDark(260);
+    const hem = measureHem(before, after, W, H, body());
+    expect(hem).not.toBeNull();
+    expect(Math.abs(hem!.row - 260)).toBeLessThanOrEqual(2);
+    expect(hem!.x0).toBeLessThanOrEqual(72);
+    expect(hem!.x1).toBeGreaterThanOrEqual(127);
+  });
+
   it('finds the hem the try-on drew, and where the garment sits', () => {
     const { before, after } = tryOn(260);
     const hem = measureHem(before, after, W, H, body());
@@ -211,7 +232,8 @@ describe('hem lock', () => {
     const cm = cmPerPx(b, W, H, 178)!;
     const hem = { row: 260, x0: 70, x1: 130 };
     expect(skipReason(b, W, H, hem, 262, cm)).toBeNull();
-    expect(skipReason(b, W, H, { ...hem, row: 185 }, 240, cm)).toBe('tucked');
+    expect(skipReason(b, W, H, { ...hem, row: 175 }, 240, cm)).toBe('tucked');
+    expect(skipReason(b, W, H, { ...hem, row: 188 }, 196, cm)).toBeNull();
     expect(skipReason(body({ 15: { x: 105, y: 250 } }), W, H, hem, 262, cm)).toBe('hands');
     expect(skipReason(b, W, H, hem, 260 + (MAX_MOVE_CM + 1) / cm, cm)).toBe('too far');
     expect(skipReason(b, W, H, null, 262, cm)).toBe('no hem');

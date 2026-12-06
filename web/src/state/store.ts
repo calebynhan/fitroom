@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { loadProfile, safeStorage, saveProfile, type Profile } from '../body/profile';
-import type { CatalogItem, Selection, Slot } from '../catalog/types';
+import { isOnePiece, type CatalogItem, type Selection, type Slot } from '../catalog/types';
 import { DEFAULT_SCENE, SCENE_IDS, type SceneId } from '../look/scenes';
 import type { PhotoSlot, PreparedPhoto } from '../photos/prepare';
 
@@ -87,7 +87,11 @@ export const useApp = create<AppState>()((set, get) => ({
     })),
   addItem: (item) => set((s) => ({ catalog: [item, ...s.catalog.filter((i) => i.id !== item.id)] })),
   wear: (item, colorCode) =>
-    set((s) => ({ outfit: { ...s.outfit, [item.slot]: { itemId: item.id, colorCode: colorCode ?? item.colors[0].code } } })),
+    set((s) => {
+      const top = s.outfit.top && s.catalog.find((i) => i.id === s.outfit.top!.itemId);
+      const dropDress = item.slot === 'bottom' && !!top && isOnePiece(top);
+      return { outfit: { ...s.outfit, ...(dropDress ? { top: null } : {}), [item.slot]: { itemId: item.id, colorCode: colorCode ?? item.colors[0].code } } };
+    }),
   setColor: (slot, colorCode) =>
     set((s) => {
       const current = s.outfit[slot];

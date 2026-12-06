@@ -4,6 +4,7 @@ import { isSkin } from './composite';
 const VISIBLE = 0.5;
 const DARK = 90;
 const SAME = 70;
+const SAME_HUE = 30;
 const LIFT = 125;
 const GAIN = 1;
 const TOP_AT = 80;
@@ -12,6 +13,13 @@ const SKIN_SHARE = 0.3;
 const LEFT_ALONE = 24;
 
 const hexRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+export function sameDarkHue(a: number[], b: number[]): boolean {
+  if (Math.max(...a) > DARK || Math.max(...b) > DARK) return false;
+  const ma = (a[0] + a[1] + a[2]) / 3;
+  const mb = (b[0] + b[1] + b[2]) / 3;
+  return Math.hypot(a[0] - ma - (b[0] - mb), a[1] - ma - (b[1] - mb), a[2] - ma - (b[2] - mb)) <= SAME_HUE;
+}
 
 function legColour(px: Uint8ClampedArray, w: number, h: number, body: Body): number[] | null {
   let skin = 0;
@@ -47,7 +55,7 @@ export function primeMask(px: Uint8ClampedArray, w: number, h: number, body: Bod
   if (Math.max(...top) > DARK) return null;
   if ([11, 12, 23, 24].some((i) => body[i].v < VISIBLE)) return null;
   const legs = legColour(px, w, h, body);
-  if (!legs || Math.max(...legs) > DARK || Math.hypot(legs[0] - top[0], legs[1] - top[1], legs[2] - top[2]) > SAME) return null;
+  if (!legs || !sameDarkHue(legs, top)) return null;
   const shY = ((body[11].y + body[12].y) / 2) * h;
   const hipY = ((body[23].y + body[24].y) / 2) * h;
   const len = hipY - shY;

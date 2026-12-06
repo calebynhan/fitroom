@@ -17,6 +17,9 @@ width moved to the size (calibrated on UNIQLO's model photos). Everything else a
 | Banana Republic (also Gap, Old Navy, Athleta) | Gap Inc. Next.js | JSON-LD + the page's embedded style object (colours, images, sizes, merchandise hierarchy WOMENS/WOVEN DRESSES, fit and fabric bullets, `size_chart_id`) | **body** chart per category (bust, natural waist, hip per size; regular and petite), JSON at /Asset_Archive/AllBrands/sizeChart/v3/data/br/ | yes |
 | Brandy Melville | Shopify | /products/<handle>.js (any Shopify store) | mostly **one size** ("XS/S"), with the **garment's** measurements in the description: "24.5" length, 15" bust" (flat) | yes |
 | Tommy Hilfiger | Salesforce Commerce Cloud (PVH) | JSON-LD expected | body charts expected | 403 (bot protection) from the cloud session; untested from Vercel |
+| Quince | Next.js, schema.org JSON-LD | ProductGroup with hasVariant Products (colour, size, image, offer per variant), BreadcrumbList with gender | none in the JSON-LD (the size guide is a separate widget); chinos are named "30X32" | yes |
+| Nike | Next.js, schema.org JSON-LD | Product per colourway (`/t/<slug>/<style-colour>`): name, colour, image, offers, sizes, audience | none in the JSON-LD | yes |
+| Everlane, J.Crew, Madewell, Abercrombie, Levi's, Lululemon, COS, H&M, Zara, Mango | various | | | 403 / bot challenge from the cloud session (2026-12-06); untested from Vercel |
 
 Three kinds of size data, so the sizing core must take all three: a garment chart per size (UNIQLO), a body chart per
 size (most brands), and one size with garment measurements (Brandy Melville and much of fast fashion).
@@ -58,7 +61,7 @@ size (most brands), and one size with garment measurements (Brandy Melville and 
 |---|---|---|
 | M1 Import | /api/product takes UNIQLO, Banana Republic (+ Gap, Old Navy, Athleta) and Shopify links; items of the supported shapes load with their size data; others get a clear "not supported yet" | parser tests on saved pages; a live link of each loads in the app (local build); verify + eval |
 | M2 Women | profile gender + bust/hips, female estimates, women's charts and one-size garments sized | sizing tests on women's charts; the population test extended to women's bodies |
-| M3 Garment types | tanks, long-sleeve tops, shirts, shorts, skirts, dresses through the try-on (one-pieces in one pass) | verify fixtures per new type (drawn stand-ins); results checked on our server |
+| M3 Garment types (done) | tanks, long-sleeve tops, shirts, shorts, skirts, dresses through the try-on (one-pieces in one pass) | verify fixtures per new type (drawn stand-ins); results checked on our server |
 | M4 Size in the photo | dress/skirt hem, trousers length, long sleeves; calibration per type | eval: hem error per type on captioned model photos |
 | M5 Capacity + resolution | own GPU in production, higher-resolution model | cost per look; texture score on knit and lace |
 | M6 Ground truth | real two-size photos across brands | per-brand gates in `npm run eval` |
@@ -70,4 +73,76 @@ ANSUR II regressions and residuals; one-size garments judged on the garment (str
 says bust, and shows a measured waist; the population test runs over a women's grid as well (BR women's tee, Brandy
 top and sweatpants, every UNIQLO item); `npm run eval` gains a brand sweep over 100 ANSUR II women and 100 men (height
 + weight alone vs the size their measured bust gives; women's estimates beat men's on women's pieces). Open: the
-stretch give per fabric is assumed (M6 measures it), the ChatGPT plugin still sizes men only (its catalog is men's).
+stretch give per fabric is assumed (M6 measures it).
+
+**M3 done** (2026-12-06): tanks, shirts, dresses, shorts and skirts load from any supported brand (`kindOf`), size
+(dresses by bust, waist and hips; skirts and shorts by waist and hips), and try on: a dress is one pass with category
+`one-pieces` (framed head to feet) and replaces the bottoms; shorts and skirts are the bottoms pass. The fit card says
+where a dress, skirt or shorts end on the body (`hemline`: upper thigh ... to the floor, from stature ratios and the
+garment length; sizes without a measured length graded 1.25 cm a size, "about"). A knit or stretch one-size piece is
+also judged by its size label against a standard chart (at most 30% stretch). The locks (hem, sleeves, width) and
+priming run only on tees and sweaters until M4 calibrates the other shapes; their photos are shown as drawn, with no
+size caption. Checked on our server (FASHN example photo, scratch only): the BR maxi dress, a Brandy tank + plaid
+skirt and shirt + shorts; it found bare legs redrawn pale, fixed by keeping the shopper's own skin tone (CLAUDE.md,
+Photo engines). `npm run verify` pastes a dress (drawn stand-in) and checks one one-pieces pass. Open: shorts and
+skirts over trousers in a dark or khaki colour (keeping and recolouring trust hue near the shopper's tone; brown
+trousers can pass).
+
+**Plugin and JSON-LD fallback** (2026-12-06): the ChatGPT plugin's recommend_size, size_chart and try_on take the same
+brand links as the website (importProduct, same allowlist), with the shopper's choice of men's or women's sizing
+(`sizing`; omitted = the item's line), bust and natural-waist wording, one-size garments judged on the garment, and
+M3's garment types (a dress tried on alone as one piece); the
+parity test runs the plugin against the website's sizeAdvice / fitCard for 4 women and 3 men on every catalog item and
+the saved brand pages (api/mcp.brands.test.ts). The schema.org JSON-LD fallback (api/_lib/brands/jsonld.ts) reads
+allowlisted stores with no adapter of their own: name, price (sale price from a strikethrough or list price), colours
+with photos, sizes, gender and category; a size chart only from SizeSpecification measurements (body ranges or garment
+measurements). Quince and Nike, the two reachable JSON-LD stores, publish no size data in it, so FitRoom loads and tries
+on their pieces and says plainly that it can't recommend a size. Parser tests on saved pages (two Quince men's, two
+Quince women's, one Nike). Open: a store whose JSON-LD carries SizeSpecification measurements (the parser handles them,
+tested on a synthetic page; none found yet), the stores that refuse cloud requests (try from Vercel), the live URL.
+
+**M4: dress, skirt and shorts hems** (2026-12-06): the try-on photo of a front view shows a dress, skirt or shorts
+ending where the size the shopper would buy ends on their body (web/src/tryon/hemlineLock.ts, hemShown.ts; caption
+"dress hem at size S", or "at the ankle (size S reaches the floor)"). Where it ends: a dress from the shoulder landmarks
+like a top's body length (EPS), a skirt from the waist (0.615 x stature, measured from the hip landmark at 0.476 x
+stature, calibrated on the owner's four photos: 0.472-0.480), shorts from the floor (body inseam - garment inseam). The
+scale is the geometric mean of the torso's (TAU) and the legs' (hip to ankle landmarks); a pose where they disagree
+(outside 0.8-1.18: seated, foreshortened) is not locked. The hem the model drew is read along both legs (fabric =
+changed and near the garment's colour or not skin, walking over gaps up to 9 cm: a sash or a fold). Longer: the
+fabric is stretched down; shorter: where the shopper's own photo shows bare legs in the rows given up, those rows are
+their photo (up to 15 cm, nothing stretched), else the legs below are stretched (up to 8 cm). Skips: no landmarks, pose,
+no hem (also a dark hem over their own dark skirt), legs more than 3 cm uneven, hands at the hem, too far. Measured on
+the server (FASHN example person3, 165 cm, size S; scratch only): BR mini dress -1.3 cm, denim mini +4.1, crochet maxi
++2.3, maxi at the ankle, BR 5" shorts -9.4 by reveal; sequin midi drawn 23 cm long, Brandy Dana and Rosalyn skirts drawn
+13.6 and 30.6 cm off: too far, as drawn; wrap midi and a black mini over her own black dress: no hem. Found on the way
+and fixed: a dark brown garment counted as skin-like turned skin keeping off and her legs came out pale (now the
+garment's colour is excluded from the skin masks instead, and bare legs under a new hem keep the photo); legs the model
+drew in a brown skirt's own colour read as the skirt (a skin-coloured skirt or dress is now read by the fabric across
+the centre line between the legs); a shorts pass over a blue sweater on her own blue top cropped the sweater (keepTop
+now falls back to the top found by colour in the photo wearing it); Banana Republic's ten-digit pids, the "Paperbag
+Short" / "Pull-On Short" names, and Gap Inc.'s measured inseam. `npm run eval` gains a drawn-scene gate (a dress, a
+skirt and shorts, each a size longer, shorter over bare legs and shorter over covered legs: 9 of 9 locked, worst 0.64
+cm, nothing changed off the legs). Not done: hem error on captioned model photos (Banana Republic's model photos
+give the model's size but its skirts give no length at all: "Mini length.", "Midi length."; so skirts there show as
+drawn), trousers length (the model invents turn-ups: no hem to move), long sleeves (they end at the wrist in every size:
+nothing to move), a Brandy length that contradicts its name ("Midi" at 32 cm) is not used.
+
+**M5: capacity and resolution** (started 2026-12-06): measured on our server (AWS g5.xlarge, A10G, about $1 an hour):
+a pass takes about 23 s warm, so a two-pass look costs about $0.013 of GPU time when the GPU is busy, and one GPU
+makes about 78 looks an hour. An always-on GPU costs about $24 a day whether used or not, the price of about 1,850 busy
+looks. Texture (the eval page's detail score on FASHN's example person2, the app's crop): Milano Ribbed Sweater 1.11,
+Waffle T 3.24, Milano rib tee 0.83, 3D Knit Sweater 5.65. A closer crop (chin to hips, head out) was tried: plain tees
+gained 11-19% and the sweater 8%, but the waffle lost 26% and the 3D knit 17%, and the model drew the waffle's sleeves
+differently, so it was not shipped. The model's output is fixed at 576x864 (fashn_vton TryOnModel input_shape); our
+server already returns it lossless (PNG). Found and fixed on the way (the same day): a flat pink patch on the neck
+after a top pass (the leg recolour ran on tops and clipped), and a dress over bare legs keeping the model's redrawn
+background below the hem (the hem read on dark background beside the legs). Lace (Brandy Melville, on FASHN's person3, our
+server): the Jenna Lace Top's lace yoke and sheer body came through (with a bralette the model copied from the
+product photo); the Ronnie Lace Tank came out as plain fabric, its lace lost at 576x864. Also found and fixed with
+`verify --server` (the real model): beige trousers came out salmon (the leg recolour, M4's regression), and a long
+sleeve beside the arm got trousers drawn over it (keepTop). Garment photos for other brands: Banana Republic's first
+photo of a colour is often worn by a model, and the try-on copied its styling (a jacket, and tattoos on the owner's arms);
+the colour's other photos are now searched for one with no person in it (charcoal Luxury-Touch T: clean, on the owner's
+photo, our server). Where a colour has none (the green Cashmere Crew-Neck), the model shot stays, typed as one, and a
+shirt collar it shows can still be copied. Open, and the owner's call: a GPU in production (a standing cost, or a paid Space) and a
+higher-resolution model (the FASHN API's tryon-v1.6 at 864x1296 needs a paid key).

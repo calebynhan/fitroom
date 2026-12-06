@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { chartFileFor, GAP_BRANDS, parseGapChart, parseGapPage, parseGapPid } from './gapinc';
+import { chartFileFor, GAP_BRANDS, gapStyleId, parseGapChart, parseGapPage, parseGapPid, withGapChart } from './gapinc';
 import { parseMeasurements, parseShopifyProduct, type ShopifyStore } from './shopify';
 import { parseInches } from './types';
 
@@ -48,6 +48,21 @@ describe('Shopify (Brandy Melville)', () => {
     expect(parseMeasurements('Measurements: 28" (71cm) waist (stretches)')?.stretches).toBe(true);
     expect(parseMeasurements('Fabrics: cotton')).toBeNull();
   });
+
+  it('a bust narrower than the garment is long was measured flat, however wide (an oversized sweatshirt)', () => {
+    expect(parseMeasurements('Measurements: 28" (70cm) length, 25" (63cm) bust')?.garment).toEqual({ lengthCm: 70, chestCm: 126 });
+    expect(parseMeasurements('Measurements: 25" (63cm) bust, 28" (70cm) length')?.garment).toEqual({ chestCm: 126, lengthCm: 70 });
+    expect(parseMeasurements('Measurements: 21" (53cm) length, 32" (82cm) bust')?.garment).toEqual({ lengthCm: 53, chestCm: 82 });
+  });
+
+  it('only https photos reach the item', () => {
+    const product = JSON.parse(fixture('brandy-imogen-top.json'));
+    product.featured_image = 'javascript:alert(1)';
+    product.images = ['http://example.test/a.jpg'];
+    for (const v of product.variants) v.featured_image = { src: 'data:text/html,x' };
+    const p = parseShopifyProduct(product, BRANDY)!;
+    expect(p.colors.map((c) => c.image)).toEqual([undefined, undefined, undefined]);
+  });
 });
 
 describe('Gap Inc. (Banana Republic)', () => {
@@ -72,6 +87,18 @@ describe('Gap Inc. (Banana Republic)', () => {
     expect(p.colors.every((c) => c.swatch?.endsWith('.jpg'))).toBe(true);
     expect(p.price).toBeGreaterThan(0);
     expect(page.chartId).toBe('35401');
+    const navy = p.colors.find((c) => c.code === '811426002')!;
+    const alts = navy.alts ?? [];
+    expect(alts.length).toBe(3);
+    expect(alts).toContain('https://bananarepublic.gap.com/webcontent/0057/140/371/cn57140371.png');
+    expect(alts).not.toContain(navy.image);
+    expect(alts.every((u) => u.startsWith('https://bananarepublic.gap.com/webcontent/'))).toBe(true);
+  });
+
+  it('reads the page\'s own style when a colour link\'s id starts with another style\'s digits', () => {
+    const page = parseGapPage(fixture('br-men-tee.html'), BR, '811427012')!;
+    expect(page.product.id).toBe('br:811426');
+    expect(page.product.name).toBe('Luxury-Touch T-Shirt');
   });
 
   it("men's shirt chart: body chest and waist ranges per letter size", () => {
@@ -116,6 +143,33 @@ describe('Gap Inc. (Banana Republic)', () => {
     });
     const page = parseGapPage(`<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`, BR, '811426012')!;
     expect(page.product.colors[0].image).toBe('https://bananarepublic.gap.com/webcontent/1/2.jpg');
+  });
+
+  it("shorts: the measured size's inseam; a skirt's length", () => {
+    const page = (bullets: string[]) =>
+      parseGapPage(
+        `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify({ styles: { '875542': { description: 'Short', copy_headers: [{ id: 'fitAndSizing', bullets }] } }, variants: { REGULAR: { dimensions: [], customer_choices: { '875542002': { customer_choice_id: '875542002', description: 'Navy' } } } } }))}])</script>`,
+        BR,
+        '875542002',
+      )!;
+    const shorts = page(['Model wears size 2.', 'Measurements (taken from size 6):', 'Front rise: 13.5"', 'Petite inseam: 4"', 'Regular inseam: 5"']);
+    expect(shorts.measuredSize).toEqual({ size: '6', inseamCm: 12.7 });
+    expect(withGapChart(shorts, { '6': { waistCm: 74 } }).sizeChart!['6'].garment).toEqual({ inseamCm: 12.7 });
+    expect(page(['Measurements (from size S):', 'Petite length: 26"', 'Regular length: 28"']).measuredSize).toEqual({ size: 'S', lengthCm: 71.1 });
+  });
+
+  it('a newer product: a seven-digit style in a ten-digit pid', () => {
+    const flight = JSON.stringify({
+      styles: { '1182098': { description: 'Strappy Linen Mini Dress', copy_headers: [] } },
+      variants: { REGULAR: { dimensions: [], customer_choices: { '1182098002': { customer_choice_id: '1182098002', description: 'Natural', largeImagePath: '/webcontent/1/2.jpg' } } } },
+    });
+    const page = parseGapPage(`<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`, BR, '1182098002')!;
+    expect(page.product.id).toBe('br:1182098');
+    expect(page.product.name).toBe('Strappy Linen Mini Dress');
+    expect(parseGapPage(`<script>self.__next_f.push([1,${JSON.stringify(flight)}])</script>`, BR, '1182098')?.product.id).toBe('br:1182098');
+    expect(gapStyleId('811426012')).toBe('811426');
+    expect(gapStyleId('1182098002')).toBe('1182098');
+    expect(gapStyleId('811426')).toBe('811426');
   });
 
   it('nothing from a page without the style', () => {

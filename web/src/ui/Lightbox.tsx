@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { VIEW_LABEL, type View } from '@api/look';
 import type { Look } from '../state/looks';
-import { lockedParts, useShown } from '../tryon/hemShown';
+import { hemlineCaption, lockedParts, useShown } from '../tryon/hemShown';
 import { BeforeAfter } from './BeforeAfter';
 import { formatSize } from '../fit/sizing';
 import { downloadName } from './download';
@@ -75,6 +75,7 @@ export function Lightbox({ look, view, onClose, onNavigate }: LightboxProps) {
           <span className="eyebrow">
             {VIEW_LABEL[view]} · {index + 1} / {done.length}
             {shown.hemSize && ` · ${lockedParts(shown)} at size ${formatSize(shown.hemSize)}`}
+            {shown.hemline && ` · ${hemlineCaption(shown.hemline, formatSize)}`}
           </span>
           <div className="lightbox-actions">
             {done.length > 1 && (

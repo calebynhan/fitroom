@@ -189,6 +189,10 @@ bottoms (10)".
 - Advice: `#outfit .size-note` (first = top). The fit card: `#outfit .fit-card` (table, two sizes). "Measure my
   chest" (`.measure-link`) focuses that field. "View on UNIQLO": `a.uniqlo-link`.
 
+A dress (shape `dress`, slot top) is the whole outfit: its card says "Dress", the bottoms slot shows
+`.size-note.slot-covered` ("Bottoms aren't worn with <name>: a dress is the whole outfit. …") and wearing any bottoms
+drops the dress. Dresses, skirts and shorts have a Length / Inseam row saying where the hem lands ("at the knee").
+
 **Traps:** changing item or colour makes the photo on screen out of date and needs a new try-on (1 pass when only the
 bottoms change, 2 for a new top); changing a size does not: the photo stays and only the numbers (and, where a lock
 applies, the hem) move. Two items can share words: match names exactly. With height + weight only, most advice reads
@@ -200,12 +204,14 @@ the measure link, a size change keeping the photo.
 ## Paste a product link (UNIQLO and other brands)
 
 **Reach:** the text box at the top of Outfit. Paste a product link (it submits on paste) or type and press Enter. UNIQLO,
-Banana Republic, Gap, Old Navy, Athleta (`/browse/product.do?pid=…`) and Brandy Melville (`/products/<handle>`) links.
+Banana Republic, Gap, Old Navy, Athleta (`/browse/product.do?pid=…`) and Brandy Melville (`/products/<handle>`) links;
+Quince (`/men/<slug>`, `/women/<slug>`) and Nike (`/t/<slug>/<style-colour>`) through the schema.org JSON-LD fallback.
 
 **Control:** `getByRole('textbox', { name: 'Product link' })`; status in `#outfit .paste .msg` ("Fetching the product…",
 "Added <name> — now wearing", or the error; idle it lists the brands). On `blocked` for a UNIQLO link only,
 `details.fallback` opens with the console snippet, a "UNIQLO product JSON" textbox and "Add Item". A UNIQLO link's
-`colorDisplayCode=NN` picks the colour. Other brands' items show "View on <brand>" and "<brand>'s colour".
+`colorDisplayCode=NN` picks the colour, a Gap Inc. `pid` of 9+ digits and Quince's `?color=<slug>` the same.
+Other brands' items show "View on <brand>" and "<brand>'s colour".
 
 **Traps:** trap 5: from a cloud session every real UNIQLO link ends in "UNIQLO did not respond to the server." and the
 JSON fallback; Banana Republic and Brandy Melville answer it (2026-12-06), Tommy Hilfiger doesn't (403, not supported).
@@ -214,11 +220,22 @@ and its image proxies fail there (route `/brand-img/**` and `/uniqlo/**` in Play
 `page.route('**/api/product', …)`. 30 requests a minute per IP. Sizes follow "Size me as" (M2), not the item: a
 women's item with Men's sizing uses men's estimates. A one-size Brandy Melville piece says whether it fits ("One size
 (S), made to stretch: it fits you." / "Runs small for you: one size (XS/S), 72 cm round the bust (stretches to about
-80.5 cm); your bust is about 88 cm.").
+80.5 cm); your bust is about 88 cm."). A Brandy bust under 60 cm, or narrower than the garment is long, is
+read as measured flat (an oversized sweatshirt's 25" is 126 cm round). A Gap Inc. link to a colour opens in that
+colour, also when the style was loaded before in another. The server follows a brand's redirects only on the same
+host and reads at most 8 MB of a page. [unit] for these three (api/_lib/brands tests, 2026-12-06).
+Quince and Nike pages carry no size data in their JSON-LD: the item loads and
+tries on, and the size panel says "FitRoom can't recommend a size: Quince's page gives no size chart it can read. Check
+the size guide on the product page." Their photos load straight from images.quince.com / static.nike.com (CORS `*`).
 
 **Checked:** [browser] a non-link, the blocked fallback, a mocked 422; 2026-12-06 with live links and our try-on server:
 Banana Republic Luxury-Touch T-Shirt (sized "Between S and M", tried on, 52 s), Brandy Melville Imogen Top (one size
-note, tried on), a BR dress and a Brandy tank (422 "not supported yet"). [not checked] a real UNIQLO item loading.
+note, tried on); M3 (2026-12-06, our server): the BR maxi dress (one one-pieces pass), Brandy tank + Cara skirt, Salome
+top + Patricia shorts, all loaded and tried on. [verify] a mocked dress link (standing fixture) and its one pass. [browser]
+2026-12-06, local dev server with live pages: a Quince women's cashmere sweater (`?color=rich-burgundy` kept), Quince
+men's chinos (desktop) and a Nike ACG tee (Pixel 7) load with their colours and photos and the "can't recommend a size"
+line; no console errors. [not checked] a real UNIQLO item loading; a Quince or Nike piece tried on in a browser (no
+Space or GPU server used).
 
 ## Save and share outfits
 
@@ -462,8 +479,11 @@ without configuration: `recommend_size`, `size_chart`, `find_clothes`; `try_on` 
 a shared store, `my_try_ons` / `get_profile` paid try-ons. `GET /api/mcp?stats=<MCP_STATS_TOKEN>` = usage (404
 without the token). With paid try-ons on, `/.well-known/oauth-authorization-server` answers (404 while off).
 
-**Traps:** the widget is cached by its URI (`ui://fitroom/fitting-room-v2.html`): an incompatible change needs a new
-one. Never import `web/src` from `api/`. ChatGPT's memory skews routing probes: use temporary chats. Preview
+**Traps:** the widget is cached by its URI (`ui://fitroom/fitting-room-v3.html` since 2026-12-06: brand names and
+brand photo hosts in its CSP): an incompatible change needs a new one. Brand links reach `recommend_size`, `size_chart`
+and `try_on` through the website's importProduct (same allowlist); `sizing: "women"` sizes as women's (omitted = the
+item's line). M3 shapes come through links too; a dress is tried on alone (`one-pieces`), with bottoms it is refused.
+The catalog by name (and `find_clothes`) stays UNIQLO men's tees, sweaters and pants. Never import `web/src` from `api/`. ChatGPT's memory skews routing probes: use temporary chats. Preview
 deployments sit behind Vercel Authentication. No selling or upsell wording in anything the plugin says.
 
 **Checked:** [browser/HTTP] against vite dev: GET, `tools/list` (three tools), `recommend_size` for the Crew Neck T
