@@ -28,7 +28,7 @@ export interface HemRequest {
 }
 
 export type HemResult =
-  | { image: string; hem: boolean; hemSkip?: SkipReason; movedCm: number; sleeves: boolean; widthCm: number | null; crop: Crop | null }
+  | { image: string; hem: boolean; hemSkip?: SkipReason; movedCm: number; sleeves: boolean; widthCm: number | null; shoulderCm: number | null; crop: Crop | null }
   | { skipped: SkipReason | 'error' };
 
 export const LOCKED_SHAPES: ReadonlySet<Shape> = new Set<Shape>(['tee', 'sweater']);
@@ -90,6 +90,9 @@ export function hemRequest(
           body: { chestCm: body.chestCm, waistCm: body.waistCm, hipsCm: body.hipsCm },
           garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular },
           anchorChestCm,
+          ...(spec?.garment?.shoulderCm && chart && item.sizeChart[chart]?.garment?.shoulderCm
+            ? { shoulderCm: spec.garment.shoulderCm, anchorShoulderCm: item.sizeChart[chart]!.garment!.shoulderCm }
+            : {}),
         }
       : undefined;
   return { image: state.image, top: state.top, photo: state.topBefore ?? state.before, statureCm: body.heightCm, lengthCm, ...(short ? { sleeveCm } : {}), ...(width ? { width } : {}), size: chosen };
@@ -120,7 +123,7 @@ function keyOf(req: HemRequest): string {
     }
   }
   const wd = req.width;
-  const width = wd ? `${wd.garment.chestCm}|${wd.anchorChestCm}|${wd.garment.taperCm}|${wd.body.chestCm}|${wd.body.waistCm}|${wd.body.hipsCm}` : '';
+  const width = wd ? `${wd.garment.chestCm}|${wd.anchorChestCm}|${wd.garment.taperCm}|${wd.body.chestCm}|${wd.body.waistCm}|${wd.body.hipsCm}|${wd.shoulderCm ?? ''}|${wd.anchorShoulderCm ?? ''}` : '';
   return `${id}|${req.lengthCm}|${req.sleeveCm ?? ''}|${req.statureCm}|${width}`;
 }
 
@@ -161,6 +164,7 @@ export function hemLockFor(req: HemRequest, body?: Body | null, track = true): P
               movedCm: lock.movedCm,
               sleeves: lock.sleeves,
               widthCm: lock.widthCm,
+              shoulderCm: lock.shoulderCm,
               crop: torsoCrop(landmarks, lock.width, lock.height),
             };
       } catch (err: unknown) {
@@ -323,8 +327,8 @@ export function lockedParts(shown: { hem?: boolean; sleeves?: boolean; width?: b
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-function partsOf(result: { hem: boolean; sleeves: boolean; widthCm: number | null }): Pick<Shown, 'hem' | 'sleeves' | 'width'> {
-  return { hem: result.hem, sleeves: result.sleeves, width: result.widthCm !== null };
+function partsOf(result: { hem: boolean; sleeves: boolean; widthCm: number | null; shoulderCm: number | null }): Pick<Shown, 'hem' | 'sleeves' | 'width'> {
+  return { hem: result.hem, sleeves: result.sleeves, width: result.widthCm !== null || result.shoulderCm !== null };
 }
 
 export function shownNow(look: Look, view: View, state: ViewState): Shown | null {

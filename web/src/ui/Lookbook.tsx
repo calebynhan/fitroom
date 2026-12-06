@@ -269,8 +269,12 @@ function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem
   const delta = sizeDelta(item, size, other)?.lengthCm;
   const pending = mine === 'pending' || theirs === 'pending';
   const length = Boolean(delta && Math.abs(delta) >= 1) && (pending || (mine.hem && theirs.hem));
-  const wider = !pending && mine.widthCm !== null && theirs.widthCm !== null ? 2 * (theirs.widthCm - mine.widthCm) : null;
-  const width = wider !== null && Math.abs(wider) >= 0.5;
+  const sides = !pending && mine.widthCm !== null && theirs.widthCm !== null ? 2 * (theirs.widthCm - mine.widthCm) : null;
+  const shoulders = !pending && mine.shoulderCm !== null && theirs.shoulderCm !== null ? 2 * (theirs.shoulderCm - mine.shoulderCm) : null;
+  const sidesMoved = sides !== null && Math.abs(sides) >= 0.5;
+  const shouldersMoved = shoulders !== null && Math.abs(shoulders) >= 0.5;
+  const wider = sidesMoved ? sides : shouldersMoved ? shoulders : null;
+  const width = wider !== null;
   if (!length && !width) return null;
   const how = [
     length && delta ? `${formatLength(Math.abs(delta), units)} ${delta > 0 ? 'longer' : 'shorter'}` : null,
@@ -281,7 +285,7 @@ function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem
   const parts = lockedParts({ hem: length || !width, sleeves, width });
   const body = sizingBody(profile);
   const chart = body ? pickSize(item, body)?.chart : undefined;
-  const differ = [length && 'the hem', sleeves && 'the sleeve ends', width && 'the sides'].filter(Boolean) as string[];
+  const differ = [length && 'the hem', sleeves && 'the sleeve ends', sidesMoved && 'the sides', shouldersMoved && 'the sleeves\' outer edges'].filter(Boolean) as string[];
   const same = [!width && 'Width', !sleeves && 'sleeves'].filter(Boolean) as string[];
   return (
     <div className="hem-compare">
@@ -291,7 +295,7 @@ function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem
       </div>
       <p className="note">
         {`One try-on, shown twice: only ${listed(differ.length ? differ : ['the hem'])} differ, by the size chart.`}
-        {width && chart ? ` The try-on is taken as your chart size, ${formatSize(chart)}; other sizes are wider or narrower by the chart's chest.` : ''}
+        {width && chart ? ` The try-on is taken as your chart size, ${formatSize(chart)}; other sizes are wider or narrower by the chart's ${sidesMoved ? 'chest' : 'shoulders'}.` : ''}
         {same.length ? ` ${listed(same)} ${same.length > 1 ? 'are' : 'is'} drawn the same in both.` : ''}
       </p>
     </div>

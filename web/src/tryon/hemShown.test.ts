@@ -30,7 +30,7 @@ describe('hemRequest', () => {
       statureCm: 178,
       lengthCm: 69,
       sleeveCm: 45,
-      width: { body: { chestCm: 92, waistCm: 76.7, hipsCm: 90.6 }, garment: { chestCm: 106, taperCm: 4 }, anchorChestCm: 106 },
+      width: { body: { chestCm: 92, waistCm: 76.7, hipsCm: 90.6 }, garment: { chestCm: 106, taperCm: 4 }, anchorChestCm: 106, shoulderCm: 46.5, anchorShoulderCm: 46.5 },
       size: 'S',
     });
   });
@@ -39,6 +39,12 @@ describe('hemRequest', () => {
     const req = hemRequest(look(), 'front', DONE, items, PROFILE, { itemId: CREW, colorCode: '09', size: 'L' });
     const chestL = items.find((i) => i.id === CREW)!.sizeChart!.L.garment!.chestCm;
     expect(req?.width).toMatchObject({ garment: { chestCm: chestL }, anchorChestCm: 106 });
+  });
+
+  it('moves the sleeves by the chart shoulders of the size on screen against the chart size', () => {
+    const req = hemRequest(look(), 'front', DONE, items, PROFILE, { itemId: CREW, colorCode: '09', size: 'L' });
+    const shoulderL = items.find((i) => i.id === CREW)!.sizeChart!.L.garment!.shoulderCm;
+    expect(req?.width).toMatchObject({ shoulderCm: shoulderL, anchorShoulderCm: 46.5 });
   });
 
   it('follows a size change on the same top (the photo stays, the hem moves)', () => {

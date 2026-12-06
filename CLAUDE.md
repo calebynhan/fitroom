@@ -276,6 +276,11 @@ A brand that doesn't answer keeps its catalogue as it was, and the script prints
                           (KAPPA_W from physics + UNIQLO's model photos), only the difference from the chart size (taken
                           as what the try-on drew), each side moved row by row into or out of the background beside it;
                           only where that background can be seen (arms away from the body), never the arms or hands
+      tryon/shoulderLock.ts the shoulder lock (docs/accuracy-research.md N17): with the arms down a size's width shows
+                          at the sleeves; each sleeve's outer edge moved by half the chart's shoulder difference from the
+                          chart size, from the shoulder landmark down the sleeve, into background only (never skin or the
+                          garment's colour, shadows included); a sleeve cut by the photo's edge is out of frame; applied
+                          last in lockTopHem, also when the hem is left as drawn; caption "width" (VITE_WIDTH_LOCK=0 off)
       tryon/hemlineLock.ts a dress, skirt or shorts hem at the size's length (docs/any-brand-roadmap.md M4): one scale
                           from the torso and the legs, the hem read along both legs, longer = the fabric stretched
                           down, shorter = the shopper's own bare legs shown (<= 15 cm) or the legs stretched (<= 8 cm)
@@ -284,7 +289,7 @@ A brand that doesn't answer keeps its catalogue as it was, and the script prints
                           and height; warmed in shoot.ts before a new photo appears), so a size change re-locks in ~0.2 s
                           with no GPU; frame, lightbox, Download and Download all use it; `useHemAt` = the same photo at
                           any size of that top (the side-by-side comparison in the size panel); VITE_HEM_LOCK=0 turns it
-                          off, VITE_SLEEVE_LOCK=0 only the sleeves, VITE_WIDTH_LOCK=0 only the width
+                          off, VITE_SLEEVE_LOCK=0 only the sleeves, VITE_WIDTH_LOCK=0 only the width (sides and shoulders)
       tryon/shoot.ts      the front: top, then bottoms on that result (side photo on request); each pass starts from
                           the previous composite; finished passes (composites) reused; partial photo kept; quota stops
                           the rest
@@ -463,6 +468,19 @@ sleeves and width at size S". Not covered: the absolute width
 (only differences), KAPPA_W from catalogue photos with the body width assumed (N6: same-person photos in two sizes),
 arms hanging close to the body: on the eval's real standing try-on (2026-12-05) background shows beside the tee on
 ~3 cm of one side only (the other forearm drawn darker by the model ends the gap), under the 4 cm it needs, so `hidden`.
+Shoulder lock (2026-12-06, tryon/shoulderLock.ts, docs/accuracy-research.md N17; shipped on the owner's call although
+its gate of 3 of 5 photos wasn't met): where the sides are hidden, the sleeves still show a size's width. Each sleeve's
+outer edge moves out (in) by half the chart's shoulder difference from the chart size (Crew Neck T: 0.75-1 cm a side a
+size), row by row from the shoulder landmark down the sleeve, through the width lock's remap (the garment stretched from
+the torso line, the background beside the sleeve squeezed within 6 cm). The sleeve is the garment's colour or its
+shadow (`shadowOf`); the background starts 3 px past its edge and ends at skin or the garment's colour. A sleeve whose
+edge touches the photo's edge in half its rows is out of frame (its extra width would be too) and only the other side
+moves; otherwise both sides must show background for 3 cm and 60% of the sleeve in one run, else `hidden`. Moves over
+2.5 cm are `too far`; the chart size is `same width` only once the sleeves were read. Applied last, on the photo after
+the hem, sleeve and side locks, also when they leave it as drawn; the caption then says "width". The size comparison
+shows "the sleeves' outer edges" when the sides weren't set. On the eval's real standing try-on roomier 0.27 -> 0.89
+(our server's pass 0.96); on the owner's four photos only one sets it at one size up (me4: tight crops, hands, a
+backpack, a curtain the tee's colour). Trousers are drawn to the shoe top at every size, 3-10 cm longer than the size; no lock without drawing ankles (N18).
 Hands (2026-12-02, a defect in the first hem lock): the band's columns are the garment's own run through the body's
 centre near the hem (`measureHem`), it fades out over 1% of the width (was 4%), and it stops 3.5 cm from each wrist
 landmark (`handLimits`). Before, any garment-coloured pixel in reach set the band: a few stray ones beside the arms
@@ -1128,7 +1146,7 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
     cd web && npm run dev          # then /eval.html: try-on eval (dev only) on your photos, scored by src/eval/metrics.ts
     cd web && npm run verify       # E2E in real browsers (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium), each with
                                    # every fixture (e2e/lib/fixtures.mjs: seated, standing and dark (standing in charcoal
-                                   # trousers: a primed top pass), whose captions must say "hem and sleeves at size M";
+                                   # trousers: a primed top pass), whose captions must say "hem and sleeves at size M" (since the shoulder lock: "hem, sleeves and width at size M");
                                    # `--fixtures`, runs named <device>-standing-NN-...): photo
                                    # (its pose tips: "Stand up" seated, "Hold your arms a hand's width away" standing),
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,

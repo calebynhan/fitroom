@@ -319,7 +319,8 @@ notes. [not checked] busy, timeout and unreachable messages (unit tests: `tryon/
   photo; tags "Your photo" / "Try-on"), "Download", "Close"; with two photos "Previous photo" / "Next photo" and the
   arrow keys. Escape closes. `#root` is `inert` while it is open.
 - Caption: `figcaption .eyebrow`: "Front", plus " · hem at size M" / "hem and sleeves …" / "hem, sleeves and width …" / " · hem as drawn: Banana Republic gives no length" (a tee or sweater whose size has no length; hemShown.ts topLengthUnknown)
-  when a lock moved something (`.frame-hem`).
+  when a lock moved something (`.frame-hem`). "width" covers the sides and, where those are hidden (arms down), the
+  sleeves' outer edges (tryon/shoulderLock.ts, 2026-12-06): a sleeve against skin or cut by the photo's edge is left alone.
 - "Download All": only with two or more finished photos; downloads 300 ms apart.
 
 **Traps:** trap 7: on the seated fixture the caption is always just "Front". While the lightbox is open nothing behind it can
@@ -327,7 +328,7 @@ be clicked. The arrow keys move the slider when it has focus, not the photo. Dow
 any lock applied). Photos are gone on reload: "download the ones you want to keep".
 
 **Checked:** [verify] Download (name, type, size, the black tee in it). [browser] lightbox, slider at 50, Escape,
-previous / next, Download All (two files). [verify] the lock caption on `standing` and `dark` (mocked Space; with
+previous / next, Download All (two files). [verify] the lock caption on `standing` and `dark` (mocked Space, "hem, sleeves and width at size M" since the shoulder lock; with
 `--server`, the real model on our own server, 2026-12-06: "hem and width at size M" on both).
 
 ## Side photo
@@ -354,7 +355,8 @@ more than a day's free allowance on the real Space. No locks on the side photo. 
 ("Showing size XL (your pick). …" for a hand-picked size), card `.compare-card`. The side-by-side comparison of the
 top at two sizes is `.hem-compare` (two `.hem-tile`, "Size S · yours" and "Size M · 3 cm longer, 4 cm wider").
 `VITE_HEM_LOCK=0` changes the notes to "it looks the same in every size" / "not in your size" and removes the
-comparison; `VITE_SLEEVE_LOCK=0` and `VITE_WIDTH_LOCK=0` drop those parts.
+comparison; `VITE_SLEEVE_LOCK=0` and `VITE_WIDTH_LOCK=0` drop those parts. Without the sides, the width in "4 cm wider" is the sleeves' (twice the shoulder move), and the
+note says "the sleeves' outer edges" differ.
 
 **Traps:** trap 7: `.hem-compare` never renders on the fixture; it needs a front photo where the hem can be read
 (standing, untucked, hands clear) and two sizes whose length differs by 1 cm or width by 0.5 cm. The section is
