@@ -224,6 +224,11 @@ removed from it by hand on 2026-11-10).
       tryon/prime.ts      a dark top over trousers of its colour: the top pass runs on the photo with the trousers
                           lifted to grey (primeMask, applyPrime; shading kept), the shopper sees their trousers back
                           (restorePrimed), the locks and keepTop read the top on the primed pair (done.topBefore)
+      tryon/presetHem.ts  before a front photo's top pass, the shopper's own top is set to one length (prepareTop, then
+                          priming): its hem read where the centre columns stop matching the mid-torso colour, moved
+                          to 0.47 of shoulders -> ankles (hips + 0.12 torso without ankles) by the hem lock's row warp,
+                          clear of every hand landmark; skips: no top, tucked, hands, close (< 0.02 torso), too far
+                          (> 0.3); the model's drawn hem then barely follows the own top (N16); VITE_PRESET_HEM=0 = off
       tryon/composite.ts  sharper results: the model's output only where the clothes changed (solid per-row region,
                           feathered, sharpened by how much it is enlarged), put back into its crop box (fading to the
                           photo at inner edges), the photo everywhere else (compositePass)
@@ -324,7 +329,7 @@ server"), VITE_RACK (build time: `1` = the rack instead of today's flow, only wi
 flow), VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
 FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_SLEEVE_LOCK (build time:
 `0` = sleeves as drawn, the hem lock stays), VITE_HEMLINE_LOCK (build time: `0` = dress, skirt and shorts hems as drawn), VITE_WIDTH_LOCK (build time: `0` = width as drawn, the hem and sleeve locks
-stay), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
+stay), VITE_PRESET_HEM (build time: `0` = the top pass sees the shopper's own top at its own length), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
 below), OPENAI_API_KEY (only for the openai engine), OPENAI_IMAGE_MODEL (default gpt-image-1.5),
 OPENAI_IMAGE_QUALITY (default medium), PHOTOREAL_DAILY_CAP (photos per warm instance per day, default 200),
 PHOTOREAL_DISABLED=1 (kill switch).
@@ -371,7 +376,11 @@ tip "trousers full length with cuffs down, a top that isn't cropped". The hem lo
 since 2026-12-01): the hem the model drew is read on the photo wearing only the top (shoot.ts keeps it as the done
 state's `top`) and moved to where the top's size ends on the shopper (tryon/hemLock.ts, hemShown.ts), stretching or
 compressing only the strip below it; 0.1-1.3 cm from target on the test photos, every size from one pass. Front photos
-only; tucked hems, hands in front, no readable hem (also: a top over trousers of its own colour in the shopper's photo)
+only. The own top's length barely steers the drawn one any more (2026-12-06, presetHem.ts, docs/accuracy-research.md
+N16): the top pass is shown the photo with the shopper's own top moved to one neutral row; on our server the drawn hem
+followed the own hem at 0.65 as photographed and 0.11 with the preset (drawn hems 9.0 cm apart over 13 cm of own top ->
+1.7 cm; three of four within 0.2 cm), identity and colour unchanged off the garment; the shopper sees that photo under
+the new top (the hem lock, keepTop and topBefore read it). Tucked hems, hands in front, no readable hem (also: a top over trousers of its own colour in the shopper's photo)
 or a move > 8 cm leave the photo as drawn; the frame and lightbox
 caption say "hem at size S" when it moved. Width: the width lock (below).
 Sleeve lock (2026-12-02, tryon/sleeveLock.ts, docs/accuracy-research.md G3): a tee's sleeve ends are moved the same way,
@@ -1011,6 +1020,9 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | A step in a long-sleeved top's hem beside the arm once trousers are added | keepTop left a hanging sleeve to the pass, and its column walk stopped at the background between a curved-in waist and the hip | keep hanging sleeves whole; above the hem, walk over gaps up to 5% of the torso (keepTop.ts sleeveEnd, WAIST_GAP) |
 | Banana Republic black tee tried on with tattoos on the arms and chest | its only photo is worn by a deep-skinned model; the model took the dark arms for part of the black tee | paint that skin into the backdrop and send it as flat-lay, only for dark tops on deep skin (tryon/garment.ts unpeople); everywhere, it broke UNIQLO model shots (flat-lay = the whole photo is the garment) |
 | Dark steps of the shopper's own waistband under a dark tee once trousers are added (primed look) | keepTop's columns reached rows the primed pass's restore had put back to the photo | keep only what the photo shown has from the primed pass (pass.ts `dropRestored`) |
+| The new top's drawn hem follows how long the shopper's own top is (0.65 of it) | FASHN copies the length of the clothes in the photo (I1, N8) | set the own top to one neutral row before the top pass (tryon/presetHem.ts, N16) |
+| Own top set to a "neutral" row that still moved with its length (sent rows 699-713) | the hip landmarks slide down as a longer tee covers the hips (6-8 px), and the row was hips + 0.12 torso | anchor the row on shoulders and ankles (0.47 of the span); hips only without ankles |
+| Fingers stretched or doubled beside the hem after an own-top warp | the band stopped only at the wrist landmarks; curled fingers reach in towards the thighs | stop 2.5 cm from every hand landmark, `hands` when that leaves under 60% of the band (presetHem.ts handBand) |
 | Test files in api/ deployed as functions (Hobby allows 12 per deployment) | Vercel makes every file in api/ a function | .vercelignore excludes api/**/*.test.ts |
 
 ## Commands
@@ -1064,7 +1076,8 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # fixtures (seated; standing: identity, colour, hem and sleeves locked at 2 sizes),
                                    # vs evals/baseline.json: a table; exit 1 if a gated metric is worse. The
                                    # width lock on a drawn standing photo (web/src/eval/widthScene.ts) is gated (side
-                                   # error, stray pixels). Capabilities are recorded and never fail: size up looks
+                                   # error, stray pixels), and the own-top preset on the standing photo warped to 4 lengths
+                                   # (web/src/eval/presetScene.ts: set, read error, spread). Capabilities are recorded and never fail: size up looks
                                    # roomier (seated; drawn photo; real standing try-on), the width lock setting the
                                    # standing try-on's sides (of 2 sizes). How often a 1-SD error in the estimate changes the size
                                    # is shown as information, no target (only a measurement lowers it; "Between S and M" is gated). Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
