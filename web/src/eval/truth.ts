@@ -15,6 +15,8 @@ const HEM_GAP = 2;
 const SEED_AT = { top: 0.3, dress: 0.3, skirt: 1.12, shorts: 1.1, pants: 1.15 } as const;
 const PATCH = 3;
 const VISIBLE = 0.5;
+const HEM_BAND = { top: [0.75, 1.7], dress: [1.1, 3.4], skirt: [1.1, 3.4], shorts: [1.1, 2.6], pants: [1.8, 3.6] } as const;
+const LEAK_ROWS = 0.15;
 
 interface Frame {
   sh: { x: number; y: number };
@@ -85,6 +87,21 @@ function hemColumns(body: Body, w: number, f: Frame, shape: TruthShape): number[
   return cols;
 }
 
+function leaks(mask: Uint8Array, w: number, h: number, body: Body, f: Frame): boolean {
+  const x0 = Math.max(0, Math.floor(Math.min(body[11].x, body[12].x) * w - 0.6 * f.shoulderW));
+  const x1 = Math.min(w - 1, Math.ceil(Math.max(body[11].x, body[12].x) * w + 0.6 * f.shoulderW));
+  let rows = 0;
+  let edge = 0;
+  for (let y = 0; y < h; y += 1) {
+    let any = false;
+    for (let x = x0; x <= x1 && !any; x += 1) any = mask[y * w + x] === 1;
+    if (!any) continue;
+    rows += 1;
+    if ((x0 > 0 && mask[y * w + x0]) || (x1 < w - 1 && mask[y * w + x1])) edge += 1;
+  }
+  return rows > 0 && edge > LEAK_ROWS * rows;
+}
+
 export function measureWorn(px: Uint8ClampedArray, w: number, h: number, body: Body, statureCm: number, shape: TruthShape): Worn {
   const f = frameOf(body, w, h);
   const cmPx = cmPerPx(body, w, h, statureCm);
@@ -104,7 +121,11 @@ export function measureWorn(px: Uint8ClampedArray, w: number, h: number, body: B
     }
     if (low >= 0) lows.push(low);
   }
-  const hemCm = lows.length ? Math.round((median(lows) + 1 - f.sh.y) * cmPx * 10) / 10 : null;
+  if (!lows.length || leaks(mask, w, h, body, f)) return { hemCm: null, widthCm: null };
+  const hemRow = median(lows) + 1;
+  const [lo, hi] = HEM_BAND[shape];
+  if (hemRow - f.sh.y < lo * f.len || hemRow - f.sh.y > hi * f.len) return { hemCm: null, widthCm: null };
+  const hemCm = Math.round((hemRow - f.sh.y) * cmPx * 10) / 10;
   const widthPx = shape === 'top' || shape === 'dress' ? chestWidthPx((x, y) => mask[y * w + x] === 1, w, h, body) : null;
   return { hemCm, widthCm: widthPx === null ? null : Math.round(widthPx * cmPx * 10) / 10 };
 }

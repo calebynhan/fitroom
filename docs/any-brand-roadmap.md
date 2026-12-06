@@ -144,8 +144,12 @@ sleeve beside the arm got trousers drawn over it (keepTop). Garment photos for o
 photo of a colour is often worn by a model, and the try-on copied its styling (a jacket, and tattoos on the owner's arms);
 the colour's other photos are now searched for one with no person in it (charcoal Luxury-Touch T: clean, on the owner's
 photo, our server). Where a colour has none (the green Cashmere Crew-Neck), the model shot stays, typed as one, and a
-shirt collar it shows can still be copied. Open, and the owner's call: a GPU in production (a standing cost, or a paid Space) and a
-higher-resolution model (the FASHN API's tryon-v1.6 at 864x1296 needs a paid key).
+shirt collar it shows can still be copied. Resolution with open models on our GPU (docs/accuracy-research.md N14,
+`server.py --model`): FLUX.2 [klein] 4B (Apache-2.0) draws rib, waffle and denim at 832x1232 in 10 s a pass, but changes
+the neckline and the colour; FASHN at 864x1296 draws garments skin-tight; Qwen-Image-Edit-2511 needs a card of its own.
+FASHN v1.5 stays; klein has a gate to pass first. Open, and the owner's call: a GPU in production (a standing cost, or a
+paid Space) and a higher-resolution model (the FASHN API's tryon-v1.6 at 864x1296 needs a paid key; klein if it passes
+its gate).
 Under load (the same server, three try-ons sent at once, 2026-12-06): it runs one job at a time, so they finished at
 25, 48 and 71 s (23 s a pass, queued). One GPU serves about one shopper every 23 s per pass; a second shopper at the
 same moment waits a pass. A production GPU therefore needs the queue position shown (the Space's progress messages

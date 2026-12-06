@@ -30,7 +30,11 @@ For each person:
 
 Tops are measured at the hem and across the chest, bottoms (shorts, trousers, skirts) at the hem. Tops tucked in, hands
 in pockets or over the hem, and arms against the sides make the photo unreadable: the harness then reports no number
-for it rather than a wrong one.
+for it rather than a wrong one. So do a garment that runs into a background or trousers of its own colour (the fill
+reaches the sides of the search box in more than 15% of its rows) and a hem read outside where that shape's hem can be
+(a top's between 0.75 and 1.7 shoulder-to-hip lengths below the shoulders). Tried on the owner's everyday photos
+(2026-12-06: a tucked shirt with a backpack, a mirror selfie, an open jacket, a dark sweatshirt over black jeans): none
+is readable, which is the point of the capture protocol above.
 
 ## The folder
 
