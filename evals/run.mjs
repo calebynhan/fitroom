@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { execFileSync, spawn } from 'node:child_process';
-import { createWriteStream } from 'node:fs';
+import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { baselineProblems, compareMetrics, formatTable } from './compare.mjs';
 import { METRICS, notes, valuesOf } from './metrics.mjs';
+import { readTruthBaseline, truthMetrics, writeTruthBaseline } from './truth.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const WEB = join(ROOT, 'web');
@@ -75,6 +76,34 @@ async function collect(dir) {
   return { rootTests, webTests, measure: await measure() };
 }
 
+function truthFolder() {
+  const dir = process.env.FITROOM_TRUTH ?? join(ROOT, '..', 'fitroom-truth');
+  return existsSync(join(dir, 'truth.json')) ? dir : null;
+}
+
+async function groundTruth(dir, evidence) {
+  const [json, log] = [join(evidence, 'truth.json'), join(evidence, 'truth.log')];
+  const code = await run(process.execPath, [join(WEB, 'e2e', 'truth.mjs'), '--dir', dir, '--out', json], WEB, log);
+  if (code !== 0) throw new Error(`the ground truth did not run (exit ${code}): see ${relative(process.cwd(), log)}`);
+  return readJson(json, 'web/e2e/truth.mjs', log);
+}
+
+async function truthPart(evidence, update, accept) {
+  const dir = truthFolder();
+  if (!dir) return { lines: ['Ground truth: none (no fitroom-truth/truth.json next to the repo, or FITROOM_TRUTH; docs/ground-truth.md)'], failed: false, code: 0 };
+  const truth = await groundTruth(dir, evidence);
+  const baseline = await readTruthBaseline(dir);
+  const { defs, values } = truthMetrics(truth.brands, baseline?.metrics ?? {});
+  const result = compareMetrics(defs, values, baseline?.metrics ?? {});
+  const skipped = truth.skipped.map((s) => `  skipped: ${s.case}: ${s.why}`);
+  const lines = [`Ground truth (${truth.cases.length} items, baseline in the truth folder: ${baseline ? baseline.updatedAt : 'none'})`, '', formatTable(result.rows), ...skipped];
+  if (!update) return { lines, failed: result.failed, code: 0 };
+  const problems = baselineProblems(defs, values, baseline?.metrics ?? {}, accept);
+  if (problems.length) return { lines: [...lines, '', `ground-truth baseline NOT updated:\n${problems.map((p) => `  - ${p}`).join('\n')}`], failed: result.failed, code: 1 };
+  await writeTruthBaseline(dir, Object.fromEntries(result.rows.filter((r) => r.kind !== 'info').map((r) => [r.id, r.value])), commit());
+  return { lines: [...lines, '', 'ground-truth baseline updated (in the truth folder)'], failed: false, code: 0 };
+}
+
 async function readBaseline() {
   try {
     return JSON.parse(await readFile(BASELINE, 'utf8'));
@@ -105,7 +134,7 @@ function summary(result, hadBaseline) {
 async function main() {
   const { values: args } = parseArgs({ options: { 'update-baseline': { type: 'boolean', default: false }, 'accept-worse': { type: 'string', default: '' } } });
   const accept = args['accept-worse'].split(',').map((s) => s.trim()).filter(Boolean);
-  const unknown = accept.filter((id) => !METRICS.some((m) => m.id === id));
+  const unknown = accept.filter((id) => !METRICS.some((m) => m.id === id) && !id.startsWith('truth.'));
   if (unknown.length) throw new Error(`--accept-worse: no metric ${unknown.join(', ')} (ids are in evals/metrics.mjs and baseline.json)`);
   const dir = join(ROOT, 'evals', 'evidence', stamp());
   await mkdir(dir, { recursive: true });
@@ -115,13 +144,16 @@ async function main() {
   const baseline = await readBaseline();
   const result = compareMetrics(METRICS, values, baseline?.metrics ?? {});
   const table = formatTable(result.rows);
-  const lines = [`Baseline: ${baseline ? `${baseline.updatedAt} (${baseline.commit ?? 'no commit'})` : 'none'} · now: ${commit() ?? 'no commit'}`, '', table, '', ...notes(data), '', summary(result, Boolean(baseline))];
+  const truth = await truthPart(dir, args['update-baseline'], accept);
+  const truthVerdict = truth.failed ? ' · GROUND TRUTH WORSE than its baseline' : '';
+  const lines = [`Baseline: ${baseline ? `${baseline.updatedAt} (${baseline.commit ?? 'no commit'})` : 'none'} · now: ${commit() ?? 'no commit'}`, '', table, '', ...notes(data), '', ...truth.lines, '', `${summary(result, Boolean(baseline))}${truthVerdict}`];
   console.log(lines.join('\n'));
   await writeFile(join(dir, 'table.txt'), `${lines.join('\n')}\n`);
   const report = { startedAt, finishedAt: new Date().toISOString(), commit: commit(), baseline: baseline && { updatedAt: baseline.updatedAt, commit: baseline.commit }, failed: result.failed, rows: result.rows.map((r) => ({ ...r, unrounded: values[r.id] })), sizing: data.measure.sizing, photo: data.measure.photo, page: data.measure.page };
   await writeFile(join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   console.log(`evidence: ${relative(process.cwd(), dir)}/`);
-  if (!args['update-baseline']) return result.failed ? 1 : 0;
+  if (!args['update-baseline']) return result.failed || truth.failed ? 1 : 0;
+  if (truth.code) return truth.code;
   const problems = baselineProblems(METRICS, values, baseline?.metrics ?? {}, accept);
   if (problems.length) {
     console.log(`\nbaseline NOT updated:\n${problems.map((p) => `  - ${p}`).join('\n')}`);

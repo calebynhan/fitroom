@@ -191,7 +191,10 @@ removed from it by hand on 2026-11-10).
                           flat-lay vs model judged from the top-centre backdrop and skin in the upper third (light or
                           deep tones; on the photo as the shop framed it); a model shot gives way to the first of the
                           colour's other photos (`alts`) with no person in it (nothing in the top-centre band, skin
-                          <= 0.2%), sent as flat-lay; then cropped to the garment (frame.ts)
+                          <= 0.2%), sent as flat-lay; failing that, a dark top on a deep-skinned model (`unpeople`:
+                          every channel <= 70, >= 60% of the upper skin deep, >= 85% of the rest the garment) has the
+                          skin painted into the backdrop and goes as flat-lay (the model had taken the arms for the
+                          tee: tattoos); then cropped to the garment (frame.ts)
       photos/body.ts      body landmarks on the device: MediaPipe Pose Landmarker lite (Apache-2.0), WASM from
                           @mediapipe/tasks-vision (lazy chunk, `?url` assets), model web/public/pose/ (5.8 MB); loaded
                           after a front photo is added (not with Save-Data), cached per photo; any failure = null
@@ -547,7 +550,8 @@ photo -> 0.20 garment cropped -> 0.35 photo cropped too (the rib hem, cuffs and 
 body never does: below what 576x864 can draw); Waffle T 0.59 -> 0.96 (drawn as vertical ribs, not a waffle grid);
 Baggy Jeans 0.41 -> 0.85; 50 steps 0.35 -> 0.41 (no visible change); WebP q80 keeps ~87% of a knit's fine detail.
 The eval page (/eval.html) has a framing switch (crop / whole photo) and a detail score to repeat this on real photos.
-Real knit texture needs a higher-resolution model (FASHN API: tryon-v1.6 at 864x1296, Try-On Max up to 4K).
+Real knit texture needs a higher-resolution model (FASHN API: tryon-v1.6 at 864x1296, Try-On Max up to 4K; open
+models on our own GPU: Other models below, docs/accuracy-research.md N14).
 Own server (2026-12-06, tryon-server/, not deployed): the daily limit is Hugging Face's ZeroGPU allowance, not the
 model's. `tryon-server/server.py` serves the same open model (pip `fashn-vton` from GitHub, weights from Hugging Face,
 ~2.3 GB) with the Space's `/try_on` endpoint on our own hardware (NVIDIA GPU, else Apple Silicon `mps`, else CPU, which
@@ -572,6 +576,15 @@ Tested on it the same day (N8-N10): masking the clothes first does not stop the 
 it, 0.72 masked); trousers come out full length even over shorts; painting the shopper's clothes to steer the length
 is unreliable and once left the paint in the photo (not shipped); lifting dark trousers to grey before a dark top's
 pass makes its hem readable (feasible, not built).
+Other models (2026-12-06, docs/accuracy-research.md N14, tryon-server/README.md):
+`server.py --model fashn|flux2-klein|qwen-edit` (and `--size` for FASHN) behind the same `/try_on`, plus `/stats` (the
+last pass's seconds and GPU memory), so the app needs no change. Only Apache-2.0 models: FLUX.2 [klein] 4B (a general
+image editor; 832x1232, 4 steps, 10.3 s a pass, 9.8 GB) draws rib, waffle and denim that FASHN can't (fine-detail score
+on its own grid: rib 3x, jeans 5x), but turned a crew neck into a V-neck and drifted colours (navy to mid blue); FASHN
+at 864x1296 (untrained there) drew garments skin-tight over a sculpted chest, at 3x the time; Qwen-Image-Edit-2511 (20B,
+~17 GB in 4-bit) doesn't fit beside another server on the A10G (not run). FASHN v1.5 at 576x864 stays; klein's gate is
+in N14. Measured with research/accuracy/texture/ (drawn stand-ins, the app's own pass via
+web/e2e/research/texturePass.ts, metrics.ts).
 **Generated (openai, paid)**: four views from /api/photoreal (below), size comparison shots, settings, 3 looks per visitor.
 
 ## Paid try-ons
@@ -956,6 +969,7 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Dress over bare legs: the model's redrawn bed and rug below the hem | the hem was read wherever changed dark pixels were, including background beside the legs | read the hem only inside the body and legs (composite.ts hemRowOf with limbMask) |
 | Beige trousers come out salmon (real model only; the mock Space can't show it) | the leg recolour sampled and recoloured the new trousers as invented skin once skin keeping stayed on for skin-coloured garments | leave the garment's colour out of toneGains and matchSkin; check bottoms with `verify --server` |
 | A step in a long-sleeved top's hem beside the arm once trousers are added | keepTop left a hanging sleeve to the pass, and its column walk stopped at the background between a curved-in waist and the hip | keep hanging sleeves whole; above the hem, walk over gaps up to 5% of the torso (keepTop.ts sleeveEnd, WAIST_GAP) |
+| Banana Republic black tee tried on with tattoos on the arms and chest | its only photo is worn by a deep-skinned model; the model took the dark arms for part of the black tee | paint that skin into the backdrop and send it as flat-lay, only for dark tops on deep skin (tryon/garment.ts unpeople); everywhere, it broke UNIQLO model shots (flat-lay = the whole photo is the garment) |
 | Test files in api/ deployed as functions (Hobby allows 12 per deployment) | Vercel makes every file in api/ a function | .vercelignore excludes api/**/*.test.ts |
 
 ## Commands
@@ -1007,6 +1021,11 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # is shown as information, no target (only a measurement lowers it; "Between S and M" is gated). Evidence in evals/evidence/<time>/. `-- --update-baseline` rewrites the baseline,
                                    # only for a change that is meant: refused while a failure count isn't 0 or a gate is
                                    # worse, unless named (`--accept-worse <id>,<id>`)
+    cd web && VITE_TRYON_URL=<server> npm run truth -- --collect   # ground truth (docs/ground-truth.md): real photos of
+                                   # a person in two sizes, in a private folder (../fitroom-truth or FITROOM_TRUTH, never
+                                   # the repo); try-ons only on our own server; then `npm run eval` scores it per brand
+                                   # (size right, hem, size-step errors) against fitroom-truth/baseline.json; no folder
+                                   # (a cloud session) = "Ground truth: none", nothing gated
     npm run no-comments            # (repo root, ~2 s) every code comment in the repo; `-- --fix` removes them
     npm run formal                 # (repo root, < 1 min, Java 11+) TLA+ model check of the try-on run (TLC, pinned, downloaded
                                    # once): every order of photo changes, Cancel and retries against each await of a run;
