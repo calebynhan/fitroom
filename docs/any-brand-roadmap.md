@@ -140,5 +140,9 @@ background below the hem (the hem read on dark background beside the legs). Lace
 server): the Jenna Lace Top's lace yoke and sheer body came through (with a bralette the model copied from the
 product photo); the Ronnie Lace Tank came out as plain fabric, its lace lost at 576x864. Also found and fixed with
 `verify --server` (the real model): beige trousers came out salmon (the leg recolour, M4's regression), and a long
-sleeve beside the arm got trousers drawn over it (keepTop). Open, and the owner's call: a GPU in production (a standing cost, or a paid Space) and a
+sleeve beside the arm got trousers drawn over it (keepTop). Garment photos for other brands: Banana Republic's first
+photo of a colour is often worn by a model, and the try-on copied its styling (a jacket, and tattoos on the owner's arms);
+the colour's other photos are now searched for one with no person in it (charcoal Luxury-Touch T: clean, on the owner's
+photo, our server). Where a colour has none (the green Cashmere Crew-Neck), the model shot stays, typed as one, and a
+shirt collar it shows can still be copied. Open, and the owner's call: a GPU in production (a standing cost, or a paid Space) and a
 higher-resolution model (the FASHN API's tryon-v1.6 at 864x1296 needs a paid key).

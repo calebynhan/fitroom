@@ -7,6 +7,7 @@ export interface ImportedColor {
   name: string;
   image?: string;
   swatch?: string;
+  alts?: string[];
 }
 
 export type ChartBasis = 'body' | 'garment';

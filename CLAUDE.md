@@ -188,8 +188,10 @@ removed from it by hand on 2026-11-10).
       tryon/space.ts      free engine: @gradio/client (lazy chunk) -> FASHN VTON v1.5 Space (ours, then FASHN's); errors in
                           shopper words
       tryon/garment.ts    garment photo: UNIQLO's garment-only shot (goods_*) when it exists, else the catalogue photo;
-                          flat-lay vs model judged from the top-centre backdrop (on the photo as UNIQLO framed it), then
-                          cropped to the garment (frame.ts)
+                          flat-lay vs model judged from the top-centre backdrop and skin in the upper third (light or
+                          deep tones; on the photo as the shop framed it); a model shot gives way to the first of the
+                          colour's other photos (`alts`) with no person in it (nothing in the top-centre band, skin
+                          <= 0.2%), sent as flat-lay; then cropped to the garment (frame.ts)
       photos/body.ts      body landmarks on the device: MediaPipe Pose Landmarker lite (Apache-2.0), WASM from
                           @mediapipe/tasks-vision (lazy chunk, `?url` assets), model web/public/pose/ (5.8 MB); loaded
                           after a front photo is added (not with Save-Data), cached per photo; any failure = null
@@ -657,7 +659,8 @@ waistCm?, hipsCm?: [min, max] }`; `garment?: { chestCm, waistCm, hipsCm, lengthC
 inseamCm, riseCm, thighCm, hemCm }` (all optional; circumferences are full, not flat). Keys match `sizes` exactly
 ("M", "33inch"). Pants charts carry no chest. Men's tops usually give body chest (+ often waist); pants give body
 waist only. Garment chest minus the user's chest = real ease, if you want to drive fit morphs from data.
-`colors[].image` = product photo in that colour when UNIQLO has one. Other brands (api/_lib/brands) add `brand` (e.g.
+`colors[].image` = product photo in that colour when UNIQLO has one; `colors[].alts?` = that colour's other photos (Gap
+Inc.: up to 6, from the page's own image list), tried when `image` is worn by a model. Other brands (api/_lib/brands) add `brand` (e.g.
 "Banana Republic"; absent = UNIQLO) and `gender` (men|women|unisex); their ids are `<key>:<id>` ("br:811426",
 "brandy:imogen-top"), colour codes the brand's ("811427002") or a slug of the name ("dark-navy-blue"). Gap Inc. charts are
 body ranges per size (`body`, + the page's one measured size's `lengthCm`); Brandy Melville's are one size with `garment`
@@ -929,6 +932,8 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | Brandy Melville oversized sweatshirt or sweater: "Runs small for you: one size, 63 cm round the bust" | a bust of 60 cm or more was read as all the way round; Brandy measures those flat too | flat when under 60 cm or narrower than the garment is long (brands/shopify.ts parseMeasurements) |
+| Banana Republic tee tried on with invented tattoos and a jacket the model wore | the colour's first photo (P01) is a model shot, and the model copies its styling and skin | try the colour's other photos (`alts`) for one with no person in it (tryon/garment.ts garmentOnlyAlt); deep skin counts as a person too |
+| A Banana Republic colour link (pid 811427012) "not found" | that colour's id starts with another style's digits (the page is style 811426) | take the page's own style id when the asked one isn't on it (brands/gapinc.ts) |
 | A Gap Inc. link to one colour opens in another (and "View on" links to it) | imports were cached per style, with the first requester's colour first | cached per link (brands/importProduct.ts cacheKey) |
 | ChatGPT plugin sized a women's UNIQLO item with men's estimates | M2 let women's items load everywhere; only names were checked for "women's" | the plugin sizes by `sizing` (men / women), and when the shopper doesn't say, by the item's line (mcp/sizing.ts sizingFor; refused for a while before the plugin had women's sizing) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |

@@ -87,6 +87,18 @@ describe('Gap Inc. (Banana Republic)', () => {
     expect(p.colors.every((c) => c.swatch?.endsWith('.jpg'))).toBe(true);
     expect(p.price).toBeGreaterThan(0);
     expect(page.chartId).toBe('35401');
+    const navy = p.colors.find((c) => c.code === '811426002')!;
+    const alts = navy.alts ?? [];
+    expect(alts.length).toBe(3);
+    expect(alts).toContain('https://bananarepublic.gap.com/webcontent/0057/140/371/cn57140371.png');
+    expect(alts).not.toContain(navy.image);
+    expect(alts.every((u) => u.startsWith('https://bananarepublic.gap.com/webcontent/'))).toBe(true);
+  });
+
+  it('reads the page\'s own style when a colour link\'s id starts with another style\'s digits', () => {
+    const page = parseGapPage(fixture('br-men-tee.html'), BR, '811427012')!;
+    expect(page.product.id).toBe('br:811426');
+    expect(page.product.name).toBe('Luxury-Touch T-Shirt');
   });
 
   it("men's shirt chart: body chest and waist ranges per letter size", () => {

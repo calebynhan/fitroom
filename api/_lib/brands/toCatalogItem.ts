@@ -45,6 +45,7 @@ export function brandToCatalogItem(p: ImportedProduct, hexOf: (code: string) => 
     hex: hexOf(c.code) ?? hexFromColorName(c.name) ?? '#8c8c8a',
     swatch: c.swatch ?? '',
     ...(c.image ? { image: c.image } : {}),
+    ...(c.alts?.length ? { alts: c.alts } : {}),
   }));
   return {
     item: {
