@@ -72,6 +72,16 @@ describe('hemRequest', () => {
   });
 });
 
+describe('hemRequest for shapes the locks are not calibrated on', () => {
+  it('leaves a dress, a shirt and a tank as drawn', () => {
+    for (const shape of ['dress', 'shirt', 'tank'] as const) {
+      const crew = items.find((i) => i.id === CREW)!;
+      const other = { ...crew, id: `test:${shape}`, shape };
+      expect(hemRequest(look({ itemId: other.id, colorCode: '09' }), 'front', DONE, [...items, other], PROFILE, { itemId: other.id, colorCode: '09' })).toBeNull();
+    }
+  });
+});
+
 describe('lockedParts', () => {
   it('names what the photo shows of the size, in the caption\'s words', () => {
     expect(lockedParts({ sleeves: false })).toBe('hem');

@@ -1,6 +1,6 @@
 import type { LookPhotos, LookPiece, LookRequest, SizeCompare } from '@api/look';
 import { completeBody, fitPrefs, sizingBody } from '../body/profile';
-import { colorLabel, findColor, productImage, type CatalogItem, type Selection, type Slot } from '../catalog/types';
+import { colorLabel, findColor, isOnePiece, productImage, type CatalogItem, type Selection, type Slot } from '../catalog/types';
 import { easeFor, formatSize, lengthFor, preferredSize, sizeAdvice, sizeDelta, sizePair } from '../fit/sizing';
 import type { useApp } from '../state/store';
 import { SCENES } from './scenes';
@@ -86,7 +86,8 @@ export function lookInput(state: AppSnapshot): LookInput {
   const { front, side, face } = state.photos;
   if (missing.length || !body || !front || !side || !face) return { ready: false, missing };
 
-  const pieces = (['top', 'bottom'] as const).map((slot) => worn(state, slot)).filter((w): w is Worn => w !== null);
+  const all = (['top', 'bottom'] as const).map((slot) => worn(state, slot)).filter((w): w is Worn => w !== null);
+  const pieces = all.some((w) => isOnePiece(w.item)) ? all.filter((w) => w.item.slot === 'top') : all;
   const items = pieces.map((w) => toPiece(w, state));
   const photos: LookPhotos = { front: front.dataUrl, side: side.dataUrl, face: face.dataUrl };
   const base: LookBase = { scene: state.scene, body, items, photos };

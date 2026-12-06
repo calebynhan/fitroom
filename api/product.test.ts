@@ -104,12 +104,12 @@ describe('POST /api/product', () => {
     expect((await (await POST(post({ url: 'E100006-000' }))).json()).sizeChart).toMatchObject({ M: { chestCm: 104 } });
   });
 
-  it('explains unsupported items (shorts) with 422', async () => {
-    stubUniqlo({ details: details('Chino Shorts', ['Bottoms', 'Shorts']), sizeCharts: sizeCharts('E100003-000') });
+  it('explains unsupported items (tights) with 422', async () => {
+    stubUniqlo({ details: details('HEATTECH Tights', ['Bottoms', 'Leggings & Tights']), sizeCharts: sizeCharts('E100003-000') });
     const res = await POST(post({ url: 'E100003-000' }));
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({
-      error: 'Chino Shorts (Shorts) is not supported yet. Try a T-shirt, sweater or pants.',
+      error: 'HEATTECH Tights (Leggings & Tights) is not supported yet. FitRoom tries on T-shirts, tanks, sweaters, shirts, dresses, pants, shorts and skirts so far.',
       code: 'unsupported',
     });
   });

@@ -39,7 +39,7 @@ function statusText(status: Status): string {
     case 'error':
       return status.message;
     default:
-      return `T-shirts, sweaters and pants from ${brands}`;
+      return `Tops, dresses, pants, shorts and skirts from ${brands}`;
   }
 }
 
