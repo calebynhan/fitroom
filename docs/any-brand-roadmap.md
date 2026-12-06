@@ -126,3 +126,19 @@ cm, nothing changed off the legs). Not done: hem error on captioned model photos
 give the model's size but its skirts give no length at all: "Mini length.", "Midi length."; so skirts there show as
 drawn), trousers length (the model invents turn-ups: no hem to move), long sleeves (they end at the wrist in every size:
 nothing to move), a Brandy length that contradicts its name ("Midi" at 32 cm) is not used.
+
+**M5: capacity and resolution** (started 2026-12-06): measured on our server (AWS g5.xlarge, A10G, about $1 an hour):
+a pass takes about 23 s warm, so a two-pass look costs about $0.013 of GPU time when the GPU is busy, and one GPU
+makes about 78 looks an hour. An always-on GPU costs about $24 a day whether used or not, the price of about 1,850 busy
+looks. Texture (the eval page's detail score on FASHN's example person2, the app's crop): Milano Ribbed Sweater 1.11,
+Waffle T 3.24, Milano rib tee 0.83, 3D Knit Sweater 5.65. A closer crop (chin to hips, head out) was tried: plain tees
+gained 11-19% and the sweater 8%, but the waffle lost 26% and the 3D knit 17%, and the model drew the waffle's sleeves
+differently, so it was not shipped. The model's output is fixed at 576x864 (fashn_vton TryOnModel input_shape); our
+server already returns it lossless (PNG). Found and fixed on the way (the same day): a flat pink patch on the neck
+after a top pass (the leg recolour ran on tops and clipped), and a dress over bare legs keeping the model's redrawn
+background below the hem (the hem read on dark background beside the legs). Lace (Brandy Melville, on FASHN's person3, our
+server): the Jenna Lace Top's lace yoke and sheer body came through (with a bralette the model copied from the
+product photo); the Ronnie Lace Tank came out as plain fabric, its lace lost at 576x864. Also found and fixed with
+`verify --server` (the real model): beige trousers came out salmon (the leg recolour, M4's regression), and a long
+sleeve beside the arm got trousers drawn over it (keepTop). Open, and the owner's call: a GPU in production (a standing cost, or a paid Space) and a
+higher-resolution model (the FASHN API's tryon-v1.6 at 864x1296 needs a paid key).

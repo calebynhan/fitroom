@@ -269,6 +269,30 @@ describe("the shopper's own skin tone", () => {
     expect(at(90, 150)).toEqual([120, 120, 120]);
   });
 
+  it('never takes skin-coloured new trousers for invented skin, nor recolours them', () => {
+    const deep: [number, number, number] = [120, 74, 50];
+    const beige: [number, number, number] = [196, 170, 130];
+    const photo = image(w, h, () => [120, 120, 120]);
+    const out = image(w, h, (x) => (x >= 20 && x < 40 ? beige : [120, 120, 120]));
+    const garment = { rgb: beige, tol: 50 };
+    expect(toneGains(out, all, new Uint8Array(w * h), w, h, deep)).not.toBeNull();
+    expect(toneGains(out, all, new Uint8Array(w * h), w, h, deep, null, garment)).toBeNull();
+    const fixed = out.slice();
+    matchSkin(fixed, [0.6, 0.5, 0.4], 0, 0, undefined, garment);
+    expect([...fixed.slice((100 * w + 30) * 4, (100 * w + 30) * 4 + 3)]).toEqual(beige);
+    expect(photo.length).toBe(out.length);
+  });
+
+  it('scales a bright skin pixel down rather than clipping it, so lit skin keeps its shading', () => {
+    const lit = new Uint8ClampedArray([230, 190, 170, 255, 200, 160, 140, 255]);
+    matchSkin(lit, [1.4, 1, 0.9]);
+    expect(lit[0]).toBe(255);
+    expect(lit[1]).toBeLessThan(190);
+    expect(lit[0] / lit[1]).toBeCloseTo((230 * 1.4) / 190, 1);
+    expect(lit[5]).toBeLessThan(lit[1]);
+    expect(lit[4] / lit[5]).toBeCloseTo((200 * 1.4) / 160, 1);
+  });
+
   it('leaves the model alone when it kept the tone, or drew too little skin to judge', () => {
 
     const same = image(w, h, (x) => (x >= 20 && x < 40 ? [arm[0] + 3, arm[1] + 2, arm[2]] : [120, 120, 120]));
