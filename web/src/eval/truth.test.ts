@@ -66,6 +66,19 @@ describe('reading a garment off a real photo', () => {
     expect(worn.widthCm).toBeNull();
   });
 
+  it('reads nothing where the garment runs into a background of its own colour, rather than a wrong number', () => {
+    const a = wearingTee(250, 70, 130);
+    rect(a, 0, 60, SCENE_W, SCENE_H, [30, 30, 38]);
+    rect(a, 70, 92, 130, 250, [32, 32, 40]);
+    expect(measureWorn(a, SCENE_W, SCENE_H, body, SCENE_STATURE_CM, 'top')).toEqual({ hemCm: null, widthCm: null });
+  });
+
+  it('reads nothing when what it found ends far above the hips (a tucked shirt, a patch of light on it)', () => {
+    const a = person();
+    rect(a, 80, 100, 120, 140, [24, 24, 32]);
+    expect(measureWorn(a, SCENE_W, SCENE_H, body, SCENE_STATURE_CM, 'top').hemCm).toBeNull();
+  });
+
   it('reads nothing without landmarks, or where the seed is not the garment', () => {
     expect(measureWorn(person(), SCENE_W, SCENE_H, [], SCENE_STATURE_CM, 'top')).toEqual({ hemCm: null, widthCm: null });
   });
