@@ -33,6 +33,31 @@ export type HemResult =
 
 export const LOCKED_SHAPES: ReadonlySet<Shape> = new Set<Shape>(['tee', 'sweater']);
 
+export function topLengthUnknown(
+  look: Look,
+  view: View,
+  state: ViewState,
+  catalog: CatalogItem[],
+  profile: Profile,
+  outfitTop: Selection | null | undefined,
+): string | null {
+  if (!HEM_LOCK || view !== 'front' || state.kind !== 'done' || !state.top) return null;
+  const shot = look.outfit?.top;
+  if (!shot) return null;
+  const selection = outfitTop && outfitTop.itemId === shot.itemId ? outfitTop : shot;
+  const item = catalog.find((i) => i.id === selection.itemId);
+  const body = sizingBody(profile);
+  if (!item?.sizeChart || !body || !LOCKED_SHAPES.has(item.shape)) return null;
+  const chosen = selection.size ?? preferredSize(item, body, fitPrefs(profile).top);
+  const spec = chosen ? item.sizeChart[chosen] : undefined;
+  if (!chosen || spec?.garment?.lengthCm || spec?.lengthCm) return null;
+  return item.brand ?? 'UNIQLO';
+}
+
+export function drawnCaption(brand: string): string {
+  return `hem as drawn: ${brand} gives no length`;
+}
+
 export function hemRequest(
   look: Look,
   view: View,
@@ -179,6 +204,7 @@ export interface Shown {
   sleeves?: boolean;
   width?: boolean;
   hemline?: HemlineShown;
+  drawn?: string;
 }
 
 export interface HemlineRequest {
@@ -306,7 +332,8 @@ export function shownNow(look: Look, view: View, state: ViewState): Shown | null
   const { catalog, profile, outfit } = useApp.getState();
   const req = hemRequest(look, view, state, catalog, profile, outfit.top);
   const result = req ? hemResultNow(req) : undefined;
-  const shown: Shown = req && result && 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image };
+  const drawn = req ? null : topLengthUnknown(look, view, state, catalog, profile, outfit.top);
+  const shown: Shown = req && result && 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image, ...(drawn ? { drawn } : {}) };
   const line = hemlineRequest(look, view, state, catalog, profile, outfit);
   return line ? withHemline(shown, hemlineNow(line, shown.image)) : shown;
 }
@@ -351,6 +378,7 @@ export function useShown(look: Look, view: View, state: ViewState | undefined = 
     () => (state ? hemlineRequest(look, view, state, catalog, profile, { top: outfitTop, bottom: outfitBottom }) : null),
     [look, view, state, catalog, profile, outfitTop, outfitBottom],
   );
+  const drawn = useMemo(() => (state && !req ? topLengthUnknown(look, view, state, catalog, profile, outfitTop) : null), [look, view, state, req, catalog, profile, outfitTop]);
   const result = useHemResult(req, true);
   const topReady = !req || Boolean(result);
   const topImage = state?.kind === 'done' ? (req && result && 'image' in result ? result.image : state.image) : undefined;
@@ -360,7 +388,7 @@ export function useShown(look: Look, view: View, state: ViewState | undefined = 
   let shown: Shown;
   const lineReady = !line || Boolean(lineResult);
   if (topReady && lineReady) {
-    const top: Shown = req && result && 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image };
+    const top: Shown = req && result && 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image, ...(drawn ? { drawn } : {}) };
     shown = withHemline(top, lineResult);
   } else if ((req || line) && last.current?.base === state.image) shown = last.current.shown;
   else shown = { image: state.image };

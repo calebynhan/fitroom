@@ -381,7 +381,8 @@ followed the own hem at 0.65 as photographed and 0.11 with the preset (drawn hem
 1.7 cm; three of four within 0.2 cm), identity and colour unchanged off the garment; the shopper sees that photo under
 the new top (the hem lock, keepTop and topBefore read it). Tucked hems, hands in front, no readable hem (also: a top over trousers of its own colour in the shopper's photo)
 or a move > 8 cm leave the photo as drawn; the frame and lightbox
-caption say "hem at size S" when it moved. Width: the width lock (below).
+caption say "hem at size S" when it moved, and "hem as drawn: <brand> gives no length" for a tee or sweater whose size
+has no length (Banana Republic: 0 of 77 live tops state one, 2026-12-06; docs/any-brand-roadmap.md). Width: the width lock (below).
 Sleeve lock (2026-12-02, tryon/sleeveLock.ts, docs/accuracy-research.md G3): a tee's sleeve ends are moved the same way,
 along the upper arm, to (sleeve length from the centre back - 0.129 x stature) below the shoulder landmark (KAPPA: 31
 arms of 18 front-on, arms-down UNIQLO model photos; typical error 1.7 cm, 2.6 cm on average; a size step is 1-2 cm).
@@ -1081,7 +1082,8 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # (its pose tips: "Stand up" seated, "Hold your arms a hand's width away" standing),
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
                                    # then (standing, mock) a pasted dress link (e2e/fixtures/dress-item.json, a drawn
-                                   # stand-in): the dress is the whole outfit, one one-pieces pass, no size caption,
+                                   # stand-in): the dress is the whole outfit, one one-pieces pass, no size caption, then a pasted Banana Republic
+                                   # tee with no length (e2e/fixtures/br-tee-item.json): "hem as drawn: Banana Republic gives no length",
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
                                    # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
                                    # photos (e2e/lib/stand-ins.mjs; never UNIQLO's own, the repo is public) from

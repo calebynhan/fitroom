@@ -3,7 +3,7 @@ import catalog from '../../public/catalog.json';
 import { EMPTY_PROFILE, type Profile } from '../body/profile';
 import { parseCatalog, type Selection } from '../catalog/types';
 import type { Look, ViewState } from '../state/looks';
-import { hemRequest, lockedParts } from './hemShown';
+import { drawnCaption, hemRequest, lockedParts, topLengthUnknown } from './hemShown';
 
 const items = parseCatalog(catalog);
 const CREW = 'E422992-000';
@@ -79,6 +79,30 @@ describe('hemRequest for shapes the locks are not calibrated on', () => {
       const other = { ...crew, id: `test:${shape}`, shape };
       expect(hemRequest(look({ itemId: other.id, colorCode: '09' }), 'front', DONE, [...items, other], PROFILE, { itemId: other.id, colorCode: '09' })).toBeNull();
     }
+  });
+});
+
+describe('topLengthUnknown', () => {
+  const crew = items.find((i) => i.id === CREW)!;
+  const noLength = Object.fromEntries(
+    Object.entries(crew.sizeChart!).map(([size, spec]) => [size, { ...spec, lengthCm: undefined, garment: { ...spec.garment, lengthCm: undefined } }]),
+  );
+  const br = { ...crew, id: 'br:811426', brand: 'Banana Republic', sizeChart: noLength };
+  const top = { itemId: br.id, colorCode: '09' };
+
+  it('names the brand when the top it would lock has no length, so the caption says why the hem is as drawn', () => {
+    expect(hemRequest(look(top), 'front', DONE, [...items, br], PROFILE, top)).toBeNull();
+    expect(topLengthUnknown(look(top), 'front', DONE, [...items, br], PROFILE, top)).toBe('Banana Republic');
+    expect(drawnCaption('Banana Republic')).toBe('hem as drawn: Banana Republic gives no length');
+  });
+
+  it('says nothing when the hem can be locked, or the photo is not one the lock would read', () => {
+    const crewTop = look().outfit!.top;
+    expect(topLengthUnknown(look(), 'front', DONE, items, PROFILE, crewTop)).toBeNull();
+    expect(topLengthUnknown(look(top), 'side', DONE, [...items, br], PROFILE, top)).toBeNull();
+    expect(topLengthUnknown(look(top), 'front', { kind: 'waiting' }, [...items, br], PROFILE, top)).toBeNull();
+    const tank = { ...br, id: 'br:tank', shape: 'tank' as const };
+    expect(topLengthUnknown(look({ itemId: tank.id, colorCode: '09' }), 'front', DONE, [...items, tank], PROFILE, { itemId: tank.id, colorCode: '09' })).toBeNull();
   });
 });
 
