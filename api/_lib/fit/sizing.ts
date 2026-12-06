@@ -148,7 +148,25 @@ export const NECK_PER_HEIGHT = 0.83;
 
 export const LENGTH_GRADE_CM = 1.25;
 
+const NAMED_LENGTH_CM: Record<'skirt' | 'dress', Record<'mini' | 'midi' | 'maxi', [number, number]>> = {
+  skirt: { mini: [0, 50], midi: [55, 95], maxi: [80, Infinity] },
+  dress: { mini: [0, 95], midi: [95, 130], maxi: [120, Infinity] },
+};
+
+export function lengthMatchesName(item: Pick<CatalogItem, 'name' | 'shape'>, cm: number): boolean {
+  if (item.shape !== 'skirt' && item.shape !== 'dress') return true;
+  const named = (['mini', 'midi', 'maxi'] as const).filter((w) => new RegExp(`\\b${w}\\b`, 'i').test(item.name));
+  if (named.length !== 1) return true;
+  const [lo, hi] = NAMED_LENGTH_CM[item.shape][named[0]];
+  return cm >= lo && cm <= hi;
+}
+
 export function hemLengthCm(item: CatalogItem, size: string): { cm: number; graded: boolean } | null {
+  const found = chartLengthCm(item, size);
+  return found && lengthMatchesName(item, found.cm) ? found : null;
+}
+
+function chartLengthCm(item: CatalogItem, size: string): { cm: number; graded: boolean } | null {
   const own = (s: string) => {
     const spec = item.sizeChart?.[s];
     return item.shape === 'shorts' ? (spec?.garment?.inseamCm ?? spec?.inseamCm) : (spec?.garment?.lengthCm ?? spec?.lengthCm);

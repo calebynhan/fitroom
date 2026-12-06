@@ -100,3 +100,29 @@ measurements). Quince and Nike, the two reachable JSON-LD stores, publish no siz
 on their pieces and says plainly that it can't recommend a size. Parser tests on saved pages (two Quince men's, two
 Quince women's, one Nike). Open: a store whose JSON-LD carries SizeSpecification measurements (the parser handles them,
 tested on a synthetic page; none found yet), the stores that refuse cloud requests (try from Vercel), the live URL.
+
+**M4: dress, skirt and shorts hems** (2026-12-06): the try-on photo of a front view shows a dress, skirt or shorts
+ending where the size the shopper would buy ends on their body (web/src/tryon/hemlineLock.ts, hemShown.ts; caption
+"dress hem at size S", or "at the ankle (size S reaches the floor)"). Where it ends: a dress from the shoulder landmarks
+like a top's body length (EPS), a skirt from the waist (0.615 x stature, measured from the hip landmark at 0.476 x
+stature, calibrated on the owner's four photos: 0.472-0.480), shorts from the floor (body inseam - garment inseam). The
+scale is the geometric mean of the torso's (TAU) and the legs' (hip to ankle landmarks); a pose where they disagree
+(outside 0.8-1.18: seated, foreshortened) is not locked. The hem the model drew is read along both legs (fabric =
+changed and near the garment's colour or not skin, walking over gaps up to 9 cm: a sash or a fold). Longer: the
+fabric is stretched down; shorter: where the shopper's own photo shows bare legs in the rows given up, those rows are
+their photo (up to 15 cm, nothing stretched), else the legs below are stretched (up to 8 cm). Skips: no landmarks, pose,
+no hem (also a dark hem over their own dark skirt), legs more than 3 cm uneven, hands at the hem, too far. Measured on
+the server (FASHN example person3, 165 cm, size S; scratch only): BR mini dress -1.3 cm, denim mini +4.1, crochet maxi
++2.3, maxi at the ankle, BR 5" shorts -9.4 by reveal; sequin midi drawn 23 cm long, Brandy Dana and Rosalyn skirts drawn
+13.6 and 30.6 cm off: too far, as drawn; wrap midi and a black mini over her own black dress: no hem. Found on the way
+and fixed: a dark brown garment counted as skin-like turned skin keeping off and her legs came out pale (now the
+garment's colour is excluded from the skin masks instead, and bare legs under a new hem keep the photo); legs the model
+drew in a brown skirt's own colour read as the skirt (a skin-coloured skirt or dress is now read by the fabric across
+the centre line between the legs); a shorts pass over a blue sweater on her own blue top cropped the sweater (keepTop
+now falls back to the top found by colour in the photo wearing it); Banana Republic's ten-digit pids, the "Paperbag
+Short" / "Pull-On Short" names, and Gap Inc.'s measured inseam. `npm run eval` gains a drawn-scene gate (a dress, a
+skirt and shorts, each a size longer, shorter over bare legs and shorter over covered legs: 9 of 9 locked, worst 0.64
+cm, nothing changed off the legs). Not done: hem error on captioned model photos (Banana Republic's model photos
+give the model's size but its skirts give no length at all: "Mini length.", "Midi length."; so skirts there show as
+drawn), trousers length (the model invents turn-ups: no hem to move), long sleeves (they end at the wrist in every size:
+nothing to move), a Brandy length that contradicts its name ("Midi" at 32 cm) is not used.

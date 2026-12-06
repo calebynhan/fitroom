@@ -2,17 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { View } from '@api/look';
 import { fitPrefs, sizingBody, type Profile } from '../body/profile';
 import type { CatalogItem, Selection, Shape } from '../catalog/types';
-import { pickSize, preferredSize, TOP_TAPER_CM } from '../fit/sizing';
+import { hemLengthCm, pickSize, preferredSize, TOP_TAPER_CM } from '../fit/sizing';
 import { trackHemLock } from '../analytics';
 import { bodyOf, type Body } from '../photos/body';
 import type { Look, ViewState } from '../state/looks';
 import { useApp } from '../state/store';
 import { lockTopHem, torsoCrop, type Crop, type SkipReason, type TopWidth } from './hemLock';
 import { SHORT_SLEEVE_CM } from './sleeveLock';
+import { lockHemlineImage, type HemlineShape, type HemlineSkip } from './hemlineLock';
 
 export const HEM_LOCK = import.meta.env.VITE_HEM_LOCK !== '0';
 export const SLEEVE_LOCK = import.meta.env.VITE_SLEEVE_LOCK !== '0';
 export const WIDTH_LOCK = import.meta.env.VITE_WIDTH_LOCK !== '0';
+export const HEMLINE_LOCK = import.meta.env.VITE_HEMLINE_LOCK !== '0';
 
 export interface HemRequest {
   image: string;
@@ -164,12 +166,129 @@ export function warmHemLock(req: HemRequest | null, body: Body | null, ms = 4000
   ]);
 }
 
+export interface HemlineShown {
+  shape: HemlineShape;
+  size: string;
+  atAnkle: boolean;
+}
+
 export interface Shown {
   image: string;
   hemSize?: string;
   hem?: boolean;
   sleeves?: boolean;
   width?: boolean;
+  hemline?: HemlineShown;
+}
+
+export interface HemlineRequest {
+  landmarksOf: string;
+  photo: string;
+  measureOn: string;
+  shape: HemlineShape;
+  statureCm: number;
+  lengthCm: number;
+  bodyInseamCm?: number;
+  size: string;
+}
+
+export type HemlineResult = { image: string; shown: HemlineShown } | { skipped: HemlineSkip | 'error' };
+
+export const HEMLINE_SHAPES: ReadonlySet<Shape> = new Set<Shape>(['dress', 'skirt', 'shorts']);
+
+export function hemlineRequest(
+  look: Look,
+  view: View,
+  state: ViewState,
+  catalog: CatalogItem[],
+  profile: Profile,
+  outfit: { top?: Selection | null; bottom?: Selection | null },
+  size?: string,
+): HemlineRequest | null {
+  if (!HEMLINE_LOCK || view !== 'front' || state.kind !== 'done' || !state.before) return null;
+  const pick = (slot: 'top' | 'bottom') => {
+    const shot = look.outfit?.[slot];
+    if (!shot) return null;
+    const current = outfit[slot];
+    const selection = current && current.itemId === shot.itemId ? current : shot;
+    const item = catalog.find((i) => i.id === selection.itemId);
+    return item && HEMLINE_SHAPES.has(item.shape) ? { item, selection, slot } : null;
+  };
+  const top = pick('top');
+  const chosen = top && top.item.shape === 'dress' ? top : pick('bottom');
+  const body = sizingBody(profile);
+  if (!chosen || !body) return null;
+  const isDress = chosen.item.shape === 'dress';
+  if (!isDress && (!state.top || state.top === state.image)) return null;
+  const want = size ?? chosen.selection.size ?? preferredSize(chosen.item, body, fitPrefs(profile)[chosen.slot]);
+  const lengthCm = want ? hemLengthCm(chosen.item, want)?.cm : undefined;
+  if (!want || !lengthCm) return null;
+  return {
+    landmarksOf: state.before,
+    photo: isDress ? state.before : state.top!,
+    measureOn: state.image,
+    shape: chosen.item.shape as HemlineShape,
+    statureCm: body.heightCm,
+    lengthCm,
+    ...(chosen.item.shape === 'shorts' ? { bodyInseamCm: body.inseamCm } : {}),
+    size: want,
+  };
+}
+
+const hemlineResults = new Map<string, HemlineResult>();
+const hemlineRunning = new Map<string, Promise<HemlineResult>>();
+
+function hemlineKey(req: HemlineRequest, base: string): string {
+  const id = (src: string) => {
+    let n = ids.get(src);
+    if (n === undefined) {
+      n = nextId++;
+      ids.set(src, n);
+    }
+    return n;
+  };
+  return `${id(base)}|${id(req.measureOn)}|${req.shape}|${req.lengthCm}|${req.statureCm}|${req.bodyInseamCm ?? ''}`;
+}
+
+export function hemlineNow(req: HemlineRequest, base: string): HemlineResult | undefined {
+  return hemlineResults.get(hemlineKey(req, base));
+}
+
+export function hemlineFor(req: HemlineRequest, base: string): Promise<HemlineResult> {
+  const key = hemlineKey(req, base);
+  const known = hemlineResults.get(key);
+  if (known) return Promise.resolve(known);
+  let job = hemlineRunning.get(key);
+  if (!job) {
+    job = (async (): Promise<HemlineResult> => {
+      try {
+        const landmarks = await Promise.race([bodyOf(req.landmarksOf), new Promise<null>((resolve) => setTimeout(() => resolve(null), BODY_WAIT_MS))]);
+        if (!landmarks) return { skipped: 'no landmarks' };
+        const lock = await lockHemlineImage(base, req.photo, req.measureOn, landmarks, req);
+        return 'skipped' in lock ? lock : { image: lock.image, shown: { shape: req.shape, size: req.size, atAnkle: lock.atAnkle } };
+      } catch (err: unknown) {
+        console.warn('[hemline] left as drawn', err);
+        return { skipped: 'error' };
+      }
+    })().then((result) => {
+      hemlineRunning.delete(key);
+      hemlineResults.delete(key);
+      hemlineResults.set(key, result);
+      while (hemlineResults.size > MAX_RESULTS) hemlineResults.delete(hemlineResults.keys().next().value!);
+      return result;
+    });
+    hemlineRunning.set(key, job);
+  }
+  return job;
+}
+
+export function hemlineCaption(h: HemlineShown, format: (size: string) => string = (x) => x): string {
+  const what = h.shape === 'dress' ? 'dress hem' : h.shape === 'skirt' ? 'skirt hem' : 'shorts hem';
+  return h.atAnkle ? `${what} at the ankle (size ${format(h.size)} reaches the floor)` : `${what} at size ${format(h.size)}`;
+}
+
+function withHemline(shown: Shown, result: HemlineResult | undefined): Shown {
+  return result && 'image' in result ? { ...shown, image: result.image, hemline: result.shown } : shown;
 }
 
 export function lockedParts(shown: { hem?: boolean; sleeves?: boolean; width?: boolean }): string {
@@ -187,7 +306,24 @@ export function shownNow(look: Look, view: View, state: ViewState): Shown | null
   const { catalog, profile, outfit } = useApp.getState();
   const req = hemRequest(look, view, state, catalog, profile, outfit.top);
   const result = req ? hemResultNow(req) : undefined;
-  return req && result && 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image };
+  const shown: Shown = req && result && 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image };
+  const line = hemlineRequest(look, view, state, catalog, profile, outfit);
+  return line ? withHemline(shown, hemlineNow(line, shown.image)) : shown;
+}
+
+function useHemline(req: HemlineRequest | null, base: string | undefined): HemlineResult | undefined {
+  const [settled, setSettled] = useState<{ req: HemlineRequest; base: string; result: HemlineResult } | null>(null);
+  const known = (req && base ? hemlineNow(req, base) : undefined) ?? (settled && settled.req === req && settled.base === base ? settled.result : undefined);
+  const missing = Boolean(req && base) && !known;
+  useEffect(() => {
+    if (!req || !base || !missing) return;
+    let live = true;
+    void hemlineFor(req, base).then((result) => live && setSettled({ req, base, result }));
+    return () => {
+      live = false;
+    };
+  }, [req, base, missing]);
+  return known;
 }
 
 function useHemResult(req: HemRequest | null, track: boolean): HemResult | undefined {
@@ -209,13 +345,24 @@ export function useShown(look: Look, view: View, state: ViewState | undefined = 
   const catalog = useApp((s) => s.catalog);
   const profile = useApp((s) => s.profile);
   const outfitTop = useApp((s) => s.outfit.top);
+  const outfitBottom = useApp((s) => s.outfit.bottom);
   const req = useMemo(() => (state ? hemRequest(look, view, state, catalog, profile, outfitTop) : null), [look, view, state, catalog, profile, outfitTop]);
+  const line = useMemo(
+    () => (state ? hemlineRequest(look, view, state, catalog, profile, { top: outfitTop, bottom: outfitBottom }) : null),
+    [look, view, state, catalog, profile, outfitTop, outfitBottom],
+  );
   const result = useHemResult(req, true);
+  const topReady = !req || Boolean(result);
+  const topImage = state?.kind === 'done' ? (req && result && 'image' in result ? result.image : state.image) : undefined;
+  const lineResult = useHemline(topReady ? line : null, topImage);
   const last = useRef<{ base: string; shown: Shown } | null>(null);
   if (!state || state.kind !== 'done') return null;
   let shown: Shown;
-  if (req && result) shown = 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image };
-  else if (req && last.current?.base === state.image) shown = last.current.shown;
+  const lineReady = !line || Boolean(lineResult);
+  if (topReady && lineReady) {
+    const top: Shown = req && result && 'image' in result ? { image: result.image, hemSize: req.size, ...partsOf(result) } : { image: state.image };
+    shown = withHemline(top, lineResult);
+  } else if ((req || line) && last.current?.base === state.image) shown = last.current.shown;
   else shown = { image: state.image };
   last.current = { base: state.image, shown };
   return shown;

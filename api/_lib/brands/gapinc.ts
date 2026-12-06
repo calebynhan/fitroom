@@ -109,7 +109,7 @@ function flightText(html: string): string {
 export interface GapPage {
   product: ImportedProduct;
   chartId: string | null;
-  measuredSize: { size: string; lengthCm?: number } | null;
+  measuredSize: { size: string; lengthCm?: number; inseamCm?: number } | null;
 }
 
 function genderOf(style: GapStyle): Gender | null {
@@ -122,14 +122,23 @@ function genderOf(style: GapStyle): Gender | null {
 function measuredOf(bullets: string[]): GapPage['measuredSize'] {
   const from = bullets.map((b) => b.match(/measurements \((?:taken )?from size ([^)]+)\)/i)?.[1]).find(Boolean);
   if (!from) return null;
-  const length = bullets.map((b) => b.match(/^(?:regular )?body length:\s*([\d.¼½¾ ]+)"/i)?.[1]).find(Boolean);
-  const inches = length ? parseInches(length)[0] : undefined;
-  return { size: from.trim(), lengthCm: inches ? round1(inches * IN_CM) : undefined };
+  const read = (pattern: RegExp) => {
+    const text = bullets.map((b) => b.match(pattern)?.[1]).find(Boolean);
+    const inches = text ? parseInches(text)[0] : undefined;
+    return inches ? round1(inches * IN_CM) : undefined;
+  };
+  const lengthCm = read(/^(?:regular )?(?:body )?length:\s*([\d.¼½¾ ]+)"/i);
+  const inseamCm = read(/^(?:regular )?inseam:\s*([\d.¼½¾ ]+)"/i);
+  return { size: from.trim(), ...(lengthCm ? { lengthCm } : {}), ...(inseamCm ? { inseamCm } : {}) };
+}
+
+export function gapStyleId(pid: string): string {
+  return pid.length >= 9 ? pid.slice(0, -3) : pid;
 }
 
 export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPage | null {
   const flight = flightText(html);
-  const styleId = pid.slice(0, 6);
+  const styleId = gapStyleId(pid);
   const styles = jsonAfter(flight, `"styles":{"${styleId}"`) as Record<string, GapStyle> | null;
   const style = styles?.[styleId];
   const variants = jsonAfter(flight, '"variants":{') as Record<string, GapVariant> | null;
@@ -192,9 +201,11 @@ export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPag
 export function withGapChart(page: GapPage, parsed: SizeChart | null): ImportedProduct {
   const chart = parsed ? { ...parsed } : null;
   const measured = page.measuredSize;
-  if (chart && measured?.lengthCm && chart[measured.size]) {
+  if (chart && measured && chart[measured.size] && (measured.lengthCm || measured.inseamCm)) {
     const spec = chart[measured.size];
-    chart[measured.size] = { ...spec, lengthCm: measured.lengthCm, garment: { ...spec.garment, lengthCm: measured.lengthCm } };
+    const length = measured.lengthCm ? { lengthCm: measured.lengthCm } : {};
+    const inseam = measured.inseamCm ? { inseamCm: measured.inseamCm } : {};
+    chart[measured.size] = { ...spec, ...length, ...inseam, garment: { ...spec.garment, ...length, ...inseam } };
   }
   return { ...page.product, sizeChart: chart, chartBasis: chart ? 'body' : null };
 }

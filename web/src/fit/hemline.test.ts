@@ -4,7 +4,7 @@ import type { CatalogItem } from '../catalog/types';
 import { BRAND_FIXTURES } from '../eval/brandFixtures';
 import { brandItems } from '../eval/brandSweep';
 import { fitCard } from './fitCard';
-import { chartSizes, hemHeightCm, hemLengthCm, hemline, LENGTH_GRADE_CM, lengthFor, sizeAdvice } from './sizing';
+import { chartSizes, hemHeightCm, hemLengthCm, hemline, LENGTH_GRADE_CM, lengthFor, lengthMatchesName, sizeAdvice } from './sizing';
 
 const dress = brandItems(BRAND_FIXTURES).find((i) => i.shape === 'dress') as CatalogItem;
 const woman = (p: Partial<Profile> = {}) => sizingBody({ ...EMPTY_PROFILE, units: 'metric', sizing: 'women', heightCm: 165, weightKg: 60, ...p })!;
@@ -13,7 +13,7 @@ function bottom(shape: 'shorts' | 'skirt', chart: Record<string, { lengthCm?: nu
   const sizes = Object.keys(chart);
   return {
     id: `test:${shape}`,
-    name: shape === 'shorts' ? 'Chino Shorts' : 'Midi Skirt',
+    name: shape === 'shorts' ? 'Chino Shorts' : 'Pleated Skirt',
     price: 40,
     salePrice: null,
     slot: 'bottom',
@@ -89,5 +89,19 @@ describe('where a dress, skirt or shorts end on the body', () => {
     expect(skirtCard!.rows.find((r) => r.label === 'Length')!.cells[0].sub).toMatch(/knee/);
     const shortsCard = fitCard(bottom('shorts', { S: { inseamCm: 18 }, M: { inseamCm: 18 } }), ['S', 'M'], body, 'metric');
     expect(shortsCard!.rows.find((r) => r.label === 'Inseam')!.cells[0].sub).toMatch(/thigh/);
+  });
+});
+
+describe('a length that contradicts the name', () => {
+  it('is not used: a "midi" skirt listed at 32 cm (Brandy Melville writes some lengths wrong)', () => {
+    expect(lengthMatchesName({ name: 'Sephira Midi Skirt', shape: 'skirt' }, 32)).toBe(false);
+    expect(lengthMatchesName({ name: 'Sephira Midi Skirt', shape: 'skirt' }, 72)).toBe(true);
+    expect(lengthMatchesName({ name: 'Stretch-Cotton Mini Dress', shape: 'dress' }, 90)).toBe(true);
+    expect(lengthMatchesName({ name: 'Crochet Maxi Dress', shape: 'dress' }, 90)).toBe(false);
+    expect(lengthMatchesName({ name: 'Dana Skirt', shape: 'skirt' }, 30)).toBe(true);
+    expect(lengthMatchesName({ name: 'Mini Midi Skirt', shape: 'skirt' }, 30)).toBe(true);
+    const wrong = { ...bottom('skirt', { S: { lengthCm: 32 } }), name: 'Sephira Midi Skirt' };
+    expect(hemLengthCm(wrong, 'S')).toBeNull();
+    expect(hemline(wrong, 'S', woman())).toBeNull();
   });
 });

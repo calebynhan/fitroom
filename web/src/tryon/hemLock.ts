@@ -490,9 +490,9 @@ export function torsoCrop(body: Body, w: number, h: number): Crop | null {
   return { x: x / w, y: y / h, w: cw / w, h: ch / h, aspect: cw / ch };
 }
 
-const MEASURE_W = 640;
+export const MEASURE_W = 640;
 
-async function pixelsOf(src: string, w: number, h: number): Promise<Uint8ClampedArray> {
+export async function pixelsOf(src: string, w: number, h: number): Promise<Uint8ClampedArray> {
   const bmp = await createImageBitmap(await (await fetch(src)).blob());
   try {
     const c = new OffscreenCanvas(w, h);
@@ -503,6 +503,16 @@ async function pixelsOf(src: string, w: number, h: number): Promise<Uint8Clamped
   } finally {
     bmp.close();
   }
+}
+
+export async function encodeJpeg(data: Uint8ClampedArray, W: number, H: number): Promise<string> {
+  const c = new OffscreenCanvas(W, H);
+  c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), W, H), 0, 0);
+  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:image/jpeg;base64,${btoa(binary)}`;
 }
 
 export async function lockTopHem(
@@ -553,14 +563,8 @@ export async function lockTopHem(
     if (left && right && Math.abs(left.measure.end - right.measure.end) * cmPx! <= MAX_SIDE_GAP_CM) plan = { moves: [left, right], to };
   }
   const { data: locked, sleeves } = applyTopLock(await pixelsOf(image, W, H), W, H, body, hemOk ? hem : null, hemOk ? target : null, k, cmPx!, plan, widthPlan);
-  const c = new OffscreenCanvas(W, H);
-  c.getContext('2d')!.putImageData(new ImageData(locked, W, H), 0, 0);
-  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return {
-    image: `data:image/jpeg;base64,${btoa(binary)}`,
+    image: await encodeJpeg(locked, W, H),
     hem: hemOk,
     ...(hemOk ? {} : { hemSkip: skip! }),
     movedCm: hemOk ? Math.round((target! - hem!.row) * cmPx! * 10) / 10 : 0,

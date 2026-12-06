@@ -1,7 +1,7 @@
 import type { Body } from '../photos/body';
-import { compositePass, sameFraming, skinTone, type KeepBase, type Tone } from './composite';
+import { compositePass, GARMENT_TOL, garmentLooksLikeSkin, hexTone, SKIN_GARMENT_TOL, sameFraming, skinTone, type KeepBase, type Tone } from './composite';
 import { cropImage, imageSize, personBox, type Box } from './frame';
-import { bodyInBox, topKeep } from './keepTop';
+import { bodyInBox, ownTopKeep, topKeep } from './keepTop';
 import { cancelledError, type GarmentPhotoType, type SpaceStatus, type TryOnCategory, type TryOnRunner } from './space';
 
 export async function blobToDataUrl(blob: Blob): Promise<string> {
@@ -27,8 +27,15 @@ export interface PassGarment {
   type: GarmentPhotoType;
   category: TryOnCategory;
   skinTone?: boolean;
+  hex?: string;
   keepTop?: boolean;
   keepFrom?: { photo: string; top: string };
+  keepOwnTop?: boolean;
+  shape?: string;
+}
+
+export function ownTopKeeper(body: Body): KeepBase {
+  return async (before, width, height, box, baseWidth, baseHeight) => ownTopKeep(before, width, height, bodyInBox(body, box, baseWidth, baseHeight));
 }
 
 export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase {
@@ -56,7 +63,8 @@ export function topKeeper(photo: string, body: Body, wearing?: string): KeepBase
         ctx.drawImage(worn, box.x * wx, box.y * wy, box.w * wx, box.h * wy, 0, 0, width, height);
         wearingPart = ctx.getImageData(0, 0, width, height).data;
       }
-      return topKeep(photoPart, wearingPart, width, height, bodyInBox(body, box, baseWidth, baseHeight));
+      const inBox = bodyInBox(body, box, baseWidth, baseHeight);
+      return topKeep(photoPart, wearingPart, width, height, inBox) ?? ownTopKeep(wearingPart, width, height, inBox);
     } finally {
       bitmap.close();
       worn?.close();
@@ -108,8 +116,12 @@ export async function dressPass(
   if (signal?.aborted) throw cancelledError();
   const result = await run(person, garment.blob, garment.category, garment.type, onStatus, signal);
   const from = garment.keepFrom;
-  const keep = garment.keepTop && body && base !== photo ? (from ? topKeeper(from.photo, body, from.top) : topKeeper(photo, body)) : undefined;
-  const tone = garment.skinTone ? null : await toneOf(photo, body);
-  const image = await compositePass(base, result, box, await blobToDataUrl(result), { keepSkin: !garment.skinTone, keep, tone, body });
+  const keep = garment.keepTop && body && base !== photo ? (from ? topKeeper(from.photo, body, from.top) : topKeeper(photo, body)) : garment.keepOwnTop && body ? ownTopKeeper(body) : undefined;
+  const measured = await toneOf(photo, body);
+  const rgb = hexTone(garment.hex);
+  const colour = rgb ? { rgb, tol: garmentLooksLikeSkin(garment.hex, measured) ? SKIN_GARMENT_TOL : GARMENT_TOL } : null;
+  const skinLike = colour ? false : Boolean(garment.skinTone);
+  const tone = skinLike ? null : measured;
+  const image = await compositePass(base, result, box, await blobToDataUrl(result), { keepSkin: !skinLike, keep, tone, body, garment: colour, below: garment.category !== 'tops', between: garment.shape === 'skirt' || garment.shape === 'dress' });
   return { image, box };
 }
