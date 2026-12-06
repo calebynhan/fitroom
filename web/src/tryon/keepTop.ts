@@ -5,7 +5,7 @@
 // pass the photo-wearing-the-top is kept wherever the top is: everything above its hem, across its width.
 import type { Body } from '../photos/body';
 import { changedMask } from './composite';
-import { followFabric, measureHem, shadowOf } from './hemLock';
+import { followFabric, garmentParts, measureHem, shadowOf } from './hemLock';
 
 /** The photo's landmarks seen from inside a crop of it (`box` in the photo's pixels): shares of the crop's width / height. */
 export function bodyInBox(body: Body, box: { x: number; y: number; w: number; h: number }, photoWidth: number, photoHeight: number): Body {
@@ -44,6 +44,7 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
   const len = hips - shoulders;
   if (!(len > 10) || hem.row < hips - 0.05 * len) return null;
   const changed = changedMask(photo, wearing, w, h);
+  const parts = garmentParts(photo, wearing, w, h, body);
   const x0 = Math.max(0, Math.ceil(hem.x0));
   const x1 = Math.min(w - 1, Math.floor(hem.x1));
   const from = Math.max(1, Math.round(hem.row - 0.2 * len));
@@ -64,7 +65,18 @@ export function topKeep(photo: Uint8ClampedArray, wearing: Uint8ClampedArray, w:
     let last = y;
     for (let yy = y + 1; yy <= far && yy - last <= GAP; yy += 1) {
       const i = yy * w + x;
-      if (changed[i] && followFabric(wearing, i * 4, c)) last = yy;
+      // above the hem as read, the fabric goes on whether or not it differs from the photo: where the shopper's own top
+      // had a dark print the new navy tee matches it, and a column that stopped there kept a staircase above the hem
+      // (server, 2026-12-06). Below it only changed pixels count: unchanged ones there are the photo (a dark doorway
+      // beside the tee ran on past the hem, and those columns were dropped as a sleeve)
+      if ((changed[i] || yy <= hem.row) && followFabric(wearing, i * 4, c)) last = yy;
+      else if (changed[i] && parts?.grown(x, yy)) {
+        // the garment as the hem lock reads it, grown along the fabric from any side (garmentParts): a lighter hem band
+        // the walk down one column can't step onto is still the top, and the trousers pass must not redraw it (a server
+        // run, 2026-12-06: kept without its 2.8 cm band, the finished tee came out that much shorter and read `redrawn`)
+        last = yy;
+        for (let k = 0; k < 3; k += 1) c[k] = wearing[i * 4 + k];
+      }
     }
     edges.push(Math.min(last, limit));
     past.push(far > limit && last >= far);

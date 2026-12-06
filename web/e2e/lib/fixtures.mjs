@@ -8,6 +8,11 @@
 //           on the real FASHN Space (research/accuracy/width/standing_pass.mjs, 2026-12-05, 30 s): the black Crew Neck T
 //           only, so the trousers are the photo's own beige chinos. The hem and sleeve locks set the size on it; the
 //           width lock sees background beside the tee on ~3 cm of one side only (it needs 4) and leaves it as drawn.
+// dark:     person-standing-dark.png, the standing person in charcoal trousers (their beige chinos recoloured,
+//           2026-12-06): a black tee over them has no hem the locks can read, so the app primes the photo
+//           (tryon/prime.ts: the trousers lifted to grey for the top pass). space-result-standing-dark.jpg is that pass
+//           on the primed photo, by the same model on our own server (tryon-server/, not the Space's pixels:
+//           docs/accuracy-research.md N12): grey trousers, which the app gives back as the photo's own.
 
 /**
  * `chest`: a patch on the tee's chest (shares of width / height): white in the photo, black after the try-on.
@@ -31,6 +36,15 @@ export const FIXTURES = {
     label: 'standing, tee untucked, arms close to the body',
     person: 'person-standing.png',
     result: 'space-result-standing.jpg',
+    chest: { x: 0.44, y: 0.3, w: 0.12, h: 0.06 },
+    lockCaption: /\bhem(,| and) sleeves\b.*\bat size \S+/i,
+    poseTips: [/^Hold your arms a hand's width away/],
+  },
+  dark: {
+    id: 'dark',
+    label: 'standing in dark trousers (a primed top pass)',
+    person: 'person-standing-dark.png',
+    result: 'space-result-standing-dark.jpg',
     chest: { x: 0.44, y: 0.3, w: 0.12, h: 0.06 },
     lockCaption: /\bhem(,| and) sleeves\b.*\bat size \S+/i,
     poseTips: [/^Hold your arms a hand's width away/],

@@ -479,7 +479,7 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     inpainting model before the pass (another GPU model; not free in the browser).
   - Also seen: near-identical inputs can move a hem by 3 cm (above), and trousers recoloured from beige to grey moved
     the tee's hem 2 cm. The hem lock reads the hem after the pass, so it absorbs both.
-- **N10. Contrast priming for a dark top over dark trousers (2026-12-06, same server; feasible, not built).** The hem
+- **N10. Contrast priming for a dark top over dark trousers (2026-12-06, same server; built the same day: N12).** The hem
   lock reads no hem when the shopper's trousers are the top's colour (`no hem`). Fixture with the trousers made
   black, and the same with those trousers lifted to grey before the pass: the tee is drawn the same (mean difference
   1.7 of 255 inside it) and over grey its hem is plain to read. So a top pass on a primed photo, composited over the
@@ -496,6 +496,31 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   0.5 cm lower, 2-3 cm wider at the waist), so seed 42 does not give the Space's pixels on another GPU; same quality
   by eye. Not checked: phones through the server, real UNIQLO product photos in the browser run (their host refuses
   cloud sessions; the leak test used one from disk).
+- **N12. A panel on our server; the garment grown along the fabric; priming built (2026-12-06).** Panels of 8 people
+  (the standing fixture, 7 FASHN example people) x black / white / red tees (navy over navy trousers once), on our
+  server, read by the shipped locks at every size (research/accuracy/panel.mjs: one top pass; twopass.mjs: both passes
+  as shoot.ts runs them, priming included). The tool is the app's code in a browser; the people are generated or
+  examples, not shoppers, and the pixels are our server's, not the Space's (N11).
+  - *One pass, 128 person x size*: set before -> after: hem 31 -> 39, sleeves 0 -> 20, sides 21 -> 17. The garment was its
+    one colour +-40, and light from one side takes fabric out of it (a lit sleeve read at 12 cm of 22; half a red tee
+    missing). Now `garmentParts` grows that mask along the fabric (`followFabric`, the garment's hue, or for a coloured
+    top its colour mixed with white). Sides lost: a tucked red top (4 sizes; its tucked edge now ends the reading:
+    safe), one S with no room left in the gap, and an M that is the chart size either way.
+  - *Two passes*: black, red and white tees on the standing person and person2 lock at every size with the top kept.
+    Tucked tops skip (as designed); white over white reads `no hem`; black dresses (person1, person4) are primed but
+    still `no hem` (the dress above the hips is the tee's colour); navy over navy trousers, primed: hem, sleeves and
+    sides at XS-XL, as the black-over-charcoal fixture (`dark`, within 0.1-0.3 cm of the same person in khaki).
+  - Defects found and fixed: (1) keepTop stopped at a lighter hem band the model drew; the trousers pass removed it,
+    the finished tee was 2.8 cm shorter and read `redrawn` -> keepTop takes the grown pixels too. (2) Where the
+    shopper's own tee had a dark print that the new navy tee matched, those pixels were unchanged, the columns stopped
+    there and the trousers pass bit a step out of the tee -> above the hem as read, the walk follows the fabric changed
+    or not (below it only changed pixels: a dark doorway beside the tee otherwise ran on and its columns were dropped
+    as a sleeve); person2-black went from `redrawn` to locked. (3) Denim shorts and bare legs were primed (the thigh
+    strips' median mixed denim and skin), the legs lifted, and restorePrimed's skin rule kept them pale: pink-white legs
+    and feet in the finished photo -> no priming when over 30% of the thigh strips are skin, skin is never lifted,
+    and a lifted pixel the model left alone (within 24) is given back whatever it reads as.
+  - Not met: N10's gate (3 real photos of a dark top over dark trousers, hand-read hems). Not covered: the Space's own
+    pixels, phones, patterned or knit tops, light tops over light trousers.
 
 ## How to rerun
 
@@ -522,6 +547,9 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     # N11 (our server; behind HTTPS_PROXY the browser uses it; GARMENT_FILE = a garment photo on disk, never committed)
     VITE_TRYON_URL=<server> node web/e2e/verify.mjs --server --devices desktop
     VITE_TRYON_URL=<server> GARMENT_FILE=<tee.jpg> node research/accuracy/width/standing_pass.mjs web/e2e/fixtures/person-standing.png <dir> standing
+    # N12 (our server; cases.json lists the people, tees and sizes; photos stay out of the repo)
+    VITE_TRYON_URL=<server> node research/accuracy/panel.mjs <cases.json> <dir>
+    VITE_TRYON_URL=<server> node research/accuracy/twopass.mjs <two_cases.json> <dir> [id,id]
     # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
     node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
     node research/accuracy/twopass_rawpass.cjs <dir> beige_bottoms <dir>/appflow/beige_photo.img <dir>/appflow/beige_top.img <pants photo> bottoms

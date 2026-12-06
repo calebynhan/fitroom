@@ -272,7 +272,8 @@ GarmentLoaded == ~r.aborted /\ Moves("garment", "body")       \* within(garmentP
 GarmentFailed == ~r.aborted /\ Fails("garment", "fail")
 BodyFound     == ~r.aborted /\ Moves("body", "crop")          \* landmarks, or null after BODY_WAIT_MS
 
-\* dressPass: frameFor + cropImage end (not abortable), then the abort check, then runSpace connects.
+\* dressPass: frameFor + cropImage end (not abortable), then the abort check, then runSpace connects. The front's top
+\* pass first awaits primePhoto (prime.ts, not abortable) and checks the signal: the same wait, the same check.
 Cropped ==
     /\ pc = "crop"
     /\ IF r.aborted /\ AbortCheckBeforeSend
@@ -295,7 +296,8 @@ ConnectFailed == ~r.aborted /\ Fails("connect", "fail")
 JobDone       == ~r.aborted /\ Moves("job", "composite")      \* result downloaded
 JobFailed     == ~r.aborted /\ (Fails("job", "fail") \/ Fails("job", "quota"))
 
-\* compositePass ends (not abortable); keepPass, worn + 1, next garment or done.
+\* compositePass ends (not abortable), then a primed top pass's restore (not abortable; a failure is CompositeFailed);
+\* keepPass, worn + 1, next garment or done.
 Composited ==
     /\ pc = "composite"
     /\ passes' = passes \cup {<<r.v, View, r.worn + 1>>}
