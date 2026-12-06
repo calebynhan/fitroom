@@ -24,15 +24,15 @@ CLAUDE.md ("Own server") and docs/any-brand-roadmap.md (M5).
 
 | Input | Value | Mark |
 |---|---|---|
-| Seconds per pass on an A10G, warm (`s`) | 23 s | M |
+| Seconds per pass on an A10G, warm (`s`) | 23 s (21 s in the N14 run) | M |
 | First pass after a server start | 67 s (44 s more than warm) | M |
 | Jobs at a time per GPU | 1 (gradio `concurrency_limit=1`) | M |
-| GPU memory the model needs | ~8 GB, bf16 on Ampere and newer; older GPUs (T4, V100) convert it to float32 | Q (model card) |
+| GPU memory the model needs | 3.0 GB peak, 5.1 GB reserved (docs/accuracy-research.md N14); the model card says ~8 GB. bf16 on Ampere and newer; older GPUs (T4, V100) convert it to float32 | M, Q |
 | Passes per look | 1 (a dress, or one piece) or 2 (top, then bottoms) | M (app) |
 | Passes per 8-piece visit (`P`) | 8 to 16: a new bottoms reuses the top's pass, a new top re-runs the bottoms; **12 used below** | E |
 | How long one visit keeps a GPU warm (`D`) | 12 min: 12 passes (4.6 min) plus ~40 s choosing between pieces | E |
 | Busiest hour | 1/12 of the day's visits (twice the 24-hour average) | E |
-| One GPU's capacity | 3600 / 23 = 156 passes an hour, about 13 visits an hour | E (from M) |
+| One GPU's capacity | 3600 / 23 = 156 passes an hour, about 13 visits an hour; three try-ons sent at once finished at 25, 48 and 71 s (roadmap M5) | M |
 
 Storage, egress (a result PNG is ~0.6 MB, ~7 MB a visit) and Vercel are small next to GPU time and left out.
 
@@ -52,9 +52,11 @@ rent (GPU plus its required CPU and memory) and `h` the hourly price:
     cost per look              = cost per visit x 2 / P
 
 Everything above scales linearly with `s` except the always-on fleet, which steps up when `n` does. A
-higher-resolution model will change `s`: FASHN's API model works at 864x1296, 2.25x the pixels of v1.5's 576x864, and
-attention cost grows faster than pixel count, so 2-5x the seconds is plausible (E, not measured). Re-run the formula
-with the new `s`.
+higher-resolution model will change `s`. Measured on the same A10G (docs/accuracy-research.md N14, shared with
+another server at the time): FASHN v1.5 run at 864x1296 took 64-71 s a pass, 3x (and, untrained at that size, drew
+garments skin-tight, so it is not an option); FLUX.2 [klein] 4B took 10.3 s a pass at 832x1232 with 11.3 GB reserved,
+which would halve the cost per pass if it passes its gate in N14 (E: a pass at $0.0034 on Modal's A10 instead of
+$0.0075). Re-run the formula with the new `s`.
 
 **Another GPU is cheaper per pass than the A10 when** `s_other < 23 x r_A10 / r_other`. On Modal (A10 $1.18/h with
 CPU and memory): L4 below 29 s, L40S below 12 s, H100 below 6.1 s (E from Q prices). On AWS: g6.xlarge (L4) beats
@@ -142,7 +144,9 @@ never a shopper's. Modal's GPU memory snapshots (alpha, Q: "3-10x faster") might
   inherit NVIDIA's SegFormer licence: use "non-commercially ... for research or evaluation purposes only" (Q). The
   try-on model and DWPose are Apache-2.0. Paid try-ons, or a store's own fitting room, would be commercial: ask FASHN
   (or NVIDIA) for terms, or replace the parser (which changes the output and needs the eval again). Not legal advice.
-  FASHN's API and fal include commercial use (Q).
+  FASHN's API and fal include commercial use (Q). docs/accuracy-research.md N14 lists FASHN v1.5 as allowed on its
+  own Apache-2.0 licence; the parser it runs is not covered by that. FLUX.2 [klein] 4B's path in `server.py` doesn't
+  load FASHN's parser.
 - **Data kept by each provider, against "their photos are theirs":**
 
 | Where | What is kept (Q unless marked) | Fits the promise? |
