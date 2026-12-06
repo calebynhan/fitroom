@@ -17,6 +17,7 @@ const PHOTO = 'Try-on fixture, seated: metrics.ts scoreTryOn on e2e/fixtures (pe
 const STANDING = 'Try-on fixture, standing: the real top pass (person-standing.png -> space-result-standing.jpg)';
 const WIDTH = 'Width lock on a drawn standing photo, sides visible (web/src/eval/widthScene.ts)';
 const HEMLINE = 'Hemline lock on a drawn standing photo: a dress, a skirt and shorts, a size longer and shorter (web/src/eval/hemlineScene.ts)';
+const PRESET = "Own top set to one length before the top pass: the standing photo's own tee warped to 4 lengths (web/src/eval/presetScene.ts)";
 const CAPS = 'Capabilities (recorded, allowed to fail)';
 const count = (id, group, label, value) => ({ id, group, label, kind: 'gate', better: 'lower', must: 0, value });
 
@@ -66,6 +67,10 @@ export const METRICS = [
   { id: 'hemline.drawn.locked', group: HEMLINE, label: 'hems locked, of 9 (3 shapes x longer, shorter over bare legs, shorter over covered legs)', kind: 'gate', better: 'higher', value: (d) => photo(d)?.hemline?.locked ?? null },
   { id: 'hemline.drawn.errorCm', group: HEMLINE, label: "the locked hem's distance from where the size ends (cm, worst of 9)", kind: 'gate', better: 'lower', tolerance: 0.05, digits: 2, value: (d) => photo(d)?.hemline?.errorCm ?? null },
   count('hemline.drawn.strayPixels', HEMLINE, 'pixels changed off the garment and the legs', (d) => photo(d)?.hemline?.strayPixels ?? null),
+
+  { id: 'preset.settled', group: PRESET, label: 'own top lengths that end within 1.5 cm of the neutral row, of 4', kind: 'gate', better: 'higher', value: (d) => standing(d)?.preset?.settled ?? null },
+  { id: 'preset.readErrorCm', group: PRESET, label: "own hem read vs where it was put (cm, worst of 4)", kind: 'gate', better: 'lower', tolerance: 0.05, digits: 2, value: (d) => standing(d)?.preset?.readErrorCm ?? null },
+  { id: 'preset.spreadCm', group: PRESET, label: 'own hem rows after the preset, highest to lowest (cm; the drawn hem followed the own hem at 0.65 as photographed, 0.11 after: our server, N16)', kind: 'gate', better: 'lower', tolerance: 0.05, digits: 2, value: (d) => standing(d)?.preset?.spreadCm ?? null },
 
   { id: 'capability.sizeUpRoomier', group: CAPS, label: 'size up looks roomier: photo width gain / chart gain', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => photo(d).roomier.ratio ?? null },
   { id: 'capability.sizeUpRoomier.drawn', group: CAPS, label: 'size up looks roomier, drawn standing photo (sides visible)', kind: 'capability', better: 'higher', target: 0.5, digits: 2, value: (d) => photo(d)?.drawn?.roomier.ratio ?? null },

@@ -145,4 +145,6 @@ replaced before it was shown"; `broken-no-partial-check` shows the model still r
 - Model: formal/tryon/TryOnRun.tla; runner: formal/tryon/check.sh (TLC v1.7.4, jar sha256 pinned).
 - Sync commit: ab68e56cbb946418b8f643ddeef55be4ce62e0be (priming, 2026-12-06: primePhoto before the top pass's crop and the restore after its composite,
   both non-abortable and in the same waits as the model's `crop` and `composite`; the model was checked against the
-  code there). Before that: 7910fd6 (the F1 fix).
+  code there). Before that: 7910fd6 (the F1 fix). Since then, all non-abortable and in waits the model already has:
+  prepareTop (presetHem.ts: the own top set to one length, then primePhoto) in place of primePhoto, in the crop's wait;
+  toneOf and the keepTop decodes inside dressPass, in the composite's wait.

@@ -12,7 +12,7 @@ import { skinColouredHex } from './composite';
 import { loadGarmentPhoto, type GarmentPhoto } from './garment';
 import { hemRequest, LOCKED_SHAPES, warmHemLock } from './hemShown';
 import { dressPass } from './pass';
-import { primePhoto } from './prime';
+import { prepareTop } from './presetHem';
 import { cancelledError, describeStatus, garmentUrl, METERED, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
 
 type AppSnapshot = Pick<ReturnType<typeof useApp.getState>, 'catalog' | 'outfit' | 'photos' | 'photoVersion'>;
@@ -220,7 +220,7 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
       found = landmarks;
       const keepTop = view === 'front' && garment.category === 'bottoms' && top !== undefined;
       const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, hex: garment.hex, shape: garment.shape, keepTop, keepOwnTop: view === 'front' && garment.category === 'bottoms' && top === undefined, ...(keepTop && primedTop ? { keepFrom: primedTop } : {}) };
-      const primed = view === 'front' && i === 0 && topFirst && LOCKED_SHAPES.has(garment.shape) ? await primePhoto(photo, landmarks, garment.hex) : null;
+      const primed = view === 'front' && i === 0 && topFirst && LOCKED_SHAPES.has(garment.shape) ? await prepareTop(photo, landmarks, garment.hex) : null;
       if (signal.aborted) throw cancelledError();
       const made = (await dressPass(primed?.photo ?? base, primed?.photo ?? photo, landmarks, pass, run, (s) => working(describeStatus(s)), signal)).image;
       if (METERED) recordPass();

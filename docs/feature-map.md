@@ -30,7 +30,7 @@ How each entry was checked:
 
 Build-time flags (set in the shell before `npm run dev` / `npm run build`, or in Vercel): `VITE_PHOTO_ENGINE=openai`
 (paid generator; unset = free try-on), `VITE_TRYON_SPACE=<owner>/<name>` (our Space first), `VITE_HEM_LOCK=0`,
-`VITE_SLEEVE_LOCK=0`, `VITE_WIDTH_LOCK=0`, `VITE_CHATGPT_PLUGIN_URL=https://...`. Server flags are read at runtime from
+`VITE_SLEEVE_LOCK=0`, `VITE_WIDTH_LOCK=0`, `VITE_PRESET_HEM=0` (the top pass sees the own top at its own length), `VITE_CHATGPT_PLUGIN_URL=https://...`. Server flags are read at runtime from
 `../.env.local` by vite dev (list: CLAUDE.md, Env).
 
 What the browser keeps (checked after a full session: no image data in localStorage, sessionStorage or IndexedDB):
