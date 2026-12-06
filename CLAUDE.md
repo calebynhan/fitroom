@@ -216,11 +216,14 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
     web/public/privacy.html, terms.html (+ legal.css), try-ons.html: privacy policy and terms (served as /privacy and
                           /terms too, cleanUrls; required for plugin submission), the informational page the plugin links to
     scripts/   Node/TS data scripts: catalog ingest, size-chart parsing -> web/public/catalog.json
+    tryon-server/  our own try-on server (Python + gradio, not deployed): the Space's model on our hardware, no allowance
     research/  accuracy research tools (Python + Node, not deployed): BodyM body/size evals, garment geometry, shape lock,
                Space runs (research/accuracy/README.md)
     pipeline/  LEGACY (unused by the app): Python + bpy 3D mannequin and garments. See Legacy below.
 
-Env (Vercel + .env.local): VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
+Env (Vercel + .env.local): VITE_TRYON_URL (build time, in web/.env.local: our own try-on server, e.g.
+http://localhost:7860; set = every try-on goes there and to no Space, no allowance counted; Photo engines, "Own
+server"), VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
 FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_SLEEVE_LOCK (build time:
 `0` = sleeves as drawn, the hem lock stays), VITE_WIDTH_LOCK (build time: `0` = width as drawn, the hem and sleeve locks
 stay), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
@@ -412,6 +415,15 @@ body never does: below what 576x864 can draw); Waffle T 0.59 -> 0.96 (drawn as v
 Baggy Jeans 0.41 -> 0.85; 50 steps 0.35 -> 0.41 (no visible change); WebP q80 keeps ~87% of a knit's fine detail.
 The eval page (/eval.html) has a framing switch (crop / whole photo) and a detail score to repeat this on real photos.
 Real knit texture needs a higher-resolution model (FASHN API: tryon-v1.6 at 864x1296, Try-On Max up to 4K).
+Own server (2026-12-06, tryon-server/, not deployed): the daily limit is Hugging Face's ZeroGPU allowance, not the
+model's. `tryon-server/server.py` serves the same open model (pip `fashn-vton` from GitHub, weights from Hugging Face,
+~2.3 GB) with the Space's `/try_on` endpoint on our own hardware (NVIDIA GPU, else Apple Silicon `mps`, else CPU, which
+is too slow to use; `--share` for a gradio.live address from a free Kaggle GPU; `--fake` = no model, a tinted photo;
+results cached on disk by request). VITE_TRYON_URL (space.ts `ownServer`, `OWN_SERVER`, `METERED`) points the app at
+it: no other Space is tried (no silent fallback that spends the allowance or sends the photo elsewhere), the allowance
+is neither counted nor shown, and the deadlines are 30 min without progress / 60 min a pass. Tested with `--fake` only
+(the app's gradio client in Node and in Chromium from vite dev); the real model has not been run through it: this
+cloud environment allows huggingface.co and its storage hosts now, but the weight download was not completed here.
 **Generated (openai, paid)**: four views from /api/photoreal (below), size comparison shots, settings, 3 looks per visitor.
 
 ## Paid try-ons
@@ -681,6 +693,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Try-on copied the product photo's undershirt / tuck / jacket | the catalogue photo is worn by a model with styling | garment-only goods_* shot when it exists (tryon/garment.ts) |
 | Knit, waffle, denim come out smooth or wrong | the model works at 576x864 (12 px patches): a full-length photo left the chest ~150 px wide; the bottoms pass redrew the top from a 486 px lossy WebP | crop to the part being dressed + crop the garment photo (tryon/frame.ts); each pass starts from the full-resolution composite (tryon/pass.ts) |
 | Try-on tests from a cloud session stop with "exceeded your ZeroGPU runs limit" | the session's IP has the anonymous ZeroGPU allowance (~9 passes at 30 steps on 2026-11-14) | test compositing with saved Space results and a fake runner (`makeTryOnLook(run)`); run the Space again the next day |
+| Only ~3 try-ons a day while testing | Hugging Face's ZeroGPU allowance per network, on every Space | our own server: tryon-server/ + VITE_TRYON_URL (needs a GPU: a PC's, a Mac's, or Kaggle's free one) |
 | Try-on trousers stop mid-shin with a plaid turn-up | shape leakage: FASHN copies the length and rolled cuffs of the trousers in the photo | photo tip (cuffs down, full length); trousers can't be hem-locked (the turn-up is invented fabric) |
 | Hands beside the hem look stretched (hem up) or squashed (hem down) after the hem lock | the remap's band took its columns from every garment-coloured pixel in reach, and stray ones beside the arms put both hands inside it | the garment's own run through the centre, a 1% fade, and a stop at each wrist (hemLock.ts measureHem, handLimits) |
 | A strip at one side of the top stays behind when the hem moves (a step in the hem) | the band's columns came from one colour +-40 for the whole garment; a top lit from one side falls partly outside it | the band's ends follow the fabric pixel to pixel (hemLock.ts sameFabric) |
@@ -713,6 +726,8 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
     vercel dev                     # Vercel's own dev server (needs .env.local loaded, see Pitfalls)
     vercel --prod                  # deploy from the REPO ROOT, never from web/
     vercel logs <deployment-url>   # function errors
+    python tryon-server/server.py  # our own try-on server on :7860 (tryon-server/README.md); with VITE_TRYON_URL=
+                                   # http://localhost:7860 in web/.env.local, `npm run dev` tries on with no daily limit
     npm run catalog                # rebuild web/public/catalog.json from UNIQLO (~20 s; --dry-run, --per-shape N)
     npm run icons                  # re-render the home-screen icons from web/public/favicon.svg (needs Playwright)
     scripts/cloud-setup.sh         # not run here: the claude.ai/code environment's Setup script (paste it there; Playwright's
