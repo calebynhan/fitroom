@@ -1,0 +1,158 @@
+{
+ "id": 7922896011473,
+ "title": "Dahlia Tank",
+ "handle": "taya-tank",
+ "description": "<p>Spaghetti strap tank with a seam under the bust, three-button-down detailing.<br><strong>Fabrics:</strong> 100% cotton<br><strong>Measurements:</strong> 17\" (43cm) length, 13.5\" (34cm) bust<br><strong>Made in:</strong> Italy</p>",
+ "published_at": "2026-12-03T11:36:13-06:00",
+ "created_at": "2026-12-03T11:27:23-06:00",
+ "vendor": "Brandy Melville",
+ "type": "Tanks",
+ "tags": [
+  "100% Cotton",
+  "100% cotton shirt",
+  "100% cotton top",
+  "100% cottton",
+  "baby pink"
+ ],
+ "price": 2100,
+ "price_min": 2100,
+ "price_max": 2100,
+ "available": true,
+ "price_varies": false,
+ "compare_at_price": null,
+ "compare_at_price_min": 0,
+ "compare_at_price_max": 0,
+ "compare_at_price_varies": false,
+ "variants": [
+  {
+   "id": 43634506432721,
+   "title": "Pink / XS/S",
+   "option1": "Pink",
+   "option2": "XS/S",
+   "option3": null,
+   "sku": "MQ110-2001S95A0000",
+   "requires_shipping": true,
+   "taxable": true,
+   "featured_image": {
+    "id": 36477563601105,
+    "product_id": 7922896011473,
+    "position": 1,
+    "created_at": "2026-12-03T11:22:51-06:00",
+    "updated_at": "2026-12-03T11:23:34-06:00",
+    "alt": "Pink / XS/S",
+    "width": 1000,
+    "height": 1500,
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614",
+    "variant_ids": [
+     43634506432721
+    ]
+   },
+   "available": true,
+   "name": "Dahlia Tank - Pink / XS/S",
+   "public_title": "Pink / XS/S",
+   "options": [
+    "Pink",
+    "XS/S"
+   ],
+   "price": 2100,
+   "weight": 9571,
+   "compare_at_price": null,
+   "inventory_management": "shopify",
+   "barcode": null,
+   "featured_media": {
+    "alt": "Pink / XS/S",
+    "id": 27818552230097,
+    "position": 1,
+    "preview_image": {
+     "aspect_ratio": 0.667,
+     "height": 1500,
+     "width": 1000,
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614"
+    }
+   },
+   "quantity_rule": {
+    "min": 1,
+    "max": null,
+    "increment": 1
+   },
+   "quantity_price_breaks": [],
+   "requires_selling_plan": false,
+   "selling_plan_allocations": []
+  }
+ ],
+ "images": [
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614",
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-0.jpg?v=1796318682",
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-1.jpg?v=1796318698"
+ ],
+ "featured_image": "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614",
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "Pink"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "XS/S"
+   ]
+  }
+ ],
+ "url": "/products/taya-tank",
+ "media": [
+  {
+   "alt": "Pink / XS/S",
+   "id": 27818552230097,
+   "position": 1,
+   "preview_image": {
+    "aspect_ratio": 0.667,
+    "height": 1500,
+    "width": 1000,
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614"
+   },
+   "aspect_ratio": 0.667,
+   "height": 1500,
+   "media_type": "image",
+   "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614",
+   "width": 1000
+  },
+  {
+   "alt": "Pink / XS/S",
+   "id": 27818552197329,
+   "position": 2,
+   "preview_image": {
+    "aspect_ratio": 0.667,
+    "height": 1500,
+    "width": 1000,
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-0.jpg?v=1796318682"
+   },
+   "aspect_ratio": 0.667,
+   "height": 1500,
+   "media_type": "image",
+   "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-0.jpg?v=1796318682",
+   "width": 1000
+  },
+  {
+   "alt": "Pink / XS/S",
+   "id": 27818552262865,
+   "position": 3,
+   "preview_image": {
+    "aspect_ratio": 0.667,
+    "height": 1500,
+    "width": 1000,
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-1.jpg?v=1796318698"
+   },
+   "aspect_ratio": 0.667,
+   "height": 1500,
+   "media_type": "image",
+   "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-1.jpg?v=1796318698",
+   "width": 1000
+  }
+ ],
+ "requires_selling_plan": false,
+ "selling_plan_groups": []
+}

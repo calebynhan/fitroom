@@ -46,6 +46,9 @@ describe('mapShape', () => {
     expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts', 'DRY Color Ribbed Tank Top')).toEqual({ shape: 'tank', slot: 'top', fabric: 'jersey' });
     expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts Sleeveless', 'AIRism Cotton T-Shirt | Sleeveless')?.shape).toBe('tank');
     expect(mapShape('T-Shirts', 'AIRism Cotton T-Shirt', 'sleeveless')?.shape).toBe('tank');
+    expect(mapShape('Halter', 'Edith Lace Halter Top')?.shape).toBe('tank');
+    expect(mapShape('womens pants', 'Salutation Stash High Rise 7/8 Legging')).toBeNull();
+    expect(mapShape('Dresses', 'Halter Midi Dress')?.shape).toBe('dress');
   });
 
   it('maps skirts and dresses (a dress is one piece worn as the top), not dress pants or dress shirts', () => {

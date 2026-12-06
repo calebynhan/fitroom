@@ -98,6 +98,12 @@ the last step for every item is the same check on the live URL, on desktop and a
       photos, sizes; a size only when the page gives size data, which neither does, so "can't recommend a size"), tested
       on saved pages (api/_lib/brands/jsonld.test.ts) and loaded from live links in a local build (desktop and Pixel 7);
       not yet tried on in a browser, nor checked on the live URL.
+- [x] Brand catalogues (2026-12-06, data only): every supported brand has a browsable catalogue like UNIQLO's, for a
+      "choose a brand" screen next to paste-a-link: web/public/catalogs/<key>.json (Banana Republic 107, Gap 105, Old
+      Navy 99, Athleta 57, Brandy Melville 51 items; up to 8 per gender and garment type, men's and women's, every item
+      with a size chart) and web/public/catalogs/index.json (UNIQLO first), built by `npm run catalog:brands` from the
+      brands' own listings (Brand listings, below; all five answer a cloud session). Not yet: a screen that offers them
+      (parseBrandIndex is ready for it), the plugin's find_clothes over them, Quince and Nike (no size data to keep).
 
 **Experience**
 - [x] Mix tops and bottoms.
@@ -171,6 +177,23 @@ Ribbed Sweater E453754-000 (sweater), Cashmere Sweater E450543-000 (sweater), Ul
 (pants), Slim Chino Pants E450251-000 (pants). Items with `sizeGender` WOMEN load since 2026-12-06 (M2) with `gender:
 "women"` (they were refused before women's sizing existed); catalog.json stays men's (Barrel Jeans E479000-000 was
 removed from it by hand on 2026-11-10).
+
+## Brand listings
+Where `npm run catalog:brands` finds each brand's pieces (api/_lib/brands/listing.ts). Checked 2026-12-06: all five
+answer plain server-side `fetch` from a cloud session, with no key and no browser headers. The listing only names and
+ranks styles; each item is then built by the same importProduct a pasted link uses (page, size chart, swatch colours),
+so a catalogue item and the pasted link give the same item.
+- Gap Inc. (Banana Republic, Gap, Old Navy, Athleta): the sites' own search API, `https://api.gap.com/commerce/search/
+  products/v2/cc?brand=<br|gap|on|at>&market=us&cid=<category id>&locale=en_US&pageSize=200&pageNumber=<0..>` ->
+  products[] { styleId, styleName (HTML entities, `&#124` without its semicolon too), webProductType, reviewCount,
+  styleColors[] }, pagination.pageNumberTotal; pageSize counts colours, not styles; no sizes or charts. Category ids per
+  brand and gender: scripts/catalog/brands.ts GAP_SOURCES (the `cid` in a category page's link). Third-party styles
+  (webProductType "Dropship") are left out. Every women's webProductType reads "petite ..." whatever the line, so tall,
+  petite, maternity and plus copies are judged on the name only. Athleta sells women's only.
+- Shopify (Brandy Melville, women's only): `/products.json?limit=250&page=<1..>` until an empty page. The same product
+  as /products/<handle>.js, but prices are dollar strings (the .js has cents), the description is `body_html`, the type
+  `product_type` and images are objects: `fromShopifyListing` turns one into the other (equal on saved pages).
+A brand that doesn't answer keeps its catalogue as it was, and the script prints the command for a home connection.
 
 ## Architecture
     web/       Vite + React + TS + zustand. No 3D.
@@ -264,7 +287,8 @@ removed from it by hand on 2026-11-10).
                           Athleta: the page's Next.js payload + the brand's size-chart files), shopify.ts (any store's
                           /products/<handle>.js; Brandy Melville), jsonld.ts (the fallback for allowlisted stores with no
                           adapter: the page's schema.org Product / ProductGroup JSON-LD; Quince, Nike), toCatalogItem.ts
-                          (mapShape, fit words, colour hex),
+                          (mapShape, fit words, colour hex), listing.ts (the brands' listings for the catalogues:
+                          Gap Inc.'s search API, Shopify's /products.json; Brand listings),
                           importProduct.ts (fetch: only allowlisted hosts, the URL rebuilt from the parsed id; every
                           request (page, product JSON, size charts, swatches) follows redirects by hand, same host and
                           https only, at most 4; bodies capped at 8 MB a page, 2 MB of JSON, 500 KB a swatch; cached
@@ -278,7 +302,9 @@ removed from it by hand on 2026-11-10).
                           oauth.ts (FitRoom as the plugin's OAuth server)
     web/public/privacy.html, terms.html (+ legal.css), try-ons.html: privacy policy and terms (served as /privacy and
                           /terms too, cleanUrls; required for plugin submission), the informational page the plugin links to
-    scripts/   Node/TS data scripts: catalog ingest, size-chart parsing -> web/public/catalog.json
+    scripts/   Node/TS data scripts: catalog ingest, size-chart parsing -> web/public/catalog.json; build-brand-catalogs.ts
+               (catalog/brands.ts: the plan per brand, garment buckets, item checks; catalog/brandIngest.ts: listing ->
+               items through importProduct) -> web/public/catalogs/
     tryon-server/  our own try-on server (Python + gradio, not deployed): the Space's model on our hardware, no allowance
     research/  accuracy research tools (Python + Node, not deployed): BodyM body/size evals, garment geometry, shape lock,
                Space runs (research/accuracy/README.md)
@@ -683,6 +709,20 @@ recommend a size: Quince's page gives no size chart it can read. Check the size 
 catalogItem.ts noChartText). Same fetch rules as the other adapters: allowlisted hosts only, `Accept: text/html`, redirects
 followed by hand on the same host and https only, pages up to 8 MB.
 
+**Brand catalogues** (web/public/catalogs/, written by scripts/build-brand-catalogs.ts; types and `parseBrandIndex` in
+api/_lib/fit/catalogItem.ts, which web reads via @api): `index.json` = `{ generatedAt, brands: [{ key, brand, file,
+items, counts: { men|women|unisex: { <shape>: n } }, generatedAt }] }`, UNIQLO first (`file: "/catalog.json"`, counted
+as men's), then one entry per brand file (`/catalogs/<key>.json`); parseBrandIndex keeps only entries whose file is one
+of those paths and that have items. A brand file = `{ source, generatedAt, key, brand, items }`, each item exactly what
+/api/product returns for that product's link (Catalog item: `brand`, `gender`, ids `<key>:<id>`, `url` the brand's
+product page, photos and swatches as URLs on BRAND_IMAGE_ORIGINS, never files), so `parseCatalog` reads it as it reads
+catalog.json and a share link to one loads through /api/product. Every item passes `validateBrandItem` (its brand's id,
+host and image hosts, slot matching shape, a size chart for at least half its sizes, chart keys among its sizes). Up to
+`--per-shape` (8) items per gender and garment type: women tee, tank, sweater, shirt, dress, pants, shorts, skirt; men
+tee, tank, sweater, shirt, pants, shorts. Gap Inc. takes the most reviewed styles first, Brandy the store's own order
+(newest first) with pieces in stock first; one name once per gender and type (a tall copy, the same piece in two
+categories). Long-sleeve tees are `sweater`, as everywhere (UNIQLO data, shape mapping).
+
 **POST /api/product** `{ url }` -> catalog item (with fit + sizeChart), or `{ error, code }`: 400 bad_input,
 404 not_found, 422 unsupported, 429 rate_limited (30/min per IP, `Retry-After`), 500 internal, 502 blocked
 (UNIQLO unreachable: show the paste-JSON fallback). A failed size-chart call still returns the item with
@@ -957,6 +997,10 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Beige trousers come out salmon (real model only; the mock Space can't show it) | the leg recolour sampled and recoloured the new trousers as invented skin once skin keeping stayed on for skin-coloured garments | leave the garment's colour out of toneGains and matchSkin; check bottoms with `verify --server` |
 | A step in a long-sleeved top's hem beside the arm once trousers are added | keepTop left a hanging sleeve to the pass, and its column walk stopped at the background between a curved-in waist and the hip | keep hanging sleeves whole; above the hem, walk over gaps up to 5% of the torso (keepTop.ts sleeveEnd, WAIST_GAP) |
 | Test files in api/ deployed as functions (Hobby allows 12 per deployment) | Vercel makes every file in api/ a function | .vercelignore excludes api/**/*.test.ts |
+| An Old Navy link loads another product, or none | the page holds several style maps (its own groups sibling styles under a `primary_style_id`); the asked style was only looked for as a map's first key, else the page's first map was taken | the map that holds the asked style or names it primary; in it, the asked style, else its group's primary (brands/gapinc.ts styleMapFor, styleIn) |
+| Athleta bottoms sized 0-2 / 4-6 had no chart; women's 24 and 26 read as a 24" and 26" waist; Gap women's denim 23-35 unsized | the charts label columns with ranges ("0 - 2") or two names ("00/24"), and the inch-waist fallback took any two-digit size | a range or a pair names each size in it; the inch fallback only when every numeric size is 24 or more (brands/gapinc.ts labelKeys, soldByWaist) |
+| Gap women's catalogue empty | every women's webProductType in the search API reads "petite ..." | tall / petite / maternity / plus judged on the name only (scripts/catalog/brands.ts listedShape) |
+| Athleta "Legging" sized as pants; "Halter Top" not supported | the unsupported list said "leggings" only; tanks had no halter | `leggings?`, `halter tops?` (uniqlo.ts; Shopify type "Halter" too) |
 
 ## Commands
     cd web && npm run dev          # frontend + /api (vite serves api/*.ts; reads OPENAI_API_KEY from ../.env.local)
@@ -970,6 +1014,10 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
     python tryon-server/server.py  # our own try-on server on :7860 (tryon-server/README.md); with VITE_TRYON_URL=
                                    # http://localhost:7860 in web/.env.local, `npm run dev` tries on with no daily limit
     npm run catalog                # rebuild web/public/catalog.json from UNIQLO (~20 s; --dry-run, --per-shape N)
+    npm run catalog:brands         # rebuild web/public/catalogs/ (every brand + index.json; ~2 min, works from a cloud
+                                   # session): --brand br,gap,on,at,brandy, --per-shape N (8), --concurrency N (2),
+                                   # --dry-run, --index-only; a brand that doesn't answer is left as it was and the
+                                   # command for a home connection is printed (exit 1)
     npm run icons                  # re-render the home-screen icons from web/public/favicon.svg (needs Playwright)
     scripts/cloud-setup.sh         # not run here: the claude.ai/code environment's Setup script (paste it there; Playwright's
                                    # Chromium + WebKit and their libraries, TLC; npm ci is the SessionStart hook's). Allowed

@@ -66,7 +66,7 @@ export interface ShapeMapping {
 
 const UNSUPPORTED = new RegExp(
   [
-    '\\btights\\b', '\\bleggings\\b', '\\bboxers?\\b', '\\bbriefs?\\b', '\\btrunks\\b', '\\bsocks?\\b', '\\bbras?\\b', '\\bbralettes?\\b',
+    '\\btights\\b', '\\bleggings?\\b', '\\bboxers?\\b', '\\bbriefs?\\b', '\\btrunks\\b', '\\bsocks?\\b', '\\bbras?\\b', '\\bbralettes?\\b',
     '\\bswim', '\\bbikinis?\\b',
     '\\bjackets?\\b', '\\bcoats?\\b', '\\bparkas?\\b', '\\bblazers?\\b', '\\bshackets?\\b', '\\bpuffers?\\b',
   ].join('|'),
@@ -76,7 +76,7 @@ const UNSUPPORTED_NAME = /\bjumpsuits?\b|\brompers?\b|\boveralls\b|\bvests?\b|\b
 const DRESS = /\bdress(es)?\b(?! ?(pants|shirts?|trousers|shoes))|\bgowns?\b|\bsundress/i;
 const SKIRT = /\bskirts?\b|\bskorts?\b/i;
 const SHORTS = /\bshorts\b|(?<!\|\s*)\bshort\b(?![- ]?(sleeves?|length|rise|wrap|sets?)\b)|\bjorts\b|\bbermudas?\b/i;
-const TANK = /\btanks?\b|\btank tops?\b|\bsleeveless\b|\bcamis?(soles?)?\b|\btube tops?\b/i;
+const TANK = /\btanks?\b|\btank tops?\b|\bsleeveless\b|\bcamis?(soles?)?\b|\btube tops?\b|\bhalter tops?\b/i;
 const SHIRT = /\bshirts?\b|\bblouses?\b|\boxfords?\b|\bbutton[- ](up|down)\b|\bflannels?\b/i;
 const PANTS = /\bpants?\b|\btrousers?\b|\bchinos?\b|\bjeans?\b|\bjoggers?\b|\bsweatpants?\b|\bslacks?\b|\bbottoms?\b/i;
 const TOP = /\bt-?shirts?\b|\btees?\b|\bsweaters?\b|\bknit|\bsweatshirts?\b|\bpullovers?\b|\bturtlenecks?\b|\bhenleys?\b/i;

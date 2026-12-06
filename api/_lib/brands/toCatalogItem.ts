@@ -7,6 +7,7 @@ const SHOPIFY_TYPES: [RegExp, string][] = [
   [/^(tops?|graphics?|graphic tees?|basics?)$/i, 't-shirt'],
   [/^tanks?( tops?)?$/i, 'tank top'],
   [/^(crop tops?)$/i, 'tank top'],
+  [/^halters?( tops?)?$/i, 'tank top'],
 ];
 
 export function fitFromText(text: string | null, name: string): Fit {

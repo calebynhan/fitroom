@@ -1,0 +1,236 @@
+{
+ "pagination": {
+  "pageSize": "200",
+  "currentPage": "0",
+  "pageNumberTotal": "7"
+ },
+ "totalColors": "1258",
+ "locale": "en_US",
+ "categories": [
+  {
+   "categoryId": "1127944",
+   "categoryName": "Shop All Styles",
+   "subCategoryId": "1163850",
+   "subCategoryName": "T-Shirts",
+   "ccList": [
+    {
+     "ccId": "1215630002",
+     "styleId": "1215630"
+    },
+    {
+     "ccId": "1215617002",
+     "styleId": "1215617"
+    },
+    {
+     "ccId": "1215618002",
+     "styleId": "1215618"
+    }
+   ]
+  }
+ ],
+ "products": [
+  {
+   "styleId": "1190418",
+   "styleName": "Adult JYT Logo T-Shirt",
+   "reviewScore": 0.0,
+   "reviewCount": 0,
+   "webProductType": "mens short-sleeved tees",
+   "styleColors": [
+    {
+     "ccId": "1190418002",
+     "ccName": "White",
+     "ccShortDescription": "Optic white",
+     "effectivePrice": "48.0",
+     "regularPrice": "48.0",
+     "priceType": "R",
+     "percentageOff": "",
+     "inventoryCount": 343,
+     "inventoryStatus": "In Stock",
+     "backOrderInventoryCount": 0,
+     "backOrderInventoryStatus": "Out of Stock",
+     "defaultSizeVariantId": "1",
+     "images": [
+      {
+       "type": "OVI1",
+       "path": "/webcontent/0064/083/279/cn64083279.jpg"
+      },
+      {
+       "type": "OVI2",
+       "path": "/webcontent/0064/083/291/cn64083291.jpg"
+      }
+     ],
+     "vendorName": "YAKJIN TRADING CORP",
+     "madeToOrder": "false",
+     "lowestPriceCC": "false",
+     "styleName": "Adult JYT Logo T-Shirt",
+     "styleMarketingFlags": [],
+     "mergeType": "NONE",
+     "experience": "REGULAR"
+    }
+   ]
+  },
+  {
+   "styleId": "1190842",
+   "styleName": "Gap &#124 Diamond Cross Ranch Graphic T-Shirt",
+   "reviewScore": 0.0,
+   "reviewCount": 0,
+   "webProductType": "mens tees",
+   "styleColors": [
+    {
+     "ccId": "1190842002",
+     "ccName": "Red",
+     "ccShortDescription": "Red sunset",
+     "effectivePrice": "54.0",
+     "regularPrice": "54.0",
+     "priceType": "R",
+     "percentageOff": "",
+     "inventoryCount": 677,
+     "inventoryStatus": "In Stock",
+     "backOrderInventoryCount": 0,
+     "backOrderInventoryStatus": "Out of Stock",
+     "defaultSizeVariantId": "1",
+     "images": [
+      {
+       "type": "OVI1",
+       "path": "/webcontent/0064/497/784/cn64497784.jpg"
+      },
+      {
+       "type": "OVI2",
+       "path": "/webcontent/0064/497/785/cn64497785.jpg"
+      }
+     ],
+     "vendorName": "MAKALOT INDUSTRIAL CO LTD",
+     "madeToOrder": "false",
+     "lowestPriceCC": "false",
+     "styleName": "Gap &#124 Diamond Cross Ranch Graphic T-Shirt",
+     "styleMarketingFlags": [],
+     "mergeType": "NONE",
+     "experience": "REGULAR"
+    }
+   ]
+  },
+  {
+   "styleId": "1209518",
+   "styleName": "California State University Fresno Laurels Dark Graphic T-Shirt",
+   "reviewScore": 0.0,
+   "reviewCount": 0,
+   "webProductType": "Dropship",
+   "styleColors": [
+    {
+     "ccId": "1209518002",
+     "ccName": "Gray",
+     "ccShortDescription": "Athletic Heather",
+     "effectivePrice": "24.95",
+     "regularPrice": "24.95",
+     "priceType": "R",
+     "percentageOff": "",
+     "inventoryCount": 4992,
+     "inventoryStatus": "In Stock",
+     "backOrderInventoryCount": 0,
+     "backOrderInventoryStatus": "Out of Stock",
+     "defaultSizeVariantId": "1",
+     "images": [
+      {
+       "type": "OVI1",
+       "path": "/webcontent/0063/973/302/cn63973302.jpg"
+      },
+      {
+       "type": "OVI2",
+       "path": "/webcontent/0063/973/303/cn63973303.jpg"
+      }
+     ],
+     "vendorName": "Trevco",
+     "madeToOrder": "false",
+     "lowestPriceCC": "false",
+     "eligibleReturnLocationType": "MAIL_ONLY",
+     "styleName": "California State University Fresno Laurels Dark Graphic T-Shirt",
+     "styleMarketingFlags": [],
+     "mergeType": "NONE",
+     "experience": "REGULAR"
+    }
+   ]
+  },
+  {
+   "styleId": "1194945",
+   "styleName": "Organic Cotton T-Shirt",
+   "reviewScore": 2.0,
+   "reviewCount": 1,
+   "webProductType": "mens long-sleeved tees",
+   "styleColors": [
+    {
+     "ccId": "1194945052",
+     "ccName": "Gray",
+     "ccShortDescription": "LIGHT GREY HEATHER",
+     "effectivePrice": "40.0",
+     "regularPrice": "44.95",
+     "priceType": "P",
+     "percentageOff": "11",
+     "inventoryCount": 159,
+     "inventoryStatus": "In Stock",
+     "backOrderInventoryCount": 0,
+     "backOrderInventoryStatus": "Out of Stock",
+     "defaultSizeVariantId": "1",
+     "images": [
+      {
+       "type": "OVI1",
+       "path": "/webcontent/0064/412/900/cn64412900.jpg"
+      },
+      {
+       "type": "OVI2",
+       "path": "/webcontent/0064/412/902/cn64412902.jpg"
+      }
+     ],
+     "vendorName": "SHINWON CORPORATION",
+     "madeToOrder": "false",
+     "lowestPriceCC": "false",
+     "styleName": "Organic Cotton T-Shirt",
+     "styleMarketingFlags": [],
+     "mergeType": "NONE",
+     "experience": "REGULAR"
+    }
+   ]
+  },
+  {
+   "styleId": "1181385",
+   "styleName": "Gap × Malbon Oversized Polo Pullover",
+   "reviewScore": 0.0,
+   "reviewCount": 0,
+   "webProductType": "mens polos",
+   "styleColors": [
+    {
+     "ccId": "1181385002",
+     "ccName": "Green",
+     "ccShortDescription": "Green heath",
+     "effectivePrice": "39.0",
+     "regularPrice": "98.0",
+     "priceType": "P",
+     "percentageOff": "60",
+     "inventoryCount": 2,
+     "inventoryStatus": "Very Low",
+     "backOrderInventoryCount": 0,
+     "backOrderInventoryStatus": "Out of Stock",
+     "defaultSizeVariantId": "1",
+     "images": [
+      {
+       "type": "OVI1",
+       "path": "/webcontent/0063/340/512/cn63340512.jpg"
+      },
+      {
+       "type": "OVI2",
+       "path": "/webcontent/0063/340/514/cn63340514.jpg"
+      }
+     ],
+     "vendorName": "NOBLAND INTERNATIONAL INC",
+     "madeToOrder": "false",
+     "lowestPriceCC": "false",
+     "styleName": "Gap × Malbon Oversized Polo Pullover",
+     "styleMarketingFlags": [
+      "Online exclusive"
+     ],
+     "mergeType": "NONE",
+     "experience": "REGULAR"
+    }
+   ]
+  }
+ ]
+}

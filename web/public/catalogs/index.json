@@ -1,0 +1,138 @@
+{
+ "generatedAt": "2026-12-06T20:12:07.923Z",
+ "brands": [
+  {
+   "key": "uniqlo",
+   "brand": "UNIQLO",
+   "file": "/catalog.json",
+   "items": 34,
+   "counts": {
+    "men": {
+     "tee": 11,
+     "sweater": 12,
+     "pants": 11
+    }
+   },
+   "generatedAt": "2026-11-09T00:27:58.244Z"
+  },
+  {
+   "key": "br",
+   "brand": "Banana Republic",
+   "file": "/catalogs/br.json",
+   "items": 107,
+   "counts": {
+    "women": {
+     "tee": 8,
+     "tank": 8,
+     "sweater": 8,
+     "shirt": 8,
+     "dress": 8,
+     "pants": 8,
+     "shorts": 8,
+     "skirt": 8
+    },
+    "men": {
+     "tee": 8,
+     "tank": 3,
+     "sweater": 8,
+     "shirt": 8,
+     "pants": 8,
+     "shorts": 8
+    }
+   },
+   "generatedAt": "2026-12-06T20:12:07.896Z"
+  },
+  {
+   "key": "gap",
+   "brand": "Gap",
+   "file": "/catalogs/gap.json",
+   "items": 105,
+   "counts": {
+    "women": {
+     "tee": 8,
+     "tank": 8,
+     "sweater": 8,
+     "shirt": 8,
+     "dress": 8,
+     "pants": 8,
+     "shorts": 8,
+     "skirt": 8
+    },
+    "men": {
+     "tee": 8,
+     "tank": 1,
+     "sweater": 8,
+     "shirt": 8,
+     "pants": 8,
+     "shorts": 8
+    }
+   },
+   "generatedAt": "2026-12-06T20:12:07.896Z"
+  },
+  {
+   "key": "on",
+   "brand": "Old Navy",
+   "file": "/catalogs/on.json",
+   "items": 99,
+   "counts": {
+    "women": {
+     "tee": 8,
+     "tank": 8,
+     "sweater": 8,
+     "shirt": 2,
+     "dress": 8,
+     "pants": 8,
+     "shorts": 8,
+     "skirt": 8
+    },
+    "men": {
+     "tee": 8,
+     "tank": 1,
+     "sweater": 8,
+     "shirt": 8,
+     "pants": 8,
+     "shorts": 8
+    }
+   },
+   "generatedAt": "2026-12-06T20:12:07.896Z"
+  },
+  {
+   "key": "at",
+   "brand": "Athleta",
+   "file": "/catalogs/at.json",
+   "items": 57,
+   "counts": {
+    "women": {
+     "tee": 8,
+     "tank": 8,
+     "sweater": 8,
+     "shirt": 1,
+     "dress": 8,
+     "pants": 8,
+     "shorts": 8,
+     "skirt": 8
+    }
+   },
+   "generatedAt": "2026-12-06T20:12:07.896Z"
+  },
+  {
+   "key": "brandy",
+   "brand": "Brandy Melville",
+   "file": "/catalogs/brandy.json",
+   "items": 51,
+   "counts": {
+    "women": {
+     "tee": 8,
+     "tank": 8,
+     "sweater": 8,
+     "shirt": 3,
+     "dress": 2,
+     "pants": 8,
+     "shorts": 6,
+     "skirt": 8
+    }
+   },
+   "generatedAt": "2026-12-06T20:12:07.896Z"
+  }
+ ]
+}

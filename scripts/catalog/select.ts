@@ -61,7 +61,7 @@ function isPositive(n: unknown): boolean {
   return typeof n === 'number' && Number.isFinite(n) && n > 0;
 }
 
-function sizeChartProblems(item: CatalogItem): string[] {
+export function sizeChartProblems(item: CatalogItem): string[] {
   if (!item.sizeChart) return [];
   const problems = Object.entries(item.sizeChart).flatMap(([size, spec]) =>
     (['chestCm', 'waistCm', 'hipsCm', 'inseamCm', 'lengthCm'] as const)
