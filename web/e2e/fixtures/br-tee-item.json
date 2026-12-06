@@ -1,0 +1,27 @@
+{
+  "link": "https://bananarepublic.gap.com/browse/product.do?pid=999990002",
+  "image": "**/brand-img/br/fitroom-e2e/**",
+  "item": {
+    "id": "br:999990",
+    "name": "E2E Supima Tee",
+    "brand": "Banana Republic",
+    "gender": "men",
+    "price": 40,
+    "salePrice": null,
+    "slot": "top",
+    "shape": "tee",
+    "fabric": "jersey",
+    "fit": "regular",
+    "url": "https://bananarepublic.gap.com/browse/product.do?pid=999990002",
+    "image": "https://bananarepublic.gap.com/webcontent/fitroom-e2e/tee.jpg",
+    "colors": [{ "code": "999990002", "name": "Black", "hex": "#161616", "swatch": "", "image": "https://bananarepublic.gap.com/webcontent/fitroom-e2e/tee.jpg" }],
+    "sizes": ["XS", "S", "M", "L", "XL"],
+    "sizeChart": {
+      "XS": { "chestCm": 89, "body": { "chestCm": [84, 89] } },
+      "S": { "chestCm": 94, "body": { "chestCm": [89, 94] } },
+      "M": { "chestCm": 102, "body": { "chestCm": [97, 102] } },
+      "L": { "chestCm": 109, "body": { "chestCm": [104, 109] } },
+      "XL": { "chestCm": 117, "body": { "chestCm": [112, 117] } }
+    }
+  }
+}

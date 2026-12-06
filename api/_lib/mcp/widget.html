@@ -242,6 +242,10 @@
 
   function brandOf(p) { return (p && p.brand) || 'UNIQLO'; }
 
+  function photoAt(url, width) {
+    return /^https:\/\/[a-z]+\.gap\.com\/webcontent\/[^?#]+$/.test(url) ? url + '?imwidth=' + width : url;
+  }
+
   function priceLine(p) {
     if (p.salePrice != null && p.salePrice < p.price) {
       return h('span', { class: 'price' }, [h('span', { class: 'sale', text: money(p.salePrice) }), ' ', h('s', { text: money(p.price) })]);
@@ -251,7 +255,7 @@
 
   function productHeader(p) {
     return h('div', { class: 'row' }, [
-      p.image ? h('img', { class: 'thumb', src: p.image, alt: p.name + ' in ' + p.color.name }) : null,
+      p.image ? h('img', { class: 'thumb', src: photoAt(p.image, 240), alt: p.name + ' in ' + p.color.name }) : null,
       h('div', {}, [
         h('h1', { text: p.name }),
         h('p', { class: 'muted', style: 'margin:4px 0 0' }, [p.color.name + ' · ', priceLine(p)]),
@@ -369,8 +373,9 @@
     if (!r.items || r.items.length === 0) return [h('p', { text: r.message || 'Nothing matched. Try a broader search.' })];
     return [h('div', { class: 'grid' }, r.items.map(function (p) {
       return h('article', { class: 'card' }, [
-        p.image ? h('img', { src: p.image, alt: p.name + ' in ' + p.color.name, loading: 'lazy' }) : null,
-        h('h2', { text: p.name }),
+        p.image ? h('img', { src: photoAt(p.image, 480), alt: p.name + ' in ' + p.color.name, loading: 'lazy' }) : null,
+        h('p', { class: 'eyebrow', style: 'margin:8px 0 0', text: brandOf(p) + (p.gender === 'women' ? ' · Women’s' : p.gender === 'men' ? ' · Men’s' : '') }),
+        h('h2', { style: 'margin-top:2px', text: p.name }),
         h('div', { class: 'small muted' }, [p.color.name + ' · ', priceLine(p)]),
         h('div', { class: 'swatches', 'aria-label': (p.colors || []).length + ' colours' }, (p.colors || []).slice(0, 10).map(function (c) {
           return h('span', { class: 'swatch', title: c.name, style: 'background:' + (/^#[0-9a-f]{3,8}$/i.test(c.hex) ? c.hex : '#ccc') });
