@@ -1,0 +1,550 @@
+{
+ "products": [
+  {
+   "id": 7922896011473,
+   "title": "Dahlia Tank",
+   "handle": "taya-tank",
+   "body_html": "<p>Spaghetti strap tank with a seam under the bust, three-button-down detailing.<br><strong>Fabrics:</strong> 100% cotton<br><strong>Measurements:</strong> 17\" (43cm) length, 13.5\" (34cm) bust<br><strong>Made in:</strong> Italy</p>",
+   "published_at": "2026-12-03T11:36:13-06:00",
+   "created_at": "2026-12-03T11:27:23-06:00",
+   "updated_at": "2026-12-06T13:46:21-06:00",
+   "vendor": "Brandy Melville",
+   "product_type": "Tanks",
+   "tags": [
+    "100% Cotton",
+    "100% cotton shirt",
+    "100% cotton top",
+    "100% cottton",
+    "baby pink"
+   ],
+   "variants": [
+    {
+     "id": 43634506432721,
+     "title": "Pink / XS/S",
+     "option1": "Pink",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MQ110-2001S95A0000",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 36477563601105,
+      "product_id": 7922896011473,
+      "position": 1,
+      "created_at": "2026-12-03T11:22:51-06:00",
+      "updated_at": "2026-12-03T11:23:34-06:00",
+      "alt": "Pink / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614",
+      "variant_ids": [
+       43634506432721
+      ]
+     },
+     "available": true,
+     "price": "21.00",
+     "grams": 9571,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 7922896011473,
+     "created_at": "2026-12-03T11:30:39-06:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 36477563601105,
+     "created_at": "2026-12-03T11:22:51-06:00",
+     "position": 1,
+     "updated_at": "2026-12-03T11:23:34-06:00",
+     "product_id": 7922896011473,
+     "variant_ids": [
+      43634506432721
+     ],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614",
+     "width": 1000,
+     "height": 1500
+    },
+    {
+     "id": 36477563568337,
+     "created_at": "2026-12-03T11:22:51-06:00",
+     "position": 2,
+     "updated_at": "2026-12-03T11:24:42-06:00",
+     "product_id": 7922896011473,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-0.jpg?v=1796318682",
+     "width": 1000,
+     "height": 1500
+    },
+    {
+     "id": 36477563633873,
+     "created_at": "2026-12-03T11:22:51-06:00",
+     "position": 3,
+     "updated_at": "2026-12-03T11:24:58-06:00",
+     "product_id": 7922896011473,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000-1.jpg?v=1796318698",
+     "width": 1000,
+     "height": 1500
+    }
+   ],
+   "options": [
+    {
+     "name": "Color",
+     "position": 1,
+     "values": [
+      "Pink"
+     ]
+    },
+    {
+     "name": "Size",
+     "position": 2,
+     "values": [
+      "XS/S"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7279685664977,
+   "title": "Ainsley Top",
+   "handle": "ainsley-top",
+   "body_html": "<p><meta charset=\"utf-8\"><span>Basic long sleeve crewneck top</span><br><b>Fabrics:<span> </span></b><span>100% cotton</span><br><b>Measurements:<span> </span></b><span>22\" (56cm) length, 17.5\" (44</span><span>cm) bust</span><br><b>Made in:</b><span> Europe</span></p>",
+   "published_at": "2026-11-27T12:49:05-06:00",
+   "created_at": "2023-09-30T12:42:50-05:00",
+   "updated_at": "2026-12-06T13:46:21-06:00",
+   "vendor": "Brandy Melville",
+   "product_type": "Tops",
+   "tags": [
+    "Ainsley Top",
+    "basic tops",
+    "basic white top",
+    "clothing",
+    "dark grey"
+   ],
+   "variants": [
+    {
+     "id": 41630601674961,
+     "title": "Natural White (Do Not Enable) OK / XS/S",
+     "option1": "Natural White (Do Not Enable) OK",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MH625-Z166S1620000",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 31890586763473,
+      "product_id": 7279685664977,
+      "position": 11,
+      "created_at": "2024-07-11T07:46:17-05:00",
+      "updated_at": "2026-01-05T07:59:14-06:00",
+      "alt": "Natural White / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166S1620000-1.jpg?v=1767621554",
+      "variant_ids": [
+       41630601674961
+      ]
+     },
+     "available": false,
+     "price": "23.00",
+     "grams": 14288,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 7279685664977,
+     "created_at": "2023-09-30T12:42:50-05:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    },
+    {
+     "id": 42910262788305,
+     "title": "White / XS/S",
+     "option1": "White",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MH625-Z166S16200F071",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 34874296205521,
+      "product_id": 7279685664977,
+      "position": 4,
+      "created_at": "2026-01-05T07:57:44-06:00",
+      "updated_at": "2026-01-05T10:53:10-06:00",
+      "alt": "White / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166S16200F071-01_4fca5d28-0e9c-48df-95a5-fb211d4526f7.jpg?v=1767631990",
+      "variant_ids": [
+       42910262788305
+      ]
+     },
+     "available": false,
+     "price": "23.00",
+     "grams": 14288,
+     "compare_at_price": null,
+     "position": 2,
+     "product_id": 7279685664977,
+     "created_at": "2025-12-24T09:21:56-06:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    },
+    {
+     "id": 42736053289169,
+     "title": "Dark Grey / XS/S",
+     "option1": "Dark Grey",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MH625-Z166SU2600VIN",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 34318347862225,
+      "product_id": 7279685664977,
+      "position": 22,
+      "created_at": "2025-09-12T07:24:55-05:00",
+      "updated_at": "2026-01-05T07:59:14-06:00",
+      "alt": "Dark Grey / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166SU2600VIN-01_e0081bd7-676f-4981-8ad9-2a8e169cedc8.jpg?v=1767621554",
+      "variant_ids": [
+       42736053289169
+      ]
+     },
+     "available": false,
+     "price": "23.00",
+     "grams": 14288,
+     "compare_at_price": null,
+     "position": 3,
+     "product_id": 7279685664977,
+     "created_at": "2025-09-08T14:29:49-05:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    },
+    {
+     "id": 42770406277329,
+     "title": "Faded Navy Blue (Do Not Enable) OK / XS/S",
+     "option1": "Faded Navy Blue (Do Not Enable) OK",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MH625-Z166SR0100VIN",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 34593969832145,
+      "product_id": 7279685664977,
+      "position": 7,
+      "created_at": "2025-11-04T06:53:41-06:00",
+      "updated_at": "2026-01-05T07:59:14-06:00",
+      "alt": "Faded Navy Blue / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166SR0100VIN-0.jpg?v=1767621554",
+      "variant_ids": [
+       42770406277329
+      ]
+     },
+     "available": false,
+     "price": "23.00",
+     "grams": 14288,
+     "compare_at_price": null,
+     "position": 4,
+     "product_id": 7279685664977,
+     "created_at": "2025-10-23T14:21:45-05:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    },
+    {
+     "id": 42871578722513,
+     "title": "Light Charcoal Grey (Do Not Enable) OK / XS/S",
+     "option1": "Light Charcoal Grey (Do Not Enable) OK",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MH625-Z166SY2000VIN",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 35425696841937,
+      "product_id": 7279685664977,
+      "position": 1,
+      "created_at": "2026-07-17T14:44:51-05:00",
+      "updated_at": "2026-07-17T16:02:06-05:00",
+      "alt": "Light Charcoal Grey / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166SY2000VIN.jpg?v=1784322126",
+      "variant_ids": [
+       42871578722513
+      ]
+     },
+     "available": false,
+     "price": "23.00",
+     "grams": 14288,
+     "compare_at_price": null,
+     "position": 5,
+     "product_id": 7279685664977,
+     "created_at": "2025-12-01T13:24:38-06:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    },
+    {
+     "id": 41643078123729,
+     "title": "Navy Blue (Do Not Enable) OK / XS/S",
+     "option1": "Navy Blue (Do Not Enable) OK",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MH625-Z166ST220000",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 32492017942737,
+      "product_id": 7279685664977,
+      "position": 18,
+      "created_at": "2024-12-09T08:41:18-06:00",
+      "updated_at": "2026-01-05T07:59:14-06:00",
+      "alt": "Navy Blue / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166ST220000-01.jpg?v=1767621554",
+      "variant_ids": [
+       41643078123729
+      ]
+     },
+     "available": false,
+     "price": "23.00",
+     "grams": 14288,
+     "compare_at_price": null,
+     "position": 6,
+     "product_id": 7279685664977,
+     "created_at": "2023-10-11T11:43:33-05:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    },
+    {
+     "id": 41643100012753,
+     "title": "Light Heather Grey (Do Not Enable) OK / XS/S",
+     "option1": "Light Heather Grey (Do Not Enable) OK",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MH625-Z166SC020000",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 31890610421969,
+      "product_id": 7279685664977,
+      "position": 14,
+      "created_at": "2024-07-11T07:50:15-05:00",
+      "updated_at": "2026-01-05T07:59:14-06:00",
+      "alt": "Light Heather Grey / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166SC020000-02_5b736f4e-0c5a-43c6-adfb-98ef886d9f70.jpg?v=1767621554",
+      "variant_ids": [
+       41643100012753
+      ]
+     },
+     "available": false,
+     "price": "23.00",
+     "grams": 14288,
+     "compare_at_price": null,
+     "position": 7,
+     "product_id": 7279685664977,
+     "created_at": "2023-10-11T11:47:38-05:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    },
+    {
+     "id": 42745081692369,
+     "title": "Light Heather Blue (Do Not Enable) OK / XS/S",
+     "option1": "Light Heather Blue (Do Not Enable) OK",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MH625-Z166SZ2490000",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 34353816731857,
+      "product_id": 7279685664977,
+      "position": 25,
+      "created_at": "2025-09-17T14:37:18-05:00",
+      "updated_at": "2026-01-05T07:59:14-06:00",
+      "alt": "Light Heather Blue / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166SZ2490000-01.jpg?v=1767621554",
+      "variant_ids": [
+       42745081692369
+      ]
+     },
+     "available": false,
+     "price": "23.00",
+     "grams": 14288,
+     "compare_at_price": null,
+     "position": 8,
+     "product_id": 7279685664977,
+     "created_at": "2025-09-17T14:37:00-05:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 35425696841937,
+     "created_at": "2026-07-17T14:44:51-05:00",
+     "position": 1,
+     "updated_at": "2026-07-17T16:02:06-05:00",
+     "product_id": 7279685664977,
+     "variant_ids": [
+      42871578722513
+     ],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166SY2000VIN.jpg?v=1784322126",
+     "width": 1000,
+     "height": 1500
+    },
+    {
+     "id": 35425696809169,
+     "created_at": "2026-07-17T14:44:51-05:00",
+     "position": 2,
+     "updated_at": "2026-07-17T16:01:47-05:00",
+     "product_id": 7279685664977,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166SY2000VIN-0.jpg?v=1784322107",
+     "width": 1000,
+     "height": 1500
+    },
+    {
+     "id": 35425696874705,
+     "created_at": "2026-07-17T14:44:51-05:00",
+     "position": 3,
+     "updated_at": "2026-07-17T16:01:49-05:00",
+     "product_id": 7279685664977,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH625-Z166SY2000VIN-1.jpg?v=1784322109",
+     "width": 1000,
+     "height": 1500
+    }
+   ],
+   "options": [
+    {
+     "name": "Color",
+     "position": 1,
+     "values": [
+      "Natural White (Do Not Enable) OK",
+      "White",
+      "Dark Grey",
+      "Faded Navy Blue (Do Not Enable) OK",
+      "Light Charcoal Grey (Do Not Enable) OK",
+      "Navy Blue (Do Not Enable) OK",
+      "Light Heather Grey (Do Not Enable) OK",
+      "Light Heather Blue (Do Not Enable) OK"
+     ]
+    },
+    {
+     "name": "Size",
+     "position": 2,
+     "values": [
+      "XS/S"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7925751546065,
+   "title": "Striped Boxer Underwear",
+   "handle": "striped-boxer-underwear-12",
+   "body_html": "<p>Purple striped cotton boxer-style underwear with an elastic waistband.<br><strong>All intimates are final sale.</strong><br><strong>Fabrics:</strong> 96% cotton, 4% elastane<br><strong>Measurements:</strong> 7\" (17cm) rise, 24\" (61cm) waist (stretches)<br><strong>Made in:</strong> Europe</p>",
+   "published_at": "2026-12-04T15:36:04-06:00",
+   "created_at": "2026-12-04T15:31:43-06:00",
+   "updated_at": "2026-12-06T13:46:21-06:00",
+   "vendor": "Brandy Melville",
+   "product_type": "Underwear",
+   "tags": [
+    "basic intimates",
+    "boxer",
+    "Boxer Underwear",
+    "boxers",
+    "Boy Short Striped Underwear"
+   ],
+   "variants": [
+    {
+     "id": 43641642549457,
+     "title": "Deep Purple Stripes / XS/S",
+     "option1": "Deep Purple Stripes",
+     "option2": "XS/S",
+     "option3": null,
+     "sku": "MY122C-58PS65A0016",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 36492184912081,
+      "product_id": 7925751546065,
+      "position": 1,
+      "created_at": "2026-12-04T15:28:42-06:00",
+      "updated_at": "2026-12-04T15:29:24-06:00",
+      "alt": "Deep Purple Stripes / XS/S",
+      "width": 1000,
+      "height": 1500,
+      "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MY122C-58PS65A0016.jpg?v=1796419764",
+      "variant_ids": [
+       43641642549457
+      ]
+     },
+     "available": true,
+     "price": "15.00",
+     "grams": 5897,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 7925751546065,
+     "created_at": "2026-12-04T15:33:42-06:00",
+     "updated_at": "2026-12-06T13:46:21-06:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 36492184912081,
+     "created_at": "2026-12-04T15:28:42-06:00",
+     "position": 1,
+     "updated_at": "2026-12-04T15:29:24-06:00",
+     "product_id": 7925751546065,
+     "variant_ids": [
+      43641642549457
+     ],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MY122C-58PS65A0016.jpg?v=1796419764",
+     "width": 1000,
+     "height": 1500
+    },
+    {
+     "id": 36492184879313,
+     "created_at": "2026-12-04T15:28:42-06:00",
+     "position": 2,
+     "updated_at": "2026-12-04T15:29:42-06:00",
+     "product_id": 7925751546065,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MY122C-58PS65A0016-0.jpg?v=1796419782",
+     "width": 1000,
+     "height": 1500
+    },
+    {
+     "id": 36492184846545,
+     "created_at": "2026-12-04T15:28:42-06:00",
+     "position": 3,
+     "updated_at": "2026-12-04T15:30:02-06:00",
+     "product_id": 7925751546065,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MY122C-58PS65A0016-1.jpg?v=1796419802",
+     "width": 1000,
+     "height": 1500
+    }
+   ],
+   "options": [
+    {
+     "name": "Color",
+     "position": 1,
+     "values": [
+      "Deep Purple Stripes"
+     ]
+    },
+    {
+     "name": "Size",
+     "position": 2,
+     "values": [
+      "XS/S"
+     ]
+    }
+   ]
+  }
+ ]
+}

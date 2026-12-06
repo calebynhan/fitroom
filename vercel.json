@@ -13,7 +13,7 @@
     },
     "api/mcp.ts": {
       "maxDuration": 60,
-      "includeFiles": "{web/public/catalog.json,api/_lib/mcp/widget.html}"
+      "includeFiles": "{web/public/catalog.json,web/public/catalogs/*.json,api/_lib/mcp/widget.html}"
     },
     "api/account.ts": {
       "maxDuration": 15

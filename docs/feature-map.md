@@ -483,7 +483,10 @@ without the token). With paid try-ons on, `/.well-known/oauth-authorization-serv
 brand photo hosts in its CSP): an incompatible change needs a new one. Brand links reach `recommend_size`, `size_chart`
 and `try_on` through the website's importProduct (same allowlist); `sizing: "women"` sizes as women's (omitted = the
 item's line). M3 shapes come through links too; a dress is tried on alone (`one-pieces`), with bottoms it is refused.
-The catalog by name (and `find_clothes`) stays UNIQLO men's tees, sweaters and pants. Never import `web/src` from `api/`. ChatGPT's memory skews routing probes: use temporary chats. Preview
+The catalog by name stays UNIQLO men's tees, sweaters and pants; `find_clothes` searches it and the brand catalogues
+(web/public/catalogs/index.json, read from disk: vercel.json includeFiles), by `brand` / `gender` or those words in the
+query, and a brand without a catalogue (Nike, Quince, or one FitRoom doesn't read) answers `no_catalogue`, never other
+brands' pieces. Never import `web/src` from `api/`. ChatGPT's memory skews routing probes: use temporary chats. Preview
 deployments sit behind Vercel Authentication. No selling or upsell wording in anything the plugin says.
 
 **Checked:** [browser/HTTP] against vite dev: GET, `tools/list` (three tools), `recommend_size` for the Crew Neck T

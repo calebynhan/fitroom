@@ -46,6 +46,9 @@ describe('mapShape', () => {
     expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts', 'DRY Color Ribbed Tank Top')).toEqual({ shape: 'tank', slot: 'top', fabric: 'jersey' });
     expect(mapShape('T-Shirts, Sweats & Fleece T-Shirts Sleeveless', 'AIRism Cotton T-Shirt | Sleeveless')?.shape).toBe('tank');
     expect(mapShape('T-Shirts', 'AIRism Cotton T-Shirt', 'sleeveless')?.shape).toBe('tank');
+    expect(mapShape('Halter', 'Edith Lace Halter Top')?.shape).toBe('tank');
+    expect(mapShape('womens pants', 'Salutation Stash High Rise 7/8 Legging')).toBeNull();
+    expect(mapShape('Dresses', 'Halter Midi Dress')?.shape).toBe('dress');
   });
 
   it('maps skirts and dresses (a dress is one piece worn as the top), not dress pants or dress shirts', () => {
@@ -54,6 +57,20 @@ describe('mapShape', () => {
     expect(mapShape('Bottoms Dress Pants', 'Smart Pants')?.shape).toBe('pants');
     expect(mapShape('Shirts Dress Shirts', 'Easy Care Dress Shirt')).toEqual({ shape: 'shirt', slot: 'top', fabric: 'woven' });
     expect(mapShape('Dresses & Jumpsuits', 'Linen Blend Jumpsuit')).toBeNull();
+  });
+
+  it('reads a top, polo or tunic by its name when the page files it under a bottom or a dress, not over a top category', () => {
+    expect(mapShape('Women · Shorts', 'Ribbed Boatneck Top')?.shape).toBe('tee');
+    expect(mapShape('Women · Shorts', 'Ribbed Elbow-Sleeve Polo')?.shape).toBe('tee');
+    expect(mapShape('Women · Shorts', 'Embroidered Cotton Poplin Split-Neck Tunic')?.slot).toBe('top');
+    expect(mapShape('Women · Shorts', 'Linen Long-Sleeve Top')?.shape).toBe('sweater');
+    expect(mapShape('Dresses', 'Smocked Top', 'sleeveless')?.shape).toBe('tank');
+    expect(mapShape('New Arrivals', 'Volume-Sleeve Top')?.shape).toBe('tee');
+    expect(mapShape('Tanks', 'Ribbed Square-Neck Top')?.shape).toBe('tank');
+    expect(mapShape('Shirts & Tops', 'Satin Bow Top')?.shape).toBe('shirt');
+    expect(mapShape('Polo Shirts', 'Dry Pique Polo')?.shape).toBe('shirt');
+    expect(mapShape('Women · Shorts', 'Top-Stitched Linen Short')?.shape).toBe('shorts');
+    expect(mapShape('Jeans', 'Top-Stitched Wide-Leg Jean')?.shape).toBe('pants');
   });
 
   it('falls back to the product name when the category is a collection or technology line', () => {

@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { chartSizes, formatSize, shortSize } from '../fit/sizing';
 import { fromDisplay, LIMITS, type Units } from '../fit/profile';
 import { callAccountTool, chargeTryOn, leftText, linkAccountResult, paid, withAccounts, type PluginAccount } from './accounts';
-import { catalogItems, colorFromLink, COVERAGE, notCoveredMessage, productCard, resolveColor, resolveProduct, searchCatalog, type Kind, type ProductCard } from './catalog';
+import { browseNotCovered, catalogItems, catalogueBrands, colorFromLink, COVERAGE, itemGender, KINDS, noCatalogueMessage, productCard, resolveColor, resolveProduct, searchCatalog, type Gender, type Kind, type ProductCard } from './catalog';
 import { addReport, MIN_REPORTS, readReports, reportLine, VERDICTS, WHERE, type SizeReports, type Verdict, type Where } from './fitReports';
 import { recordCall } from './metrics';
 import { limitsFromEnv, reserve, reserveDaily, userKey } from './quota';
@@ -33,13 +33,16 @@ const OTHER_BRANDS = BRAND_NAMES.filter((b) => b !== 'UNIQLO');
 const LINK_BRANDS = `${OTHER_BRANDS.slice(0, -1).join(', ')} and ${OTHER_BRANDS[OTHER_BRANDS.length - 1]}`;
 const LINK_BRANDS_OR = `${OTHER_BRANDS.slice(0, -1).join(', ')} or ${OTHER_BRANDS[OTHER_BRANDS.length - 1]}`;
 const PHOTO_META_KEY = 'fitroom/photo';
+const andList = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(''));
+const CATALOGUE_BRANDS = andList(catalogueBrands());
 
 export function instructionsFor(tools: Tool[]): string {
   const has = (name: string) => tools.some((t) => t.name === name);
   return [
     "FitRoom answers sizing questions for men's and women's T-shirts, tanks, sweaters, sweatshirts, shirts, dresses,",
     "jeans, chinos and other pants, shorts and skirts from the brand's own size chart: UNIQLO men's tees, sweaters and",
-    `pants by name, and any of these from a pasted product link (UNIQLO, ${LINK_BRANDS}).`,
+    `pants by name, any of these from a pasted product link (UNIQLO, ${LINK_BRANDS}), and anything find_clothes lists, by its ID.`,
+    `To show pieces to choose from, use find_clothes: ${CATALOGUE_BRANDS}, men's and women's.`,
     "It gives the size to buy for the shopper's height and weight",
     '(plus any measurements they know) with how it will fit in numbers (recommend_size), and how an item is sized: true',
     'to size, runs small or big, what a size measures, which size for a chest, bust or waist (size_chart, no height or',
@@ -96,7 +99,7 @@ const garmentSchema = (slot: string) => ({
   type: 'object',
   description: `The ${slot} to put on: from the catalog, a UNIQLO US link, or a product link from another brand FitRoom reads.`,
   properties: {
-    product: { type: 'string', description: 'UNIQLO product ID (E453754-000), catalog name, or a product link (as pasted).' },
+    product: { type: 'string', description: 'UNIQLO product ID (E453754-000), catalog name, an ID find_clothes gave (br:443576), or a product link (as pasted).' },
     color: { type: 'string', description: 'Colour name or code. Optional.' },
   },
   required: ['product'],
@@ -122,7 +125,7 @@ export const TOOLS: Tool[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        product: { type: 'string', description: 'The product link exactly as pasted (keeps the colour), else a UNIQLO product ID (E453754-000) or catalog name.' },
+        product: { type: 'string', description: 'The product link exactly as pasted (keeps the colour), else an ID (UNIQLO E453754-000, or one find_clothes gave, such as br:443576) or a UNIQLO catalog name.' },
         color: { type: 'string', description: 'Colour name or code. Optional.' },
         units: { type: 'string', enum: ['imperial', 'metric'], description: 'imperial = inches and pounds (default), metric = cm and kg.' },
         sizing: {
@@ -191,27 +194,31 @@ export const TOOLS: Tool[] = [
   },
   {
     name: 'find_clothes',
-    title: 'Browse UNIQLO basics',
+    title: 'Browse clothes',
     description:
-      "Search FitRoom's catalog of UNIQLO men's T-shirts, sweaters and pants: names, prices, colours and product " +
-      'photos. Use when someone wants UNIQLO basics to choose from ("a black crew neck under $30", "chinos", "basics ' +
-      'for fall"), or to find the ID of an item to size or try on. Women\'s pieces, other brands, shirts, dresses, ' +
-      'shorts and skirts aren\'t in it: size those from their product link with recommend_size. FitRoom has no ' +
+      `Search FitRoom's catalogues of clothes it can size: ${CATALOGUE_BRANDS}. UNIQLO's is men's T-shirts, ` +
+      "sweaters and pants; the others are men's and women's T-shirts, tanks, sweaters, shirts, dresses, pants, shorts " +
+      'and skirts. Gives names, prices, colours and product photos, and the ID to pass to recommend_size or try_on. ' +
+      'Use when someone wants pieces to choose from ("a black crew neck under $30", "women\'s linen shorts", "Old ' +
+      'Navy dresses", "basics for fall"). Pass brand and gender when the shopper says them; otherwise the results mix ' +
+      'brands. For a brand not listed here, size its piece from the product link with recommend_size. FitRoom has no ' +
       "jackets, coats, hoodies or kids' items: for those, say FitRoom can't help rather than guessing a size.",
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Free text, e.g. "black crew neck", "cashmere", "chinos".' },
-        kind: { type: 'string', enum: ['tee', 'sweater', 'pants', 'top', 'bottom'] },
+        query: { type: 'string', description: 'Free text, e.g. "black crew neck", "cashmere", "linen shorts".' },
+        kind: { type: 'string', enum: KINDS, description: 'top = any top but a dress; bottom = pants, shorts or skirts.' },
+        brand: { type: 'string', description: `One brand: ${CATALOGUE_BRANDS}. Omit to search them all.` },
+        gender: { type: 'string', enum: ['men', 'women'], description: "Men's or women's pieces (unisex ones come with either). Omit for both." },
         color: { type: 'string', description: 'Colour name, e.g. "navy".' },
         maxPrice: { type: 'number', description: 'Highest price in USD.' },
         limit: { type: 'number', description: 'How many results (1-12, default 8).' },
       },
       additionalProperties: false,
     },
-    annotations: { title: 'Browse UNIQLO basics', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { title: 'Browse clothes', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     icons: ICONS,
-    _meta: toolMeta('Looking through the catalog', 'Here are some options'),
+    _meta: toolMeta('Looking through the catalogues', 'Here are some options'),
   },
   {
     name: 'try_on',
@@ -484,25 +491,36 @@ async function sizeChart(args: Record<string, unknown>, store: Store): Promise<C
 }
 
 function findClothes(args: Record<string, unknown>): CallToolResult {
-  const kinds: Kind[] = ['tee', 'sweater', 'pants', 'top', 'bottom'];
-  const kind = kinds.includes(args.kind as Kind) ? (args.kind as Kind) : undefined;
+  const kind = KINDS.includes(args.kind as Kind) ? (args.kind as Kind) : undefined;
+  const gender = args.gender === 'men' || args.gender === 'women' ? (args.gender as Gender) : undefined;
   const maxPrice = typeof args.maxPrice === 'number' && Number.isFinite(args.maxPrice) ? args.maxPrice : undefined;
   const limit = typeof args.limit === 'number' && Number.isFinite(args.limit) ? args.limit : undefined;
-  const notCovered = str(args.query) ? notCoveredMessage(str(args.query)!) : null;
+  const query = str(args.query);
+  const notCovered = query ? browseNotCovered(query) : null;
   if (notCovered) return result(notCovered, { kind: 'catalog', items: [], status: 'not_covered', message: notCovered });
-  const hits = searchCatalog({ query: str(args.query), kind, color: str(args.color), maxPrice, limit });
-  const items = hits.map(({ item, colorCode }) => ({
+  const found = searchCatalog({ query, kind, color: str(args.color), maxPrice, limit, brand: str(args.brand), gender });
+  if (found.noCatalogue) {
+    const message = noCatalogueMessage(found.noCatalogue);
+    return result(message, { kind: 'catalog', items: [], status: 'no_catalogue', message, brand: found.brand, gender: found.gender });
+  }
+  const items = found.hits.map(({ item, colorCode }) => ({
     ...productCard(item, colorCode),
+    gender: itemGender(item),
     colors: item.colors.map((c) => ({ code: c.code, name: colorLabel(item, c.code), hex: c.hex })),
   }));
   if (items.length === 0) {
-    const message = `Nothing in FitRoom's catalog matched. ${COVERAGE}; try a broader search or paste a product link, and don't guess a size for anything else.`;
-    return result(message, { kind: 'catalog', items: [], message });
+    const where = found.brand ? `FitRoom's ${found.brand} catalogue` : `FitRoom's catalogues (${CATALOGUE_BRANDS})`;
+    const message = `Nothing in ${where} matched${found.gender ? ` in ${found.gender}'s` : ''}. ${COVERAGE}; try a broader search or paste a product link, and don't guess a size for anything else.`;
+    return result(message, { kind: 'catalog', items: [], message, brand: found.brand, gender: found.gender });
   }
+  const genderText = { men: "men's", women: "women's", unisex: 'unisex' } as const;
   const text = items
-    .map((p) => `${p.id} ${p.name}, ${priceText(p)}, ${p.colors.length} colours (${p.colors.slice(0, 6).map((c) => c.name).join(', ')}${p.colors.length > 6 ? ', …' : ''}), ${p.fit} fit`)
+    .map(
+      (p) =>
+        `${p.id} ${p.brand} ${p.name} (${genderText[p.gender]} ${p.shape}), ${priceText(p)}, ${p.colors.length} colour${p.colors.length === 1 ? '' : 's'} (${p.colors.slice(0, 6).map((c) => c.name).join(', ')}${p.colors.length > 6 ? ', …' : ''}), ${p.fit} fit`,
+    )
     .join('\n');
-  return result(text, { kind: 'catalog', items });
+  return result(text, { kind: 'catalog', items, brand: found.brand, gender: found.gender });
 }
 
 const inFlightTryOns = new Set<string>();

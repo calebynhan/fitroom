@@ -8,6 +8,38 @@ export interface CatalogFile {
   items: CatalogItem[];
 }
 
+export interface BrandCatalogEntry {
+  key: string;
+  brand: string;
+  file: string;
+  items: number;
+  counts: Partial<Record<'men' | 'women' | 'unisex', Partial<Record<Shape, number>>>>;
+  generatedAt: string | null;
+}
+
+export interface BrandCatalogIndex {
+  generatedAt: string;
+  brands: BrandCatalogEntry[];
+}
+
+const CATALOG_FILE = /^\/(catalog|catalogs\/[a-z]{2,8})\.json$/;
+
+export function parseBrandIndex(data: unknown): BrandCatalogEntry[] {
+  const list = (data as Partial<BrandCatalogIndex> | null)?.brands;
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (b): b is BrandCatalogEntry =>
+      !!b &&
+      typeof b === 'object' &&
+      typeof b.key === 'string' &&
+      typeof b.brand === 'string' &&
+      typeof b.file === 'string' &&
+      CATALOG_FILE.test(b.file) &&
+      typeof b.items === 'number' &&
+      b.items > 0,
+  );
+}
+
 export interface Selection {
   itemId: string;
   colorCode: string;

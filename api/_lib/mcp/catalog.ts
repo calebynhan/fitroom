@@ -2,25 +2,29 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brandColorUrl } from '../brands/hosts';
 import { BRAND_NAMES, importProduct, isBrandHost, linkColorCode, productUrlForId } from '../brands/importProduct';
-import { brandName, colorLabel, findColor, parseCatalog, productImage } from '../fit/catalogItem';
+import { brandName, colorLabel, findColor, isOnePiece, parseBrandIndex, parseCatalog, productImage, SHAPES, type BrandCatalogEntry, type Shape } from '../fit/catalogItem';
 import { getProduct } from '../productLookup';
 import { parseProductId, unsupportedGarmentText, type CatalogColor, type CatalogItem } from '../uniqlo';
 
 let items: CatalogItem[] | null = null;
 
-const CATALOG_PATHS = ['web/public/catalog.json', 'public/catalog.json'];
+const PUBLIC_DIRS = ['web/public', 'public'];
 
-export function catalogItems(): CatalogItem[] {
-  if (items) return items;
-  for (const rel of CATALOG_PATHS) {
+function readPublic(rel: string): { dir: string; data: unknown } | null {
+  for (const dir of PUBLIC_DIRS) {
     try {
-      items = parseCatalog(JSON.parse(readFileSync(join(process.cwd(), rel), 'utf8')));
-      return items;
+      return { dir, data: JSON.parse(readFileSync(join(process.cwd(), dir, rel), 'utf8')) };
     } catch {
     }
   }
-  console.error('[mcp] catalog.json not found from', process.cwd());
-  items = [];
+  return null;
+}
+
+export function catalogItems(): CatalogItem[] {
+  if (items) return items;
+  const found = readPublic('catalog.json');
+  if (!found) console.error('[mcp] catalog.json not found from', process.cwd());
+  items = found ? parseCatalog(found.data) : [];
   return items;
 }
 
@@ -28,8 +32,58 @@ export function setCatalogForTest(list: CatalogItem[] | null): void {
   items = list;
 }
 
+export interface Catalogue {
+  brand: string;
+  items: CatalogItem[];
+}
+
+let index: { dir: string; brands: BrandCatalogEntry[] } | null = null;
+let brandCatalogues: Catalogue[] | null = null;
+
+function brandEntries(): { dir: string; brands: BrandCatalogEntry[] } {
+  if (index) return index;
+  const found = readPublic('catalogs/index.json');
+  if (!found) console.error('[mcp] catalogs/index.json not found from', process.cwd());
+  index = { dir: found?.dir ?? PUBLIC_DIRS[0], brands: found ? parseBrandIndex(found.data).filter((b) => b.file !== '/catalog.json') : [] };
+  return index;
+}
+
+export function catalogueBrands(): string[] {
+  return brandCatalogues ? ['UNIQLO', ...brandCatalogues.map((c) => c.brand)] : ['UNIQLO', ...brandEntries().brands.map((b) => b.brand)];
+}
+
+export function catalogues(): Catalogue[] {
+  if (!brandCatalogues) {
+    const { dir, brands } = brandEntries();
+    brandCatalogues = brands.flatMap((b) => {
+      try {
+        const list = parseCatalog(JSON.parse(readFileSync(join(process.cwd(), dir, b.file), 'utf8')));
+        if (list.length) return [{ brand: b.brand, items: list }];
+      } catch {
+      }
+      console.error('[mcp] brand catalogue missing or empty:', b.file);
+      return [];
+    });
+  }
+  return [{ brand: 'UNIQLO', items: catalogItems() }, ...brandCatalogues];
+}
+
+export function setCataloguesForTest(lists: Catalogue[] | null): void {
+  brandCatalogues = lists;
+}
+
 const STOP = new Set(['the', 'a', 'an', 'uniqlo', 'mens', 'men', 'for', 'in', 'and', 'with', 'of']);
-const SYNONYMS: Record<string, string> = { tshirt: 'tee', trouser: 'pant', jumper: 'sweater', pullover: 'sweater' };
+const SYNONYMS: Record<string, string> = {
+  tshirt: 'tee',
+  trouser: 'pant',
+  jumper: 'sweater',
+  pullover: 'sweater',
+  dresse: 'dress',
+  cami: 'tank',
+  camisole: 'tank',
+  blouse: 'shirt',
+  skort: 'skirt',
+};
 
 function words(text: string): string[] {
   return text
@@ -57,18 +111,24 @@ const BY_LINK =
 const KIDS = /\bgirls?\b|\bkids?\b|\bboys?\b|\bbab(y|ies)\b|\btoddlers?\b/i;
 const WOMENS = /\bwomen'?s?\b|\bwomens\b|\bladies\b/i;
 
-export function notCoveredMessage(text: string): string | null {
+export function browseNotCovered(text: string): string | null {
   if (KIDS.test(text)) {
     return `${COVERAGE}; kids' sizing isn't covered. Don't guess a size: the size guide on the product page has the chart.`;
   }
   if (unsupportedGarmentText(text) || NOT_COVERED_EXTRA.test(text)) {
     return `${COVERAGE}. It can't size that item yet, so don't guess a size: the size guide on the product page has the chart.`;
   }
+  return null;
+}
+
+export function notCoveredMessage(text: string): string | null {
+  const uncovered = browseNotCovered(text);
+  if (uncovered) return uncovered;
   if (WOMENS.test(text)) {
-    return `FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. For a women's piece, ${LINK_HINT}: FitRoom sizes it, with women's sizing (sizing: "women") if that's how the shopper wants to be sized; don't guess a size.`;
+    return `FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. For a women's piece, ${LINK_HINT} or pick one with find_clothes: FitRoom sizes it, with women's sizing (sizing: "women") if that's how the shopper wants to be sized; don't guess a size.`;
   }
   if (BY_LINK.test(text)) {
-    return `FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. To size that piece, ${LINK_HINT}: FitRoom sizes it from the brand's own chart; don't guess a size.`;
+    return `FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. To size that piece, ${LINK_HINT} or pick one with find_clothes: FitRoom sizes it from the brand's own chart; don't guess a size.`;
   }
   return null;
 }
@@ -118,7 +178,7 @@ export async function resolveProduct(query: string): Promise<Resolved> {
     ok: false,
     message: close.length
       ? `Which one: ${close.join(', ')}? Pass its ID or link.`
-      : `"${text}" isn't in FitRoom's catalog. To size it, ${LINK_HINT}, or search UNIQLO basics with find_clothes. ${COVERAGE}; don't guess a size for anything else.`,
+      : `"${text}" isn't in FitRoom's catalog by name. To size it, ${LINK_HINT}, or find it with find_clothes (${brandList(catalogueBrands())}) and pass its ID. ${COVERAGE}; don't guess a size for anything else.`,
   };
 }
 
@@ -177,7 +237,13 @@ export function productCard(item: CatalogItem, colorCode: string): ProductCard {
   };
 }
 
-export type Kind = 'tee' | 'sweater' | 'pants' | 'top' | 'bottom';
+export type Kind = Shape | 'top' | 'bottom';
+export const KINDS: Kind[] = [...SHAPES, 'top', 'bottom'];
+export type Gender = 'men' | 'women';
+
+export function itemGender(item: CatalogItem): Gender | 'unisex' {
+  return item.gender ?? 'men';
+}
 
 export interface SearchQuery {
   query?: string;
@@ -185,39 +251,119 @@ export interface SearchQuery {
   color?: string;
   maxPrice?: number;
   limit?: number;
+  brand?: string;
+  gender?: Gender;
+}
+
+export interface SearchResult {
+  hits: { item: CatalogItem; colorCode: string }[];
+  brand: string | null;
+  gender: Gender | null;
+  noCatalogue?: string;
 }
 
 export const SEARCH_MAX = 12;
 
-export function searchCatalog(q: SearchQuery): { item: CatalogItem; colorCode: string }[] {
-  const wanted = words(q.query ?? '');
+const BRAND_ALIASES: Record<string, string[]> = { 'Brandy Melville': ['brandy'] };
+const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+const knownBrands = () => [...new Set([...catalogueBrands(), ...BRAND_NAMES])];
+
+function brandPattern(brand: string): RegExp {
+  const forms = [brand, ...(BRAND_ALIASES[brand] ?? [])].map((f) =>
+    f
+      .toLowerCase()
+      .split(/\s+/)
+      .map((w) => w.replace(/[^a-z0-9]/g, ''))
+      .join('\\s*'),
+  );
+  return new RegExp(`\\b(${forms.join('|')})\\b`, 'gi');
+}
+
+function brandMentioned(text: string): string | null {
+  return knownBrands().find((b) => brandPattern(b).test(text)) ?? null;
+}
+
+function brandNamed(text: string): string | null {
+  const wanted = squash(text);
+  if (!wanted) return null;
+  return knownBrands().find((b) => [b, ...(BRAND_ALIASES[b] ?? [])].some((f) => squash(f) === wanted)) ?? brandMentioned(text);
+}
+
+const WOMEN_WORDS = /\b(women|woman|ladies|lady)(['’]?s)?\b|\bwomens\b/gi;
+const MEN_WORDS = /\b(men|man)(['’]?s)?\b|\bmens\b/gi;
+
+function kindMatches(item: CatalogItem, kind: Kind | undefined): boolean {
+  if (!kind) return true;
+  if (kind === 'top') return item.slot === 'top' && !isOnePiece(item);
+  if (kind === 'bottom') return item.slot === 'bottom';
+  return item.shape === kind;
+}
+
+export function noCatalogueMessage(brand: string): string {
+  const browsed = brandList(catalogueBrands());
+  if (BRAND_NAMES.includes(brand)) {
+    return `FitRoom has no ${brand} catalogue to browse: it lists ${browsed}. To size a ${brand} piece, paste its product link into recommend_size (it says when the page has no size chart FitRoom can read); don't guess a size.`;
+  }
+  return `FitRoom has no ${brand} catalogue and doesn't read ${brand}'s product pages. It lists ${browsed}. ${COVERAGE}; don't guess a size for anything else.`;
+}
+
+export function searchCatalog(q: SearchQuery): SearchResult {
+  let text = (q.query ?? '').slice(0, 500);
+  const asked = q.brand?.trim().slice(0, 60);
+  const brand = asked ? brandNamed(asked) : brandMentioned(text);
+  for (const b of knownBrands()) text = text.replace(brandPattern(b), ' ');
+  const women = text.search(WOMEN_WORDS) >= 0;
+  text = text.replace(WOMEN_WORDS, ' ');
+  const men = text.search(MEN_WORDS) >= 0;
+  text = text.replace(MEN_WORDS, ' ');
+  const gender: Gender | null = q.gender ?? (women && !men ? 'women' : men && !women ? 'men' : null);
+  if (asked && !brand) return { hits: [], brand: null, gender, noCatalogue: asked.replace(/[^\p{L}\p{N} &'.-]/gu, '').trim() || 'that brand' };
+  if (brand && !catalogueBrands().includes(brand)) return { hits: [], brand, gender, noCatalogue: brand };
+
+  const wanted = words(text);
   const colorWanted = q.color?.trim().toLowerCase();
   const limit = Math.min(SEARCH_MAX, Math.max(1, Math.round(q.limit ?? 8)));
-  const results: { item: CatalogItem; colorCode: string; score: number; order: number }[] = [];
-  catalogItems().forEach((item, order) => {
-    if (q.kind === 'top' || q.kind === 'bottom' ? item.slot !== q.kind : q.kind && item.shape !== q.kind) return;
-    if (typeof q.maxPrice === 'number' && (item.salePrice ?? item.price) > q.maxPrice) return;
-    let color = item.colors[0];
-    if (colorWanted) {
-      const match = item.colors.find((c) => c.name.toLowerCase().includes(colorWanted));
-      if (!match) return;
-      color = match;
-    }
-    const haystack = new Set(words(`${item.name} ${item.shape} ${item.fabric.replace(/_/g, ' ')} ${item.fit} ${item.slot}`));
-    const colorWords = new Set(item.colors.flatMap((c) => words(c.name)));
-    let score = 0;
-    for (const w of wanted) {
-      if (haystack.has(w)) score += 1;
-      else if (colorWords.has(w)) {
-        score += 0.5;
-        if (!colorWanted) color = item.colors.find((c) => words(c.name).includes(w)) ?? color;
+  const results: { item: CatalogItem; colorCode: string; score: number; brandIndex: number; group: string; order: number; rank: number }[] = [];
+  let order = 0;
+  catalogues().forEach((catalogue, brandIndex) => {
+    if (brand && catalogue.brand !== brand) return;
+    for (const item of catalogue.items) {
+      order += 1;
+      const itsGender = itemGender(item);
+      if (gender && itsGender !== gender && itsGender !== 'unisex') continue;
+      if (!kindMatches(item, q.kind)) continue;
+      if (typeof q.maxPrice === 'number' && (item.salePrice ?? item.price) > q.maxPrice) continue;
+      let color = item.colors[0];
+      if (colorWanted) {
+        const match = item.colors.find((c) => c.name.toLowerCase().includes(colorWanted));
+        if (!match) continue;
+        color = match;
       }
+      const haystack = new Set(words(`${item.name} ${item.shape} ${item.fabric.replace(/_/g, ' ')} ${item.fit} ${item.slot}`));
+      const colorWords = new Set(item.colors.flatMap((c) => words(c.name)));
+      const shapeWords = words(item.shape);
+      let score = 0;
+      for (const w of wanted) {
+        if (haystack.has(w)) score += shapeWords.includes(w) ? 1.5 : 1;
+        else if (colorWords.has(w)) {
+          score += 0.5;
+          if (!colorWanted) color = item.colors.find((c) => words(c.name).includes(w)) ?? color;
+        }
+      }
+      if (wanted.length && score === 0) continue;
+      results.push({ item, colorCode: color.code, score, brandIndex, group: `${brandIndex}|${itsGender}`, order, rank: 0 });
     }
-    if (wanted.length && score === 0) return;
-    results.push({ item, colorCode: color.code, score, order });
   });
-  return results
-    .sort((a, b) => b.score - a.score || a.order - b.order)
+  results.sort((a, b) => b.score - a.score || a.order - b.order);
+  const seen = new Map<string, number>();
+  for (const r of results) {
+    const key = `${r.score}|${r.group}`;
+    r.rank = seen.get(key) ?? 0;
+    seen.set(key, r.rank + 1);
+  }
+  const hits = results
+    .sort((a, b) => b.score - a.score || a.rank - b.rank || a.brandIndex - b.brandIndex || a.order - b.order)
     .slice(0, limit)
     .map(({ item, colorCode }) => ({ item, colorCode }));
+  return { hits, brand, gender };
 }

@@ -40,8 +40,11 @@ Women's sizing and other brands (2026-12-06): recommend_size, size_chart and try
 which gives no size), and `sizing: "women"` sizes with women's estimates and bust / natural-waist wording; same code as
 the website (api/mcp.brands.test.ts). The widget moved to `ui://fitroom/fitting-room-v3.html` (brand names, brand photo
 hosts in its CSP). M3's garment types too (tanks, shirts, dresses, shorts, skirts; a dress is tried on alone, as one
-piece). The catalog by name and find_clothes stay UNIQLO men's tees, sweaters and pants (refreshing it with more UNIQLO
-categories needs `npm run catalog` from a home connection).
+piece). The catalog by name stays UNIQLO men's tees, sweaters and pants (refreshing it with more UNIQLO categories needs
+`npm run catalog` from a home connection). Since 2026-12-06 find_clothes also searches the brand catalogues
+(web/public/catalogs: Banana Republic, Gap, Old Navy, Athleta, Brandy Melville; men's and women's, every garment type),
+with `brand` and `gender` arguments or the same words in the query, and its IDs (`br:811426`) go to recommend_size and
+try_on like a pasted link.
 
 ## Short answer
 
@@ -134,7 +137,7 @@ plain TS with no browser dependencies, plus `catalog.json` and `/api/product`):
 | Tool | Auth | Input | Output |
 |---|---|---|---|
 | `recommend_size` | noauth | product link or id; height, weight; optional chest / waist / hips / inseam; Close / Regular / Relaxed; units | `sizeAdvice` + fit card (chosen size vs one other) + "Buy the S at UNIQLO" link. No GPU, no photo |
-| `find_clothes` | noauth | slot, shape, colour, price | product cards from the catalog |
+| `find_clothes` | noauth | query, garment type, brand, gender, colour, price | product cards from UNIQLO's catalog and the brand catalogues, with IDs to size or try on |
 | `try_on` | noauth + oauth2 | photo (file param), top id + colour, bottoms id + colour | one front photo with the outfit; 5 free per user, members per plan |
 
 Model-facing descriptions say when to call: "Use when the user asks what size to buy, whether something will fit, or

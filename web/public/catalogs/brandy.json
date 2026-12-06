@@ -1,0 +1,1909 @@
+{
+ "source": "us.brandymelville.com/products.json (Shopify), pulled 2026-12-06; image URLs only, colours from the colour names",
+ "generatedAt": "2026-12-06T20:12:07.896Z",
+ "key": "brandy",
+ "brand": "Brandy Melville",
+ "items": [
+  {
+   "id": "brandy:chloe-camp-beverly-hills-top",
+   "name": "Chloe Camp Beverly Hills Top",
+   "price": 23,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/chloe-camp-beverly-hills-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA002-8005SD45T999MNOZ.jpg?v=1796403327",
+   "colors": [
+    {
+     "code": "cobalt-blue",
+     "name": "Cobalt Blue",
+     "hex": "#4a6fa5",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA002-8005SD45T999MNOZ.jpg?v=1796403327"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 56,
+      "chestCm": 82
+     },
+     "lengthCm": 56
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:robyn-the-end-top",
+   "name": "Robyn The End Top",
+   "price": 23,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/robyn-the-end-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA002C-8005S015L120TV.jpg?v=1796402429",
+   "colors": [
+    {
+     "code": "faded-grey",
+     "name": "Faded Grey",
+     "hex": "#8c8c8a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA002C-8005S015L120TV.jpg?v=1796402429"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 51,
+      "chestCm": 86
+     },
+     "lengthCm": 51
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:lace-top",
+   "name": "Jenna Lace Top",
+   "price": 24,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/lace-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML179-Z367S0010000-4.jpg?v=1779834402",
+   "colors": [
+    {
+     "code": "black",
+     "name": "Black",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML179-Z367S0010000-4.jpg?v=1779834402"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 56,
+      "chestCm": 82
+     },
+     "lengthCm": 56
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:elodie-striped-top",
+   "name": "Elodie Striped Top",
+   "price": 22,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/elodie-striped-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ069-698PS34A0016B5.jpg?v=1796243797",
+   "colors": [
+    {
+     "code": "dark-grey-black-stripe",
+     "name": "Dark Grey Black Stripe",
+     "hex": "#141414",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ069-698PS34A0016B5.jpg?v=1796243797"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 49,
+      "chestCm": 76
+     },
+     "lengthCm": 49
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:philippa-top",
+   "name": "Philippa Top",
+   "price": 24,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/philippa-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH228CYP-698PSB6500L.jpg?v=1796321156",
+   "colors": [
+    {
+     "code": "dark-heather-grey",
+     "name": "Dark Heather Grey",
+     "hex": "#5b5b5a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH228CYP-698PSB6500L.jpg?v=1796321156"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 52,
+      "chestCm": 74
+     },
+     "lengthCm": 52
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:athelia-top-1",
+   "name": "Athelia Top",
+   "price": 35,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/athelia-top-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/Q069B-2266522240000-0.jpg?v=1764593981",
+   "colors": [
+    {
+     "code": "light-pink",
+     "name": "Light Pink",
+     "hex": "#f0d2da",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/Q069B-2266522240000-0.jpg?v=1764593981"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 53,
+      "chestCm": 82
+     },
+     "lengthCm": 53
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:hailie-top-20",
+   "name": "Hailie Top",
+   "price": 18,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/hailie-top-20",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ069-166S16200B5.jpg?v=1783399722",
+   "colors": [
+    {
+     "code": "white",
+     "name": "White",
+     "hex": "#f2f2ef",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ069-166S16200B5.jpg?v=1783399722"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 41,
+      "chestCm": 60
+     },
+     "lengthCm": 41
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:chloe-top-14",
+   "name": "Chloe Top",
+   "price": 18,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tee",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/chloe-top-14",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA002-698PS30A00MN-2.jpg?v=1781813396",
+   "colors": [
+    {
+     "code": "red",
+     "name": "Red",
+     "hex": "#a3262a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA002-698PS30A00MN-2.jpg?v=1781813396"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 50,
+      "chestCm": 72
+     },
+     "lengthCm": 50
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:taya-tank",
+   "name": "Dahlia Tank",
+   "price": 21,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/taya-tank",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614",
+   "colors": [
+    {
+     "code": "pink",
+     "name": "Pink",
+     "hex": "#e3aebb",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ110-2001S95A0000.jpg?v=1796318614"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 43,
+      "chestCm": 68
+     },
+     "lengthCm": 43
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:jenna-tank",
+   "name": "Jenna Tank",
+   "price": 18,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/jenna-tank",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH570L-Z408S57400RT.jpg?v=1790879398",
+   "colors": [
+    {
+     "code": "seafoam-teal",
+     "name": "Seafoam Teal",
+     "hex": "#2f7f80",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH570L-Z408S57400RT.jpg?v=1790879398"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 43,
+      "chestCm": 72
+     },
+     "lengthCm": 43
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:skylar-striped-tank-28",
+   "name": "Skylar Striped Tank",
+   "price": 18,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/skylar-striped-tank-28",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW922L-1008TS29B0016-2.jpg?v=1781301162",
+   "colors": [
+    {
+     "code": "red-with-light-red-stripes",
+     "name": "Red With Light Red Stripes",
+     "hex": "#cc888a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW922L-1008TS29B0016-2.jpg?v=1781301162"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 51,
+      "chestCm": 60
+     },
+     "lengthCm": 51
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:amaya-tank-12",
+   "name": "Amaya Tank",
+   "price": 18,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/amaya-tank-12",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW922BLL-686S574006B-2.jpg?v=1781907177",
+   "colors": [
+    {
+     "code": "seafoam-teal",
+     "name": "Seafoam Teal",
+     "hex": "#2f7f80",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW922BLL-686S574006B-2.jpg?v=1781907177"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 48,
+      "chestCm": 56
+     },
+     "lengthCm": 48
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:skylar-tank-top-1",
+   "name": "Skylar Tank Top",
+   "price": 18,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/skylar-tank-top-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW922-58SS57400B25-1.jpg?v=1780351373",
+   "colors": [
+    {
+     "code": "seafoam-teal",
+     "name": "Seafoam Teal",
+     "hex": "#2f7f80",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW922-58SS57400B25-1.jpg?v=1780351373"
+    },
+    {
+     "code": "peach",
+     "name": "Peach",
+     "hex": "#8c8c8a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW922-58SSY9900B25_3.jpg?v=1779934565"
+    },
+    {
+     "code": "deep-purple-do-not-enable-ok",
+     "name": "Deep Purple (Do Not Enable) OK",
+     "hex": "#51406a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW922-58SZ22700B25.jpg?v=1790143179"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 43,
+      "chestCm": 60
+     },
+     "lengthCm": 43
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:ronnie-lace-tank-1",
+   "name": "Ronnie Lace Tank",
+   "price": 16,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/ronnie-lace-tank-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW886L-8482S0150000.jpg?v=1787176714",
+   "colors": [
+    {
+     "code": "black",
+     "name": "Black",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW886L-8482S0150000.jpg?v=1787176714"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 53,
+      "chestCm": 56
+     },
+     "lengthCm": 53
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:elly-halter-top",
+   "name": "Elly Halter Top",
+   "price": 16,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/elly-halter-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW272D-58SS5740000-2.jpg?v=1783640321",
+   "colors": [
+    {
+     "code": "seafoam-teal",
+     "name": "Seafoam Teal",
+     "hex": "#2f7f80",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW272D-58SS5740000-2.jpg?v=1783640321"
+    },
+    {
+     "code": "black-do-not-enable-ok",
+     "name": "Black (Do Not Enable) OK",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW272D-58SS0150000-3.jpg?v=1784576755"
+    },
+    {
+     "code": "deep-purple",
+     "name": "Deep Purple",
+     "hex": "#51406a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW272D-58SSZ2270000-3.jpg?v=1784661444"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 46,
+      "chestCm": 60
+     },
+     "lengthCm": 46
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:tiffany-striped-tank-6",
+   "name": "Tiffany Striped Tank",
+   "price": 20,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "tank",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/tiffany-striped-tank-6",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MV228P-8686SJ980013F.jpg?v=1776374283",
+   "colors": [
+    {
+     "code": "faded-blue-and-white-stripes",
+     "name": "Faded Blue and White Stripes",
+     "hex": "#f2f2ef",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MV228P-8686SJ980013F.jpg?v=1776374283"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 51,
+      "chestCm": 102
+     },
+     "lengthCm": 51
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:tori-cat-eyes-long-sleeve-top",
+   "name": "Tori Cat Eyes Long Sleeve Top",
+   "price": 22,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "sweater",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/tori-cat-eyes-long-sleeve-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MJ007CE-8166S015D03100-1.jpg?v=1795648043",
+   "colors": [
+    {
+     "code": "black",
+     "name": "Black",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MJ007CE-8166S015D03100-1.jpg?v=1795648043"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 53,
+      "chestCm": 78
+     },
+     "lengthCm": 53
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:imogen-top-1",
+   "name": "Imogen Top",
+   "price": 26,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "sweater",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/imogen-top-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452SZ270000.jpg?v=1796404011",
+   "colors": [
+    {
+     "code": "burgundy",
+     "name": "Burgundy",
+     "hex": "#5e1f2b",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452SZ270000.jpg?v=1796404011"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 62,
+      "chestCm": 76
+     },
+     "lengthCm": 62
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:amara-long-sleeve-top-1",
+   "name": "Amara Long Sleeve Top",
+   "price": 20,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "sweater",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/amara-long-sleeve-top-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH228CG-58PS95A00C-0.jpg?v=1795472417",
+   "colors": [
+    {
+     "code": "pastel-pink",
+     "name": "Pastel Pink",
+     "hex": "#e3aebb",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH228CG-58PS95A00C-0.jpg?v=1795472417"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 46,
+      "chestCm": 66
+     },
+     "lengthCm": 46
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:zelly-long-sleeve-top-13",
+   "name": "Zelly Long Sleeve Top",
+   "price": 22,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "sweater",
+   "fabric": "jersey",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/zelly-long-sleeve-top-13",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW935AP-1452LS01500F00-2.jpg?v=1796315723",
+   "colors": [
+    {
+     "code": "black",
+     "name": "Black",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW935AP-1452LS01500F00-2.jpg?v=1796315723"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 46,
+      "chestCm": 74
+     },
+     "lengthCm": 46
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:laura-knit-top-1",
+   "name": "Laura Knit Top",
+   "price": 32,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "sweater",
+   "fabric": "rib_knit",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/laura-knit-top-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH217MQ-Z223SC0200TF-2.jpg?v=1796315385",
+   "colors": [
+    {
+     "code": "light-heather-grey",
+     "name": "Light Heather Grey",
+     "hex": "#c0c0bf",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH217MQ-Z223SC0200TF-2.jpg?v=1796315385"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 38,
+      "chestCm": 86
+     },
+     "lengthCm": 38
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:teya-sweater-2",
+   "name": "Teya Sweater",
+   "price": 28,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "sweater",
+   "fabric": "rib_knit",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/teya-sweater-2",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML084-R01SZ3530000-1.jpg?v=1796322268",
+   "colors": [
+    {
+     "code": "pastel-light-blue",
+     "name": "Pastel Light Blue",
+     "hex": "#9bb0ce",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML084-R01SZ3530000-1.jpg?v=1796322268"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 50,
+      "chestCm": 76
+     },
+     "lengthCm": 50
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:tania-v-neck-lace-top",
+   "name": "Tania V Neck Lace Top",
+   "price": 24,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "sweater",
+   "fabric": "jersey",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/tania-v-neck-lace-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH841-Z166SZ270000.jpg?v=1787605703",
+   "colors": [
+    {
+     "code": "burgundy",
+     "name": "Burgundy",
+     "hex": "#5e1f2b",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH841-Z166SZ270000.jpg?v=1787605703"
+    },
+    {
+     "code": "heather-grey",
+     "name": "Heather Grey",
+     "hex": "#8c8c8a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH841-Z166SB200000.jpg?v=1790143159"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 64,
+      "chestCm": 72
+     },
+     "lengthCm": 64
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:coco-knit-top",
+   "name": "Coco Knit Top",
+   "price": 32,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "sweater",
+   "fabric": "rib_knit",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/coco-knit-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW659-Q27SZ22400RS.jpg?v=1784845492",
+   "colors": [
+    {
+     "code": "light-pink",
+     "name": "Light Pink",
+     "hex": "#f0d2da",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW659-Q27SZ22400RS.jpg?v=1784845492"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 41,
+      "chestCm": 82
+     },
+     "lengthCm": 41
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:salome-top",
+   "name": "Salome Top",
+   "price": 24,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "shirt",
+   "fabric": "woven",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/salome-top",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ092YP-1473ST2200HTF00.jpg?v=1784234733",
+   "colors": [
+    {
+     "code": "dark-navy-blue",
+     "name": "Dark Navy Blue",
+     "hex": "#141b2c",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ092YP-1473ST2200HTF00.jpg?v=1784234733"
+    },
+    {
+     "code": "white-do-not-enable-ok",
+     "name": "White (Do Not Enable) OK",
+     "hex": "#f2f2ef",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ092YP-1473S16200HTF00.webp?v=1789407536"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 60,
+      "chestCm": 76
+     },
+     "lengthCm": 60
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:rue-plaid-top-1",
+   "name": "Rue Plaid Top",
+   "price": 28,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "shirt",
+   "fabric": "woven",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/rue-plaid-top-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ080RT-Z338S07100Z392-01.jpg?v=1744391621",
+   "colors": [
+    {
+     "code": "red-and-white-checkered",
+     "name": "Red and White Checkered",
+     "hex": "#f2f2ef",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ080RT-Z338S07100Z392-01.jpg?v=1744391621"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 58,
+      "chestCm": 82
+     },
+     "lengthCm": 58
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:zelly-striped-top-waiting-on-us-price",
+   "name": "Zelly Striped Top",
+   "price": 20,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "shirt",
+   "fabric": "woven",
+   "fit": "slim",
+   "url": "https://us.brandymelville.com/products/zelly-striped-top-waiting-on-us-price",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW935HT-Z166SQ6600B16_6.jpg?v=1776458792",
+   "colors": [
+    {
+     "code": "bubblegum-pink-and-pink-stripes",
+     "name": "Bubblegum Pink and Pink Stripes",
+     "hex": "#e3aebb",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MW935HT-Z166SQ6600B16_6.jpg?v=1776458792"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 48,
+      "chestCm": 71
+     },
+     "lengthCm": 48
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:adhara-dresses-1",
+   "name": "Aisha Dress",
+   "price": 28,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "dress",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/adhara-dresses-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ098MV-Z334S0020000-02.jpg?v=1775577803",
+   "colors": [
+    {
+     "code": "white",
+     "name": "White",
+     "hex": "#f2f2ef",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ098MV-Z334S0020000-02.jpg?v=1775577803"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 79,
+      "chestCm": 97
+     },
+     "lengthCm": 79
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:tiffany-polka-dots-dress",
+   "name": "Tiffany Polka Dots Dress",
+   "price": 35,
+   "salePrice": null,
+   "slot": "top",
+   "shape": "dress",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/tiffany-polka-dots-dress",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MD073V-1268S07100VP73.jpg?v=1760556112",
+   "colors": [
+    {
+     "code": "black-with-white-polka-dots",
+     "name": "Black with White Polka Dots",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MD073V-1268S07100VP73.jpg?v=1760556112"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 79,
+      "chestCm": 148
+     },
+     "lengthCm": 79
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:anastasia-sweatpants-8",
+   "name": "Anastasia Sweatpants",
+   "price": 35,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "pants",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/anastasia-sweatpants-8",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1950000.jpg?v=1796408260",
+   "colors": [
+    {
+     "code": "heather-white",
+     "name": "Heather White",
+     "hex": "#f2f2ef",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1950000.jpg?v=1796408260"
+    },
+    {
+     "code": "light-heather-grey",
+     "name": "Light Heather Grey",
+     "hex": "#c0c0bf",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MCH002L-1025SZ1900000_01_08f9ec15-a59e-43b1-9751-126596ec8245.jpg?v=1796408766"
+    }
+   ],
+   "sizes": [
+    "S"
+   ],
+   "sizeChart": {
+    "S": {
+     "garment": {
+      "riseCm": 28,
+      "inseamCm": 76,
+      "waistCm": 71
+     },
+     "inseamCm": 76,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:hilary-yoga-pants-8",
+   "name": "Hilary Yoga Pants",
+   "price": 35,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "pants",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/hilary-yoga-pants-8",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065B-Z087SY080000.jpg?v=1796402919",
+   "colors": [
+    {
+     "code": "mauve",
+     "name": "Mauve",
+     "hex": "#e3aebb",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065B-Z087SY080000.jpg?v=1796402919"
+    }
+   ],
+   "sizes": [
+    "S"
+   ],
+   "sizeChart": {
+    "S": {
+     "garment": {
+      "riseCm": 17,
+      "inseamCm": 84,
+      "waistCm": 81
+     },
+     "inseamCm": 84,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:hilary-leopard-pants",
+   "name": "Hilary Leopard Pants",
+   "price": 35,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "pants",
+   "fabric": "twill",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/hilary-leopard-pants",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065B-1025S07100Z551-2.jpg?v=1793767571",
+   "colors": [
+    {
+     "code": "grey-leopard-print",
+     "name": "Grey Leopard Print",
+     "hex": "#8c8c8a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065B-1025S07100Z551-2.jpg?v=1793767571"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "riseCm": 20,
+      "inseamCm": 84,
+      "waistCm": 81
+     },
+     "inseamCm": 84
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:lana-jeans",
+   "name": "Lana Jeans",
+   "price": 45,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "pants",
+   "fabric": "denim",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/lana-jeans",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MRR470-YR87SA1000VIN-2.jpg?v=1795033037",
+   "colors": [
+    {
+     "code": "light-denim",
+     "name": "Light Denim",
+     "hex": "#9bb0ce",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MRR470-YR87SA1000VIN-2.jpg?v=1795033037"
+    }
+   ],
+   "sizes": [
+    "S"
+   ],
+   "sizeChart": {
+    "S": {
+     "garment": {
+      "riseCm": 18,
+      "inseamCm": 80,
+      "waistCm": 76
+     },
+     "inseamCm": 80
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:priscilla-camouflage-pants-1",
+   "name": "Priscilla Camouflage Pants",
+   "price": 24,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "pants",
+   "fabric": "twill",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/priscilla-camouflage-pants-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065RT-622PS07100Z484.jpg?v=1779226050",
+   "colors": [
+    {
+     "code": "light-camouflage-leaves",
+     "name": "Light Camouflage Leaves",
+     "hex": "#8c8c8a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065RT-622PS07100Z484.jpg?v=1779226050"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "riseCm": 17,
+      "inseamCm": 81,
+      "waistCm": 71
+     },
+     "inseamCm": 81,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:hilary-striped-pants-2",
+   "name": "Hilary Striped Pants",
+   "price": 35,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "pants",
+   "fabric": "twill",
+   "fit": "relaxed",
+   "url": "https://us.brandymelville.com/products/hilary-striped-pants-2",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065B-1025S2540000_4.jpg?v=1782182363",
+   "colors": [
+    {
+     "code": "black-with-white-stripes",
+     "name": "Black with White Stripes",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065B-1025S2540000_4.jpg?v=1782182363"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "riseCm": 20,
+      "inseamCm": 84,
+      "waistCm": 79
+     },
+     "inseamCm": 84,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:priscilla-striped-pants",
+   "name": "Priscilla Striped Pants",
+   "price": 24,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "pants",
+   "fabric": "twill",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/priscilla-striped-pants",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065L-622PS760000.jpg?v=1777327457",
+   "colors": [
+    {
+     "code": "navy-blue-with-white-stripes",
+     "name": "Navy Blue with White Stripes",
+     "hex": "#1f2a44",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065L-622PS760000.jpg?v=1777327457"
+    }
+   ],
+   "sizes": [
+    "One Size"
+   ],
+   "sizeChart": {
+    "One Size": {
+     "garment": {
+      "riseCm": 23,
+      "inseamCm": 81,
+      "waistCm": 71
+     },
+     "inseamCm": 81,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:priscilla-capri-pants-5",
+   "name": "Priscilla Capri Pants",
+   "price": 24,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "pants",
+   "fabric": "twill",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/priscilla-capri-pants-5",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065M-622PST220000-3.jpg?v=1793412959",
+   "colors": [
+    {
+     "code": "dark-navy",
+     "name": "Dark Navy",
+     "hex": "#141b2c",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/M065M-622PST220000-3.jpg?v=1793412959"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "riseCm": 19,
+      "inseamCm": 60,
+      "waistCm": 66
+     },
+     "inseamCm": 60,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:summer-thermal-shorts-6",
+   "name": "Summer Thermal Shorts",
+   "price": 20,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/summer-thermal-shorts-6",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/mr212d-z39s00100r3_1.jpg?v=1777394018",
+   "colors": [
+    {
+     "code": "black",
+     "name": "Black",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/mr212d-z39s00100r3_1.jpg?v=1777394018"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "riseCm": 17,
+      "inseamCm": 5,
+      "waistCm": 71
+     },
+     "inseamCm": 5,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:marcie-sweatshorts-11",
+   "name": "Marcie Sweatshorts",
+   "price": 23,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "jersey",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/marcie-sweatshorts-11",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MJB050C-Z410XSY9400BC.jpg?v=1791479771",
+   "colors": [
+    {
+     "code": "fuchsia",
+     "name": "Fuchsia",
+     "hex": "#8c8c8a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MJB050C-Z410XSY9400BC.jpg?v=1791479771"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "riseCm": 19,
+      "inseamCm": 8,
+      "waistCm": 76
+     },
+     "inseamCm": 8,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:poppy-plaid-shorts-4",
+   "name": "Poppy Plaid Shorts",
+   "price": 22,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/poppy-plaid-shorts-4",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA038F-Z293S07100Z501_3.jpg?v=1794326959",
+   "colors": [
+    {
+     "code": "red-with-yellow-black-plaid",
+     "name": "Red with Yellow Black Plaid",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA038F-Z293S07100Z501_3.jpg?v=1794326959"
+    }
+   ],
+   "sizes": [
+    "One Size"
+   ],
+   "sizeChart": {
+    "One Size": {
+     "garment": {
+      "lengthCm": 23,
+      "inseamCm": 5,
+      "waistCm": 76
+     },
+     "lengthCm": 23,
+     "inseamCm": 5
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:verana-shorts",
+   "name": "Verana Denim Shorts",
+   "price": 32,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "denim",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/verana-shorts",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MRR427-YR36SA1000DW-3.jpg?v=1778886431",
+   "colors": [
+    {
+     "code": "dark-denim",
+     "name": "Dark Denim",
+     "hex": "#30486b",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MRR427-YR36SA1000DW-3.jpg?v=1778886431"
+    }
+   ],
+   "sizes": [
+    "S"
+   ],
+   "sizeChart": {
+    "S": {
+     "garment": {
+      "riseCm": 14,
+      "inseamCm": 5,
+      "waistCm": 76
+     },
+     "inseamCm": 5
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:zebra-boy-shorts",
+   "name": "Zebra Boy Shorts",
+   "price": 15,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/zebra-boy-shorts",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MY122C-Z417S07100Z576-3.jpg?v=1788994879",
+   "colors": [
+    {
+     "code": "ivory-zebra-print",
+     "name": "Ivory Zebra Print",
+     "hex": "#ece4d4",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MY122C-Z417S07100Z576-3.jpg?v=1788994879"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "riseCm": 20,
+      "waistCm": 64
+     },
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:elsie-denim-shorts-1",
+   "name": "Elsie Denim Shorts",
+   "price": 35,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "shorts",
+   "fabric": "denim",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/elsie-denim-shorts-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MSS022A-YR23SA1000L2.jpg?v=1778797696",
+   "colors": [
+    {
+     "code": "bleached-wash-denim",
+     "name": "Bleached Wash Denim",
+     "hex": "#4a6fa5",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MSS022A-YR23SA1000L2.jpg?v=1778797696"
+    }
+   ],
+   "sizes": [
+    "Small"
+   ],
+   "sizeChart": {
+    "Small": {
+     "garment": {
+      "riseCm": 19,
+      "inseamCm": 5,
+      "waistCm": 79
+     },
+     "inseamCm": 5
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:cara-skirt-r104-071-h602",
+   "name": "Cara Skirt",
+   "price": 26,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "skirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/cara-skirt-r104-071-h602",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/products/MH022-R104S07100H601_1_a5c4708d-b5d8-41e9-90e4-e675146501a3.jpg?v=1614229928",
+   "colors": [
+    {
+     "code": "pink-red-ivory-black-plaid",
+     "name": "Pink Red Ivory Black Plaid",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/products/MH022-R104S07100H601_1_a5c4708d-b5d8-41e9-90e4-e675146501a3.jpg?v=1614229928"
+    },
+    {
+     "code": "purple-yellow-and-pink-plaid",
+     "name": "Purple Yellow and Pink Plaid",
+     "hex": "#e3aebb",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/products/mh022-r104s07100h602_1_92512d1b-3e48-407e-b93f-3e6e32ffc59c.jpg?v=1614230533"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 41,
+      "waistCm": 61
+     },
+     "lengthCm": 41
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:sephira-midi-skirt-1",
+   "name": "Sephira Midi Skirt",
+   "price": 24,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "skirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/sephira-midi-skirt-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA308F-1259S16200PZ.jpg?v=1795033072",
+   "colors": [
+    {
+     "code": "white",
+     "name": "White",
+     "hex": "#f2f2ef",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MLA308F-1259S16200PZ.jpg?v=1795033072"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 32,
+      "waistCm": 57
+     },
+     "lengthCm": 32
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:riley-plaid-skirt",
+   "name": "Riley Plaid Skirt",
+   "price": 32,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "skirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/riley-plaid-skirt",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML123A-Z293PS07100Z570-2.jpg?v=1793333029",
+   "colors": [
+    {
+     "code": "black-green-and-white-plaid",
+     "name": "Black Green and White Plaid",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML123A-Z293PS07100Z570-2.jpg?v=1793333029"
+    },
+    {
+     "code": "grey-tones-plaid",
+     "name": "Grey Tones Plaid",
+     "hex": "#8c8c8a",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML123A-Z293S07100Z566.jpg?v=1793412984"
+    },
+    {
+     "code": "red-with-burgundy-plaid",
+     "name": "Red with Burgundy Plaid",
+     "hex": "#5e1f2b",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML123A-Z293S07100Z501-3.jpg?v=1793645035"
+    },
+    {
+     "code": "faded-navy-with-white-and-black-plaid",
+     "name": "Faded Navy with White and Black Plaid",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML123A-Z293S07100Z577.jpg?v=1794941234"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 24,
+      "waistCm": 79
+     },
+     "lengthCm": 24
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:dana-skirt-5",
+   "name": "Dana Skirt",
+   "price": 32,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "skirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/dana-skirt-5",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MGZ607S-Z104S0720000.jpg?v=1793141037",
+   "colors": [
+    {
+     "code": "navy-blue",
+     "name": "Navy Blue",
+     "hex": "#1f2a44",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MGZ607S-Z104S0720000.jpg?v=1793141037"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 30,
+      "waistCm": 76
+     },
+     "lengthCm": 30
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:justine-skirt-6",
+   "name": "Justine Skirt",
+   "price": 38,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "skirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/justine-skirt-6",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML082-Z316SU560000-3.jpg?v=1790329400",
+   "colors": [
+    {
+     "code": "mocha",
+     "name": "Mocha",
+     "hex": "#6b4a32",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML082-Z316SU560000-3.jpg?v=1790329400"
+    },
+    {
+     "code": "light-charcoal-grey",
+     "name": "Light Charcoal Grey",
+     "hex": "#939394",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML082-Z316SY200000_1.jpg?v=1776192623"
+    },
+    {
+     "code": "black",
+     "name": "Black",
+     "hex": "#1e1e1e",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/ML082-Z316S00100R3.jpg?v=1790737288"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 50,
+      "waistCm": 71
+     },
+     "lengthCm": 50,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:rosalyn-skirt",
+   "name": "Rosalyn Skirt",
+   "price": 26,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "skirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/rosalyn-skirt",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH361FA-1452S16200L-01.jpg?v=1763495466",
+   "colors": [
+    {
+     "code": "white",
+     "name": "White",
+     "hex": "#f2f2ef",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH361FA-1452S16200L-01.jpg?v=1763495466"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 91,
+      "waistCm": 71
+     },
+     "lengthCm": 91,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:justine-plaid-skirt-1",
+   "name": "Justine Floral Skirt",
+   "price": 28,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "skirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/justine-plaid-skirt-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH516F-Z402S07100Z455-01.jpg?v=1765538735",
+   "colors": [
+    {
+     "code": "dusty-pink-flower",
+     "name": "Dusty Pink Flower",
+     "hex": "#e3aebb",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MH516F-Z402S07100Z455-01.jpg?v=1765538735"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 91,
+      "waistCm": 71
+     },
+     "lengthCm": 91,
+     "stretches": true
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  },
+  {
+   "id": "brandy:sephira-floral-midi-skirt-1",
+   "name": "Sephira Polka Dots Midi Skirt",
+   "price": 28,
+   "salePrice": null,
+   "slot": "bottom",
+   "shape": "skirt",
+   "fabric": "woven",
+   "fit": "regular",
+   "url": "https://us.brandymelville.com/products/sephira-floral-midi-skirt-1",
+   "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/000373480024.jpg?v=1757183172",
+   "colors": [
+    {
+     "code": "navy-blue-with-white-polka-dots",
+     "name": "Navy Blue with White Polka Dots",
+     "hex": "#1f2a44",
+     "swatch": "",
+     "image": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/000373480024.jpg?v=1757183172"
+    }
+   ],
+   "sizes": [
+    "XS/S"
+   ],
+   "sizeChart": {
+    "XS/S": {
+     "garment": {
+      "lengthCm": 68,
+      "waistCm": 66
+     },
+     "lengthCm": 68
+    }
+   },
+   "brand": "Brandy Melville",
+   "gender": "women"
+  }
+ ]
+}
