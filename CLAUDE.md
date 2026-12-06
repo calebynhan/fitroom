@@ -421,9 +421,18 @@ model's. `tryon-server/server.py` serves the same open model (pip `fashn-vton` f
 is too slow to use; `--share` for a gradio.live address from a free Kaggle GPU; `--fake` = no model, a tinted photo;
 results cached on disk by request). VITE_TRYON_URL (space.ts `ownServer`, `OWN_SERVER`, `METERED`) points the app at
 it: no other Space is tried (no silent fallback that spends the allowance or sends the photo elsewhere), the allowance
-is neither counted nor shown, and the deadlines are 30 min without progress / 60 min a pass. Tested with `--fake` only
-(the app's gradio client in Node and in Chromium from vite dev); the real model has not been run through it: this
-cloud environment allows huggingface.co and its storage hosts now, but the weight download was not completed here.
+is neither counted nor shown, and the deadlines are 30 min without progress / 60 min a pass. First real run 2026-12-06 on AWS (g5.xlarge,
+A10G 24 GB, ~$1/h; "Deep Learning OSS Nvidia Driver AMI GPU PyTorch", its /opt/pytorch environment; bfloat16): 30
+steps sample in ~24 s, a pass is ~23 s end to end once warm (the first request after a start took 67 s); the pose
+model runs on the CPU (onnxruntime without CUDA), which is fine. From the owner's computer: `ssh -L 7860:localhost:7860`
+and VITE_TRYON_URL=http://localhost:7860. From a cloud session (no SSH): start the server with `--share` inside tmux,
+add the printed `<id>.gradio.live` host to the cloud environment's allowed hosts (it changes on every server start and
+lasts about a week; never commit it: anyone who has it can use the GPU), then VITE_TRYON_URL=https://<id>.gradio.live
+for the app (Playwright: `proxy: { server: HTTPS_PROXY, bypass: 'localhost' }`), `NODE_USE_ENV_PROXY=1
+NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` for Node, `SPACE_URL` for research/accuracy/space_run.py; checked from a
+cloud session with the app's gradio client (standing fixture + the drawn black tee: 23.2 s, PNG 576x864). The
+instance bills while it is on, used or not: stop it (not terminate) after a session. Not yet checked: the app's own
+two passes through it in a browser, and that results match the Space's (other GPU, other noise for seed 42).
 **Generated (openai, paid)**: four views from /api/photoreal (below), size comparison shots, settings, 3 looks per visitor.
 
 ## Paid try-ons
