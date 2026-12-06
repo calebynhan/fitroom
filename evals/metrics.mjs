@@ -5,12 +5,14 @@ const web = (d) => summarizeVitest(d.webTests);
 const locks = (d) => summarizeVitest(d.webTests, (name) => LOCK_TESTS.test(name));
 const root = (d) => summarizeVitest(d.rootTests);
 const sizing = (d) => d.measure.sizing;
+const brands = (d) => d.measure.brands;
 const photo = (d) => d.measure.photo;
 const standing = (d) => d.measure.standing;
 const setAt = (r, part) => [r?.pick, r?.up].filter((s) => (part === 'sides' ? s?.sidesCm !== null && s?.sidesCm !== undefined : s?.[part])).length;
 
 const TESTS = 'Unit tests (vitest)';
 const SWEEP = "Sizing sweep: every catalog item x the audit's 100 bodies, shipped pickSize / sizeAdvice / fitCard";
+const BRANDS = 'Brand sweep: saved Banana Republic + Brandy Melville pages x 100 women and 100 men from ANSUR II';
 const PHOTO = 'Try-on fixture, seated: metrics.ts scoreTryOn on e2e/fixtures (person.png -> space-result.jpg)';
 const STANDING = 'Try-on fixture, standing: the real top pass (person-standing.png -> space-result-standing.jpg)';
 const WIDTH = 'Width lock on a drawn standing photo, sides visible (web/src/eval/widthScene.ts)';
@@ -34,6 +36,15 @@ export const METRICS = [
   count('sizing.mislabelled', SWEEP, '"Between S and M" wrong, missing, or on a typed number', (d) => sizing(d).mislabelled),
   { id: 'sizing.flipRate.tops', group: SWEEP, label: 'a 1-SD error in the estimated chest changes the top size', kind: 'info', format: 'percent', value: (d) => sizing(d).flipRate.tops },
   { id: 'sizing.flipRate.pants', group: SWEEP, label: 'a 1-SD error in the estimated waist changes the pants size', kind: 'info', format: 'percent', value: (d) => sizing(d).flipRate.pants },
+
+  { id: 'brands.cases', group: BRANDS, label: 'item x person cases checked', kind: 'gate', better: 'higher', value: (d) => brands(d).women.cases + brands(d).men.cases },
+  count('brands.noAnswer', BRANDS, 'no size, or no fit card', (d) => brands(d).women.noAnswer + brands(d).men.noAnswer),
+  count('brands.badCells', BRANDS, 'fit card cells with NaN, undefined or a dash', (d) => brands(d).women.badCells + brands(d).men.badCells),
+  count('brands.heavierSmaller', BRANDS, 'monotonic: 10 kg heavier got a smaller size', (d) => brands(d).women.heavierSmaller + brands(d).men.heavierSmaller),
+  { id: 'brands.women.agree', group: BRANDS, label: "women, height + weight: the size their measured bust (pants: waist, hips) gets", kind: 'gate', better: 'higher', format: 'percent', tolerance: 0.005, value: (d) => brands(d).women.agree },
+  { id: 'brands.women.agreeMenEstimate', group: BRANDS, label: "the same with men's estimates (what women got before)", kind: 'info', format: 'percent', value: (d) => brands(d).women.agreeOtherSex },
+  { id: 'brands.men.agree', group: BRANDS, label: 'men, height + weight: the size their measured chest (pants: waist, hips) gets', kind: 'gate', better: 'higher', format: 'percent', tolerance: 0.005, value: (d) => brands(d).men.agree },
+  { id: 'brands.oneSizeFits', group: BRANDS, label: 'one-size pieces said to fit, of the 100 women measured', kind: 'info', format: 'percent', value: (d) => brands(d).oneSizeFits },
 
   { id: 'tryon.identityDrift', group: PHOTO, label: 'identity drift above the top (mean RGB diff; 0-3 untouched)', kind: 'gate', better: 'lower', tolerance: 0.1, digits: 2, value: (d) => photo(d).top.aboveGarment },
   { id: 'tryon.topColourDE', group: PHOTO, label: 'top colour dE vs UNIQLO swatch (Crew Neck T, Black)', kind: 'gate', better: 'lower', tolerance: 0.1, digits: 2, value: (d) => photo(d).top.colourDE },

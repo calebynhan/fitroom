@@ -130,8 +130,8 @@ into those poses: `photos/poseCheck.test.ts`).
 
 ## Measurements (`#measure`)
 
-**Reach:** rail, second section. Units toggle top right; Height and Weight required, Chest / Waist / Hips / Inseam
-optional.
+**Reach:** rail, second section. Units toggle top right, "Size me as" (Men's | Women's) under it; Height and Weight
+required, Chest (Bust for Women's) / Waist / Hips / Inseam optional.
 
 **Control:**
 - Units: `getByRole('radiogroup', { name: 'Units', exact: true }).getByRole('radio', { name: 'cm · kg' })` or
@@ -140,6 +140,9 @@ optional.
   "Weight in kg", "Chest in cm", "Waist in cm", "Hips in cm", "Inseam in cm"; imperial "Height, feet", "Height,
   inches", "Weight in lb", "Chest in in", … Or by `input[name=heightCm|weightKg|chestCm|waistCm|hipsCm|inseamCm]`
   (imperial height: `heightFt`, `heightIn`).
+- Sizing: `getByRole('radiogroup', { name: 'Size me as' }).getByRole('radio', { name: "Women's" })`; stored as
+  `sizing` in `fitroom.profile.v1` (default men). Women's: the chest box is "Bust in cm" / "Bust in in", the estimates
+  are women's (165 cm / 60 kg: ≈ 88.3 bust, 78 waist, 96.4 hips), the fit card says "Bust room" and "±4 cm".
 - Out of range: `aria-invalid="true"` and `.field-error` ("Height: 140–215 cm"); the old value stays.
 - Blank optional fields show the estimate as a placeholder ("≈ 96.7").
 
@@ -208,8 +211,10 @@ Banana Republic, Gap, Old Navy, Athleta (`/browse/product.do?pid=…`) and Brand
 JSON fallback; Banana Republic and Brandy Melville answer it (2026-12-06), Tommy Hilfiger doesn't (403, not supported).
 `npm run dev` needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` for /api/product to reach them,
 and its image proxies fail there (route `/brand-img/**` and `/uniqlo/**` in Playwright). Mock it:
-`page.route('**/api/product', …)`. 30 requests a minute per IP. Women's items size with men's estimates (M2), and a
-one-size Brandy Melville piece gets no size, only its measurements against yours.
+`page.route('**/api/product', …)`. 30 requests a minute per IP. Sizes follow "Size me as" (M2), not the item: a
+women's item with Men's sizing uses men's estimates. A one-size Brandy Melville piece says whether it fits ("One size
+(S), made to stretch: it fits you." / "Runs small for you: one size (XS/S), 72 cm round the bust (stretches to about
+80.5 cm); your bust is about 88 cm.").
 
 **Checked:** [browser] a non-link, the blocked fallback, a mocked 422; 2026-12-06 with live links and our try-on server:
 Banana Republic Luxury-Touch T-Shirt (sized "Between S and M", tried on, 52 s), Brandy Melville Imogen Top (one size

@@ -1,5 +1,5 @@
 import type { Ease, Length, SizeDelta } from '../look';
-import type { SizingBody, SlotPrefs } from './profile';
+import { ESTIMATE_SD as SD_BY_SIZING, type SizingBody, type SlotPrefs } from './profile';
 import type { CatalogItem, SizeSpec } from './catalogItem';
 
 export function chartSizes(item: CatalogItem): string[] {
@@ -16,19 +16,41 @@ export function topWaistRoomCm(item: CatalogItem, spec: SizeSpec, body: SizingBo
   return chest - (TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular) - body.waistCm;
 }
 
+const KNITS = new Set<CatalogItem['fabric']>(['jersey', 'rib_knit', 'cashmere']);
+type Girth = 'chestCm' | 'waistCm' | 'hipsCm';
+export const GARMENT_GIVE: Record<'stretch' | 'knit', Record<Girth, number>> = {
+  stretch: { chestCm: 0.2, waistCm: 0.2, hipsCm: 0.12 },
+  knit: { chestCm: 0.12, waistCm: 0.1, hipsCm: 0.08 },
+};
+export const WOVEN_MIN_ROOM_CM: Record<Girth, number> = { chestCm: 6, waistCm: 1, hipsCm: 4 };
+
+export function garmentOnly(spec: SizeSpec): boolean {
+  return !spec.body && spec.chestCm === undefined && spec.waistCm === undefined && spec.hipsCm === undefined && !!spec.garment;
+}
+
+export function garmentFitsUpTo(item: CatalogItem, spec: SizeSpec, key: Girth): number | undefined {
+  const g = spec.garment?.[key];
+  if (typeof g !== 'number') return undefined;
+  if (spec.stretches) return g * (1 + GARMENT_GIVE.stretch[key]);
+  if (KNITS.has(item.fabric)) return g * (1 + GARMENT_GIVE.knit[key]);
+  return g - WOVEN_MIN_ROOM_CM[key];
+}
+
 export function overCm(item: CatalogItem, spec: SizeSpec, body: SizingBody): number | null {
   const typed = (k: 'waistCm' | 'hipsCm') => body.measured?.[k] !== false;
+  const byGarment = garmentOnly(spec);
+  const max = (k: Girth) => spec[k] ?? (byGarment ? garmentFitsUpTo(item, spec, k) : undefined);
   const pairs: [number | undefined, number][] = [];
   if (item.slot === 'top') {
-    pairs.push([spec.chestCm, body.chestCm]);
+    pairs.push([max('chestCm'), body.chestCm]);
     if (typed('waistCm')) {
       const room = topWaistRoomCm(item, spec, body);
       if (room !== null) pairs.push([room, WAIST_MIN_ROOM_CM]);
       else pairs.push([spec.waistCm, body.waistCm]);
     }
   } else {
-    pairs.push([spec.waistCm, body.waistCm]);
-    if (typed('hipsCm')) pairs.push([spec.hipsCm, body.hipsCm]);
+    pairs.push([max('waistCm'), body.waistCm]);
+    if (typed('hipsCm') || byGarment) pairs.push([max('hipsCm'), body.hipsCm]);
   }
   const known = pairs.filter((p): p is [number, number] => typeof p[0] === 'number');
   if (known.length === 0) return null;
@@ -224,7 +246,11 @@ export interface SizeAdvice extends SizePick {
   borderline?: Borderline;
 }
 
-export const ESTIMATE_SD: Record<'chestCm' | 'waistCm', number> = { chestCm: 3.2, waistCm: 4.4 };
+export const ESTIMATE_SD: Record<'chestCm' | 'waistCm', number> = SD_BY_SIZING.men;
+
+export function estimateSd(body: SizingBody): Record<'chestCm' | 'waistCm', number> {
+  return SD_BY_SIZING[body.sizing ?? 'men'];
+}
 
 export function borderlineOf(item: CatalogItem, body: SizingBody, prefs: SlotPrefs | undefined, pick: SizePick): Borderline | undefined {
   if (!pick.fits || pick.reason === 'reference') return undefined;
@@ -232,7 +258,8 @@ export function borderlineOf(item: CatalogItem, body: SizingBody, prefs: SlotPre
   if (body.measured?.[measure] !== false) return undefined;
   const sizes = chartSizes(item);
   const seen = new Set<string>([pick.size]);
-  for (const d of [-ESTIMATE_SD[measure], ESTIMATE_SD[measure]]) {
+  const sd = estimateSd(body)[measure];
+  for (const d of [-sd, sd]) {
     const other = pickSize(item, { ...body, [measure]: body[measure] + d }, prefs);
     if (other?.fits) seen.add(other.size);
   }
@@ -258,7 +285,7 @@ export function sizeList(sizes: string[]): string {
 function adviceText(item: CatalogItem, pick: SizePick, compare: string | null, body: SizingBody): string {
   const { size, chart } = pick;
   const you = `You're ${article(size)} ${sizeLabel(size)}`;
-  const byChart = `${sizeLabel(chart)} by UNIQLO's chart.`;
+  const byChart = `${sizeLabel(chart)} by ${item.brand ?? 'UNIQLO'}'s chart.`;
   const theirs = item.slot === 'top' ? 'the top you measured' : 'the pants you measured';
   const sizes = chartSizes(item);
   const roomier = sizes[sizes.indexOf(size) + 1];
@@ -279,9 +306,34 @@ function adviceText(item: CatalogItem, pick: SizePick, compare: string | null, b
   }
 }
 
+function tightestKey(item: CatalogItem, spec: SizeSpec, body: SizingBody): Girth {
+  if (item.slot === 'top') return 'chestCm';
+  const over = (k: 'waistCm' | 'hipsCm') => body[k] - (garmentFitsUpTo(item, spec, k) ?? Infinity);
+  return over('hipsCm') > over('waistCm') ? 'hipsCm' : 'waistCm';
+}
+
+const WORDS: Record<Girth, string> = { chestCm: 'chest', waistCm: 'waist', hipsCm: 'hips' };
+
+function oneSizeText(item: CatalogItem, pick: SizePick, body: SizingBody): string {
+  const spec = item.sizeChart![pick.size];
+  const stretch = spec.stretches ? ', made to stretch' : '';
+  if (pick.fits) return `One size (${formatSize(pick.size)})${stretch}: it fits you.`;
+  const key = tightestKey(item, spec, body);
+  const g = spec.garment?.[key];
+  const upTo = garmentFitsUpTo(item, spec, key);
+  const about = body.measured?.[key] === false ? 'about ' : '';
+  const stretchTo = upTo && typeof g === 'number' && upTo > g ? ` (stretches to about ${Math.round(upTo * 2) / 2} cm)` : '';
+  const word = key === 'chestCm' && body.sizing === 'women' ? 'bust' : WORDS[key];
+  const garment = typeof g === 'number' ? `, ${Math.round(g)} cm round the ${word}${stretchTo}` : '';
+  return `Runs small for you: one size (${formatSize(pick.size)})${garment}; your ${word} is ${about}${Math.round(body[key])} cm.`;
+}
+
 export function sizeAdvice(item: CatalogItem, body: SizingBody, prefs?: SlotPrefs): SizeAdvice | null {
   const pick = pickSize(item, body, prefs);
   if (!pick) return null;
+  if (chartSizes(item).length === 1 && garmentOnly(item.sizeChart![pick.size])) {
+    return { ...pick, compare: null, text: oneSizeText(item, pick, body) };
+  }
   if (!pick.fits) {
     return { ...pick, compare: null, text: `Runs small for you: even the largest size (${sizeLabel(pick.size)}) is made for a smaller body.` };
   }

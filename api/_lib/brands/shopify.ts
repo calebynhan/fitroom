@@ -102,7 +102,14 @@ export function parseShopifyProduct(p: ShopifyProduct, store: ShopifyStore): Imp
   const measured = parseMeasurements(text);
   const sizeChart: SizeChart | null =
     measured && sizes.length === 1
-      ? { [sizes[0]]: { garment: measured.garment, lengthCm: measured.garment.lengthCm, inseamCm: measured.garment.inseamCm } }
+      ? {
+          [sizes[0]]: {
+            garment: measured.garment,
+            lengthCm: measured.garment.lengthCm,
+            inseamCm: measured.garment.inseamCm,
+            ...(measured.stretches ? { stretches: true } : {}),
+          },
+        }
       : null;
   const fabric = lines.find((l) => /^fabrics?:/i.test(l))?.replace(/^fabrics?:\s*/i, '') ?? null;
 

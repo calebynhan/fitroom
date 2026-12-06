@@ -1,6 +1,6 @@
 import { sampleChipHex } from '../chipColor';
 import type { SizeChart } from '../sizeChart';
-import { chartFileFor, chartFilePath, chartIndexPath, GAP_BRANDS, parseGapChart, parseGapPage, parseGapPid, type GapBrand } from './gapinc';
+import { chartFileFor, chartFilePath, chartIndexPath, GAP_BRANDS, parseGapChart, parseGapPage, parseGapPid, withGapChart, type GapBrand } from './gapinc';
 import { BRAND_NAMES, HOST_ALIASES, SHOPIFY_STORES } from './hosts';
 import { parseShopifyProduct, type ShopifyProduct, type ShopifyStore } from './shopify';
 import { brandToCatalogItem } from './toCatalogItem';
@@ -110,11 +110,7 @@ async function importGap(ref: Extract<BrandRef, { kind: 'gap' }>): Promise<Impor
   const page = parseGapPage(await res.text(), ref.brand, ref.pid);
   if (!page) return { ok: false, status: 404, body: { error: `That ${ref.brand.brand} page has no product FitRoom can read.`, code: 'not_found' } };
   const chart = await gapChart(ref.brand, page.chartId, page.product.sizes);
-  if (chart && page.measuredSize?.lengthCm && chart[page.measuredSize.size]) {
-    const spec = chart[page.measuredSize.size];
-    chart[page.measuredSize.size] = { ...spec, lengthCm: page.measuredSize.lengthCm, garment: { ...spec.garment, lengthCm: page.measuredSize.lengthCm } };
-  }
-  const product = { ...page.product, sizeChart: chart, chartBasis: chart ? ('body' as const) : null };
+  const product = withGapChart(page, chart);
   const hexes = new Map(
     await Promise.all(product.colors.map(async (c) => [c.code, c.swatch ? await sampleChipHex(c.swatch) : null] as const)),
   );

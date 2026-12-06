@@ -22,6 +22,15 @@ async function sizing(server) {
   return sizingSweep(parseCatalog(catalog));
 }
 
+async function brands(server) {
+  const [{ brandItems, brandSweep }, { BRAND_FIXTURES }, sample] = await Promise.all([
+    server.ssrLoadModule('/src/eval/brandSweep.ts'),
+    server.ssrLoadModule('/src/eval/brandFixtures.ts'),
+    readFile(join(WEB_DIR, 'src', 'eval', 'ansurSample.json'), 'utf8').then(JSON.parse),
+  ]);
+  return brandSweep(brandItems(BRAND_FIXTURES), sample);
+}
+
 function watch(page) {
   const seen = { consoleErrors: [], pageErrors: [] };
   page.on('console', (msg) => {
@@ -70,8 +79,8 @@ async function main() {
   if (!values.out) throw new Error('--out <file.json> is required');
   const app = await startVite(WEB_DIR);
   try {
-    const [sweep, shot] = await Promise.all([sizing(app.server), photos(app.url)]);
-    await writeFile(values.out, `${JSON.stringify({ sizing: sweep, ...shot }, null, 2)}\n`);
+    const [sweep, brandRun, shot] = await Promise.all([sizing(app.server), brands(app.server), photos(app.url)]);
+    await writeFile(values.out, `${JSON.stringify({ sizing: sweep, brands: brandRun, ...shot }, null, 2)}\n`);
   } finally {
     await app.close();
   }

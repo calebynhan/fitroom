@@ -139,6 +139,8 @@ input[type='text']:focus, textarea:focus { outline: 1px solid var(--ink); outlin
 .pose-tips p { margin: 0 0 4px; font-weight: 500; color: var(--ink); }
 .pose-tips ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
 
+.measure-sizing { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 16px; }
+.measure-sizing-label { font-size: 12px; color: var(--muted); }
 .measure-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 16px; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field label { font: 500 12px var(--sans); }

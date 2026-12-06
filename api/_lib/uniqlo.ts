@@ -240,6 +240,12 @@ export function shapeOf(raw: UniqloDetails, chart: SizeChart | null = null): Sha
   return mapShape(categoryTextOf(raw), name, sleeve);
 }
 
+function genderOf(sizeGender: unknown): { gender?: 'men' | 'women' | 'unisex' } {
+  if (typeof sizeGender !== 'string') return {};
+  const g = sizeGender.trim().toLowerCase();
+  return g.startsWith('women') ? { gender: 'women' } : g.startsWith('men') ? { gender: 'men' } : g === 'unisex' ? { gender: 'unisex' } : {};
+}
+
 export function toCatalogItem(
   id: string,
   raw: UniqloDetails,
@@ -249,10 +255,6 @@ export function toCatalogItem(
   const name = raw.name?.replace(/[®™]/g, '').trim();
   const base = raw.prices?.base?.value;
   if (!name || typeof base !== 'number') return { error: 'That product page did not include a name and price.' };
-
-  if (typeof raw.sizeGender === 'string' && /^women/i.test(raw.sizeGender.trim())) {
-    return { error: `${name} is sized for women. FitRoom sizes men's clothes for now.` };
-  }
 
   const mapped = shapeOf(raw, sizeChart);
   if (!mapped) {
@@ -294,6 +296,7 @@ export function toCatalogItem(
       colors,
       sizes,
       sizeChart: chartForSlot(alignSizeChart(sizeChart, sizes), mapped.slot),
+      ...genderOf(raw.sizeGender),
     },
   };
 }

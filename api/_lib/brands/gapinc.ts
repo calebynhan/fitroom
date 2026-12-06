@@ -189,6 +189,16 @@ export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPag
   };
 }
 
+export function withGapChart(page: GapPage, parsed: SizeChart | null): ImportedProduct {
+  const chart = parsed ? { ...parsed } : null;
+  const measured = page.measuredSize;
+  if (chart && measured?.lengthCm && chart[measured.size]) {
+    const spec = chart[measured.size];
+    chart[measured.size] = { ...spec, lengthCm: measured.lengthCm, garment: { ...spec.garment, lengthCm: measured.lengthCm } };
+  }
+  return { ...page.product, sizeChart: chart, chartBasis: chart ? 'body' : null };
+}
+
 export function chartFileFor(index: unknown, chartId: string): string | null {
   const entry = (index as Record<string, unknown> | null)?.[chartId];
   const file = Array.isArray(entry) ? entry[0] : null;
