@@ -45,8 +45,9 @@ broken.
   server for a while (Gradio's file cache, outside our control); the UI says so. Only the part being dressed is sent
   (a crop found by a pose model that runs in the browser, photos/body.ts; nothing is sent for that). OpenAI engine: they pass through
   /api/photoreal to OpenAI. ChatGPT plugin: the shopper attaches the photo in ChatGPT (OpenAI holds it under its
-  terms); /api/mcp downloads it into memory, sends it to the FASHN API as base64 with `return_base64` (FASHN keeps no
-  image copy past the request), and returns the result to the widget only (`_meta`, never to the model); nothing is
+  terms); /api/mcp downloads it into memory, sends it to the FASHN API as base64 with `return_base64` (FASHN deletes its
+  working copy of a base64 input when the request finishes, with a one-day cleanup backstop, holds a base64 result for 60
+  minutes, and keeps a request record without images: docs.fashn.ai, Data Retention & Privacy, read 2026-12-06), and returns the result to the widget only (`_meta`, never to the model); nothing is
   stored or logged. Only photos of yourself (the UI and the tool description say so). Paid try-ons (when on) keep a
   Google account id, email and look counts in the ledger; never photos or outfits.
 - **Every feature works on the live URL, on desktop and mobile**, with real error messages instead of silent failures.

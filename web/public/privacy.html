@@ -34,7 +34,7 @@
       <ul>
         <li><strong>FitRoom never stores or logs your photos.</strong> On the website they stay in your browser tab and are gone when you close it.</li>
         <li>To make a try-on, the part of your photo being dressed goes from your browser to the FASHN VTON try-on model on Hugging Face (a public demo run by FASHN), which keeps uploads on its server for a while; FitRoom doesn't control that. That part is found in your browser by a pose model that runs on your device and is downloaded from FitRoom's own site; nothing is sent anywhere to find it.</li>
-        <li>In ChatGPT, the photo you attach is held by ChatGPT (OpenAI) under its terms. For a try-on, FitRoom's server downloads it into memory, sends it to FASHN's try-on API, which keeps no copy of the image after the request, and returns the result to the FitRoom card in your chat. FitRoom doesn't store or log it.</li>
+        <li>In ChatGPT, the photo you attach is held by ChatGPT (OpenAI) under its terms. For a try-on, FitRoom's server downloads it into memory, sends it to FASHN's try-on API, which deletes its working copy when the request finishes (a day at the latest), keeps the result for an hour so FitRoom can collect it, keeps a record of the request without any images, and has its own providers process the images only to run it. FitRoom then returns the result to the FitRoom card in your chat. FitRoom doesn't store or log it.</li>
         <li>Only use photos of yourself.</li>
       </ul>
 

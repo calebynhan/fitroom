@@ -166,8 +166,10 @@ Start on the FASHN API and move to self-hosting when volume justifies it.
 
 **Photos**: the user attaches the photo in ChatGPT (OpenAI holds it under its own terms). Our tool gets a
 `download_url`, fetches it, sends it to the try-on API and returns the result to the widget only, inline in `_meta`
-(which the model doesn't see), so FitRoom stores and logs nothing. Open: tool-result size limits for an inline image, and
-the FASHN API's own retention (must be in our privacy policy). "Their photos are theirs" in CLAUDE.md changes when this
+(which the model doesn't see), so FitRoom stores and logs nothing. Open: tool-result size limits for an inline image. The
+FASHN API's own retention (docs.fashn.ai, Data Retention & Privacy, read 2026-12-06: a base64 input's working copy
+deleted when the request finishes, with a one-day cleanup backstop; a base64 result held 60 minutes; a request record
+without images) is in the privacy policy. "Their photos are theirs" in CLAUDE.md changes when this
 ships (a contract change: edit it in the same commit).
 
 **Hosting**: the same Vercel project, a new `api/mcp.ts` (MCP TypeScript SDK; Vercel has an MCP handler). Two FASHN
@@ -221,7 +223,7 @@ ChatGPT: an empty account gets the reason and a link to /try-ons.html. The guide
 developers.openai.com and techcrunch.com are blocked by this session's network settings, so the rules above come from
 search-engine excerpts of OpenAI's pages and from news coverage, not from reading the pages. Still to check: the exact
 link rules in the plugin guidelines; whether logged-out ChatGPT users can use plugins; how reliably `openai/subject`
-arrives; size limits for inline images in tool results; FASHN API data retention; UNIQLO affiliate terms and rate;
+arrives; size limits for inline images in tool results; UNIQLO affiliate terms and rate;
 whether ChatGPT's Try On covers UNIQLO.
 
 ## Sources
