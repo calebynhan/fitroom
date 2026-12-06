@@ -1,6 +1,7 @@
-import type { CatalogColor, CatalogItem, Shape, SizeSpec, Slot } from '../uniqlo';
+import { isOnePiece, SHAPE_SLOT, SHAPES, type CatalogColor, type CatalogItem, type Shape, type SizeSpec, type Slot } from '../uniqlo';
 
 export type { CatalogColor, CatalogItem, Shape, SizeSpec, Slot };
+export { isOnePiece, SHAPE_SLOT, SHAPES };
 
 export interface CatalogFile {
   source?: string;
@@ -62,7 +63,7 @@ function isItem(value: unknown): value is CatalogItem {
     typeof v.id === 'string' &&
     typeof v.name === 'string' &&
     (v.slot === 'top' || v.slot === 'bottom') &&
-    (v.shape === 'tee' || v.shape === 'sweater' || v.shape === 'pants') &&
+    SHAPES.includes(v.shape as Shape) && SHAPE_SLOT[v.shape as Shape] === v.slot &&
     Array.isArray(v.colors) &&
     v.colors.length > 0
   );

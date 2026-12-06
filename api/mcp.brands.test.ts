@@ -29,6 +29,9 @@ const PAGES: [RegExp, string][] = [
   [/\/data\/br\/current\/menShirts\.js$/, 'br-chart-menShirts.json'],
   [/\/data\/br\/current\/menPants\.js$/, 'br-chart-menPants.json'],
   [/\/data\/br\/current\/womenTops(-visual)?\.js$/, 'br-chart-womenTops.json'],
+  [/bananarepublic\.gap\.com\/browse\/product\.do\?pid=873161002$/, 'br-women-dress.html'],
+  [/\/data\/br\/current\/womenDresses\.js$/, 'br-chart-womenDresses.json'],
+  [/us\.brandymelville\.com\/products\/taya-tank\.js$/, 'brandy-taya-tank.json'],
   [/us\.brandymelville\.com\/products\/imogen-top\.js$/, 'brandy-imogen-top.json'],
   [/us\.brandymelville\.com\/products\/anastasia-sweatpants-8\.js$/, 'brandy-anastasia-sweatpants-8.json'],
   [/www\.quince\.com\/men\/100-organic-cotton-crewneck-sweater$/, 'quince-men-sweater.html'],
@@ -40,7 +43,9 @@ const LINKS = {
   brMenTee: 'https://bananarepublic.gap.com/browse/product.do?pid=811426012',
   brMenSweater: 'https://bananarepublic.gap.com/browse/product.do?pid=817422082',
   brMenChino: 'https://bananarepublic.gap.com/browse/product.do?pid=649161022',
+  brWomenDress: 'https://bananarepublic.gap.com/browse/product.do?pid=873161002',
   brandyTop: 'https://us.brandymelville.com/products/imogen-top',
+  brandyTank: 'https://us.brandymelville.com/products/taya-tank',
   brandySweatpants: 'https://us.brandymelville.com/products/anastasia-sweatpants-8',
   quinceMen: 'https://www.quince.com/men/100-organic-cotton-crewneck-sweater?color=heather-navy',
   quinceWomen: 'https://www.quince.com/women/mongolian-cashmere-oversized-crewneck',
@@ -115,7 +120,8 @@ describe("the plugin sizes with the website's code: women's sizing and other bra
     const c = await client();
     const cases: { product: string; item: CatalogItem }[] = catalogItems().map((item) => ({ product: item.id, item }));
     for (const link of Object.values(LINKS)) cases.push({ product: link, item: await brandItem(link) });
-    expect(cases.filter((x) => x.item.brand).length).toBe(8);
+    expect(cases.filter((x) => x.item.brand).length).toBe(10);
+    expect(cases.map((x) => x.item.shape)).toEqual(expect.arrayContaining(['dress', 'tank']));
     let compared = 0;
     for (const { product, item } of cases) {
       for (const person of PEOPLE) {
@@ -225,41 +231,71 @@ describe("the plugin sizes with the website's code: women's sizing and other bra
   });
 
   it("try_on puts on a brand's piece from its link, with the garment photo from the brand's own image host", async () => {
-    const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
-    const asked: string[] = [];
-    const runs: string[] = [];
-    let clock = 1_800_000_000_000;
-    const deps: TryOnDeps = {
-      now: () => clock,
-      sleep: async (ms) => {
-        clock += ms;
-      },
-      fetch: async (input, init) => {
-        const url = String(input);
-        asked.push(url);
-        if (url.startsWith('https://files.example.com/') || url.startsWith('https://cdn.shopify.com/')) return new Response(JPEG);
-        if (url === 'https://api.fashn.ai/v1/run') {
-          runs.push(JSON.parse(String(init?.body)).inputs.category);
-          return Response.json({ id: `p${runs.length}`, error: null });
-        }
-        if (/\/v1\/status\/p\d+$/.test(url)) return Response.json({ status: 'completed', output: ['data:image/jpeg;base64,/9j/DONE'] });
-        return new Response('', { status: 404 });
-      },
-    };
-    const server = createServer({ ip: '203.0.113.9', env: { FASHN_API_KEY: 'test-key' }, store: memoryStore(), deps });
-    const [a, b] = InMemoryTransport.createLinkedPair();
-    await server.connect(a);
-    const c = new Client({ name: 'test', version: '1.0.0' });
-    await c.connect(b);
-    clients.push(c);
-    const r = (await c.callTool({
-      name: 'try_on',
-      arguments: { photo: { download_url: 'https://files.example.com/me.jpg' }, top: { product: LINKS.brandyTop } },
-      _meta: { 'openai/subject': 'v1/brand-user' },
-    })) as CallToolResult;
+    const t = await tryOnClient();
+    const r = await tryOnCall(t.c, { top: { product: LINKS.brandyTop } });
     expect(sc(r)).toMatchObject({ kind: 'tryon', status: 'ok' });
-    expect(runs).toEqual(['tops']);
-    expect(asked.some((u) => u.startsWith('https://cdn.shopify.com/'))).toBe(true);
+    expect(t.runs).toEqual(['tops']);
+    expect(t.asked.some((u) => u.startsWith('https://cdn.shopify.com/'))).toBe(true);
     expect(r._meta?.['fitroom/photo']).toBe('data:image/jpeg;base64,/9j/DONE');
   });
+
+  it('a dress: sized by bust, waist and hips with where it ends, charted with them, and tried on alone as one piece', async () => {
+    const c = await client();
+    const size = await call(c, 'recommend_size', { product: LINKS.brWomenDress, height: 65, weight: 135, bust: 35 });
+    expect(sc(size).card.rows.map((row: any) => row.label)).toEqual(['Bust room', 'Waist', 'Hip room', 'Length']);
+    expect(text(size)).toContain('(at the ankle)');
+    const chart = await call(c, 'size_chart', { product: LINKS.brWomenDress, bust: 35 });
+    expect(sc(chart).charts[0].columns).toEqual(['Bust (body)', 'Natural waist (body)', 'Hips (body)', 'Length']);
+    expect(text(chart)).toContain("A 35 in bust is an S by Banana Republic's chart.");
+    const t = await tryOnClient();
+    const alone = await tryOnCall(t.c, { top: { product: LINKS.brWomenDress } });
+    expect(sc(alone).status).toBe('ok');
+    expect(t.runs).toEqual(['one-pieces']);
+    const withBottoms = await tryOnCall(t.c, { top: { product: LINKS.brWomenDress }, bottom: { product: LINKS.brandySweatpants } });
+    expect(text(withBottoms)).toContain("is a dress: it's the whole outfit, so it goes on alone");
+    const asBottom = await tryOnCall(t.c, { bottom: { product: LINKS.brWomenDress } });
+    expect(text(asBottom)).toContain('is a dress; pass it as "top"');
+    expect(t.runs).toEqual(['one-pieces']);
+  });
 });
+
+async function tryOnClient() {
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+  const asked: string[] = [];
+  const runs: string[] = [];
+  let clock = 1_800_000_000_000;
+  const deps: TryOnDeps = {
+    now: () => clock,
+    sleep: async (ms) => {
+      clock += ms;
+    },
+    fetch: async (input, init) => {
+      const url = String(input);
+      asked.push(url);
+      if (/^https:\/\/(files\.example\.com|cdn\.shopify\.com|bananarepublic\.gap\.com)\//.test(url) && !url.includes('product.do')) return new Response(JPEG);
+      if (url === 'https://api.fashn.ai/v1/run') {
+        runs.push(JSON.parse(String(init?.body)).inputs.category);
+        return Response.json({ id: `p${runs.length}`, error: null });
+      }
+      if (/\/v1\/status\/p\d+$/.test(url)) return Response.json({ status: 'completed', output: ['data:image/jpeg;base64,/9j/DONE'] });
+      return new Response('', { status: 404 });
+    },
+  };
+  const server = createServer({ ip: '203.0.113.9', env: { FASHN_API_KEY: 'test-key' }, store: memoryStore(), deps });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await server.connect(a);
+  const c = new Client({ name: 'test', version: '1.0.0' });
+  await c.connect(b);
+  clients.push(c);
+  return { c, asked, runs };
+}
+
+let tryOnUser = 0;
+async function tryOnCall(c: Client, garments: Record<string, unknown>): Promise<CallToolResult> {
+  tryOnUser += 1;
+  return (await c.callTool({
+    name: 'try_on',
+    arguments: { photo: { download_url: 'https://files.example.com/me.jpg' }, ...garments },
+    _meta: { 'openai/subject': `v1/brand-user-${tryOnUser}` },
+  })) as CallToolResult;
+}

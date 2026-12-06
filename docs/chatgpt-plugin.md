@@ -39,8 +39,9 @@ Women's sizing and other brands (2026-12-06): recommend_size, size_chart and try
 (Banana Republic, Gap, Old Navy, Athleta, Brandy Melville; Quince and Nike through the schema.org JSON-LD fallback,
 which gives no size), and `sizing: "women"` sizes with women's estimates and bust / natural-waist wording; same code as
 the website (api/mcp.brands.test.ts). The widget moved to `ui://fitroom/fitting-room-v3.html` (brand names, brand photo
-hosts in its CSP). The catalog by name and find_clothes stay UNIQLO men's. Not done: more categories (shorts need their
-own length rule in api/_lib/uniqlo.ts; check the parsing on real charts with `npm run catalog` from a home connection).
+hosts in its CSP). M3's garment types too (tanks, shirts, dresses, shorts, skirts; a dress is tried on alone, as one
+piece). The catalog by name and find_clothes stay UNIQLO men's tees, sweaters and pants (refreshing it with more UNIQLO
+categories needs `npm run catalog` from a home connection).
 
 ## Short answer
 

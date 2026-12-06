@@ -189,6 +189,10 @@ bottoms (10)".
 - Advice: `#outfit .size-note` (first = top). The fit card: `#outfit .fit-card` (table, two sizes). "Measure my
   chest" (`.measure-link`) focuses that field. "View on UNIQLO": `a.uniqlo-link`.
 
+A dress (shape `dress`, slot top) is the whole outfit: its card says "Dress", the bottoms slot shows
+`.size-note.slot-covered` ("Bottoms aren't worn with <name>: a dress is the whole outfit. …") and wearing any bottoms
+drops the dress. Dresses, skirts and shorts have a Length / Inseam row saying where the hem lands ("at the knee").
+
 **Traps:** changing item or colour makes the photo on screen out of date and needs a new try-on (1 pass when only the
 bottoms change, 2 for a new top); changing a size does not: the photo stays and only the numbers (and, where a lock
 applies, the hem) move. Two items can share words: match names exactly. With height + weight only, most advice reads
@@ -222,10 +226,12 @@ the size guide on the product page." Their photos load straight from images.quin
 
 **Checked:** [browser] a non-link, the blocked fallback, a mocked 422; 2026-12-06 with live links and our try-on server:
 Banana Republic Luxury-Touch T-Shirt (sized "Between S and M", tried on, 52 s), Brandy Melville Imogen Top (one size
-note, tried on), a BR dress and a Brandy tank (422 "not supported yet"). [browser] 2026-12-06, local dev server with
-live pages: a Quince women's cashmere sweater (`?color=rich-burgundy` kept), Quince men's chinos (desktop) and a Nike ACG
-tee (Pixel 7) load with their colours and photos and the "can't recommend a size" line; no console errors. [not
-checked] a real UNIQLO item loading; a Quince or Nike piece tried on in a browser (no Space or GPU server used).
+note, tried on); M3 (2026-12-06, our server): the BR maxi dress (one one-pieces pass), Brandy tank + Cara skirt, Salome
+top + Patricia shorts, all loaded and tried on. [verify] a mocked dress link (standing fixture) and its one pass. [browser]
+2026-12-06, local dev server with live pages: a Quince women's cashmere sweater (`?color=rich-burgundy` kept), Quince
+men's chinos (desktop) and a Nike ACG tee (Pixel 7) load with their colours and photos and the "can't recommend a size"
+line; no console errors. [not checked] a real UNIQLO item loading; a Quince or Nike piece tried on in a browser (no
+Space or GPU server used).
 
 ## Save and share outfits
 
@@ -472,7 +478,8 @@ without the token). With paid try-ons on, `/.well-known/oauth-authorization-serv
 **Traps:** the widget is cached by its URI (`ui://fitroom/fitting-room-v3.html` since 2026-12-06: brand names and
 brand photo hosts in its CSP): an incompatible change needs a new one. Brand links reach `recommend_size`, `size_chart`
 and `try_on` through the website's importProduct (same allowlist); `sizing: "women"` sizes as women's (omitted = the
-item's line). The catalog by name (and `find_clothes`) stays UNIQLO men's. Never import `web/src` from `api/`. ChatGPT's memory skews routing probes: use temporary chats. Preview
+item's line). M3 shapes come through links too; a dress is tried on alone (`one-pieces`), with bottoms it is refused.
+The catalog by name (and `find_clothes`) stays UNIQLO men's tees, sweaters and pants. Never import `web/src` from `api/`. ChatGPT's memory skews routing probes: use temporary chats. Preview
 deployments sit behind Vercel Authentication. No selling or upsell wording in anything the plugin says.
 
 **Checked:** [browser/HTTP] against vite dev: GET, `tools/list` (three tools), `recommend_size` for the Crew Neck T

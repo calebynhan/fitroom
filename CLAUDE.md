@@ -84,10 +84,12 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] Other brands' links (2026-12-06, M1 of docs/any-brand-roadmap.md): Banana Republic, Gap, Old Navy, Athleta (Gap Inc.
       pages + their body charts) and Brandy Melville (Shopify, one size measured in the description) load, size (Gap Inc.)
       and try on; checked in a local build with live links and our try-on server. Not yet: Tommy Hilfiger (403 to the cloud
-      session), dresses / tanks / skirts. Women's sizing and one-size fit: M2 (2026-12-06,
+      session). Garment types (M3, 2026-12-06, below): tanks, shirts,
+      dresses (one try-on pass, category one-pieces), shorts and skirts. Women's sizing and one-size fit: M2 (2026-12-06,
       below): "Size me as Men's | Women's" in Measurements (women's ANSUR II estimates, "Bust"), and one-size pieces
       measured on the garment are judged by how far that garment gives (Size recommendation). Since 2026-12-06 also:
-      the ChatGPT plugin sizes and tries on the same links with women's sizing (Contracts, "ChatGPT plugin"), and a
+      the ChatGPT plugin sizes and tries on the same links and garment types with women's sizing (Contracts, "ChatGPT
+      plugin"), and a
       schema.org JSON-LD fallback reads stores with no adapter of their own (Quince, Nike: name, price, colours,
       photos, sizes; a size only when the page gives size data, which neither does, so "can't recommend a size"), tested
       on saved pages (api/_lib/brands/jsonld.test.ts) and loaded from live links in a local build (desktop and Pixel 7);
@@ -150,10 +152,15 @@ live Vercel function and from Node, 2026-11-08; don't spoof browser headers). Co
   category 23386; Sweaters 95668 > 95670; Bottoms 23306). IDs come from result.aggregations.tree.
 Swatch: `https://image.uniqlo.com/UQ/ST3/WesternCommon/imagesgoods/<num>/chip/goods_<code>_<num>_chip.jpg`
 (<num> = ID without E and -000). Product URL: /us/en/products/E453754-000/00 -> ID = E453754-000.
-Shape mapping (api/_lib/uniqlo.ts): pants/jeans/chinos/bottoms -> pants; tees/knits/sweatshirts -> top, and the
-sleeve decides the mesh: short -> tee, long -> sweater (size chart's garment sleeve length < 65 cm from centre
-back = short, else the sleeve tag, else the name). Shorts, skirts, dresses, tights, tanks, vests, hoodies,
-full-zips, cardigans, button-up shirts, underwear, jackets and coats -> "not supported yet".
+Shape mapping (api/_lib/uniqlo.ts `kindOf`, for UNIQLO and other brands alike; the name first, then the category): dresses
+-> dress (slot top, a one-piece: `isOnePiece`), skirts -> skirt, shorts -> shorts, pants/jeans/chinos/bottoms -> pants,
+tanks/camis (or the `sleeveless` tag) -> tank, tees/knits/sweatshirts -> top, button-ups/blouses -> shirt; for a top the
+sleeve decides: short -> tee, long -> sweater (size chart's garment sleeve length < 65 cm from centre back = short, else
+the sleeve tag, else the name). Fabric: corduroy -> twill before denim/chambray -> denim; shirts woven or jersey; dresses,
+skirts and shorts rib_knit / jersey / twill / woven. Tights, leggings, underwear, socks, bras, swimwear, jackets, coats,
+parkas, blazers, shackets, puffers, vests, hoodies, full-zips and cardigans -> "not supported yet"; jumpsuits, rompers
+and overalls are judged on the name only (a "Dresses & Jumpsuits" category holds dresses). The ChatGPT plugin covers
+tee / sweater / pants only (api/_lib/mcp/catalog.ts PLUGIN_SHAPES; other shapes are "not covered").
 
 Current hero items: SUPIMA Cotton T-Shirt E455365-000 (tee), Crew Neck T-Shirt E422992-000 (tee), Washable Milano
 Ribbed Sweater E453754-000 (sweater), Cashmere Sweater E450543-000 (sweater), Ultra Stretch Pants E475598-000
@@ -462,7 +469,20 @@ it only exaggerates the model's grain and WebP blocks). A cropped pass fades to 
 height at the crop's inner edges (never at the photo's own edges), so it can't leave a seam. Inside the region, where both images show skin in the same place (YCbCr skin box,
 light to very dark tones alike; largest channel difference < 48; eroded 1 px, softened) the shopper's own skin is kept:
 sharper hands, forearms and neck. Off when a new garment's colour is itself skin-like (catalog hex; 54/237 colourways),
-so an old beige garment can never pass for skin under a new beige one. On the owner's photos the model's output now covers 13-31% of the image (was
+so an old beige garment can never pass for skin under a new beige one. The shopper's own tone (2026-12-06, M3, found on
+our server: a skirt over bare legs came out with the legs redrawn pale pink over deep, shaded brown ones and the
+shopper's ankles left below them, a "sock" line): `dressPass` reads the shopper's skin tone from the pose landmarks
+(nose, wrists, hands; patches 1.2% of the width; skin-like pixels only, so a phone in the hand is ignored; median), and
+the compositor then also keeps the photo's own pixel wherever it is skin-like down to luma 15 (`isSkinLike`: shaded
+and deep skin the strict box misses), the output there is skin too, both hues are within 10 / 15 degrees of the tone,
+its saturation is at least 0.6 of the tone's (a warm-lit white tee is not), neither image is textured there (a 13 px
+majority of 5 px luma spreads > 14: a plaid skirt, a patterned rug) and it lies within capsules round the visible
+limbs, torso and neck (`limbMask`); a 5 px majority filter, twice, drops specks. Skin the model invents (trousers to
+shorts) is recoloured towards the tone (`toneGains`, per channel 0.3-2x, only when that skin is smooth, inside the
+limbs and at least 1.5% of the crop). The same saturation guard applies to the same-place rule when a tone is known
+(it had kept the old white tee in a V-neck). Off with skin keeping (skin-coloured new garments). Checked on our server
+with a FASHN example photo (scratch only): a tank + plaid skirt and a shirt + shorts keep her legs, the skirt and the
+room clean; the dress keeps her arms. On the owner's photos the model's output now covers 13-31% of the image (was
 everything below the collar): legs under a new top, shoes, floor and the wall beside the person stay sharp. Per-pixel
 blending was tried and mixed old and new garments (dark pants over dark jeans barely differ); a solid per-row region
 can't leave holes in the garment. Not fixable in the model, handled in the UI: no size (the "Your size" panel under the photos shows
@@ -585,8 +605,8 @@ their FitRoom account and try_on spends the website's try-ons (api/_lib/mcp/acco
 
 ## Contracts
 **Catalog item** (web/public/catalog.json `{ source, generatedAt, items }` and the /api/product response):
-`{ id, name, price, salePrice|null, slot: "top"|"bottom", shape: "tee"|"sweater"|"pants", fabric:
-"jersey"|"rib_knit"|"cashmere"|"twill"|"denim", fit: "slim"|"regular"|"relaxed", url, image, colors: [{ code,
+`{ id, name, price, salePrice|null, slot: "top"|"bottom", shape: "tee"|"sweater"|"tank"|"shirt"|"dress" (slot top) |
+"pants"|"shorts"|"skirt" (slot bottom), fabric: "jersey"|"rib_knit"|"cashmere"|"twill"|"denim"|"woven", fit: "slim"|"regular"|"relaxed", url, image, colors: [{ code,
 name, hex, swatch, image? }], sizes: [..], sizeChart: { [size]: SizeSpec } | null }`
 SizeSpec (api/_lib/sizeChart.ts), all cm: `chestCm? waistCm? hipsCm?` = BODY measurement the size fits (upper end
 of UNIQLO's range); `inseamCm? lengthCm?` = GARMENT inseam (pants) / body length (tops); `body?: { chestCm?,
@@ -688,7 +708,8 @@ commit as any change to what the plugin or site keeps.
 - Products (every tool that takes one; catalog.ts resolveProduct): a link on a brand host (hosts.ts: Banana Republic,
   Gap, Old Navy, Athleta, Brandy Melville, Quince, Nike) or a brand id (`br:811426`) goes through the website's
   importProduct (same allowlist and fetch rules; its 422 = not covered, its 404 / 502 messages as they are); any other
-  host is never fetched. Then UNIQLO IDs, links and catalog names as before. The catalog by name stays UNIQLO men's.
+  host is never fetched. Then UNIQLO IDs, links and catalog names as before. The catalog by name stays UNIQLO men's
+  tees, sweaters and pants; every M3 shape (tank, shirt, dress, shorts, skirt) is sized and tried on from a link.
 - `recommend_size` { product (ID, link or catalog name), color?, units? imperial|metric, sizing? men|women, height (in
   or cm), weight (lb or kg), chest?, bust? (= chest), waist?, hips?, inseam?, fit? close|regular|relaxed, size? (one
   they're considering), ownGarment? { chestFlat, length, hipsFlat, inseam } } -> text for the model (advice, fit card
@@ -712,7 +733,8 @@ commit as any change to what the plugin or site keeps.
   text }|null }], askedSize, reportTexts, note }`. Columns: tops Chest (body), Chest (garment), Length, Sleeve,
   Shoulders; pants Waist (body), Waist (garment), Hips (garment), Inseam, Thigh, Rise (empty columns dropped). A women's
   item: tops Bust (body), Natural waist (body), Hips (body), Bust (garment), ...; pants Natural waist (body), Hips (body),
-  .... A garment-only one size: "fits the one size (S), going by the garment's own measurements" or "is more than the
+  .... A dress: Bust, Natural waist and Hips (body), Bust, Waist and Hips (garment), Length, Sleeve, Shoulders; skirts and
+  shorts: Waist and Hips (body), Waist and Hips (garment), Length, Inseam. A garment-only one size: "fits the one size (S), going by the garment's own measurements" or "is more than the
   one size fits". No chart: "<brand>'s page gives no size chart FitRoom can read". `cut` = median over sizes of
   garment chest (pants: hips) minus the size's largest body measurement, read with easeOfRoom. `match` = recommend() on
   just the given chest (tops) / waist (pants). Without a product: every catalog item of that slot voted per size (the
@@ -721,13 +743,15 @@ commit as any change to what the plugin or site keeps.
 - `find_clothes` { query?, kind? tee|sweater|pants|top|bottom, color?, maxPrice?, limit? (1-12, default 8) } ->
   `{ kind: "catalog", items: [ProductCard + colors[]] }`.
 - Not covered (catalog.ts notCoveredMessage, on recommend_size / size_chart names and find_clothes queries): jackets,
-  coats, puffers, parkas, hoodies, cardigans, vests, shorts, button-up shirts, polos, swimwear, underwear, accessories
-  (uniqlo.ts unsupportedGarmentText + a few words, tanks), and kids' items -> "FitRoom sizes men's and women's
-  T-shirts, sweaters, sweatshirts and pants... so don't guess a size". The model made up a puffer size before this.
-  A women's item by name (not in the catalog) gets "paste the product link ... with women's sizing", not a refusal.
+  coats, puffers, parkas, hoodies, cardigans, vests, jumpsuits, swimwear, underwear, accessories (uniqlo.ts
+  unsupportedGarmentText + a few words), and kids' items -> "FitRoom sizes men's and women's T-shirts, tanks, ... It
+  can't size that item yet, so don't guess a size". The model made up a puffer size before this. A women's item, or a
+  shirt, dress, shorts, skirt or tank, by name (not in the catalog) gets "paste the product link (UNIQLO, Banana
+  Republic, ...)", not a refusal.
 - `try_on` { photo: { download_url, file_id?, ... } (`openai/fileParams`), top?: { product, color? }, bottom?: {...} } ->
   `{ kind: "tryon", status: ok|partial|limit|unavailable|photo|busy|error, message, items, remaining, resetsAt }`, the
-  image in `_meta["fitroom/photo"]` (data URI). Top first, then bottoms on that result (FASHN tryon-v1.6, mode quality
+  image in `_meta["fitroom/photo"]` (data URI). A dress (`top`) goes on alone, one pass with category `one-pieces`;
+  with bottoms too it is refused ("it's the whole outfit"). Top first, then bottoms on that result (FASHN tryon-v1.6, mode quality
   while the time left covers 20 s for every pass still to run, else balanced (same 1 credit; fashnMode),
   jpeg, conservative moderation, garment-only goods_* shot fetched by the server, else the catalogue photo, which for
   other brands is the colour's photo on the brand's own image host); a failed
@@ -805,7 +829,13 @@ Garment-only sizes (Brandy Melville: one size measured on the garment, no body c
 (jersey, rib, cashmere) x (1 + 12% chest, 10% waist, 8% hips), a woven garment minus the room a body needs (chest 6,
 waist 1, hips 4 cm); pants are judged on waist and hips. One size: "One size (XS/S), made to stretch: it fits you." or
 "Runs small for you: one size (XS/S), 72 cm round the bust (stretches to about 80.5 cm); your bust is about 88 cm." The
-give is an assumption from typical knit stretch, not measured (docs/any-brand-roadmap.md M6). Brand sweep (npm run
+give is an assumption from typical knit stretch, not measured (docs/any-brand-roadmap.md M6). A knit or stretch piece is
+also judged by its size label (M3, `labelFitsUpTo`): the largest bust (waist, hips) of that letter on a standard women's
+or men's chart (LETTER_BODY_CM), accepted up to 30% past the garment (MAX_LABEL_STRETCH); "XS/S" reads as S, "One Size"
+as nothing; garment-only tops skip the waist rule. Hemlines (M3, `hemline`): a dress from 0.83 x stature (the neck), a
+skirt from 0.615 x stature (the waist), shorts as inseam - garment inseam, against the knee at 0.285, mid-calf 0.17 and
+ankle 0.045 x stature; a size without its own length is graded 1.25 cm a size from the nearest measured one (shorts keep
+the inseam), and the fit card says "about". Brand sweep (npm run
 eval): the saved Banana Republic and Brandy pages x 100 women and 100 men sampled from ANSUR II (web/src/eval/
 ansurSample.json, brandSweep.ts): how often height + weight alone give the size the measured bust (pants: waist, hips)
 gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the charts' "natural waist" at the narrowest.
@@ -848,6 +878,7 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | A step bitten out of a navy tee just above its hem once trousers are added | the shopper's own tee had a dark print the new tee matched: unchanged pixels, so keepTop's columns stopped there | above the hem as read, the walk follows the fabric changed or not (keepTop.ts) |
 | Pink-white legs and feet after a dark top over denim shorts | priming took the thigh strips' mixed denim and skin for dark trousers, lifted the legs, and kept the lifted skin as "skin" | no priming over bare legs, skin never lifted, pixels the model left alone given back (prime.ts) |
 | Dark top over dark trousers: `no hem`; primed, still none at first | the hem was read against the shopper's photo, where the model's dark shadow under the tee on grey trousers counted as unchanged | read the primed pass against the primed photo (done.topBefore), never the original |
+| Bare legs under a new skirt or shorts redrawn pale over the shopper's darker skin, their own ankles left below (a "sock" line) | the model repaints skin; the strict skin box stops at luma 40 and the same-place rule at a difference of 48 | the shopper's tone from the landmarks; their own skin kept near the limbs by hue, saturation and smoothness; invented skin recoloured (composite.ts ownSkin, limbMask, toneGains) |
 | Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
@@ -887,6 +918,8 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # `--fixtures`, runs named <device>-standing-NN-...): photo
                                    # (its pose tips: "Stand up" seated, "Hold your arms a hand's width away" standing),
                                    # 178 cm / 72 kg, black Crew Neck T + beige Ultra Stretch Pants, try-on, Download, axe,
+                                   # then (standing, mock) a pasted dress link (e2e/fixtures/dress-item.json, a drawn
+                                   # stand-in): the dress is the whole outfit, one one-pieces pass, no size caption,
                                    # console errors; the Space mocked (e2e/lib/space-mock.mjs, gradio protocol recorded
                                    # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
                                    # photos (e2e/lib/stand-ins.mjs; never UNIQLO's own, the repo is public) from

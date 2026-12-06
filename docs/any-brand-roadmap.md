@@ -61,7 +61,7 @@ size (most brands), and one size with garment measurements (Brandy Melville and 
 |---|---|---|
 | M1 Import | /api/product takes UNIQLO, Banana Republic (+ Gap, Old Navy, Athleta) and Shopify links; items of the supported shapes load with their size data; others get a clear "not supported yet" | parser tests on saved pages; a live link of each loads in the app (local build); verify + eval |
 | M2 Women | profile gender + bust/hips, female estimates, women's charts and one-size garments sized | sizing tests on women's charts; the population test extended to women's bodies |
-| M3 Garment types | tanks, long-sleeve tops, shirts, shorts, skirts, dresses through the try-on (one-pieces in one pass) | verify fixtures per new type (drawn stand-ins); results checked on our server |
+| M3 Garment types (done) | tanks, long-sleeve tops, shirts, shorts, skirts, dresses through the try-on (one-pieces in one pass) | verify fixtures per new type (drawn stand-ins); results checked on our server |
 | M4 Size in the photo | dress/skirt hem, trousers length, long sleeves; calibration per type | eval: hem error per type on captioned model photos |
 | M5 Capacity + resolution | own GPU in production, higher-resolution model | cost per look; texture score on knit and lace |
 | M6 Ground truth | real two-size photos across brands | per-brand gates in `npm run eval` |
@@ -75,9 +75,23 @@ top and sweatpants, every UNIQLO item); `npm run eval` gains a brand sweep over 
 + weight alone vs the size their measured bust gives; women's estimates beat men's on women's pieces). Open: the
 stretch give per fabric is assumed (M6 measures it).
 
+**M3 done** (2026-12-06): tanks, shirts, dresses, shorts and skirts load from any supported brand (`kindOf`), size
+(dresses by bust, waist and hips; skirts and shorts by waist and hips), and try on: a dress is one pass with category
+`one-pieces` (framed head to feet) and replaces the bottoms; shorts and skirts are the bottoms pass. The fit card says
+where a dress, skirt or shorts end on the body (`hemline`: upper thigh ... to the floor, from stature ratios and the
+garment length; sizes without a measured length graded 1.25 cm a size, "about"). A knit or stretch one-size piece is
+also judged by its size label against a standard chart (at most 30% stretch). The locks (hem, sleeves, width) and
+priming run only on tees and sweaters until M4 calibrates the other shapes; their photos are shown as drawn, with no
+size caption. Checked on our server (FASHN example photo, scratch only): the BR maxi dress, a Brandy tank + plaid
+skirt and shirt + shorts; it found bare legs redrawn pale, fixed by keeping the shopper's own skin tone (CLAUDE.md,
+Photo engines). `npm run verify` pastes a dress (drawn stand-in) and checks one one-pieces pass. Open: shorts and
+skirts over trousers in a dark or khaki colour (keeping and recolouring trust hue near the shopper's tone; brown
+trousers can pass).
+
 **Plugin and JSON-LD fallback** (2026-12-06): the ChatGPT plugin's recommend_size, size_chart and try_on take the same
 brand links as the website (importProduct, same allowlist), with the shopper's choice of men's or women's sizing
-(`sizing`; omitted = the item's line), bust and natural-waist wording, and one-size garments judged on the garment; the
+(`sizing`; omitted = the item's line), bust and natural-waist wording, one-size garments judged on the garment, and
+M3's garment types (a dress tried on alone as one piece); the
 parity test runs the plugin against the website's sizeAdvice / fitCard for 4 women and 3 men on every catalog item and
 the saved brand pages (api/mcp.brands.test.ts). The schema.org JSON-LD fallback (api/_lib/brands/jsonld.ts) reads
 allowlisted stores with no adapter of their own: name, price (sale price from a strikethrough or list price), colours

@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { sniffImage } from './imaging.mjs';
 
+const DRESS = JSON.parse(await readFile(new URL('../fixtures/dress-item.json', import.meta.url), 'utf8'));
+
 export const OUTFIT = {
   top: { name: 'Crew Neck T-Shirt', color: 'Black' },
   bottom: { name: 'Ultra Stretch Pants', color: 'Beige' },
@@ -212,7 +214,7 @@ async function noPageScroll(page) {
   return { scrollHeight, viewport };
 }
 
-async function shopperPath(page, { step, shot, ctx, record }) {
+async function shopperPath(page, { step, shot, ctx, record, mocks }) {
   await step('open the app', () => openApp(page, ctx.baseUrl));
   await shot('start');
   record.axe.push(await step('axe on the start page', () => runAxe(page, 'start')));
@@ -239,6 +241,39 @@ async function shopperPath(page, { step, shot, ctx, record }) {
   record.axe.push(await step('axe with the result', () => runAxe(page, 'result')));
   if (ctx.device.fixedLayout) await step('the page itself does not scroll', () => noPageScroll(page));
   await shot('result full page', { full: true });
+  if (ctx.fixture.id !== 'standing' || ctx.device.space !== 'mock') return;
+  await step('paste a dress link: the dress is the whole outfit', () => wearDress(page, ctx.imaging));
+  await shot('dress', { at: '#outfit' });
+  await step('try the dress on: one one-pieces pass', () => tryDress(page, ctx, mocks));
+  await shot('dress result');
+}
+
+async function wearDress(page, imaging) {
+  const context = page.context();
+  const drawn = await imaging.drawStandIn({ kind: 'garment', shape: 'dress', hex: DRESS.item.colors[0].hex, width: 750, height: 1000 });
+  await context.route('**/api/product', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(DRESS.item) }));
+  await context.route(DRESS.image, (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', headers: { 'access-control-allow-origin': '*' }, body: drawn }));
+  const input = page.locator('#outfit .paste-input');
+  await input.fill(DRESS.link);
+  await input.press('Enter');
+  const top = page.locator('#outfit .slot-group').nth(0);
+  await top.locator('.product .product-name', { hasText: DRESS.item.name }).waitFor();
+  const meta = (await top.locator('.product-meta').textContent())?.replace(/\s+/g, ' ').trim();
+  if (!/^Dress/.test(meta ?? '')) throw new Error(`the dress card reads "${meta}"`);
+  const covered = page.locator('#outfit .slot-group').nth(1).locator('.slot-covered');
+  await covered.waitFor();
+  return { card: meta, bottoms: (await covered.innerText()).trim() };
+}
+
+async function tryDress(page, ctx, mocks) {
+  const before = mocks.space.passes.length;
+  await page.getByRole('button', { name: 'Try It On', exact: true }).click();
+  await page.locator('.frames figure.frame-working').first().waitFor({ timeout: 30_000 });
+  const settled = await waitForTryOn(page, ctx.tryOnTimeoutMs);
+  const passes = mocks.space.passes.slice(before).map((p) => p.category);
+  if (passes.join(',') !== 'one-pieces') throw new Error(`the dress was sent as ${JSON.stringify(passes)}, expected one one-pieces pass`);
+  if (/\bat size\b/i.test(settled.caption)) throw new Error(`the caption "${settled.caption}" claims a locked size for a dress`);
+  return { passes, caption: settled.caption };
 }
 
 export async function runDevice(ctx) {
@@ -251,7 +286,7 @@ export async function runDevice(ctx) {
   const seen = watch(page, new URL(baseUrl).origin);
   const shot = shooter(page, outDir, device.id, record);
   try {
-    await shopperPath(page, { step: stepper(record, shot), shot, ctx, record });
+    await shopperPath(page, { step: stepper(record, shot), shot, ctx, record, mocks });
   } catch {
   } finally {
     await page.waitForTimeout(250);

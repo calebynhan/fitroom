@@ -15,7 +15,7 @@ import {
   type SizingBody,
   type Units,
 } from '../fit/profile';
-import { brandName, noChartText } from '../fit/catalogItem';
+import { brandName, isOnePiece, noChartText } from '../fit/catalogItem';
 import { fitCard, formatLength, type FitCard } from '../fit/fitCard';
 import { chartSizes, easeFor, easeOfRoom, fitSummary, formatSize, garmentOnly, lengthFor, recommend, shortSize, sizeAdvice, sizePair } from '../fit/sizing';
 import type { Ease } from '../look';
@@ -227,12 +227,22 @@ export function sizeChartFor(
   const sizes = chartSizes(item);
   if (sizes.length === 0) return null;
   const top = item.slot === 'top';
-  const women = item.gender === 'women';
+  const dress = isOnePiece(item);
+  const short = item.shape === 'skirt' || item.shape === 'shorts';
+  const women = item.gender === 'women' || dress || item.shape === 'skirt';
   const bust = women ? 'Bust' : 'Chest';
   const waist = women ? 'Natural waist' : 'Waist';
   const columns = top
-    ? [`${bust} (body)`, ...(women ? [`${waist} (body)`, 'Hips (body)'] : []), `${bust} (garment)`, 'Length', 'Sleeve', 'Shoulders']
-    : [`${waist} (body)`, ...(women ? ['Hips (body)'] : []), 'Waist (garment)', 'Hips (garment)', 'Inseam', 'Thigh', 'Rise'];
+    ? [
+        `${bust} (body)`,
+        ...(women ? [`${waist} (body)`, 'Hips (body)'] : []),
+        `${bust} (garment)`,
+        ...(dress ? ['Waist (garment)', 'Hips (garment)'] : []),
+        'Length',
+        'Sleeve',
+        'Shoulders',
+      ]
+    : [`${waist} (body)`, ...(women || short ? ['Hips (body)'] : []), 'Waist (garment)', 'Hips (garment)', ...(short ? ['Length'] : []), 'Inseam', 'Thigh', 'Rise'];
   const rows = sizes.map((size) => {
     const spec = item.sizeChart![size];
     const g = spec.garment ?? {};
@@ -242,15 +252,17 @@ export function sizeChartFor(
           range(b.chestCm, spec.chestCm, units),
           ...(women ? [range(b.waistCm, spec.waistCm, units), range(b.hipsCm, spec.hipsCm, units)] : []),
           len(g.chestCm, units),
+          ...(dress ? [len(g.waistCm, units), len(g.hipsCm, units)] : []),
           len(g.lengthCm ?? spec.lengthCm, units),
           len(g.sleeveCm, units),
           len(g.shoulderCm, units),
         ]
       : [
           range(b.waistCm, spec.waistCm, units),
-          ...(women ? [range(b.hipsCm, spec.hipsCm, units)] : []),
+          ...(women || short ? [range(b.hipsCm, spec.hipsCm, units)] : []),
           len(g.waistCm, units),
           len(g.hipsCm, units),
+          ...(short ? [len(g.lengthCm ?? spec.lengthCm, units)] : []),
           len(g.inseamCm ?? spec.inseamCm, units),
           len(g.thighCm, units),
           len(g.riseCm, units),

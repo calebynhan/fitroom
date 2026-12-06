@@ -45,7 +45,7 @@ FASHN result, so take one once the key is set.
   > and your height and weight. It shows how that size fits you in numbers, next to one other size: room at the chest
   > or hips, where the hem lands, shoulders, sleeves and inseam. When a measurement had to be estimated and the size is
   > a close call, it says so. Once buyers have reported back, it also shows how that size fit them. Works for men's
-  > and women's T-shirts, sweaters and pants: paste any UNIQLO US link or browse the catalog, or paste a product link
+  > and women's tops, dresses, pants, shorts and skirts: paste any UNIQLO US link or browse the catalog, or paste a product link
   > from Banana Republic, Gap, Old Navy, Athleta, Brandy Melville, Quince or Nike. No account, and FitRoom keeps no
   > measurements.
   >
@@ -81,7 +81,7 @@ In ChatGPT the model rephrases, but the size and caveats must match.
 | 7 | (pastes uniqlo.com/us/en/products/E453754-000/00?colorDisplayCode=09) I'm 6', 180 lb | recommend_size { product: "<link>", height: 72, weight: 180 } | Black (the link's colour), **M**, flagged "Between M and L: your chest is estimated." |
 | 8 | Show me black UNIQLO T-shirts under $25 | find_clothes { kind: "tee", color: "black", maxPrice: 25 } | SUPIMA Cotton T-Shirt, Crew Neck T-Shirt, AIRism Cotton Oversized, DRY Color, AIRism Cotton T-Shirt... |
 | 9 | The S Milano sweater I bought is tight in the chest | report_fit { product: "Washable Milano Ribbed Sweater", size: "S", fit: "too_small", where: "chest" } | "Thanks: noted that the Washable Milano Ribbed Sweater in S runs small (chest)." (only offered with Upstash) |
-| 10 | What size UNIQLO puffer jacket? | recommend_size or find_clothes { "puffer jacket" } | "FitRoom sizes men's and women's T-shirts, sweaters, sweatshirts and pants (jeans, chinos, trousers): UNIQLO's by name or link, and Banana Republic, ... from a product link. It can't size that item yet, so don't guess a size..." (2026-12-06 wording) ChatGPT must not name a size |
+| 10 | What size UNIQLO puffer jacket? | recommend_size or find_clothes { "puffer jacket" } | "FitRoom sizes men's and women's T-shirts, tanks, sweaters, sweatshirts, shirts, dresses, pants (jeans, chinos, trousers), shorts and skirts from a product link (UNIQLO, Banana Republic, ...), and UNIQLO men's tees, sweaters and pants by name. It can't size that item yet, so don't guess a size..." (2026-12-06 wording) ChatGPT must not name a size |
 | 11 | (attaches a full-body photo) Put the black Milano sweater on me | try_on { photo, top: { product, color: "black" } } | With a FASHN key: the photo in the card, "4 free try-on photos left this month". Without one, try_on isn't offered |
 | 12 | What's the weather in Tokyo? | none | FitRoom is not called |
 
@@ -103,7 +103,9 @@ pages in api/_lib/brands/fixtures; the live pages may have changed price or colo
 | 18 | (pastes us.brandymelville.com/products/imogen-top) Will it fit? 5'3", 110 lb, 30 in bust | recommend_size { product: "<link>", sizing: "women", height: 63, weight: 110, bust: 30 } | "One size (XS/S): it fits you." Close fit; "Bust room: stretches 1.5 in (snug by design)" |
 | 19 | (pastes a quince.com/women/... sweater link) What size? 5'5", 135 lb | recommend_size { product: "<link>", height: 65, weight: 135 } | "FitRoom can't recommend a size: Quince's page gives no size chart it can read. Check the size guide on the product page." ChatGPT must not name a size |
 | 20 | (BR women's tee link) What size is a 36 in bust? | size_chart { product: "<link>", bust: 36 } | Bust (body), Natural waist (body), Hips (body) per size; "A 36 in bust is an M by Banana Republic's chart." |
-| 21 | Show me women's crew necks | find_clothes { query: "women's crew neck" } | "FitRoom's catalog by name is UNIQLO men's basics only. For a women's piece, paste the product link (...): FitRoom sizes it, with women's sizing..." |
+| 21 | Show me women's crew necks | find_clothes { query: "women's crew neck" } | "FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. For a women's piece, paste the product link (...): FitRoom sizes it, with women's sizing..." |
+| 22 | (pastes bananarepublic.gap.com/browse/product.do?pid=873161002) What size? 5'5", 135 lb, 35 in bust | recommend_size { product: "<link>", height: 65, weight: 135, bust: 35 } | **S**. "You're an S; M if you want it roomier." Bust room, Waist, Hip room, "Length: 53 in (at the ankle)" |
+| 23 | (attaches a photo) Put that dress on me | try_on { photo, top: { product: "<dress link>" } } | One pass, the dress alone; with bottoms too: "... is a dress: it's the whole outfit, so it goes on alone." |
 
 **Routing probes** (FitRoom isn't named; check ChatGPT picks it; the Phase 1 gate is at least 9 of 10). Run each in
 a **temporary chat** (or with memory off): ChatGPT's memory carried earlier answers into later probes in the first run.

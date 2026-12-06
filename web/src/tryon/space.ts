@@ -42,7 +42,7 @@ export const SPACE_PAGE = SPACES[0].page;
 export const PASS_MS = 26_000;
 const TIMESTEPS = 30;
 
-export type TryOnCategory = 'tops' | 'bottoms';
+export type TryOnCategory = 'tops' | 'bottoms' | 'one-pieces';
 
 export type SpaceStatus = { kind: 'queued'; position: number | null; etaS: number | null } | { kind: 'running' };
 

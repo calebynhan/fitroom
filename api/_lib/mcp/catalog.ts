@@ -48,23 +48,27 @@ const OTHER_BRANDS = BRAND_NAMES.filter((b) => b !== 'UNIQLO');
 const brandList = (names: string[]) => `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
 export const COVERAGE =
-  "FitRoom sizes men's and women's T-shirts, sweaters, sweatshirts and pants (jeans, chinos, trousers): UNIQLO's by name or link, " +
-  `and ${brandList(OTHER_BRANDS)} from a product link`;
+  "FitRoom sizes men's and women's T-shirts, tanks, sweaters, sweatshirts, shirts, dresses, pants (jeans, chinos, trousers), " +
+  `shorts and skirts from a product link (UNIQLO, ${brandList(OTHER_BRANDS)}), and UNIQLO men's tees, sweaters and pants by name`;
 const LINK_HINT = `paste the product link (UNIQLO, ${brandList(OTHER_BRANDS)})`;
-const NOT_COVERED_EXTRA = /\bpuffers?\b|\bouterwear\b|\bdown\b|\bpolos?\b|\bblouses?\b|\bswim\w*|\bunderwear\b|\bhats?\b|\bcaps?\b|\bshoes?\b|\bsneakers?\b|\bbags?\b|\bbras?\b|\bscarf|\bscarves\b|\bgloves?\b|\bbelts?\b|\btanks?\b/i;
+const NOT_COVERED_EXTRA = /\bpuffers?\b|\bouterwear\b|(?<!button[- ]?)\bdown\b|\bswim\w*|\bunderwear\b|\bhats?\b|\bcaps?\b|\bshoes?\b|\bsneakers?\b|\bbags?\b|\bbras?\b|\bscarf|\bscarves\b|\bgloves?\b|\bbelts?\b/i;
+const BY_LINK =
+  /\b(button[- ]?(up|down)s?|oxfords?|flannels?|dress shirts?|linen shirts?|denim shirts?|blouses?|polos?|shorts|jorts|bermudas?|skirts?|skorts?|gowns?|tanks?|sleeveless|camis?(soles?)?)\b|\bdress(es)?\b(?! ?(pants|trousers|shoes))/i;
 const KIDS = /\bgirls?\b|\bkids?\b|\bboys?\b|\bbab(y|ies)\b|\btoddlers?\b/i;
 const WOMENS = /\bwomen'?s?\b|\bwomens\b|\bladies\b/i;
 
 export function notCoveredMessage(text: string): string | null {
-  const buttonUp = /\b(button[- ]?(up|down)s?|oxfords?|flannels?|dress shirts?|linen shirts?|denim shirts?|overshirts?|shirt jackets?)\b/i.test(text);
   if (KIDS.test(text)) {
     return `${COVERAGE}; kids' sizing isn't covered. Don't guess a size: the size guide on the product page has the chart.`;
   }
-  if (unsupportedGarmentText(text) || NOT_COVERED_EXTRA.test(text) || buttonUp) {
+  if (unsupportedGarmentText(text) || NOT_COVERED_EXTRA.test(text)) {
     return `${COVERAGE}. It can't size that item yet, so don't guess a size: the size guide on the product page has the chart.`;
   }
   if (WOMENS.test(text)) {
-    return `FitRoom's catalog by name is UNIQLO men's basics only. For a women's piece, ${LINK_HINT}: FitRoom sizes it, with women's sizing (sizing: "women") if that's how the shopper wants to be sized. Don't guess a size.`;
+    return `FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. For a women's piece, ${LINK_HINT}: FitRoom sizes it, with women's sizing (sizing: "women") if that's how the shopper wants to be sized; don't guess a size.`;
+  }
+  if (BY_LINK.test(text)) {
+    return `FitRoom's catalog by name is UNIQLO men's tees, sweaters and pants. To size that piece, ${LINK_HINT}: FitRoom sizes it from the brand's own chart; don't guess a size.`;
   }
   return null;
 }
