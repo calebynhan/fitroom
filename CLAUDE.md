@@ -103,6 +103,11 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] Mix tops and bottoms.
 - [x] Save outfits; share an outfit by link (state encoded in the URL; never the photos).
 - [x] Mobile layout: photos on top, controls below (bottom sheet later).
+- [ ] The rack (2026-12-06, docs/design/rack/: the approved design; behind VITE_RACK=1, which needs VITE_TRYON_URL):
+      pick a store, add up to 12 pieces, each tried on alone in the size to buy, one at a time on our own server,
+      results as they finish; keep, compare, share. Four steps, one PR each: (1) done means: the journey and its gates
+      in `npm run verify`, the flag, the store list read from data; (2) rack and queue; (3) results wall, piece view,
+      kept list, `?rack=`; (4) paid try-ons per piece, 8 free.
 
 **Production**
 - [x] Error handling on every API call and Space call (deadlines, Cancel, shopper-facing messages); loading states.
@@ -240,6 +245,10 @@ removed from it by hand on 2026-11-10).
                           the rest
       tryon/allowance.ts  estimate of the free GPU allowance (passes today, used up, when it's back), localStorage
       outfit/             share links (share.ts), saved outfits (saved.ts), wearing either (load.ts)
+      rack/               the rack (being built, docs/design/rack/): flag.ts (RACK_ON = VITE_RACK=1 and an own server;
+                          main.tsx shows RackApp instead of App), stores.ts (the stores from /catalogs/index.json, else
+                          UNIQLO's catalog.json, then the link-only brands of BRAND_NAMES: new ones show with no code
+                          change), RackApp.tsx (`.rk-app[data-view]`)
       look/request.ts     app state -> the request every view shares + a key (same key = same photos)
       look/shoot.ts       front first, then three-quarter / side / back in parallel with the front shot attached;
                           shootCompare = the front again with one item in its comparison size
@@ -289,7 +298,8 @@ removed from it by hand on 2026-11-10).
 
 Env (Vercel + .env.local): VITE_TRYON_URL (build time, in web/.env.local: our own try-on server, e.g.
 http://localhost:7860; set = every try-on goes there and to no Space, no allowance counted; Photo engines, "Own
-server"), VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
+server"), VITE_RACK (build time: `1` = the rack instead of today's flow, only with VITE_TRYON_URL; unset = today's
+flow), VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
 FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_SLEEVE_LOCK (build time:
 `0` = sleeves as drawn, the hem lock stays), VITE_HEMLINE_LOCK (build time: `0` = dress, skirt and shorts hems as drawn), VITE_WIDTH_LOCK (build time: `0` = width as drawn, the hem and sleeve locks
 stay), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
@@ -992,7 +1002,15 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
                                    # photos (e2e/lib/stand-ins.mjs; never UNIQLO's own, the repo is public) from
                                    # e2e/fixtures/network/, anything else outside localhost refused and failed
-                                   # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); evidence
+                                   # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); then the
+                                   # rack journey (e2e/lib/rack.mjs; a second vite with VITE_RACK=1 and a mocked own server,
+                                   # runs <device>-rack-NN-...; `--journeys shopper|rack`): choose a brand, add three
+                                   # pieces, try on, results one by one in rack order, open a piece, keep one; gated: taps
+                                   # to the first photo <= the design's 9, first result <= 10 s (mocked), at most one pass
+                                   # at once, a way forward on every screen, words per screen <= the design's + 10%
+                                   # (e2e/lib/words.mjs; the design's numbers in e2e/fixtures/rack-design.json, measured on
+                                   # docs/design/rack/ by `node e2e/rack-design.mjs`); steps not in RACK_REQUIRED
+                                   # (e2e/lib/rack-journey.mjs) are reported "pending", never passed; evidence
                                    # (screenshots, downloads, report.json) in web/evidence/<time>/
     VITE_TRYON_URL=<server> node web/e2e/verify.mjs --server --devices desktop   # (from web/) the same path with the real
                                    # model on our own try-on server (tryon-server/): no Space, no allowance; fonts and

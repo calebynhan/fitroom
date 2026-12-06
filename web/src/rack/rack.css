@@ -1,0 +1,14 @@
+.rk-app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--paper); color: var(--ink); }
+.rk-top { flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--hairline); position: relative; }
+.rk-wordmark { background: none; border: 0; padding: 0; min-height: 44px; font: 500 26px/1 var(--serif); letter-spacing: -0.01em; }
+.rk-main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.rk-screen { max-width: 560px; padding: 24px 16px 32px; display: flex; flex-direction: column; gap: 24px; }
+.rk-h1 { margin: 0; font: 500 32px/36px var(--serif); }
+.rk-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; background: none; border: 0; font: 400 13px var(--sans); }
+.rk-stores { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+.rk-store { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0; background: none; border: 0; border-bottom: 1px solid var(--hairline); text-align: left; }
+.rk-store-name { font: 500 22px/26px var(--serif); }
+@media (min-width: 900px) {
+  .rk-top { height: 64px; padding: 0 32px; }
+  .rk-screen { padding: 32px 48px 48px; }
+}

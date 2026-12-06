@@ -22,7 +22,7 @@ export const IGNORED_CONSOLE = [
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-function watch(page, appOrigin) {
+export function watch(page, appOrigin) {
   const seen = { consoleErrors: [], pageErrors: [], failedRequests: [], dialogs: [] };
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
@@ -48,7 +48,7 @@ function watch(page, appOrigin) {
   return seen;
 }
 
-async function runAxe(page, label) {
+export async function runAxe(page, label) {
   const result = await new AxeBuilder({ page }).analyze();
   return {
     label,
@@ -139,7 +139,7 @@ const ON_SCREEN_IMAGES_LOADED = () =>
     return img.complete || r.width === 0 || r.bottom <= 0 || r.top >= window.innerHeight;
   });
 
-function shooter(page, outDir, deviceId, record) {
+export function shooter(page, outDir, deviceId, record) {
   let count = 0;
   return async (name, { at = null, full = false, here = false } = {}) => {
     count += 1;

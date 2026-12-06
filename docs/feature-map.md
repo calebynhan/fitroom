@@ -30,7 +30,8 @@ How each entry was checked:
 
 Build-time flags (set in the shell before `npm run dev` / `npm run build`, or in Vercel): `VITE_PHOTO_ENGINE=openai`
 (paid generator; unset = free try-on), `VITE_TRYON_SPACE=<owner>/<name>` (our Space first), `VITE_HEM_LOCK=0`,
-`VITE_SLEEVE_LOCK=0`, `VITE_WIDTH_LOCK=0`, `VITE_CHATGPT_PLUGIN_URL=https://...`. Server flags are read at runtime from
+`VITE_SLEEVE_LOCK=0`, `VITE_WIDTH_LOCK=0`, `VITE_CHATGPT_PLUGIN_URL=https://...`, `VITE_RACK=1` (the rack, only with
+`VITE_TRYON_URL`). Server flags are read at runtime from
 `../.env.local` by vite dev (list: CLAUDE.md, Env).
 
 What the browser keeps (checked after a full session: no image data in localStorage, sessionStorage or IndexedDB):
@@ -489,6 +490,29 @@ deployments sit behind Vercel Authentication. No selling or upsell wording in an
 **Checked:** [browser/HTTP] against vite dev: GET, `tools/list` (three tools), `recommend_size` for the Crew Neck T
 at 178 cm / 72 kg (M, same advice as the website), stats 404, OAuth metadata 404 off and 200 on. [not checked]
 inside ChatGPT, `try_on` (no FASHN key; `api/mcp.test.ts`).
+
+## The rack (behind `VITE_RACK=1`; being built)
+
+**Reach:** a build with `VITE_RACK=1` and `VITE_TRYON_URL` set (our own try-on server; without one the flag stays off and
+today's flow shows). `/` opens "Pick a store" instead of today's page. Design: docs/design/rack/ (copies of the
+approved Claude Design canvas: phone and desktop prototypes, states, flow spec, decisions). Built so far (step 1 of 4):
+the store list; a store opens to its name only. Steps 2-4 (rack and queue, results and piece view, paid try-ons) follow.
+
+**Control:**
+- Which screen: `.rk-app[data-view]` = `stores`, `store` (a store with a catalogue), `links` (a link-only store), and
+  later `you`, `wall` (with `data-run` running / stopped / done), `piece`, `kept`.
+- Stores: `getByRole('button', { name: 'UNIQLO', exact: true })`. The list is data: `/catalogs/index.json`
+  (`{ brands: [{ key, brand, file, items }] }`, from the catalogue work in another branch), else UNIQLO's
+  `/catalog.json`; then every link-only brand in `BRAND_NAMES` (api/_lib/brands/hosts.ts). A new catalogue file or
+  brand shows without code changes.
+- Back: `[data-back]`. Product and brand names carry `data-catalog` (not counted as words).
+
+**Traps:** vite dev serves index.html for a missing `/catalogs/index.json`, so the list checks the content type and
+falls back to UNIQLO. verify starts a second vite (port 5181, `node_modules/.vite-rack`) with the flag on and a mocked
+try-on server at `https://tryon.fitroom.test/`.
+
+**Checked:** [verify] the rack journey on three devices (`<device>-rack-NN-*.png`): the store list, its words and a
+way forward; later steps report "pending" until they are built (web/e2e/lib/rack-journey.mjs `RACK_REQUIRED`).
 
 ## Try-on eval page (dev only)
 

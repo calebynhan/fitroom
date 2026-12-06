@@ -19,8 +19,32 @@ result caption must say the hem and sleeves are at the size; `--fixtures seated`
 black Crew Neck T-Shirt + beige Ultra Stretch Pants, try-on (the Space mocked), Download, axe on the start page and the result, console errors, and at 1440 px that the page itself doesn't
 scroll. It needs no network: Google Fonts and drawn stand-ins for UNIQLO's product photos (a flat tee, sweater or pair
 of pants in the colourway's colour) come from e2e/fixtures/network/, and any other request outside localhost is refused
-and counted as a failure. Exit 0 = pass, 1 = a check failed, 2 = it couldn't run. The last line names the folder:
-`PASS: 6/6 devices · evidence/<time>/report.json`.
+and counted as a failure. Then it runs the rack journey on the same three devices (below). Exit 0 = pass, 1 = a check
+failed, 2 = it couldn't run. The last lines give the rack's progress and name the folder:
+`rack 3/3 devices · 1 of 7 steps required · pending: ...` and `PASS: 12/12 devices · evidence/<time>/report.json`.
+
+### The rack journey and its gates
+
+The rack (docs/design/rack/) is checked by e2e/lib/rack.mjs against a second vite with `VITE_RACK=1` and a mocked own
+try-on server: choose a brand, add three pieces, try them on, the results arrive one by one, open a piece, keep one.
+Each step is a row in `report.json` (`steps[].status`: pass, fail or pending) and the numbers are in `devices[].rack`
+and `rack` (the whole run). These are gated, on every device:
+
+- **Taps from landing to the first photo** (`tapsToFirstPhoto`): at most the design's (9, e2e/fixtures/rack-design.json).
+- **Seconds to the first result** (`secondsToFirstResult`, from the Try on tap to the first photo shown; mocked server,
+  `--pass-ms` 1500): at most 10 s.
+- **One by one** (`arrivals`, `maxPassesAtOnce`): results in rack order, at least half a pass apart, never two passes
+  at once.
+- **A way forward on every screen** (`waysForward[screen]`): something to tap besides the header and Back.
+- **Words per screen** (`words[screen]`: count, design, budget, the words): at most the design's count + 10%, rounded
+  up, counted by e2e/lib/words.mjs the same way on the design and the app (visible text and empty placeholders;
+  product and brand data marked `data-catalog` don't count).
+
+`RACK_REQUIRED` (e2e/lib/rack-journey.mjs) lists the steps that must pass; the rest are reported "pending" with what
+they were missing, and never count as passed. A change that builds a step adds it to `RACK_REQUIRED` in the same PR;
+the list only grows. Never loosen a gate to pass it (a word over budget means a word comes off the screen). When the
+design changes, copy it to docs/design/rack/ and run `node e2e/rack-design.mjs` (from web/) to measure it again;
+e2e/lib/rack-journey.test.mjs fails when the measurements and the design files disagree.
 
 Then, from the repo root:
 
@@ -41,7 +65,8 @@ without a target or a comparison: only a better body measurement lowers them, an
 - NOT MEASURED on a gated row is a failure too: the step broke (see the logs in evals/evidence/<time>/).
 - Also the unit checks for what you touched: `cd web && npm test && npm run typecheck && npm run build`; from the repo
   root `npm test && npm run typecheck` when `api/` or `scripts/` changed.
-- Options: `--devices desktop,iphone13,pixel7`, `--url <deployment>` (a Vercel preview or the live URL, no vite),
+- Options: `--devices desktop,iphone13,pixel7`, `--journeys shopper,rack` (one of them while you iterate; the PR needs
+  both), `--url <deployment>` (with `--journeys shopper`: a deployment is built without the rack) (a Vercel preview or the live URL, no vite),
   `--headed`, `--pass-ms <ms>` (how long a mocked pass takes), `--record-network` (save the fixtures again: fonts
   fetched from Google, product photos drawn from catalog.json by e2e/lib/stand-ins.mjs, never fetched from UNIQLO).
 
@@ -50,7 +75,8 @@ without a target or a comparison: only a better body measurement lowers them, an
 Open every one with the Read tool, not just report.json: `web/evidence/<time>/<device>-NN-<step>.png` for desktop,
 iphone13 and pixel7 (start, photo, measurements, outfit, developing, result; the phones also result-full-page), and
 `<device>-download-fitroom-front.jpg`; the standing fixture's are `<device>-standing-NN-<step>.png` and
-`<device>-standing-download-fitroom-front.jpg`. Check that:
+`<device>-standing-download-fitroom-front.jpg`; the rack's are `<device>-rack-NN-<screen>.png` (and
+`<device>-rack-NN-pending-<step>.png` where the built part ends). Check that:
 
 - the result is the shopper's own photo (same face, pose and background) wearing the black tee and beige trousers;
 - on the standing photo, the hem and sleeve ends sit where the caption's size puts them, with no step, smear or band
@@ -58,7 +84,9 @@ iphone13 and pixel7 (start, photo, measurements, outfit, developing, result; the
 - the right item, colour and size are selected (product photos are the drawn stand-ins: the garment's shape in that
   colour), and captions, notes and errors read correctly;
 - nothing is cut off, overlapping, unstyled or blank (images still loading, empty space to scroll into);
-- the three devices agree wherever your change could make them differ.
+- the three devices agree wherever your change could make them differ;
+- the rack's screens match the design's (docs/design/rack/: the phone and desktop prototypes, the states board): the
+  same few words, one button at the bottom on a phone, nothing a shopper could read as a dead end.
 
 A passing report with a wrong-looking screenshot is a failure.
 
@@ -86,7 +114,8 @@ failed step also leaves `<device>-NN-failed-<step>.png` showing where it stopped
 In the PR body (and in your reply to the user, instead of just "done"):
 
     ## Evidence
-    `npm run verify`: PASS 6/6 (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium; seated + standing), exit 0
+    `npm run verify`: PASS 12/12 (1440 px Chromium, iPhone 13 WebKit, Pixel 7 Chromium; seated + standing + dark + rack), exit 0
+    Rack: <k> of 7 steps required (pending: ...); taps to the first photo <n> (design 9); first result <s> s; words per screen <screen n/budget, ...>
     Evidence: web/evidence/<time>/ (report.json, screenshots, downloads)
     Screenshots read: <one line on what they show, and anything that looked off>
     `npm run eval`: PASS, none worse than baseline; capabilities <roomier x.xx, drawn x.xx, standing x.xx, width n/2> (exit 0)

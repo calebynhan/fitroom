@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-const SPACE_HOST = /^https:\/\/[a-z0-9-]+\.hf\.space\//;
+const SPACE_HOST = '[a-z0-9-]+\\.hf\\.space';
 const HF_API = /^https:\/\/huggingface\.co\//;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -29,9 +29,9 @@ export function parseMultipart(body, contentType) {
 
 const sse = (messages) => messages.map((m) => `data: ${JSON.stringify(m)}\n\n`).join('');
 
-const UPLOAD_SHIM = `(() => {
+const uploadShim = (host) => `(() => {
   const realFetch = window.fetch.bind(window);
-  const UPLOAD = /^https:\\/\\/[a-z0-9-]+\\.hf\\.space\\/gradio_api\\/upload(\\?|$)/;
+  const UPLOAD = new RegExp(${JSON.stringify(`^https://${host}/gradio_api/upload(\\?|$)`)});
   const toBase64 = async (blob) => {
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let bin = '';
@@ -48,7 +48,9 @@ const UPLOAD_SHIM = `(() => {
   };
 })();`;
 
-export async function mockSpace(context, { imaging, origin, passMs, configPath, infoPath, uploadInPage = false }) {
+export const hostPattern = (origin) => new URL(origin).host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export async function mockSpace(context, { imaging, origin, passMs, configPath, infoPath, uploadInPage = false, host = SPACE_HOST }) {
   const [config, info] = await Promise.all([readFile(configPath, 'utf8').then(JSON.parse), readFile(infoPath, 'utf8').then(JSON.parse)]);
   const uploads = new Map();
   const results = new Map();
@@ -56,6 +58,7 @@ export async function mockSpace(context, { imaging, origin, passMs, configPath, 
   const passes = [];
   const requests = [];
   const problems = [];
+  const stats = { atOnce: 0, maxAtOnce: 0 };
   let counter = 0;
 
   const cors = { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true', vary: 'origin' };
@@ -112,6 +115,8 @@ export async function mockSpace(context, { imaging, origin, passMs, configPath, 
     }
     counter += 1;
     const eventId = `mock-event-${counter}`;
+    stats.atOnce += 1;
+    stats.maxAtOnce = Math.max(stats.maxAtOnce, stats.atOnce);
     const answer = runPass(root, payload);
     answer.catch((err) => problems.push(`mock: ${err.message}`));
     const list = pending.get(payload.session_hash) ?? [];
@@ -128,6 +133,7 @@ export async function mockSpace(context, { imaging, origin, passMs, configPath, 
     for (const { eventId, answer } of jobs) {
       messages.push({ msg: 'estimation', event_id: eventId, rank: 0, queue_size: 1, rank_eta: passMs / 1000 });
       messages.push({ msg: 'process_starts', event_id: eventId, eta: passMs / 1000 });
+      stats.atOnce -= 1;
       try {
         const file = await answer;
         messages.push({
@@ -176,9 +182,9 @@ export async function mockSpace(context, { imaging, origin, passMs, configPath, 
       requests.push({ method: 'POST', host: '(in page)', path: '/gradio_api/upload' });
       return store(files.map((f) => ({ filename: f.name, type: f.type, bytes: Buffer.from(f.b64, 'base64') })));
     });
-    await context.addInitScript({ content: UPLOAD_SHIM });
+    await context.addInitScript({ content: uploadShim(host) });
   }
-  await context.route(SPACE_HOST, (route) =>
+  await context.route(new RegExp(`^https://${host}/`), (route) =>
     handle(route).catch((err) => {
       problems.push(`mock: handler crashed on ${route.request().url()}: ${err.message}`);
       return route.abort('failed').catch(() => undefined);
@@ -188,5 +194,5 @@ export async function mockSpace(context, { imaging, origin, passMs, configPath, 
     problems.push(`mock: the app called huggingface.co (${route.request().url()})`);
     return route.abort('blockedbyclient');
   });
-  return { passes, requests, problems };
+  return { passes, requests, problems, stats };
 }
