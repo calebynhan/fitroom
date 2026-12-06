@@ -615,6 +615,17 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     seed, lace and patterned tops, phones, the Space (all on our server). The photo-scale scores of the FASHN 864x1296
     run came after a merge that changed the composite (main's compositor fixes): within 0.1 of the scores before it;
     the model's-grid scores read the raw output and are unaffected.
+- **N15. The same four photos again, after M5 (2026-12-06, our server, the app in a browser).** Three of the four
+  came out with large salmon patches on the beige trousers: the invented-skin recolour (toneGains, matchSkin) ran on
+  the trousers pass, took the model's beige, drawn lighter than the catalog's #bbb08e and so outside its 50 of it, for
+  skin, and pushed it towards the shopper's tone. Full-length trousers show no leg, so there is no invented skin to
+  recolour -> the recolour runs only for shapes that show the legs (shorts, skirts, dresses: `revealsLegs`). With it
+  the four photos show clean beige trousers; verify --server (three fixtures, real model) too. Also on the mirror
+  photo: the trousers pass kept the tee in a stair-stepped band whose dark steps were the shopper's own waistband,
+  put back by the primed pass's restore -> keepTop drops what the restore put back (`dropRestored`): fewer dark
+  steps, the stair-step itself (keepTop's per-column edge on a dark-on-dark photo) is not fixed. Captions: all four
+  say only "Front" (hem lock: `hands`, `too far`, `no hem`, `tucked`); the pose tips fired on three (hands at the
+  hem; arms against the sides, twice), none on the mirror photo (phone in front).
 
 ## How to rerun
 
