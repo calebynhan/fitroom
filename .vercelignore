@@ -13,3 +13,5 @@ web/public/garments
 api/**/*.test.ts
 # Model checking (formal/): not part of the app
 formal
+# Our own try-on server (tryon-server/): runs on a computer with a GPU, not on Vercel
+tryon-server
