@@ -11,7 +11,8 @@ const { chromium } = require('playwright');
 const { startVite } = await import(join(WEB, 'e2e', 'lib', 'vite.mjs'));
 
 const relock = process.argv.includes('--relock');
-const [casesFile, outDir, only] = process.argv.slice(2).filter((a) => a !== '--relock');
+const shoulders = process.argv.includes('--shoulders');
+const [casesFile, outDir, only] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!casesFile || !outDir) throw new Error('usage: panel.mjs <cases.json> <out dir> [id,id] [--relock]');
 if (!relock && !process.env.VITE_TRYON_URL) throw new Error('set VITE_TRYON_URL to our try-on server: a panel would use up the Space allowance');
 const cases = JSON.parse(await readFile(casesFile, 'utf8')).filter((c) => !only || only.split(',').includes(c.id));
@@ -39,16 +40,18 @@ try {
         heightCm: c.heightCm,
         weightKg: c.weightKg,
         ...(relock ? { result: '/research-file/result' } : {}),
+        ...(shoulders ? { shoulders: true } : {}),
         ...(c.primeHex ? { primeHex: c.primeHex, ...(relock ? { primedResult: '/research-file/primed' } : {}) } : {}),
       });
       if (!relock) await writeFile(join(outDir, `${c.id}.jpg`), decode(r.image));
       if (!relock && r.primed) await writeFile(join(outDir, `${c.id}-primed.jpg`), decode(r.primed));
       if (r.primedPhoto) await writeFile(join(outDir, `${c.id}-primedphoto.png`), decode(r.primedPhoto));
       for (const l of r.locks) if (l.image) await writeFile(join(outDir, `${c.id}-${l.size}.jpg`), decode(l.image));
-      const row = { id: c.id, primed: Boolean(r.primed), seconds: r.seconds, landmarks: r.landmarks, tips: r.tips, chart: r.chart, locks: r.locks.map(({ image: _image, ...l }) => l) };
+      const row = { id: c.id, roomier: r.roomier, primed: Boolean(r.primed), seconds: r.seconds, landmarks: r.landmarks, tips: r.tips, chart: r.chart, locks: r.locks.map(({ image: _image, ...l }) => l) };
       summary.push(row);
       console.log(`${c.id}: ${r.primed ? 'primed, ' : ''}${r.seconds.toFixed(0)} s, chart ${r.chart}, tips [${r.tips}]`);
       for (const l of row.locks) console.log(`   ${l.size.padEnd(4)} ${l.lock}`);
+      if (r.roomier) console.log(`   roomier ${r.roomier.pick} -> ${r.roomier.up}: ${r.roomier.ratio === null ? 'unmeasured' : r.roomier.ratio.toFixed(2)}`);
     } catch (err) {
       summary.push({ id: c.id, error: String(err?.message ?? err).split('\n')[0] });
       console.log(`${c.id}: FAILED ${String(err?.message ?? err).split('\n')[0]}`);
