@@ -597,7 +597,13 @@ Own server (2026-12-06, tryon-server/, not deployed): the daily limit is Hugging
 model's. `tryon-server/server.py` serves the same open model (pip `fashn-vton` from GitHub, weights from Hugging Face,
 ~2.3 GB) with the Space's `/try_on` endpoint on our own hardware (NVIDIA GPU, else Apple Silicon `mps`, else CPU, which
 is too slow to use; `--share` for a gradio.live address from a free Kaggle GPU; `--fake` = no model, a tinted photo;
-results cached on disk by request). VITE_TRYON_URL (space.ts `ownServer`, `OWN_SERVER`, `METERED`) points the app at
+results cached on disk by request). No NVIDIA code (2026-12-06, docs/accuracy-research.md N17, licence table in
+docs/tryon-hosting-costs.md Risks): FASHN's pipeline runs FASHN's human parser on every pass, and its weights carry
+NVIDIA's SegFormer licence (research or evaluation only); the pipeline uses that parse only with segmentation_free false
+(the person) and for a garment photo worn by a person (`model`: all but the garment greyed). `tryon-server/parser_free.py`
+stands in for the parser's module: nothing for the person and flat-lays (the same photo, byte for byte), SAM 2.1
+(Apache-2.0) prompted at DWPose's keypoints for model shots, an error for segmentation_free false; `--parser fashn`
+keeps FASHN's for evaluation; fashn-vton is pinned to the commit the stand-in follows. VITE_TRYON_URL (space.ts `ownServer`, `OWN_SERVER`, `METERED`) points the app at
 it: no other Space is tried (no silent fallback that spends the allowance or sends the photo elsewhere), the allowance
 is neither counted nor shown, and the deadlines are 30 min without progress / 60 min a pass. First real run 2026-12-06 on AWS (g5.xlarge,
 A10G 24 GB, ~$1/h; "Deep Learning OSS Nvidia Driver AMI GPU PyTorch", its /opt/pytorch environment; bfloat16): 30
@@ -1052,6 +1058,7 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Athleta "Legging" sized as pants; "Halter Top" not supported | the unsupported list said "leggings" only; tanks had no halter | `leggings?`, `halter tops?` (uniqlo.ts; Shopify type "Halter" too) |
 | Brand cards in the plugin's widget blank for seconds, a grid of 8 about 25 MB | Gap Inc.'s product photos are 2-9 MB full-size images | the widget asks for `?imwidth=480` (widget.html photoAt); the server and try-on keep the full photo |
 | Banana Republic "Ribbed Boatneck Top", "Elbow-Sleeve Polo" and a tunic loaded as shorts (4 of the women's shorts catalogue) | their names hold no garment word FitRoom knew, so the category (women's shorts) decided | a name that says only top, polo or tunic is a top unless the category names a top kind (uniqlo.ts `GENERIC_TOP`) |
+| A paid product on our own try-on server would run NVIDIA-licensed weights (research or evaluation only) although FASHN v1.5 is Apache-2.0 | fashn_vton's pipeline loads FASHN's human parser (SegFormer-B4 fine-tuned from nvidia/mit-b4) and runs it on the person and the garment in every pass, segmentation_free or not | tryon-server/parser_free.py stands in for it (nothing where the parse is dropped, SAM 2.1 for model shots); `--parser fashn` only to evaluate; re-check a newer fashn-vton with research/accuracy/parser/check.py --inputs-only |
 
 ## Commands
     cd web && npm run dev          # frontend + /api (vite serves api/*.ts; reads OPENAI_API_KEY from ../.env.local)

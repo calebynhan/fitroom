@@ -78,7 +78,8 @@ imported (FASHN's parser package is never imported, its weights never downloaded
 | `segmentation_free=false` | an error | the try-on fails with that message |
 
 `--parser fashn` runs FASHN's own parser as before (`pip install fashn-human-parser`): for evaluation only. The cache
-key and `/stats` name the parser. The stand-in follows the pinned commit's call order (person first, then garment);
+key and `/stats` name the parser. The log still says "Loading FashnHumanParser": that line is fashn_vton's own, and
+what it loads is the stand-in. The stand-in follows the pinned commit's call order (person first, then garment);
 a newer fashn_vton has to be checked again with `research/accuracy/parser/check.py run --inputs-only` (it records
 what the model is given, per case, without sampling) before the pin moves.
 

@@ -654,6 +654,32 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     tops (left as photographed, so they still leak), photos without ankles (the hip anchor, which drifts), the Space.
     The eval gates the preset itself (presetScene.ts: 4/4 set, read error, spread), not the model's leak, which needs
     the server.
+- **N17. Our server without FASHN's human parser (2026-12-06; research/accuracy/parser/check.py, cases.json).** The
+  parser's weights carry NVIDIA's SegFormer licence, research or evaluation only (docs/tryon-hosting-costs.md, Risks),
+  and fashn_vton runs it on the person and the garment in every pass. Read in the pinned source (pipeline.py,
+  preprocessing/agnostic.py at 7c0f10a): the person's parse is dropped when `segmentation_free` is true
+  (`create_clothing_agnostic_image` returns the photo), the garment's when the photo is a flat-lay
+  (`create_garment_image`); the parser uses no random numbers, and the seed is set before it runs. So the server now
+  runs a stand-in (tryon-server/parser_free.py; README, `--parser`): nothing for those two, SAM 2.1 Hiera Large for a
+  garment photo worn by a person. Cases: the generated standing person (and the same person in charcoal trousers),
+  drawn stand-ins (the black tee and beige trousers verify uses, a green slip dress: stand_in_dress.py), and as model
+  shots the generated people themselves and FASHN's own result on them (a person wearing the drawn dress). Every arm
+  is the server's own code path; "stock" is fashn_vton with FASHN's parser, run here only to evaluate it.
+  - *What the model is given* (`--inputs-only`: SHA-256 of every tensor the sampler gets, the torch and numpy random
+    states, the settings; CPU, real weights): flat-lay tops, bottoms and a one-piece are **byte-identical** with and
+    without the parser, so the photo is too, at any step count on the same machine. With the stand-in only it is
+    imported: no `fashn_human_parser` package file, no SegFormer module. End to end (2 steps on CPU, the flat tee on
+    the standing person): the same image, byte for byte (SHA-256 62d02560...).
+  - *Model shots*: only the garment image differs. SAM's mask against the parser's (IoU): black tee 0.971, white tee
+    0.939, charcoal trousers 0.946, beige trousers 0.911 (SAM tighter at the edges: the parser keeps a light fringe and
+    bits of the shoes; on the white tee the parser keeps a shaded strip at each side that SAM leaves out). SAM first left
+    holes at the knees of the trousers (grey patches the model would see): holes enclosed by the garment are filled
+    (`fill_holes`; a gap open to the edge, between the legs or at the neck, stays open). A one-piece is two prompts,
+    chest to flanks and just below the hips, joined (one image encoding).
+  - *Not covered on CPU*: the try-on itself for model shots (a pass is ~65 min on this CPU, 130 s a step), so the eval's
+    metrics on them (colourDE, changed area, detail; check.py's port of metrics.ts scoreTryOn matches the TypeScript to
+    1e-12 on the same pixels) wait for the GPU. A tee and trousers sent as one "one-piece" (not something the app sends:
+    one-pieces are dresses) gives SAM the tee only (IoU 0.60): the point below the hips lands on the tee's hem.
 
 ## How to rerun
 
@@ -689,6 +715,12 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     # N16 (our server, 8 passes: four own-top lengths, as photographed and preset)
     VITE_TRYON_URL=<server> node research/accuracy/leak/preset_leak.mjs web/e2e/fixtures/person-standing.png <dir>
     node research/accuracy/texture/table.mjs <dir>/out <label> [label...] && python3 research/accuracy/texture/sheet.py <dir>/out <sheet.png> <label> [label...]
+    # N17 (the server's Python environment plus `pip install fashn-human-parser` for the stock arm, evaluation only;
+    # --device cpu works for --inputs-only; a GPU for the try-ons; --steps for a quick end-to-end check)
+    python3 research/accuracy/parser/stand_in_dress.py research/accuracy/parser/dress-flat.png
+    python research/accuracy/parser/check.py run --arm stock --cases research/accuracy/parser/cases.json --out <dir>/stock [--inputs-only]
+    python research/accuracy/parser/check.py run --arm sam --cases research/accuracy/parser/cases.json --out <dir>/sam [--inputs-only]
+    python research/accuracy/parser/check.py compare --cases research/accuracy/parser/cases.json --a <dir>/stock --b <dir>/sam --out <dir>/compare.json
     # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
     node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
     node research/accuracy/twopass_rawpass.cjs <dir> beige_bottoms <dir>/appflow/beige_photo.img <dir>/appflow/beige_top.img <pants photo> bottoms
