@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { noAdviceText } from './noAdvice';
 import { VIEW_LABEL, type SizeCompare, type View } from '@api/look';
 import { fitPrefs, sizingBody } from '../body/profile';
 import { colorLabel, productImage, type CatalogItem, type Slot } from '../catalog/types';
@@ -206,7 +207,7 @@ const listed = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')}
 
 /** "Your size": what the photo shows of the size, by which locks are on (tryon/hemShown.ts). */
 function sizeNote(): string {
-  const look = "The photo shows the look and colour, drawn from UNIQLO's photo";
+  const look = "The photo shows the look and colour, drawn from the brand's photo";
   if (!HEM_LOCK) return `${look}; it looks the same in every size.`;
   const moved = ["the top's hem", SLEEVE_LOCK && "a T-shirt's sleeve ends", WIDTH_LOCK && 'the sides where they can be seen'].filter(Boolean) as string[];
   const drawn = [!WIDTH_LOCK && 'width', !SLEEVE_LOCK && 'sleeves'].filter(Boolean) as string[];
@@ -301,7 +302,7 @@ function HemCompare({ look, item, size, other }: { look: Look; item: CatalogItem
   );
 }
 
-/** One item of a try-on look: UNIQLO's photo (to check the colour against), the size to buy, and how it fits in numbers. */
+/** One item of a try-on look: the brand's photo (to check the colour against), the size to buy, and how it fits in numbers. */
 function TryOnSize({ slot, look }: { slot: Slot; look: Look }) {
   const catalog = useApp((s) => s.catalog);
   const selection = useApp((s) => s.outfit[slot]);
@@ -314,12 +315,13 @@ function TryOnSize({ slot, look }: { slot: Slot; look: Look }) {
   const pair = sizePair(selection.size, advice);
   const card = body && pair ? fitCard(item, pair.compare ? [pair.size, pair.compare] : [pair.size], body, profile.units, prefs) : null;
   const image = productImage(item, selection.colorCode);
+  const brand = item.brand ?? 'UNIQLO';
   return (
     <div className="tryon-size">
       {image && (
-        <a className="tryon-size-photo" href={item.url} target="_blank" rel="noreferrer" title="Colour as UNIQLO shows it">
-          <img src={image} alt={`${item.name} in ${colorLabel(item, selection.colorCode)}, on UNIQLO`} width={120} height={160} loading="lazy" />
-          <span className="eyebrow muted">UNIQLO's colour</span>
+        <a className="tryon-size-photo" href={item.url} target="_blank" rel="noreferrer" title={`Colour as ${brand} shows it`}>
+          <img src={image} alt={`${item.name} in ${colorLabel(item, selection.colorCode)}, on ${brand}`} width={120} height={160} loading="lazy" />
+          <span className="eyebrow muted">{brand}'s colour</span>
         </a>
       )}
       <div className="tryon-size-body">
@@ -328,7 +330,7 @@ function TryOnSize({ slot, look }: { slot: Slot; look: Look }) {
         </h3>
         <p className={`size-note ${advice && !advice.fits ? 'warn' : ''}`}>
           {!pair
-            ? 'Add your height and weight to get your size and see how it fits.'
+            ? noAdviceText(item, body, true)
             : advice && pair.size !== advice.size
               ? `Showing size ${formatSize(pair.size)} (your pick). ${advice.text}`
               : (advice?.text ?? `Size ${formatSize(pair.size)}.`)}
@@ -463,7 +465,7 @@ function Shots({ look, stale }: { look: Look; stale: boolean }) {
               <a href={SPACE_PAGE} target="_blank" rel="noreferrer">
                 Hugging Face
               </a>
-              . It shows the garment as UNIQLO photographed it{shownOfSize()}:
+              . It shows the garment as the brand photographed it{shownOfSize()}:
               the fit numbers under each item show how your size sits. Open a photo to compare it with yours. Photos are not
               saved: download the ones you want to keep.
             </p>

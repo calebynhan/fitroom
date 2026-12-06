@@ -341,7 +341,7 @@ export function FitSection() {
         <summary>
           Measure clothes that fit you well <span className="field-opt">optional</span>
         </summary>
-        <p className="note">Lay it flat and measure straight across. You get the UNIQLO size that measures closest to it.</p>
+        <p className="note">Lay it flat and measure straight across. You get the size that measures closest to it.</p>
         <div className="ref-group">
           <span className="ref-title">A top</span>
           <div className="measure-grid">

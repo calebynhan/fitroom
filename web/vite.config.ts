@@ -74,7 +74,18 @@ export default defineConfig({
   server: {
     fs: { allow: [REPO_ROOT] },
     // Same as the vercel.json rewrite: UNIQLO's image CDN sends no CORS headers, so product photos come via this site.
-    proxy: { '/uniqlo': { target: 'https://image.uniqlo.com', changeOrigin: true, rewrite: (path) => path.replace(/^\/uniqlo/, '') } },
+    // Gap Inc.'s brands the same way (/brand-img/<brand>/ -> <host>/webcontent/).
+    proxy: {
+      '/uniqlo': { target: 'https://image.uniqlo.com', changeOrigin: true, rewrite: (path) => path.replace(/^\/uniqlo/, '') },
+      ...Object.fromEntries(
+        Object.entries({ br: 'bananarepublic.gap.com', gap: 'www.gap.com', oldnavy: 'oldnavy.gap.com', athleta: 'athleta.gap.com' }).map(
+          ([key, host]) => [
+            `/brand-img/${key}/`,
+            { target: `https://${host}`, changeOrigin: true, rewrite: (path: string) => path.replace(`/brand-img/${key}/`, '/webcontent/') },
+          ],
+        ),
+      ),
+    },
   },
   // The photo tests run whole images through the locks (~1 s each alone); on a busy machine (other sessions, a vite
   // dev) one took 6.8 s and failed `npm run eval` at vitest's 5 s default (2026-12-05) without anything being wrong.

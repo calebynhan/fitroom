@@ -56,6 +56,7 @@ interface GapChoice {
   description?: string;
   images?: { legacy_placement?: string; pristine_url?: string }[];
   largeImagePath?: string;
+  swatchImage?: string;
 }
 
 /**
@@ -166,10 +167,12 @@ export function parseGapPage(html: string, brand: GapBrand, pid: string): GapPag
     const c = rich.get(id) ?? first;
     const photo = c.images?.find((im) => im.legacy_placement === 'P01') ?? c.images?.[0];
     const path = photo?.pristine_url ?? c.largeImagePath;
+    const at = (p: string | undefined) => (p ? `${brand.origin}/${p.replace(/^\//, '')}` : undefined);
     return {
       code: id,
       name: (c.description ?? first.description)?.trim() || 'As shown',
-      image: path ? `${brand.origin}/${path.replace(/^\//, '')}` : undefined,
+      image: at(path),
+      swatch: at(c.swatchImage ?? first.swatchImage),
     };
   });
   // the colour the link names first

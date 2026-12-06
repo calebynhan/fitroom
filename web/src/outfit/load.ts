@@ -1,5 +1,6 @@
 // Wears a saved or shared outfit. Items outside the bundled catalog (pasted links) are fetched from UNIQLO first, the
 // same way a pasted link is. A notice says what loaded and what didn't.
+import { productUrlForId } from '@api/brands/hosts';
 import { productPageUrl } from '@api/uniqlo';
 import { create } from 'zustand';
 import { fetchProduct } from '../catalog/fetchProduct';
@@ -25,7 +26,7 @@ export async function loadOutfit(o: SharedOutfit, source: 'link' | 'saved'): Pro
   const failures: { error: string; code?: string }[] = [];
   await Promise.all(
     [...new Set(unknown)].map(async (id) => {
-      const result = await fetchProduct(productPageUrl(id));
+      const result = await fetchProduct(id.includes(':') ? productUrlForId(id) ?? id : productPageUrl(id));
       if ('id' in result) useApp.getState().addItem(result);
       else failures.push(result);
     }),

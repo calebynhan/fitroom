@@ -19,7 +19,7 @@ export function AboutSection() {
       </h2>
       <ol className="about-steps">
         <li>
-          <strong>Your size.</strong> FitRoom checks UNIQLO's size charts against your height, weight and any measurements you
+          <strong>Your size.</strong> FitRoom checks the brand's size chart against your height, weight and any measurements you
           add, picks the size to buy, and says when it's a close call.
         </li>
         {TRY_ON ? (
@@ -34,7 +34,7 @@ export function AboutSection() {
           </li>
         )}
         <li>
-          <strong>The fit in numbers.</strong> {TRY_ON ? 'The photo shows the garment as UNIQLO photographed it; the' : 'The'} fit
+          <strong>The fit in numbers.</strong> {TRY_ON ? 'The photo shows the garment as the brand photographed it; the' : 'The'} fit
           card shows how your size sits: room at the chest or hips, where the hem lands, against one size either side.
         </li>
       </ol>
@@ -62,9 +62,9 @@ export function AboutSection() {
             (Apache-2.0) on Hugging Face's free GPUs, which allow a few try-ons a day per connection.{' '}
           </>
         )}
-        Product names, photos and size charts are UNIQLO's{paid ? '' : ', used for a non-commercial demo'}; FitRoom isn't affiliated with
-        UNIQLO.
-        Every item links to{' '}
+        Product names, photos and size charts belong to UNIQLO and the other brands whose links you paste
+        {paid ? '' : ', used for a non-commercial demo'}; FitRoom isn't affiliated with any of them.
+        Every item links to its page on the brand's site, e.g.{' '}
         <a href="https://www.uniqlo.com/us/en/" target="_blank" rel="noreferrer">
           uniqlo.com
         </a>

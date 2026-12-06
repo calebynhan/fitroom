@@ -194,20 +194,26 @@ applies, the hem) move. Two items can share words: match names exactly. With hei
 **Checked:** [verify] item and colour for both slots, the cards in screenshots. [browser] size chips, the fit card,
 the measure link, a size change keeping the photo.
 
-## Paste a UNIQLO link
+## Paste a product link (UNIQLO and other brands)
 
-**Reach:** the text box at the top of Outfit. Paste a product link (it submits on paste) or type and press Enter.
+**Reach:** the text box at the top of Outfit. Paste a product link (it submits on paste) or type and press Enter. UNIQLO,
+Banana Republic, Gap, Old Navy, Athleta (`/browse/product.do?pid=…`) and Brandy Melville (`/products/<handle>`) links.
 
-**Control:** `getByRole('textbox', { name: 'UNIQLO product link' })`; status in `#outfit .paste .msg` ("Fetching from
-UNIQLO…", "Added <name> — now wearing", or the error). On `blocked`, `details.fallback` opens with the console
-snippet, a "UNIQLO product JSON" textbox and "Add Item". A link's `colorDisplayCode=NN` picks the colour.
+**Control:** `getByRole('textbox', { name: 'Product link' })`; status in `#outfit .paste .msg` ("Fetching the product…",
+"Added <name> — now wearing", or the error; idle it lists the brands). On `blocked` for a UNIQLO link only,
+`details.fallback` opens with the console snippet, a "UNIQLO product JSON" textbox and "Add Item". A UNIQLO link's
+`colorDisplayCode=NN` picks the colour. Other brands' items show "View on <brand>" and "<brand>'s colour".
 
-**Traps:** trap 5: from a cloud session every real link ends in "UNIQLO did not respond to the server." and the JSON
-fallback. Mock it: `page.route('**/api/product', …)` with a catalog item, or `{ error, code: 'unsupported' }` (422).
-30 requests a minute per IP.
+**Traps:** trap 5: from a cloud session every real UNIQLO link ends in "UNIQLO did not respond to the server." and the
+JSON fallback; Banana Republic and Brandy Melville answer it (2026-12-06), Tommy Hilfiger doesn't (403, not supported).
+`npm run dev` needs `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt` for /api/product to reach them,
+and its image proxies fail there (route `/brand-img/**` and `/uniqlo/**` in Playwright). Mock it:
+`page.route('**/api/product', …)`. 30 requests a minute per IP. Women's items size with men's estimates (M2), and a
+one-size Brandy Melville piece gets no size, only its measurements against yours.
 
-**Checked:** [browser] a non-link ("Paste a UNIQLO product link, e.g. …"), the blocked fallback, a mocked 422
-("Shorts are not supported yet."). [not checked] a real item loading: UNIQLO refuses this network.
+**Checked:** [browser] a non-link, the blocked fallback, a mocked 422; 2026-12-06 with live links and our try-on server:
+Banana Republic Luxury-Touch T-Shirt (sized "Between S and M", tried on, 52 s), Brandy Melville Imogen Top (one size
+note, tried on), a BR dress and a Brandy tank (422 "not supported yet"). [not checked] a real UNIQLO item loading.
 
 ## Save and share outfits
 

@@ -32,6 +32,10 @@ export interface CatalogItem {
   /** Arrays from the ingest script and /api/product; a "XXS-3XL" string only in legacy catalog files. */
   sizes: string[] | string;
   sizeChart: SizeChart | null;
+  /** The brand, for items from other brands' links (brands/); absent = UNIQLO. */
+  brand?: string;
+  /** Who the brand sizes it for; absent = men's (UNIQLO's catalog). */
+  gender?: 'men' | 'women' | 'unisex';
 }
 
 // Digit boundaries so "1234567-000" is not read as E234567-000.

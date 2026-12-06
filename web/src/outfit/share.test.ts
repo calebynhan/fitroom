@@ -33,6 +33,9 @@ describe('share links', () => {
     expect(decodeSelection('E453754-000')).toBeNull();
     expect(decodeSelection('E45375-000.67')).toBeNull();
     expect(decodeSelection('E453754-000.67.<b>')).toBeNull();
+    expect(decodeSelection('evil.example:x.67')).toBeNull();
+    expect(decodeSelection('br:811426.811426012.M')).toEqual({ itemId: 'br:811426', colorCode: '811426012', size: 'M' });
+    expect(decodeSelection('brandy:imogen-top.dark-navy-blue.XS/S')).toEqual({ itemId: 'brandy:imogen-top', colorCode: 'dark-navy-blue', size: 'XS/S' });
     expect(parseOutfitQuery('?bottom=E475598-000.09&scene=moon')).toEqual({ outfit: { bottom: { itemId: 'E475598-000', colorCode: '09' } } });
   });
 });

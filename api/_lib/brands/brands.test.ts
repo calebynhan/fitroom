@@ -69,6 +69,7 @@ describe('Gap Inc. (Banana Republic)', () => {
     expect(p.modelNote).toBe('Model: Size M, 6\'2"');
     expect(p.colors[0].code).toBe('811426012'); // the colour the link names
     expect(p.colors[0].image).toMatch(/^https:\/\/bananarepublic\.gap\.com\/webcontent\//);
+    expect(p.colors.every((c) => c.swatch?.endsWith('.jpg'))).toBe(true);
     expect(p.price).toBeGreaterThan(0);
     expect(page.chartId).toBe('35401');
   });

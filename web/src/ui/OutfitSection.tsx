@@ -6,6 +6,7 @@ import { chartSizes, easeFor, fitSummary, formatSize, lengthFor, shortSize, size
 import { useApp } from '../state/store';
 import { FitTable } from './FitTable';
 import { MeasureLink } from './measureLink';
+import { noAdviceText } from './noAdvice';
 import { PasteLink } from './PasteLink';
 import { SavedOutfits } from './SavedOutfits';
 import { onRadioKeys, rovingTab } from './radioKeys';
@@ -58,7 +59,7 @@ function SizePicker({ item, selection }: { item: CatalogItem; selection: Selecti
         ))}
       </div>
       <p className={`size-note ${advice && !advice.fits ? 'warn' : ''}`}>
-        {advice ? advice.text : 'Add your height and weight to get your size.'}
+        {advice ? advice.text : noAdviceText(item, body)}
         {summary && chosen && (
           <>
             {' '}
@@ -116,7 +117,7 @@ function ProductCard({ item, selection }: { item: CatalogItem; selection: Select
             ))}
           </div>
           <a className="uniqlo-link" href={item.url} target="_blank" rel="noreferrer">
-            View on UNIQLO
+            View on {item.brand ?? 'UNIQLO'}
           </a>
         </div>
         <SizePicker item={item} selection={selection} />

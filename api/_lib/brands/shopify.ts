@@ -40,6 +40,9 @@ export interface ShopifyStore {
 
 const https = (src: string | undefined | null) => (!src ? undefined : src.startsWith('//') ? `https:${src}` : src);
 
+export const slug = (text: string) =>
+  text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
 function optionNames(p: ShopifyProduct): string[] {
   return (p.options ?? []).map((o) => (typeof o === 'string' ? o : o?.name ?? '').toLowerCase());
 }
@@ -95,8 +98,10 @@ export function parseShopifyProduct(p: ShopifyProduct, store: ShopifyStore): Imp
   for (const v of p.variants) {
     const color = colorAt >= 0 ? opt(v, colorAt) : null;
     const size = sizeAt >= 0 ? opt(v, sizeAt) : null;
-    if (color && !colors.some((c) => c.code === color)) {
-      colors.push({ code: color, name: color, image: https(v.featured_image?.src) });
+    // the code goes into share links (?top=<id>.<code>): a slug of the name
+    const code = color ? slug(color) : '';
+    if (color && code && !colors.some((c) => c.code === code)) {
+      colors.push({ code, name: color, image: https(v.featured_image?.src) });
     }
     if (size && !sizes.includes(size)) sizes.push(size);
   }

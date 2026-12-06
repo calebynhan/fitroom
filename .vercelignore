@@ -11,6 +11,8 @@ web/public/models
 web/public/garments
 # Tests are not functions (Vercel turns every file in api/ into one; Hobby allows 12 per deployment).
 api/**/*.test.ts
+# Saved brand pages for those tests
+api/_lib/brands/fixtures
 # Model checking (formal/): not part of the app
 formal
 # Our own try-on server (tryon-server/): runs on a computer with a GPU, not on Vercel
