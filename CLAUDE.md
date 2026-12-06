@@ -894,7 +894,8 @@ commit as any change to what the plugin or site keeps.
   never wrapped), sizes }`.
 - Widget `ui://fitroom/fitting-room-v3.html` (v2: chart view, recommended size as headline; v3, 2026-12-06: the brand's
   name on every link and label, its photo hosts in the CSP; catalogue cards also show "Brand · Women's" over the name,
-  a compatible change), `text/html;profile=mcp-app` (MCP Apps), tools point at it with
+  and Gap Inc. photos are asked at card size with Akamai's `?imwidth=` (480 cards, 240 the size card's thumb: 15-560 KB
+  instead of 2-9 MB; a size's first request takes up to 4 s, then the CDN keeps it): compatible changes), `text/html;profile=mcp-app` (MCP Apps), tools point at it with
   `_meta.ui.resourceUri` and `openai/outputTemplate`; CSP resourceDomains image.uniqlo.com + BRAND_IMAGE_ORIGINS (hosts.ts:
   the Gap Inc. sites, cdn.shopify.com and the Shopify stores, the JSON-LD stores' image hosts) + Google Fonts, no
   connectDomains, no `ui.domain`. Talks MCP Apps postMessage (ui/initialize, tool-input/result, size-changed, open-link,
@@ -1035,6 +1036,7 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
 | Athleta bottoms sized 0-2 / 4-6 had no chart; women's 24 and 26 read as a 24" and 26" waist; Gap women's denim 23-35 unsized | the charts label columns with ranges ("0 - 2") or two names ("00/24"), and the inch-waist fallback took any two-digit size | a range or a pair names each size in it; the inch fallback only when every numeric size is 24 or more (brands/gapinc.ts labelKeys, soldByWaist) |
 | Gap women's catalogue empty | every women's webProductType in the search API reads "petite ..." | tall / petite / maternity / plus judged on the name only (scripts/catalog/brands.ts listedShape) |
 | Athleta "Legging" sized as pants; "Halter Top" not supported | the unsupported list said "leggings" only; tanks had no halter | `leggings?`, `halter tops?` (uniqlo.ts; Shopify type "Halter" too) |
+| Brand cards in the plugin's widget blank for seconds, a grid of 8 about 25 MB | Gap Inc.'s product photos are 2-9 MB full-size images | the widget asks for `?imwidth=480` (widget.html photoAt); the server and try-on keep the full photo |
 | Banana Republic "Ribbed Boatneck Top", "Elbow-Sleeve Polo" and a tunic loaded as shorts (4 of the women's shorts catalogue) | their names hold no garment word FitRoom knew, so the category (women's shorts) decided | a name that says only top, polo or tunic is a top unless the category names a top kind (uniqlo.ts `GENERIC_TOP`) |
 
 ## Commands

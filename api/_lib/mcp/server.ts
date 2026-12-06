@@ -517,7 +517,7 @@ function findClothes(args: Record<string, unknown>): CallToolResult {
   const text = items
     .map(
       (p) =>
-        `${p.id} ${p.brand} ${p.name} (${genderText[p.gender]} ${p.shape}), ${priceText(p)}, ${p.colors.length} colours (${p.colors.slice(0, 6).map((c) => c.name).join(', ')}${p.colors.length > 6 ? ', …' : ''}), ${p.fit} fit`,
+        `${p.id} ${p.brand} ${p.name} (${genderText[p.gender]} ${p.shape}), ${priceText(p)}, ${p.colors.length} colour${p.colors.length === 1 ? '' : 's'} (${p.colors.slice(0, 6).map((c) => c.name).join(', ')}${p.colors.length > 6 ? ', …' : ''}), ${p.fit} fit`,
     )
     .join('\n');
   return result(text, { kind: 'catalog', items, brand: found.brand, gender: found.gender });
