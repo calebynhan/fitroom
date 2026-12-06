@@ -453,13 +453,49 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
   arms out (it must give no tip; unit-tested by swinging the fixture's arms out 3-10 cm), whether shoppers retake.
   *Rejected on the way:* letting the one readable side of the standing try-on carry the width (N6): it is 3.3 cm of
   one side with a 1.7 cm gap; moved, it would be a bump at the waist under a caption claiming the size's width.
-- **N8. Does masking the clothes stop the length leak? (prepared 2026-12-06, not run: needs the Space.)** I1's leak
-  (0.48) was measured with `segmentation_free` on, the app's setting; the 2026-11-11 comparison of the two settings
-  predates it. With it off the Space cuts the shopper's clothes out first, which may remove the leak for tops and the
-  copied turn-ups for trousers. research/accuracy/leak_inputs.py makes the standing fixture with its own tee 6 cm
-  shorter and longer (checked by eye) and two job lists; four passes, then `measure` prints the leak per setting.
-  Gate: leak under 0.1 with the masked setting and identity no worse -> make it the app's setting for tops and rerun
-  I4; otherwise steer through the leak (move the shopper's own hem in the input by twice the wanted offset).
+- **N8. Does masking the clothes stop the length leak? No (2026-12-06, on our own server, not the Space).** I1's leak
+  (0.48) was measured with `segmentation_free` on, the app's setting. research/accuracy/leak_inputs.py makes the
+  standing fixture with its own tee 6 cm shorter and longer; the black Crew Neck T's garment-only photo, whole photo,
+  seed 42, on tryon-server (A10G; same model and weights as the Space, another GPU, so the numbers are that server's).
+  Product hem with the own tee short / long: as the app runs it rows 503 / 537 of 640 (+7.7 cm over 12 cm, **leak
+  0.64**); clothes masked first (`segmentation_free` off) 482 / 520 (+8.6 cm, **leak 0.72**). With the drawn stand-in
+  tee: 0.62 / 0.72. Gate was < 0.1: masking is not a fix and the app's setting stays. The agnostic mask evidently
+  follows the old garment's outline, so the outline still gets through.
+- **N9. Steering through the leak (2026-12-06, same server; research/accuracy/steer_inputs.py, 10 passes).** If the
+  own clothes set the length, an edit of them before the pass could set it on purpose. What the passes showed:
+  - *Trousers do not leak here.* Dark full-length trousers (drawn flat-lay stand-in) over the fixture's chinos as
+    photographed, ended 15 cm higher (bare ankles) and as shorts (47 cm higher): the same hem row in all three, to
+    the pixel. I1's short trousers with a turn-up came from rolled cuffs in the photo (the roll is copied), not from
+    length as such; nothing to steer, and the photo tip (cuffs down) stays the fix.
+  - *Tops leak, and a realistic edit steers them*: N8's inputs are the own tee stretched (shapelock.lock_hem), and the
+    product hem followed at 0.64.
+  - *A crude edit does not.* Own tee ended 12.5 cm higher (trousers drawn over it): product hem 5.6 cm higher (0.45).
+    A flat white block painted back down to the old hem recovered 3.5 cm of that in one run and 0.3 cm in another
+    whose only difference was the garment JPEG re-saved at quality 95 (the short-tee result itself moved 3 cm between
+    those two runs); painted 7 cm further, the hem did not follow and **the block stayed in the photo** under the tee.
+  - Decision: not shipped. Where a stretch is possible the hem lock already does it after the pass, exactly and for
+    every size from one pass; where it is not (a tucked tee: untucking is inpainting, not a stretch) only a crude
+    edit is available, and that is unreliable and can leave an artefact. A real fix for tucked tops needs an
+    inpainting model before the pass (another GPU model; not free in the browser).
+  - Also seen: near-identical inputs can move a hem by 3 cm (above), and trousers recoloured from beige to grey moved
+    the tee's hem 2 cm. The hem lock reads the hem after the pass, so it absorbs both.
+- **N10. Contrast priming for a dark top over dark trousers (2026-12-06, same server; feasible, not built).** The hem
+  lock reads no hem when the shopper's trousers are the top's colour (`no hem`). Fixture with the trousers made
+  black, and the same with those trousers lifted to grey before the pass: the tee is drawn the same (mean difference
+  1.7 of 255 inside it) and over grey its hem is plain to read. So a top pass on a primed photo, composited over the
+  original trousers, would give those looks a readable hem. To build: find the trousers by colour below the hips
+  (landmarks), prime only when they match the new top, read the hem on the primed result, keep the original pixels
+  below it. Gate before shipping: on 3 real photos (dark trousers, dark top) the hem read on the primed result within
+  1 cm of a hand reading, and no seam at the hem. One generated person with recoloured trousers is not enough.
+- **N11. The app's own two passes on our server, in a browser (2026-12-06).** `VITE_TRYON_URL=<server> node
+  web/e2e/verify.mjs --server --devices desktop` (Chromium 1440 px; fonts and drawn product photos from the fixtures,
+  only the server let through): both fixtures pass every step, ~45 s for the two passes, 2.5 s when the server has
+  the result on disk. Standing: caption "hem and width at size M" (the mocked Space result gives "hem and sleeves":
+  this drawing's sleeves were not read, and its sides were). Same top pass as the standing fixture's Space result
+  (standing_pass.mjs, same 513x769 crop): the same person and framing, a differently drawn tee (no necklace, hem
+  0.5 cm lower, 2-3 cm wider at the waist), so seed 42 does not give the Space's pixels on another GPU; same quality
+  by eye. Not checked: phones through the server, real UNIQLO product photos in the browser run (their host refuses
+  cloud sessions; the leak test used one from disk).
 
 ## How to rerun
 
@@ -476,10 +512,16 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     node research/accuracy/width/jp_charts.mts && python3 research/accuracy/width/collect.py
     node research/accuracy/width/pose.mjs && python3 research/accuracy/width/measure.py && python3 research/accuracy/width/fit_kappa.py
     python3 research/accuracy/width/demo_jobs.py > research/accuracy/data/width/jobs.json && node research/accuracy/width/demo.mjs research/accuracy/data/width/jobs.json
-    # N8 (home connection; 4 passes: a Hugging Face token or two days; garment = the black Crew Neck T's goods_09 shot)
+    # N8 (4 passes: SPACE_URL=<our server>, or the Space from a home connection; garment = the black Crew Neck T's goods_09 shot)
     python3 research/accuracy/leak_inputs.py make web/e2e/fixtures/person-standing.png <garment.jpg> <dir>
     python3 research/accuracy/space_queue.py <dir>/jobs_free.txt && SEG_FREE=0 python3 research/accuracy/space_queue.py <dir>/jobs_masked.txt
     python3 research/accuracy/leak_inputs.py measure <dir>
+    # N9, N10 (10 passes; SPACE_URL=<our server>)
+    python3 research/accuracy/steer_inputs.py make web/e2e/fixtures/person-standing.png <tee.jpg> <dark trousers.jpg> <dir>
+    python3 research/accuracy/space_queue.py <dir>/jobs.txt && python3 research/accuracy/steer_inputs.py measure <dir>
+    # N11 (our server; behind HTTPS_PROXY the browser uses it; GARMENT_FILE = a garment photo on disk, never committed)
+    VITE_TRYON_URL=<server> node web/e2e/verify.mjs --server --devices desktop
+    VITE_TRYON_URL=<server> GARMENT_FILE=<tee.jpg> node research/accuracy/width/standing_pass.mjs web/e2e/fixtures/person-standing.png <dir> standing
     # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
     node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
     node research/accuracy/twopass_rawpass.cjs <dir> beige_bottoms <dir>/appflow/beige_photo.img <dir>/appflow/beige_top.img <pants photo> bottoms

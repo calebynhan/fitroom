@@ -32,7 +32,32 @@ export function spaceList(configured: string | undefined): SpaceRef[] {
   return own && own.id.toLowerCase() !== FASHN_SPACE ? [own, fashn] : [fashn];
 }
 
-export const SPACES = spaceList(import.meta.env.VITE_TRYON_SPACE);
+/**
+ * Our own try-on server (tryon-server/: the same model on our hardware, VITE_TRYON_URL): any gradio address that serves
+ * `/try_on`, e.g. http://localhost:7860 or a gradio.live link. Null when unset or not an http(s) URL.
+ */
+export function ownServer(configured: string | undefined): SpaceRef | null {
+  const text = configured?.trim();
+  if (!text) return null;
+  try {
+    const url = new URL(text);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    const base = `${url.origin}${url.pathname.replace(/\/*$/, '/')}`;
+    return { id: url.host, url: base, page: base };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Set = every try-on goes there and nowhere else: no Hugging Face allowance to count, and no falling back to a public
+ * Space (which would spend the allowance and send the photo somewhere the tester didn't choose).
+ */
+export const OWN_SERVER = ownServer(import.meta.env.VITE_TRYON_URL);
+/** Hugging Face's daily free GPU allowance applies (tryon/allowance.ts): on the Spaces, not on our own server. */
+export const METERED = OWN_SERVER === null;
+
+export const SPACES = OWN_SERVER ? [OWN_SERVER] : spaceList(import.meta.env.VITE_TRYON_SPACE);
 export const SPACE_URL = SPACES[0].url;
 export const SPACE_PAGE = SPACES[0].page;
 
@@ -82,8 +107,9 @@ export const cancelledError = (): SpaceError => new SpaceError('Cancelled.', tru
  * these the shopper waits forever with every button locked. No progress = no new queue position or stage: a moving
  * queue keeps resetting it (one job takes ~26 s), a first run that loads the model may take a while, hence 2 min.
  */
-export const NO_PROGRESS_MS = 120_000;
-export const PASS_LIMIT_MS = 10 * 60_000;
+export const NO_PROGRESS_MS = OWN_SERVER ? 30 * 60_000 : 120_000;
+/** Our own server may be a laptop: a pass can take minutes there, and nobody else is in its queue. */
+export const PASS_LIMIT_MS = OWN_SERVER ? 60 * 60_000 : 10 * 60_000;
 /** Per Space: a duplicate that doesn't answer in time hands over to FASHN's. */
 const CONNECT_EACH_MS = 20_000;
 const CONNECT_MS = CONNECT_EACH_MS * SPACES.length + 5_000;
@@ -193,8 +219,10 @@ export const runSpace: TryOnRunner = async (person, garment, category, photoType
   try {
     app = await within(connect(), CONNECT_MS, signal, () => describeSpaceError('connection timed out'));
   } catch (err: unknown) {
-    if (err instanceof SpaceError) throw err;
-    throw describeSpaceError(err instanceof Error ? err.message : String(err));
+    if (err instanceof SpaceError && (err.cancelled || !OWN_SERVER)) throw err;
+    const why = err instanceof Error ? err.message : String(err);
+    if (OWN_SERVER) throw new SpaceError(`Your try-on server at ${OWN_SERVER.url} isn't answering. Start it (tryon-server/README.md) and try again.`, true, false, why);
+    throw describeSpaceError(why);
   }
   const job = app.submit('/try_on', {
     person_image: person,
@@ -215,7 +243,7 @@ export const runSpace: TryOnRunner = async (person, garment, category, photoType
       const sinceStart = Date.now() - started;
       const left = Math.min(NO_PROGRESS_MS - sinceProgress, PASS_LIMIT_MS - sinceStart);
       const next = await within(messages.next(), left, signal, () =>
-        tooSlow(sinceStart + left >= PASS_LIMIT_MS ? 'over 10 minutes' : `no progress for ${NO_PROGRESS_MS / 1000} s`),
+        tooSlow(sinceStart + left >= PASS_LIMIT_MS ? `over ${PASS_LIMIT_MS / 60_000} minutes` : `no progress for ${NO_PROGRESS_MS / 1000} s`),
       );
       if (next.done) break;
       const msg = next.value;
@@ -258,7 +286,7 @@ export function ordinal(n: number): string {
  */
 export function describeStatus(s: SpaceStatus): string {
   if (s.kind === 'running') return 'Dressing you…';
-  if (s.position === null) return 'Waiting for the free GPU…';
+  if (s.position === null) return METERED ? 'Waiting for the free GPU…' : 'Waiting for your try-on server…';
   if (s.position <= 0) return 'Dressing you…';
   const eta = s.etaS && s.etaS > 0 ? ` · about ${Math.max(1, Math.round(s.etaS / 60))} min` : '';
   return `${ordinal(s.position + 1)} in line${eta}`;

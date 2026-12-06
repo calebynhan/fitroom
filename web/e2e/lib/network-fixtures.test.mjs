@@ -97,6 +97,18 @@ describe('openNetworkFixtures', () => {
     expect(log.problems).toEqual([expect.stringMatching(/^network: no fixture for https:\/\/image\.uniqlo\.com\/other\.jpg \(record it: .*--record-network\)$/)]);
   });
 
+  it('lets an allowed origin through to the network and nothing else of that kind', async () => {
+    const context = fakeContext();
+    const log = await (await openNetworkFixtures(dir)).install(context, { origin: APP, allow: ['https://tryon.example'] });
+    const server = fakeRoute('https://tryon.example/gradio_api/queue/join');
+    const other = fakeRoute('https://tryon.example.evil.test/gradio_api/queue/join');
+    await context.handlers[0](server);
+    await context.handlers[0](other);
+    expect(server.fallback).toHaveBeenCalled();
+    expect(other.abort).toHaveBeenCalledWith('blockedbyclient');
+    expect(log.problems).toHaveLength(1);
+  });
+
   it('refuses any other host and lets the app’s own requests through', async () => {
     const context = fakeContext();
     const log = await (await openNetworkFixtures(dir)).install(context, { origin: APP });

@@ -4,6 +4,7 @@ import { freeLine, useAccount } from '../account/store';
 import { useLooks } from '../state/looks';
 import { useApp } from '../state/store';
 import { allowanceText, useAllowance } from '../tryon/allowance';
+import { METERED } from '../tryon/space';
 import { addSideView, canAddSide, passesNeeded, sidePasses, tryOnInput } from '../tryon/shoot';
 
 /** What the try-on of the outfit on screen would cost. Hidden when there is nothing to try on. */
@@ -16,7 +17,8 @@ export function AllowanceNote({ className = 'note' }: { className?: string }) {
   const photoVersion = useApp((s) => s.photoVersion);
   const input = tryOnInput({ catalog, outfit, photos, photoVersion });
   if (!input.ready) return null;
-  const note = allowanceText(allowance, passesNeeded(input), Date.now());
+  // our own try-on server has no daily allowance: nothing to say
+  const note = METERED ? allowanceText(allowance, passesNeeded(input), Date.now()) : null;
   if (!note) return null;
   return <p className={`${className} allowance ${note.warn ? 'warn' : ''}`}>{note.text}</p>;
 }
@@ -28,7 +30,7 @@ export function AddSideButton({ lookKey }: { lookKey: string }) {
   const allowance = useAllowance((s) => s.allowance);
   if (!look || look.views.front.kind !== 'done' || !canAddSide(lookKey)) return null;
   const need = sidePasses(lookKey);
-  const note = allowanceText(allowance, need, Date.now());
+  const note = METERED ? allowanceText(allowance, need, Date.now()) : null;
   return (
     <div className="add-side">
       <button type="button" className="btn btn-outline" disabled={busy !== null} onClick={() => void addSideView(lookKey)}>

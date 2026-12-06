@@ -22,7 +22,7 @@ import { skinColouredHex } from './composite';
 import { loadGarmentPhoto, type GarmentPhoto } from './garment';
 import { hemRequest, warmHemLock } from './hemShown';
 import { dressPass } from './pass';
-import { cancelledError, describeStatus, garmentUrl, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
+import { cancelledError, describeStatus, garmentUrl, METERED, PASS_MS, runSpace, SpaceError, warmUp, within, type TryOnCategory, type TryOnRunner } from './space';
 
 type AppSnapshot = Pick<ReturnType<typeof useApp.getState>, 'catalog' | 'outfit' | 'photos' | 'photoVersion'>;
 
@@ -240,7 +240,7 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
       const keepTop = view === 'front' && garment.category === 'bottoms' && top !== undefined;
       const pass = { blob: g.blob, type: g.type, category: garment.category, skinTone: garment.skinTone, keepTop };
       base = (await dressPass(base, photo, landmarks, pass, run, (s) => working(describeStatus(s)), signal)).image;
-      recordPass();
+      if (METERED) recordPass();
       keepPass(passKey(input.version, view, input.garments.slice(0, i + 1)), base);
       if (i === 0 && topFirst) top = base;
       worn = [...worn, garment.slot];
@@ -257,7 +257,7 @@ async function shootView(key: string, view: View, input: Ready, run: TryOnRunner
   } catch (err: unknown) {
     const e = asSpaceError(err);
     const outcome = outcomeOf(e);
-    if (e.quota) recordQuota();
+    if (e.quota && METERED) recordQuota();
     trackTryOn(worn.length > 0 && !e.cancelled ? 'partial' : outcome, view, input.garments.length, startedAt, outcome, reused);
     const stop = { quota: e.quota, cancelled: e.cancelled };
     if (signal.aborted && running?.version !== useApp.getState().photoVersion) {
