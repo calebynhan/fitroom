@@ -75,6 +75,10 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] UNIQLO men's tees, sweaters and pants (34 items), with real names, prices, colors, swatches, product photos and
       size charts, refreshed by a script (`npm run catalog`, from a home connection).
 - [x] Paste any UNIQLO US product link and it loads. Unsupported categories get a clear message.
+- [x] Other brands' links (2026-12-06, M1 of docs/any-brand-roadmap.md): Banana Republic, Gap, Old Navy, Athleta (Gap Inc.
+      pages + their body charts) and Brandy Melville (Shopify, one size measured in the description) load, size (Gap Inc.)
+      and try on; checked in a local build with live links and our try-on server. Not yet: Tommy Hilfiger (403 to the cloud
+      session), women's sizing (men's ANSUR estimates), one-size fit, dresses / tanks / skirts, the plugin (UNIQLO only).
 
 **Experience**
 - [x] Mix tops and bottoms.
@@ -224,6 +228,11 @@ Jeans E479000-000 (22-34 inch) came in through the men's listing; removed from c
                the plugin)
       _lib/fit/           profile, sizing, fitCard, catalogItem, garmentPhoto: pure code shared by web (via @api) and api
       _lib/productLookup.ts  UNIQLO product by ID (cache, dedupe), used by /api/product and the plugin
+      _lib/brands/        other brands' links -> catalog items (/api/product; not the plugin): hosts.ts (the allowlist, ids
+                          <key>:<id>, productUrlForId; no I/O, web imports it), gapinc.ts (Banana Republic, Gap, Old Navy,
+                          Athleta: the page's Next.js payload + the brand's size-chart files), shopify.ts (any store's
+                          /products/<handle>.js; Brandy Melville), toCatalogItem.ts (mapShape, fit words, colour hex),
+                          importProduct.ts (fetch: only allowlisted hosts, the URL rebuilt from the parsed id; caches)
       _lib/mcp/           the plugin: server.ts (tools, widget resource), catalog.ts, sizing.ts (body input -> advice),
                           tryOn.ts (FASHN API), quota.ts (free photos per ChatGPT user; the daily cap), store.ts
                           (Upstash or memory), metrics.ts (usage counts), fitReports.ts (did-it-fit tallies), accounts.ts
@@ -418,7 +427,8 @@ out-of-date looks have no Retry. A retry that makes nothing keeps the photo alre
 ("This application is currently busy", "GPU task aborted", "No GPU was available") read as busy. Garment photos fall
 back to the catalogue photo only on 403/404/410 or a non-image; network errors and 5xx fail (and aren't cached).
 UNIQLO's image CDN sends no CORS headers: product photos load from the same site via `/uniqlo/*` (vercel.json rewrite to
-https://image.uniqlo.com, vite.config.ts proxy in dev).
+https://image.uniqlo.com, vite.config.ts proxy in dev); Gap Inc.'s the same via `/brand-img/<br|gap|oldnavy|athleta>/*`
+(-> <host>/webcontent/*); Shopify's CDN sends `Access-Control-Allow-Origin: *` and loads directly (space.ts garmentUrl).
 Accuracy (tested 2026-11-10 on the owner's photos, 8 passes): identity, pose and background always kept; garment type
 and colour right. Fixed since: (1) the catalogue photo (usgoods_*) is worn by a model and the model copied its styling
 (undershirt under a sweater, tucked tee, a jacket over pants) -> use the garment-only shot
@@ -567,12 +577,17 @@ waistCm?, hipsCm?: [min, max] }`; `garment?: { chestCm, waistCm, hipsCm, lengthC
 inseamCm, riseCm, thighCm, hemCm }` (all optional; circumferences are full, not flat). Keys match `sizes` exactly
 ("M", "33inch"). Pants charts carry no chest. Men's tops usually give body chest (+ often waist); pants give body
 waist only. Garment chest minus the user's chest = real ease, if you want to drive fit morphs from data.
-`colors[].image` = product photo in that colour when UNIQLO has one.
+`colors[].image` = product photo in that colour when UNIQLO has one. Other brands (api/_lib/brands) add `brand` (e.g.
+"Banana Republic"; absent = UNIQLO) and `gender` (men|women|unisex); their ids are `<key>:<id>` ("br:811426",
+"brandy:imogen-top"), colour codes the brand's ("811427002") or a slug of the name ("dark-navy-blue"). Gap Inc. charts are
+body ranges per size (`body`, + the page's one measured size's `lengthCm`); Brandy Melville's are one size with `garment`
+only, which sizing can't match to a body yet (the size note says so, ui/noAdvice.ts).
 
 **POST /api/product** `{ url }` -> catalog item (with fit + sizeChart), or `{ error, code }`: 400 bad_input,
 404 not_found, 422 unsupported, 429 rate_limited (30/min per IP, `Retry-After`), 500 internal, 502 blocked
 (UNIQLO unreachable: show the paste-JSON fallback). A failed size-chart call still returns the item with
-`sizeChart: null`.
+`sizeChart: null`. Links on a brand host (api/_lib/brands/hosts.ts) go to importProduct with the same codes (502 = the
+brand didn't answer; no JSON fallback); any other host is 400 and never fetched.
 
 **POST /api/photoreal** (one photo of one view; types and validation in api/_lib/look.ts)
 `{ view: "front"|"three_quarter"|"side"|"back", scene: "studio"|"city"|"night", body: { heightCm, weightKg, chestCm,
@@ -693,7 +708,8 @@ commit as any change to what the plugin or site keeps.
   textContent only. Change the widget's behaviour incompatibly = bump the URI (hosts cache it).
 
 **Share link / saved outfits** (web/src/outfit/): `/?top=<ID>.<colour code>[.<size>]&bottom=...&scene=studio|city|night`,
-e.g. `?top=E453754-000.67.S&bottom=E475598-000.09`; the size only when hand-picked (the recipient gets their own). Never
+e.g. `?top=E453754-000.67.S&bottom=E475598-000.09` (other brands: `?top=br:811426.811427002.M`, `brandy:imogen-top.navy-blue`;
+their items load from productUrlForId); the size only when hand-picked (the recipient gets their own). Never
 photos or measurements. On load (after the catalog) items outside catalog.json are fetched via /api/product, unknown
 colours fall back to the item's first, unknown sizes are dropped, and the params are stripped from the URL. Saved
 outfits: localStorage `fitroom.saved.v1`, newest first, max 20, `{ id, name, outfit, scene, savedAt }`. Share uses the
@@ -769,6 +785,8 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Desktop page scrolls past the app into blank space once a fit table shows | `.sr-only` captions (position: absolute) in the scroll panes had the page as containing block, so the panes didn't clip them | `position: relative` on .rail and .lookbook-pane; `npm run verify` checks the page doesn't scroll at 1440 px |
 | Try-on photo cropped (feet cut off) | frames were fixed at 2:3, results are the shopper's 9:16 | finished frames take the photo's own shape (.frame-done) |
 | UNIQLO API: HTTP/2 INTERNAL_ERROR / timeouts from a cloud session | UNIQLO blocks those IPs (it answers Vercel and home connections) | run `npm run catalog` locally |
+| Banana Republic link: "That Banana Republic page has no product FitRoom can read." (curl reads it fine) | Gap Inc. answers a request that doesn't ask for HTML with a cookie and a 302 to itself; fetch follows it without the cookie and lands on /CookieFailure.do | ask for `text/html` and carry the cookies through same-host redirects (brands/importProduct.ts getPage) |
+| /uniqlo/ and /brand-img/ images 500 in `npm run dev` from a cloud session | vite's dev proxy doesn't use HTTPS_PROXY (Vercel's rewrites are unaffected) | in Playwright, `page.route` those paths and `route.fetch` the upstream (the browser goes through the proxy) |
 | Every deploy uploads 57 MB of unused 3D assets | web/public is copied into dist | .vercelignore excludes web/public/{hdri,models,garments} |
 | /api/mcp FUNCTION_INVOCATION_FAILED, ERR_REQUIRE_ESM for web/src/... | Vercel compiles api/ as CommonJS, web/ as ESM (web/package.json "type": "module") | code a function needs lives in api/_lib (web imports it via @api); never import web/src from api/ |
 | Try-on photo missing from the widget in ChatGPT | ChatGPT's MCP Apps bridge can drop `_meta` from ui/notifications/tool-result (forum reports, 2026) | widget falls back to window.openai.toolResponseMetadata |

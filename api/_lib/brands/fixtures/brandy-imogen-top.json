@@ -1,0 +1,86 @@
+{
+ "id": 7794008948945,
+ "title": "Imogen Top",
+ "handle": "imogen-top",
+ "description": "<p>Flowy cotton V-neck long-sleeve top with a seam under the bust.<br><strong>Fabrics:</strong> 100% cotton<br><strong>Measurements:</strong> 23\" (58cm) length, 14\" (36cm) bust<br><strong>Made in:</strong> Italy</p>",
+ "vendor": "Brandy Melville",
+ "type": "Long Sleeve",
+ "tags": [
+  "basic long sleeve",
+  "black long sleeve",
+  "black long sleeve shirt",
+  "black long sleeve top",
+  "black long sleeves",
+  "black v neck",
+  "cotton long sleeve",
+  "cotton long sleeves"
+ ],
+ "price": 2600,
+ "compare_at_price": null,
+ "options": [
+  {
+   "name": "Color",
+   "position": 1,
+   "values": [
+    "Dark Navy Blue",
+    "Black",
+    "Navy Blue"
+   ]
+  },
+  {
+   "name": "Size",
+   "position": 2,
+   "values": [
+    "XS/S"
+   ]
+  }
+ ],
+ "url": "/products/imogen-top",
+ "variants": [
+  {
+   "id": 43323457831121,
+   "title": "Dark Navy Blue / XS/S",
+   "option1": "Dark Navy Blue",
+   "option2": "XS/S",
+   "option3": null,
+   "available": true,
+   "price": 2600,
+   "compare_at_price": null,
+   "featured_image": {
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452SS660000-6.jpg?v=1790821043"
+   }
+  },
+  {
+   "id": 43255056138449,
+   "title": "Black / XS/S",
+   "option1": "Black",
+   "option2": "XS/S",
+   "option3": null,
+   "available": true,
+   "price": 2600,
+   "compare_at_price": null,
+   "featured_image": {
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452S0150000.jpg?v=1787176712"
+   }
+  },
+  {
+   "id": 43258103300305,
+   "title": "Navy Blue / XS/S",
+   "option1": "Navy Blue",
+   "option2": "XS/S",
+   "option3": null,
+   "available": false,
+   "price": 2600,
+   "compare_at_price": null,
+   "featured_image": {
+    "src": "https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452S09A0000.jpg?v=1787257769"
+   }
+  }
+ ],
+ "images": [
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452S0150000.jpg?v=1787176712",
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452S0150000-0.jpg?v=1787176685",
+  "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452S0150000-1.jpg?v=1787176694"
+ ],
+ "featured_image": "//cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452S0150000.jpg?v=1787176712"
+}

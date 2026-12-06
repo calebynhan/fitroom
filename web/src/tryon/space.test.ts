@@ -161,4 +161,14 @@ describe('garment photos', () => {
       '/uniqlo/UQ/ST3/us/imagesgoods/453754/item/usgoods_67_453754_3x4.jpg',
     );
   });
+
+  it("routes Gap Inc.'s photos through the proxy and leaves Shopify's (CORS open) as they are", async () => {
+    const { garmentUrl } = await load();
+    expect(garmentUrl('https://bananarepublic.gap.com/webcontent/0060/356/962/cn60356962.jpg')).toBe('/brand-img/br/0060/356/962/cn60356962.jpg');
+    expect(garmentUrl('https://www.gap.com/webcontent/0001/a.jpg')).toBe('/brand-img/gap/0001/a.jpg');
+    const shopify = 'https://cdn.shopify.com/s/files/1/0455/9827/7796/files/MQ128CG-1452S0150000.jpg';
+    expect(garmentUrl(shopify)).toBe(shopify);
+    // only the hosts it knows
+    expect(garmentUrl('https://bananarepublic.gap.com.evil.example/webcontent/a.jpg')).toBe('https://bananarepublic.gap.com.evil.example/webcontent/a.jpg');
+  });
 });

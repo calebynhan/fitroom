@@ -55,6 +55,22 @@
     {
       "source": "/uniqlo/:path*",
       "destination": "https://image.uniqlo.com/:path*"
+    },
+    {
+      "source": "/brand-img/br/:path*",
+      "destination": "https://bananarepublic.gap.com/webcontent/:path*"
+    },
+    {
+      "source": "/brand-img/gap/:path*",
+      "destination": "https://www.gap.com/webcontent/:path*"
+    },
+    {
+      "source": "/brand-img/oldnavy/:path*",
+      "destination": "https://oldnavy.gap.com/webcontent/:path*"
+    },
+    {
+      "source": "/brand-img/athleta/:path*",
+      "destination": "https://athleta.gap.com/webcontent/:path*"
     }
   ],
   "cleanUrls": true

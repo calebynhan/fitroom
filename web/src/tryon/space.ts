@@ -160,9 +160,22 @@ export function describeSpaceError(raw: string | undefined): SpaceError {
   return new SpaceError("The try-on didn't work for this photo. Try again, or use a clearer full-body photo.", true, false, detail);
 }
 
-/** UNIQLO's image CDN sends no CORS headers; the same-site /uniqlo/ rewrite (vercel.json, vite.config.ts) proxies it. */
+/** Image hosts that send no CORS headers -> the same-site path that proxies them (vercel.json rewrites, vite.config.ts). */
+export const IMAGE_PROXIES: [RegExp, string][] = [
+  [/^https:\/\/image\.uniqlo\.com\//, '/uniqlo/'],
+  [/^https:\/\/bananarepublic\.gap\.com\/webcontent\//, '/brand-img/br/'],
+  [/^https:\/\/www\.gap\.com\/webcontent\//, '/brand-img/gap/'],
+  [/^https:\/\/oldnavy\.gap\.com\/webcontent\//, '/brand-img/oldnavy/'],
+  [/^https:\/\/athleta\.gap\.com\/webcontent\//, '/brand-img/athleta/'],
+];
+
+/**
+ * The try-on reads the garment photo's pixels, so it must be readable cross-site: UNIQLO's and Gap Inc.'s CDNs send no
+ * CORS headers and go through this site; Shopify's CDN (cdn.shopify.com) sends `Access-Control-Allow-Origin: *`.
+ */
 export function garmentUrl(url: string): string {
-  return url.replace(/^https:\/\/image\.uniqlo\.com\//, '/uniqlo/');
+  for (const [from, to] of IMAGE_PROXIES) if (from.test(url)) return url.replace(from, to);
+  return url;
 }
 
 type GradioClient = Awaited<ReturnType<typeof import('@gradio/client').Client.connect>>;

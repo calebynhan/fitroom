@@ -1,0 +1,455 @@
+{
+    "meta": {
+        "category": "Shirts & Sweaters",
+        "division": "Men",
+        "filename": "menShirts.js",
+        "id": "35401",
+        "language": "English"
+    },
+    "size_chart_section": {
+        "tables": [
+            {
+                "table_name": "regular",
+                "content": {
+                    "sizes": {
+                        "cells": [
+                            {
+                                "data": "XXS"
+                            },
+                            {
+                                "data": "XS"
+                            },
+                            {
+                                "data": "S"
+                            },
+                            {
+                                "data": "M"
+                            },
+                            {
+                                "data": "L"
+                            },
+                            {
+                                "data": "XL"
+                            },
+                            {
+                                "data": "XXL"
+                            }
+                        ]
+                    },
+                    "WAIST": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "25 - 26",
+                                    "cm": "63.5 - 66"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "27 - 28",
+                                    "cm": "68.5 - 71"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "29 - 31",
+                                    "cm": "74 - 79"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "32 - 33",
+                                    "cm": "81 - 84"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "34 - 35",
+                                    "cm": "86 - 89"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "36 - 37",
+                                    "cm": "91 - 94"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "38 - 39",
+                                    "cm": "96 - 99"
+                                }
+                            }
+                        ]
+                    },
+                    "CHEST": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "32 - 33",
+                                    "cm": "81 - 84"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "34 - 35",
+                                    "cm": "86 - 89"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "36 - 37",
+                                    "cm": "91 - 94"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "38 - 40",
+                                    "cm": "96 - 101"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "41 - 44",
+                                    "cm": "104 - 112"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "45 - 48",
+                                    "cm": "114 - 122"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "49 - 52",
+                                    "cm": "124 - 132"
+                                }
+                            }
+                        ]
+                    },
+                    "NECK": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "13 - 13 ½",
+                                    "cm": "33 - 34"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "13 - 13 ½",
+                                    "cm": "33 - 34"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "14 - 14 ½",
+                                    "cm": "35 - 37"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "15 - 15 ½",
+                                    "cm": "38 - 39"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "16 - 16 ½",
+                                    "cm": "40 - 42"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "17 - 17 ½",
+                                    "cm": "43 - 44"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "18 - 18 ½",
+                                    "cm": "45 - 46"
+                                }
+                            }
+                        ]
+                    },
+                    "SLEEVE": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "31",
+                                    "cm": "79"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "32",
+                                    "cm": "81"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "33",
+                                    "cm": "84"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "34",
+                                    "cm": "86"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "35",
+                                    "cm": "89"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "35 ½ ",
+                                    "cm": "90"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "36",
+                                    "cm": "91"
+                                }
+                            }
+                        ]
+                    },
+                    "BELT": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "",
+                                    "cm": ""
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "",
+                                    "cm": ""
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "30 - 32",
+                                    "cm": "76 - 81"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "33 - 35",
+                                    "cm": "84 - 89"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "36 - 39",
+                                    "cm": "91 - 99"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "40 - 43",
+                                    "cm": "102 - 109"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "",
+                                    "cm": ""
+                                }
+                            }
+                        ]
+                    }
+                }
+            },
+            {
+                "table_name": "tall",
+                "content": {
+                    "sizes": {
+                        "cells": [
+                            {
+                                "data": "M Tall"
+                            },
+                            {
+                                "data": "L Tall"
+                            },
+                            {
+                                "data": "XL Tall"
+                            },
+                            {
+                                "data": "XXL Tall"
+                            }
+                        ]
+                    },
+                    "WAIST": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "32 - 33",
+                                    "cm": "81 - 84"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "34 - 35",
+                                    "cm": "86 - 89"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "36 - 37",
+                                    "cm": "91 - 94"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "38 - 39",
+                                    "cm": "96 - 99"
+                                }
+                            }
+                        ]
+                    },
+                    "CHEST": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "38 - 40",
+                                    "cm": "96 - 101"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "41 - 44",
+                                    "cm": "104 - 112"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "45 - 48",
+                                    "cm": "114 - 122"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "49 - 52",
+                                    "cm": "124 - 132"
+                                }
+                            }
+                        ]
+                    },
+                    "NECK": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "15 - 15 ½",
+                                    "cm": "38 - 39"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "16 - 16 ½",
+                                    "cm": "40 - 42"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "17 - 17 ½",
+                                    "cm": "43 - 44"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "18 - 18 ½",
+                                    "cm": "45 - 46"
+                                }
+                            }
+                        ]
+                    },
+                    "SLEEVE": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "35 ½",
+                                    "cm": "90"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "36 ½",
+                                    "cm": "93"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "37",
+                                    "cm": "94"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "37 ½",
+                                    "cm": "95"
+                                }
+                            }
+                        ]
+                    },
+                    "BELT": {
+                        "cells": [
+                            {
+                                "data": {
+                                    "inches": "33 - 35",
+                                    "cm": "84 - 89"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "36 - 39",
+                                    "cm": "91 - 99"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "40 - 43",
+                                    "cm": "102 - 109"
+                                }
+                            },
+                            {
+                                "data": {
+                                    "inches": "",
+                                    "cm": ""
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "measuring_tips": {
+        "section": "MEASURING TIPS",
+        "elementClass": "measuring_tips_section",
+        "header": "How to measure",
+        "subhead": "If possible, get a friend to help.",
+        "image_url": "",
+        "contents": [
+            {
+                "title": "Chest",
+                "desc": "Raise your arms slightly and measure around your body. Be sure to measure across your shoulder blades and the fullest part of your chest. "
+            },
+            {
+                "title": "Neck",
+                "desc": "For casual shirts, find a collared shirt that fits your neck well. Lay the collar flat on a table and measure the “top” edge of the collar. For dress shirts, measure around the base of your own neck, keeping one finger between your neck and the tape measure. "
+            },
+            {
+                "title": "Sleeve",
+                "desc": "Place your hand on your hip with your arm bent at 90 degrees. Measure from the middle of the back of your neck, across your shoulder and down your arm to the wrist. "
+            }
+        ]
+    }
+}

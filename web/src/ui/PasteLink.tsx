@@ -1,8 +1,13 @@
+import { BRAND_NAMES, isBrandHost } from '@api/brands/hosts';
 import { parseProductId, toCatalogItem, type UniqloDetails } from '@api/uniqlo';
 import { useState, type ClipboardEvent, type FormEvent } from 'react';
 import { fetchProduct } from '../catalog/fetchProduct';
 import type { CatalogItem } from '../catalog/types';
 import { useApp } from '../state/store';
+
+/** A link /api/product reads: UNIQLO's, or a brand's (api/_lib/brands). */
+const readable = (text: string) => !!parseProductId(text) || isBrandHost(text);
+const brands = `${BRAND_NAMES.slice(0, -1).join(', ')} or ${BRAND_NAMES[BRAND_NAMES.length - 1]}`;
 
 type Status =
   | { kind: 'idle' }
@@ -30,13 +35,13 @@ function itemFromPastedJson(text: string, link: string): CatalogItem | string {
 function statusText(status: Status): string {
   switch (status.kind) {
     case 'loading':
-      return 'Fetching from UNIQLO…';
+      return 'Fetching the product…';
     case 'added':
       return `Added ${status.name} — now wearing`;
     case 'error':
       return status.message;
     default:
-      return 'T-shirts, sweaters and pants from uniqlo.com/us';
+      return `T-shirts, sweaters and pants from ${brands}`;
   }
 }
 
@@ -71,14 +76,15 @@ export function PasteLink() {
   };
 
   const submit = async (value: string) => {
-    if (!parseProductId(value)) {
-      setStatus({ kind: 'error', message: 'Paste a UNIQLO product link, e.g. uniqlo.com/us/en/products/E453754-000', blocked: false });
+    if (!readable(value)) {
+      setStatus({ kind: 'error', message: `Paste a product link from ${brands}, e.g. uniqlo.com/us/en/products/E453754-000`, blocked: false });
       return;
     }
     setStatus({ kind: 'loading' });
     const result = await fetchProduct(value);
     if ('id' in result) accept(result, value);
-    else setStatus({ kind: 'error', message: result.error, blocked: result.code === 'blocked' });
+    // the paste-JSON fallback is UNIQLO's only
+    else setStatus({ kind: 'error', message: result.error, blocked: result.code === 'blocked' && !!parseProductId(value) });
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -88,7 +94,7 @@ export function PasteLink() {
 
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
-    if (!parseProductId(text)) return; // let the browser paste normally
+    if (!readable(text)) return; // let the browser paste normally
     e.preventDefault();
     setLink(text);
     void submit(text);
@@ -110,12 +116,12 @@ export function PasteLink() {
           autoComplete="off"
           spellCheck={false}
           className="paste-input"
-          placeholder="Paste a UNIQLO link, e.g. uniqlo.com/us/en/products/E453754-000…"
+          placeholder="Paste a product link…"
           value={link}
           disabled={status.kind === 'loading'}
           onChange={(e) => setLink(e.target.value)}
           onPaste={onPaste}
-          aria-label="UNIQLO product link"
+          aria-label="Product link"
         />
       </form>
       <p className={`msg ${status.kind === 'error' ? 'error' : ''}`} aria-live="polite">
