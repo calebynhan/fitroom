@@ -7,6 +7,7 @@
 // average with a few bad readings; a size step is 1-2 cm), so it is only applied in that pose. Long sleeves end at the
 // wrist in every size and are left alone. Research: docs/accuracy-research.md (G3).
 import type { Body } from '../photos/body';
+import { followFabric } from './hemLock';
 
 /** Centre back to the shoulder landmark along the garment, as a share of stature. */
 export const KAPPA = 0.129;
@@ -69,6 +70,8 @@ export function predictSleeveEnd(statureCm: number, sleeveCm: number, cmPx: numb
 export interface SleeveMeasure {
   /** Where the sleeve the try-on drew ends: pixels from the shoulder landmark along the arm. */
   end: number;
+  /** How far out from the arm's line the sleeve reaches over its last few cm (px): its outer edge. */
+  edge: number;
   /** The band to remap, either side of the arm (px): out past the sleeve's outer edge, and in over its inner half. */
   outer: number;
   inner: number;
@@ -76,14 +79,29 @@ export interface SleeveMeasure {
   outerSign: 1 | -1;
 }
 
+/** The try-on's RGBA pixels and what it changed (hemLock.ts garmentParts): to follow a sleeve's fabric where the light changes. */
+export interface SleeveFabric {
+  px: Uint8ClampedArray;
+  changed: Uint8Array;
+}
+
 /**
  * The sleeve on `arm`: `garment(x, y)` says whether a pixel is the top the try-on drew; `centreX` is the body's centre
- * line (which side of the arm is outside). The end is the last sleeve pixel along the arm, the median over three lines
+ * line (which side of the arm is outside); `fabric`, when given, lets the sleeve's outer edge be followed past where the
+ * light takes it out of the garment's colour. The end is the last sleeve pixel along the arm, the median over three lines
  * (a seam on one doesn't decide). No gap rule: where the sleeve is in shadow the change the predicate looks for has
  * holes, and in the pose this is used in (arm down) nothing else of the top lies along the upper arm. Null when no
  * sleeve starts at the shoulder.
  */
-export function measureSleeve(garment: (x: number, y: number) => boolean, w: number, h: number, arm: Arm, cmPx: number, centreX: number): SleeveMeasure | null {
+export function measureSleeve(
+  garment: (x: number, y: number) => boolean,
+  w: number,
+  h: number,
+  arm: Arm,
+  cmPx: number,
+  centreX: number,
+  fabric?: SleeveFabric,
+): SleeveMeasure | null {
   const inside = (x: number, y: number) => {
     const xi = Math.round(x);
     const yi = Math.round(y);
@@ -106,13 +124,43 @@ export function measureSleeve(garment: (x: number, y: number) => boolean, w: num
   ends.sort((a, b) => a - b);
   const end = ends[Math.floor(ends.length / 2)];
   const outerSign = nx * (arm.sx - centreX) >= 0 ? 1 : -1;
-  // outwards, just above the end: the sleeve stops at the background. At least 5 cm (the arm itself), at most 10.
-  const t = Math.max(0, end - 1 / cmPx);
-  let extent = 0;
-  while (extent < 10 / cmPx && inside(arm.sx + t * arm.ux + outerSign * (extent + 1) * nx, arm.sy + t * arm.uy + outerSign * (extent + 1) * ny)) extent += 1;
-  const outer = Math.min(10 / cmPx, Math.max(5 / cmPx, extent + 1.5 / cmPx));
+  const edge = sleeveEdge(inside, w, h, arm, end, outerSign, cmPx, fabric);
+  // the band reaches 1.5 cm past the sleeve's edge, where it fades out over the wall: at least 5 cm, at most 10
+  const outer = Math.min(10 / cmPx, Math.max(5 / cmPx, edge + 1.5 / cmPx));
   // inwards the sleeve runs into the body of the top, in the same colour: its inner half is up to ~9 cm from the arm
-  return { end, outer, inner: 9 / cmPx, outerSign };
+  return { end, edge, outer, inner: 9 / cmPx, outerSign };
+}
+
+/**
+ * The sleeve's outer edge (px from the arm's line, at most 10 cm): the last sleeve pixel outwards, the widest over its
+ * last 3 cm (the rows a lengthened sleeve is made of). The garment predicate is one colour for the whole top, so it
+ * stops short where the sleeve is lit from the side: past it the walk follows the fabric itself (hemLock.ts
+ * followFabric), and it steps over a lit fold up to 0.5 cm wide. On the standing fixture the predicate put the left
+ * sleeve's edge 1.4 cm in from the real one, and the band's fade then paled the sleeve beyond it.
+ */
+function sleeveEdge(inside: (x: number, y: number) => boolean, w: number, h: number, arm: Arm, end: number, outerSign: 1 | -1, cmPx: number, fabric?: SleeveFabric): number {
+  const nx = -arm.uy * outerSign;
+  const ny = arm.ux * outerSign;
+  const max = 10 / cmPx;
+  const bridge = Math.max(2, Math.round(0.5 / cmPx));
+  let edge = 0;
+  for (let t = Math.max(0, end - 3 / cmPx); t <= Math.max(0, end - 0.5 / cmPx); t += 1) {
+    let last = 0;
+    let colour: number[] | null = null; // the fabric's running colour, from the last sleeve pixel
+    for (let k = 1; k <= max && k - last <= bridge; k += 1) {
+      const x = Math.round(arm.sx + t * arm.ux + k * nx);
+      const y = Math.round(arm.sy + t * arm.uy + k * ny);
+      if (x < 0 || y < 0 || x >= w || y >= h) break;
+      const i = y * w + x;
+      if (inside(x, y)) {
+        last = k;
+        colour = fabric ? Array.from(fabric.px.subarray(i * 4, i * 4 + 3)) : null;
+      } else if (colour && k === last + 1 && fabric!.changed[i] && followFabric(fabric!.px, i * 4, colour)) last = k;
+      else colour = null;
+    }
+    edge = Math.max(edge, last);
+  }
+  return edge;
 }
 
 export type SleeveSkip = 'no landmarks' | 'turned' | 'arm raised' | 'no sleeve' | 'hands' | 'too far';
@@ -142,9 +190,11 @@ export function sleeveSkip(body: Body, w: number, h: number, side: Side, measure
 /**
  * The image with the sleeve's end moved from `measure.end` to `to` (pixels from the shoulder along `arm`), inside a
  * band around the arm (`measure.outer` away from the body, `measure.inner` towards it) that fades into the untouched
- * image. The top 30% of the sleeve stays; below the end a strip of the arm is stretched or compressed to make room,
- * no further than `arm.reach` (the elbow, or a little past it on an arm hanging straight). `scale`: the image is this
- * many times the size the measure was taken at.
+ * image. Away from the body it fades only past the sleeve's edge, over the wall: a fade across the sleeve mixed its
+ * new pixels with the old ones there (a pale band where it grew, a dark ghost where it shrank). The top 30% of the
+ * sleeve stays; below the end a strip of the arm is stretched or compressed to make room, no further than `arm.reach`
+ * (the elbow, or a little past it on an arm hanging straight). `scale`: the image is this many times the size the
+ * measure was taken at.
  */
 export function lockSleeve(data: Uint8ClampedArray, w: number, h: number, arm: Arm, measure: SleeveMeasure, to: number, scale = 1): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(data);
@@ -152,6 +202,10 @@ export function lockSleeve(data: Uint8ClampedArray, w: number, h: number, arm: A
   const target = to * scale;
   const outer = measure.outer * scale;
   const inner = measure.inner * scale;
+  // the outer fade: from a little past the sleeve's edge (its soft rim stays whole) to the band's end
+  const fadeFrom = Math.min(outer - 1, measure.edge * scale + 0.3 * (outer - measure.edge * scale));
+  const fade = (n: number, limit: number, outside: boolean) =>
+    Math.min(1, outside ? (limit - Math.abs(n)) / Math.max(1, limit - fadeFrom) : (limit - Math.abs(n)) / Math.max(2, 0.3 * limit));
   const top = 0.3 * Math.min(from, target);
   const below = Math.min(arm.reach, Math.max(from, target) + Math.max(3 * Math.abs(target - from), 0.15 * arm.len));
   if (!(below > Math.max(from, target) + 1) || !(target > top + 1)) return out;
@@ -169,7 +223,8 @@ export function lockSleeve(data: Uint8ClampedArray, w: number, h: number, arm: A
       const py = y - arm.sy;
       const t = px * arm.ux + py * arm.uy;
       const n = px * nx + py * ny;
-      const limit = n * measure.outerSign >= 0 ? outer : inner;
+      const outside = n * measure.outerSign >= 0;
+      const limit = outside ? outer : inner;
       if (t <= top || t >= below || Math.abs(n) >= limit) continue;
       const src = t <= target ? top + ((t - top) * (from - top)) / (target - top) : from + ((t - target) * (below - from)) / (below - target);
       const fx = arm.sx + src * arm.ux + n * nx;
@@ -180,7 +235,7 @@ export function lockSleeve(data: Uint8ClampedArray, w: number, h: number, arm: A
       const yb = Math.min(h - 1, ya + 1);
       const tx = Math.min(1, Math.max(0, fx - xa));
       const ty = Math.min(1, Math.max(0, fy - ya));
-      const weight = Math.min(1, (limit - Math.abs(n)) / Math.max(2, 0.3 * limit));
+      const weight = fade(n, limit, outside);
       const o = (y * w + x) * 4;
       for (let c = 0; c < 3; c += 1) {
         const a = data[(ya * w + xa) * 4 + c] * (1 - tx) + data[(ya * w + xb) * 4 + c] * tx;

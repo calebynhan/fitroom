@@ -294,7 +294,11 @@ Only in that pose (shoulders >= 0.55 of the torso length apart, upper arm within
 on the arm), only short sleeves (< 65 cm; long sleeves end at the wrist in every size), moves <= 6 cm and not past the
 elbow, the two sleeves reading within 3 cm of each other, and both or neither. The sleeve is read as the last garment
 pixel along the arm (no gap rule: in shadow the change detection has holes; a gap rule read 8 cm for a 21 cm sleeve).
-The band runs past the sleeve's outer edge and 9 cm towards the body, so the whole sleeve edge moves together. On the
+The band runs past the sleeve's outer edge and 9 cm towards the body, so the whole sleeve edge moves together. Away
+from the body it fades into the photo only past the sleeve's edge (2026-12-05, found by the standing fixture: fading
+across the sleeve left a pale grey band along each lengthened sleeve, a dark ghost where one got shorter), and that
+edge is followed down the fabric (`sleeveEdge`, followFabric): a sleeve lit from the side drifts out of the top's one
+colour, which read the edge 1.4 cm in from the real one; a fold up to 0.5 cm wide is stepped over.
 Sleeves are set first (their readings are of the photo as drawn) and the hem's remap then starts under the sleeve ends
 (`applyTopLock`): started at 25% of the torso it dragged the sleeves' inner edges 1-2 cm with the hem and slanted them
 where the arms hang against the body. Sleeves stay as drawn when that would leave the hem under 12 cm (or 3x its move)
@@ -701,6 +705,7 @@ every value they offer is accepted. (5) Colourways sharing a name show UNIQLO's 
 | Top comes out ~3 cm shorter once trousers are added, and the hem lock is ~3 cm off | the trousers pass redraws the top's hem inside its crop; the top's shadow on light trousers then read as the hem | the trousers pass keeps the top (keepTop.ts); the hem is read only on the top-only photo, `redrawn` = as drawn (hemLock.ts sameHem) |
 | Hem lock off by the gap between the shopper's own top and the new one (dark top, dark trousers in the photo) | the reading is the lower edge of what changed in the top's colour: over trousers of that colour it is where their own top ended | no hem is read when what lies under it is the garment's own colour (hemLock.ts measureHem) |
 | Sleeve ends 1-2 cm off and slanted when the hem also moves | the hem's remap started above the sleeve ends and moved their inner halves | sleeves first, then the hem from under the sleeve ends (hemLock.ts applyTopLock) |
+| A pale grey band along each lengthened sleeve's outer edge (a dark ghost of the old edge when shorter) | the band's fade into the photo started inside the sleeve, and the edge was read where the top's one colour stopped (a sleeve lit from the side) | fade only past the edge; the edge followed down the fabric (sleeveLock.ts sleeveEdge) |
 | UNIQLO model photos read one size off (size data says L, the photo prints "Size:M") | `images.main[].model` size codes are Japan's, one step off the US names (Japan's chart for the code = the US chart of the size below) | map codes through Japan's chart by measurements (research/accuracy/width/jp_charts.mts) |
 | Width lock widened a seated, tucked tee at its lower corners | the tucked edge over the trousers slants: it read as a side | edges flatter than 45 degrees are dropped (widthLock.ts MAX_SLOPE); the fixture is now `hidden` |
 | One image generation on another Space, then the try-on refused ("exceeded your ZeroGPU runs limit") | ZeroGPU charged about the GPU time a Space asks for (FLUX.1-schnell asks 70 s, ran 5 s), not what it used; the anonymous allowance is ~2 min per network | spend the network's allowance only on try-on passes; research photos from elsewhere, or after the passes that matter |
