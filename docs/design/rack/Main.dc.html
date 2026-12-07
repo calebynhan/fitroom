@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FitRoom rack: phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#3A3835}
+button{font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #8B7E66;outline-offset:2px}
+input::placeholder{color:#8a847b}
+.dev{animation:dev .8s ease-out}
+@keyframes dev{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.dev{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;display:flex;flex-direction:column;background:#FFFFFF;color:#111111;font-family:Inter, system-ui, -apple-system, sans-serif;position:relative;overflow:hidden">
+<header style="flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #D6D1C8;position:relative;background:#FFFFFF">
+<button type="button" onClick="{{goBrand}}" style="background:none;border:0;padding:0;min-height:44px;font:500 26px/1 'Cormorant Garamond', 'Times New Roman', serif;color:#111111;cursor:pointer" translate="no">FitRoom</button>
+<sc-if value="{{noRun}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{goRack}}" aria-label="Rack, {{rackN}} pieces" style="min-height:36px;padding:0 14px;border-radius:999px;font:500 12px/14px Inter, system-ui, -apple-system, sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;background:#FFFFFF;color:#111111;border:1px solid #111111"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 a2 2 0 1 1 2 2 c-1 0 -2 .6 -2 1.6 V8 L2 14 h16 L10 8" fill="none" stroke="#111111" stroke-width="1.25"></path></svg>{{rackN}}</button></sc-if>
+<sc-if value="{{running}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{goWall}}" style="min-height:36px;padding:0 14px;border-radius:999px;font:500 12px/14px Inter, system-ui, -apple-system, sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;background:#111111;color:#FFFFFF;border:0">{{nowN}}/{{total}} · {{left}}</button></sc-if>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{goWall}}" style="min-height:36px;padding:0 14px;border-radius:999px;font:500 12px/14px Inter, system-ui, -apple-system, sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;background:#FFFFFF;color:#111111;border:1px solid #111111">On you</button></sc-if>
+<sc-if value="{{complete}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{goWall}}" style="min-height:36px;padding:0 14px;border-radius:999px;font:500 12px/14px Inter, system-ui, -apple-system, sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;background:#FFFFFF;color:#111111;border:1px solid #111111">On you</button></sc-if>
+<sc-if value="{{running}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#E4DFD6"><div style="height:2px;width:{{pct}};background:#111111;transition:width .25s linear"></div></div></sc-if>
+</header>
+<main style="flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain">
+<sc-if value="{{isBrand}}" hint-placeholder-val="{{ true }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:24px">
+<h1 style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111">Pick a store</h1>
+<div style="display:flex;flex-direction:column;border-top:1px solid #111111">
+<sc-for list="{{brands}}" as="b" hint-placeholder-count="8">
+<button type="button" onClick="{{b.open}}" style="display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0;background:none;border:0;border-bottom:1px solid #D6D1C8;cursor:pointer;text-align:left"><span style="font:500 22px/26px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111" translate="no">{{b.name}}</span><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 L13 10 L7 16" fill="none" stroke="#111111" stroke-width="1.25"></path></svg></button>
+</sc-for>
+</div>
+</div></div></sc-if>
+<sc-if value="{{isLinks}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:24px">
+<button type="button" onClick="{{goBrand}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:4px;align-self:flex-start"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="#111111" stroke-width="1.25"></path></svg>Stores</button>
+<h1 style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111" translate="no">{{brandName}}</h1>
+<div style="display:flex;gap:8px"><label for="link" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Product link</label><input id="link" type="url" inputmode="url" autocomplete="off" placeholder="Paste a product link" style="flex:1;min-width:0;height:48px;padding:0 12px;border:1px solid #6F6A63;background:#FFFFFF;font:400 16px Inter, system-ui, -apple-system, sans-serif;color:#111111;border-radius:0"><button type="button" onClick="{{linkAdd}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#111111;color:#FFFFFF">Add</button></div>
+</div></div></sc-if>
+<sc-if value="{{isBrowse}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:16px">
+<button type="button" onClick="{{goBrand}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:4px;align-self:flex-start"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="#111111" stroke-width="1.25"></path></svg>Stores</button>
+<h1 style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111" translate="no">{{brandName}}</h1>
+<div role="tablist" aria-label="Kind" style="display:flex;gap:20px;overflow-x:auto;border-bottom:1px solid #D6D1C8">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="flex:none;min-height:44px;padding:0;background:none;border:0;border-bottom:2px solid {{t.dec}};margin-bottom:-1px;font:500 13px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;cursor:pointer;white-space:nowrap">{{t.label}}</button></sc-for>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px 8px">
+<sc-for list="{{browse}}" as="c" hint-placeholder-count="6">
+<div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+<div style="position:relative;background:#F4F1EC;padding:12px 16px 4px"><svg viewBox="0 0 100 120" aria-hidden="true" style="display:block;width:100%;height:auto"><path d="{{c.d}}" fill="{{c.hex}}" stroke="rgba(17,17,17,0.3)" stroke-width="0.8"></path></svg>
+<sc-if value="{{c.off}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{c.add}}" aria-label="{{c.addLabel}}" style="position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:999px;border:1px solid #111111;background:#FFFFFF;display:grid;place-items:center;cursor:pointer;padding:0"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4 V16 M4 10 H16" fill="none" stroke="#111111" stroke-width="1.5"></path></svg></button></sc-if>
+<sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{c.add}}" aria-label="{{c.addLabel}}" style="position:absolute;right:6px;bottom:6px;width:40px;height:40px;border-radius:999px;border:1px solid #111111;background:#111111;display:grid;place-items:center;cursor:pointer;padding:0"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10 L8 14 L16 6" fill="none" stroke="#FFFFFF" stroke-width="1.5"></path></svg></button></sc-if>
+</div>
+<p style="margin:0;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{c.name}}</p>
+<p style="margin:0;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{c.price}}</p>
+<div role="radiogroup" aria-label="Colour" style="display:flex;flex-wrap:wrap;margin-left:-6px">
+<sc-for list="{{c.swatches}}" as="sw" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{sw.on}}" aria-label="{{sw.label}}" title="{{sw.label}}" onClick="{{sw.pick}}" style="width:30px;height:32px;padding:0;background:none;border:0;display:grid;place-items:center;cursor:pointer"><span style="display:block;padding:2px;border-radius:999px;box-shadow:0 0 0 1px {{sw.ring}}"><span style="display:block;width:16px;height:16px;border-radius:999px;background:{{sw.hex}};box-shadow:inset 0 0 0 1px rgba(17,17,17,0.18)"></span></span></button></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div></div></sc-if>
+<sc-if value="{{isRack}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:16px"><button type="button" onClick="{{goBrowse}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:4px;align-self:flex-start"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="#111111" stroke-width="1.25"></path></svg>Store</button><div style="display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111">Rack</h2><span style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{rackN}} of 12</span></div>
+<sc-if value="{{rackEmpty}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:16px;align-items:flex-start"><p style="margin:0;font:400 14px/21px Inter, system-ui, -apple-system, sans-serif;color:#3A3835">Empty.</p><button type="button" onClick="{{goBrand}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#FFFFFF;color:#111111">Pick a store</button></div></sc-if>
+<div style="display:flex;flex-direction:column;border-top:1px solid #D6D1C8">
+<sc-for list="{{rackRows}}" as="p" hint-placeholder-count="6">
+<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #D6D1C8">
+<div style="flex:none;width:44px;background:#F4F1EC;padding:4px"><svg viewBox="0 0 100 120" aria-hidden="true" style="display:block;width:100%;height:auto"><path d="{{p.d}}" fill="{{p.hex}}" stroke="rgba(17,17,17,0.3)" stroke-width="0.8"></path></svg></div>
+<div style="flex:1;min-width:0"><p style="margin:0;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px">{{p.name}}</p><p style="margin:0;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{p.sub}}</p></div>
+<button type="button" onClick="{{p.remove}}" aria-label="{{p.removeLabel}}" style="width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15" fill="none" stroke="#111111" stroke-width="1.25"></path></svg></button>
+</div>
+</sc-for>
+</div>
+</div></div></div></sc-if>
+<sc-if value="{{isYou}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:16px"><button type="button" onClick="{{goRack}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:4px;align-self:flex-start"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="#111111" stroke-width="1.25"></path></svg>Rack</button><div style="display:flex;flex-direction:column;gap:16px">
+<h2 style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111">You</h2>
+<div style="display:flex;gap:16px;align-items:flex-start">
+<div style="flex:none;width:112px;display:flex;flex-direction:column;gap:4px">
+<sc-if value="{{photo}}" hint-placeholder-val="{{ true }}"><div style="position:relative"><svg viewBox="0 0 120 210" aria-hidden="true" style="display:block;width:100%;height:auto"><rect x="0" y="0" width="120" height="210" fill="#E4DFD6"></rect><rect x="0" y="201" width="120" height="9" fill="#D6D1C8"></rect><line x1="41" y1="52" x2="31" y2="124" stroke="{{youFig.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="79" y1="52" x2="89" y2="124" stroke="{{youFig.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="52" y1="118" x2="50" y2="195" stroke="{{youFig.skin}}" stroke-width="11" stroke-linecap="round"></line><line x1="68" y1="118" x2="70" y2="195" stroke="{{youFig.skin}}" stroke-width="11" stroke-linecap="round"></line><ellipse cx="48" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><ellipse cx="72" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><path d="{{youFig.botD}}" fill="{{youFig.botFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><rect x="55" y="32" width="10" height="11" fill="{{youFig.skin}}"></rect><path d="{{youFig.slD}}" fill="{{youFig.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><path d="{{youFig.topD}}" fill="{{youFig.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><circle cx="60" cy="23" r="12" fill="{{youFig.skin}}"></circle></svg><button type="button" onClick="{{removePhoto}}" aria-label="Remove photo" style="position:absolute;top:0;right:0;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer;background:rgba(255,255,255,0.85)"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15" fill="none" stroke="#111111" stroke-width="1.25"></path></svg></button></div></sc-if>
+<sc-if value="{{noPhoto}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{addPhoto}}" style="width:112px;aspect-ratio:4/7;border:1px dashed #6F6A63;background:#F4F1EC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;font:500 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4 V16 M4 10 H16" fill="none" stroke="#111111" stroke-width="1.5"></path></svg>Add photo</button></sc-if>
+</div>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><label for="h" style="font:500 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111">Height</label><div style="display:flex;align-items:center;height:48px;border:1px solid #6F6A63;background:#FFFFFF"><input id="h" inputmode="decimal" value="{{h}}" onChange="{{setH}}" placeholder="178" style="flex:1;min-width:0;height:100%;padding:0 0 0 12px;border:0;background:transparent;font:400 16px Inter, system-ui, -apple-system, sans-serif;font-variant-numeric:tabular-nums"><span style="padding:0 12px;font:400 13px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{hUnit}}</span></div></div>
+<div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><label for="w" style="font:500 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111">Weight</label><div style="display:flex;align-items:center;height:48px;border:1px solid #6F6A63;background:#FFFFFF"><input id="w" inputmode="decimal" value="{{w}}" onChange="{{setW}}" placeholder="72" style="flex:1;min-width:0;height:100%;padding:0 0 0 12px;border:0;background:transparent;font:400 16px Inter, system-ui, -apple-system, sans-serif;font-variant-numeric:tabular-nums"><span style="padding:0 12px;font:400 13px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{wUnit}}</span></div></div>
+<div style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0"><label for="c" style="font:500 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111">{{chestWord}} <span style="font-weight:400;color:#6F6A63">(optional)</span></label><div style="display:flex;align-items:center;height:48px;border:1px solid #6F6A63;background:#FFFFFF"><input id="c" inputmode="decimal" value="{{chest}}" onChange="{{setChest}}" placeholder="" style="flex:1;min-width:0;height:100%;padding:0 0 0 12px;border:0;background:transparent;font:400 16px Inter, system-ui, -apple-system, sans-serif;font-variant-numeric:tabular-nums"><span style="padding:0 12px;font:400 13px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{hUnit}}</span></div></div>
+</div>
+</div>
+<div style="display:flex;gap:8px">
+<div role="group" aria-label="Units" style="display:flex;flex:1"><button type="button" onClick="{{setMetric}}" style="flex:1;min-height:44px;border:1px solid #111111;margin-left:-1px;background:{{metricBg}};color:{{metricFg}};font:500 12px/14px Inter, system-ui, -apple-system, sans-serif;cursor:pointer">cm · kg</button><button type="button" onClick="{{setImperial}}" style="flex:1;min-height:44px;border:1px solid #111111;margin-left:-1px;background:{{impBg}};color:{{impFg}};font:500 12px/14px Inter, system-ui, -apple-system, sans-serif;cursor:pointer">in · lb</button></div>
+<div role="group" aria-label="Size me as" style="display:flex;flex:1"><button type="button" onClick="{{setMen}}" style="flex:1;min-height:44px;border:1px solid #111111;margin-left:-1px;background:{{menBg}};color:{{menFg}};font:500 12px/14px Inter, system-ui, -apple-system, sans-serif;cursor:pointer">Men's</button><button type="button" onClick="{{setWomen}}" style="flex:1;min-height:44px;border:1px solid #111111;margin-left:-1px;background:{{womenBg}};color:{{womenFg}};font:500 12px/14px Inter, system-ui, -apple-system, sans-serif;cursor:pointer">Women's</button></div>
+</div>
+<p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">Only photos of you. Never saved.</p>
+</div></div></div></sc-if>
+<sc-if value="{{isWall}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:20px"><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px">
+<sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:2px"><p style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111;font-variant-numeric:tabular-nums">{{nowN}} of {{total}}</p><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{left}} left</p></div></sc-if>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:2px"><p style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111;font-variant-numeric:tabular-nums">Stopped</p><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{notTriedN}} not tried</p></div></sc-if>
+<sc-if value="{{complete}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:2px"><p style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111;font-variant-numeric:tabular-nums">{{total}} on you</p><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">Tap one for its size</p></div></sc-if>
+<div style="display:flex;gap:8px;align-items:center">
+<sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{stop}}" style="min-height:44px;min-width:44px;padding:0 12px;background:#FFFFFF;border:1px solid #6F6A63;font:500 11px/14px Inter, system-ui, -apple-system, sans-serif;color:#111111;cursor:pointer;border-radius:2px">Stop</button></sc-if>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{resume}}" style="min-height:44px;min-width:44px;padding:0 12px;background:#FFFFFF;border:1px solid #6F6A63;font:500 11px/14px Inter, system-ui, -apple-system, sans-serif;color:#111111;cursor:pointer;border-radius:2px;background:#111111;color:#FFFFFF;border-color:#111111">Resume</button></sc-if>
+<button type="button" onClick="{{goBrowse}}" aria-label="Add pieces" style="min-height:44px;min-width:44px;padding:0 12px;background:#FFFFFF;border:1px solid #6F6A63;font:500 11px/14px Inter, system-ui, -apple-system, sans-serif;color:#111111;cursor:pointer;border-radius:2px;padding:0"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4 V16 M4 10 H16" fill="none" stroke="#111111" stroke-width="1.5"></path></svg></button>
+</div>
+</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px 8px">
+<sc-for list="{{wall}}" as="c" hint-placeholder-count="6">
+<div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+<sc-if value="{{c.done}}" hint-placeholder-val="{{ true }}"><div class="dev" style="position:relative">
+<button type="button" onClick="{{c.open}}" aria-label="{{c.label}}" style="display:block;width:100%;padding:0;border:0;background:none;cursor:pointer"><svg viewBox="0 0 120 210" aria-hidden="true" style="display:block;width:100%;height:auto"><rect x="0" y="0" width="120" height="210" fill="#E4DFD6"></rect><rect x="0" y="201" width="120" height="9" fill="#D6D1C8"></rect><line x1="41" y1="52" x2="31" y2="124" stroke="{{c.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="79" y1="52" x2="89" y2="124" stroke="{{c.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="52" y1="118" x2="50" y2="195" stroke="{{c.f.skin}}" stroke-width="11" stroke-linecap="round"></line><line x1="68" y1="118" x2="70" y2="195" stroke="{{c.f.skin}}" stroke-width="11" stroke-linecap="round"></line><ellipse cx="48" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><ellipse cx="72" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><path d="{{c.f.botD}}" fill="{{c.f.botFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><rect x="55" y="32" width="10" height="11" fill="{{c.f.skin}}"></rect><path d="{{c.f.slD}}" fill="{{c.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><path d="{{c.f.topD}}" fill="{{c.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><circle cx="60" cy="23" r="12" fill="{{c.f.skin}}"></circle></svg></button>
+<span style="position:absolute;left:8px;top:8px;min-width:28px;padding:4px 6px;box-sizing:border-box;background:#FFFFFF;border-radius:2px;font:600 12px/14px Inter, system-ui, -apple-system, sans-serif;text-align:center;pointer-events:none">{{c.size}}</span>
+<button type="button" onClick="{{c.keep}}" aria-label="{{c.heart.label}}" aria-pressed="{{c.kept}}" style="position:absolute;right:0;top:0;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5 C10 16.5 3 12 3 7.5 C3 5.3 4.7 3.8 6.6 3.8 C8 3.8 9.3 4.6 10 5.8 C10.7 4.6 12 3.8 13.4 3.8 C15.3 3.8 17 5.3 17 7.5 C17 12 10 16.5 10 16.5 Z" fill="{{c.heart.fill}}" stroke="#111111" stroke-width="1.25" stroke-linejoin="round"></path></svg></button>
+<sc-if value="{{c.justIn}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:8px;bottom:8px;padding:2px 6px;background:#111111;color:#FFFFFF;border-radius:2px;font:600 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.1em;text-transform:uppercase;pointer-events:none">New</span></sc-if>
+</div></sc-if>
+<sc-if value="{{c.cur}}" hint-placeholder-val="{{ false }}"><div style="position:relative"><div style="opacity:.3"><svg viewBox="0 0 120 210" aria-hidden="true" style="display:block;width:100%;height:auto"><rect x="0" y="0" width="120" height="210" fill="#E4DFD6"></rect><rect x="0" y="201" width="120" height="9" fill="#D6D1C8"></rect><line x1="41" y1="52" x2="31" y2="124" stroke="{{c.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="79" y1="52" x2="89" y2="124" stroke="{{c.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="52" y1="118" x2="50" y2="195" stroke="{{c.f.skin}}" stroke-width="11" stroke-linecap="round"></line><line x1="68" y1="118" x2="70" y2="195" stroke="{{c.f.skin}}" stroke-width="11" stroke-linecap="round"></line><ellipse cx="48" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><ellipse cx="72" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><path d="{{c.f.botD}}" fill="{{c.f.botFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><rect x="55" y="32" width="10" height="11" fill="{{c.f.skin}}"></rect><path d="{{c.f.slD}}" fill="{{c.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><path d="{{c.f.topD}}" fill="{{c.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><circle cx="60" cy="23" r="12" fill="{{c.f.skin}}"></circle></svg></div><div style="position:absolute;left:12px;right:12px;top:50%;display:flex;flex-direction:column;gap:6px;align-items:center"><div style="width:100%;height:2px;background:#D6D1C8"><div style="height:2px;width:{{c.prog}};background:#111111;transition:width .25s linear"></div></div><span style="font:500 12px/16px Inter, system-ui, -apple-system, sans-serif;font-variant-numeric:tabular-nums">{{c.secs}}</span></div></div></sc-if>
+<sc-if value="{{c.queued}}" hint-placeholder-val="{{ false }}"><div style="position:relative;aspect-ratio:4/7;background:repeating-linear-gradient(135deg,#F4F1EC 0 6px,#F8F6F2 6px 12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;box-sizing:border-box;text-align:center"><div style="width:46%;opacity:.45"><svg viewBox="0 0 100 120" aria-hidden="true" style="display:block;width:100%;height:auto"><path d="{{c.d}}" fill="{{c.hex}}" stroke="rgba(17,17,17,0.3)" stroke-width="0.8"></path></svg></div><span style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;color:#3A3835">{{c.eta}}</span><sc-if value="{{c.canNext}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{c.next}}" style="min-height:44px;min-width:44px;padding:0 12px;background:#FFFFFF;border:1px solid #6F6A63;font:500 11px/14px Inter, system-ui, -apple-system, sans-serif;color:#111111;cursor:pointer;border-radius:2px;min-height:36px">Next</button></sc-if></div></sc-if>
+<sc-if value="{{c.notTried}}" hint-placeholder-val="{{ false }}"><div style="position:relative;aspect-ratio:4/7;background:repeating-linear-gradient(135deg,#F4F1EC 0 6px,#F8F6F2 6px 12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;box-sizing:border-box;text-align:center"><div style="width:46%;opacity:.45"><svg viewBox="0 0 100 120" aria-hidden="true" style="display:block;width:100%;height:auto"><path d="{{c.d}}" fill="{{c.hex}}" stroke="rgba(17,17,17,0.3)" stroke-width="0.8"></path></svg></div><span style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;color:#3A3835">Not tried</span></div></sc-if>
+<sc-if value="{{c.failed}}" hint-placeholder-val="{{ false }}"><div style="position:relative;aspect-ratio:4/7;background:repeating-linear-gradient(135deg,#F4F1EC 0 6px,#F8F6F2 6px 12px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;box-sizing:border-box;text-align:center"><div style="width:46%;opacity:.45"><svg viewBox="0 0 100 120" aria-hidden="true" style="display:block;width:100%;height:auto"><path d="{{c.d}}" fill="{{c.hex}}" stroke="rgba(17,17,17,0.3)" stroke-width="0.8"></path></svg></div><span style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;color:#8E2A21">Didn't work</span><button type="button" onClick="{{c.retry}}" style="min-height:44px;min-width:44px;padding:0 12px;background:#FFFFFF;border:1px solid #6F6A63;font:500 11px/14px Inter, system-ui, -apple-system, sans-serif;color:#111111;cursor:pointer;border-radius:2px;min-height:36px">Retry</button></div></sc-if>
+<p style="margin:0;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{c.name}}</p>
+</div>
+</sc-for>
+</div></div></div></sc-if>
+<sc-if value="{{isDetail}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:16px">
+<button type="button" onClick="{{goWall}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:4px;align-self:flex-start"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="#111111" stroke-width="1.25"></path></svg>On you</button>
+<div style="position:relative;width:100%;max-width:300px;align-self:center"><svg viewBox="0 0 120 210" aria-hidden="true" style="display:block;width:100%;height:auto"><rect x="0" y="0" width="120" height="210" fill="#E4DFD6"></rect><rect x="0" y="201" width="120" height="9" fill="#D6D1C8"></rect><line x1="41" y1="52" x2="31" y2="124" stroke="{{dv.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="79" y1="52" x2="89" y2="124" stroke="{{dv.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="52" y1="118" x2="50" y2="195" stroke="{{dv.f.skin}}" stroke-width="11" stroke-linecap="round"></line><line x1="68" y1="118" x2="70" y2="195" stroke="{{dv.f.skin}}" stroke-width="11" stroke-linecap="round"></line><ellipse cx="48" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><ellipse cx="72" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><path d="{{dv.f.botD}}" fill="{{dv.f.botFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><rect x="55" y="32" width="10" height="11" fill="{{dv.f.skin}}"></rect><path d="{{dv.f.slD}}" fill="{{dv.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><path d="{{dv.f.topD}}" fill="{{dv.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><circle cx="60" cy="23" r="12" fill="{{dv.f.skin}}"></circle></svg><button type="button" onClick="{{dv.download}}" aria-label="Save photo" style="position:absolute;right:0;top:0;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer;background:rgba(255,255,255,0.85)"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 V13 M6 9 L10 13 L14 9 M4 16 H16" fill="none" stroke="#111111" stroke-width="1.25"></path></svg></button></div>
+<sc-if value="{{dv.hasCaption}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;text-align:center;margin-top:-8px">{{dv.caption}}</p></sc-if>
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+<div style="min-width:0"><h2 style="margin:0;font:500 22px/26px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111">{{dv.name}}</h2><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{dv.sub}}</p></div>
+<button type="button" onClick="{{dv.keep}}" aria-label="{{dv.heart.label}}" style="width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer;flex:none;margin:-8px -10px 0 0"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5 C10 16.5 3 12 3 7.5 C3 5.3 4.7 3.8 6.6 3.8 C8 3.8 9.3 4.6 10 5.8 C10.7 4.6 12 3.8 13.4 3.8 C15.3 3.8 17 5.3 17 7.5 C17 12 10 16.5 10 16.5 Z" fill="{{dv.heart.fill}}" stroke="#111111" stroke-width="1.25" stroke-linejoin="round"></path></svg></button>
+</div>
+<sc-if value="{{dv.single}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><p style="margin:0;font:500 15px/20px Inter, system-ui, -apple-system, sans-serif">{{dv.advice}}</p><sc-if value="{{dv.unsure}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{measure}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;min-height:32px">Add your chest</button></sc-if></div>
+<div role="radiogroup" aria-label="Size" style="display:flex;flex-wrap:wrap;gap:4px">
+<sc-for list="{{dv.chips}}" as="z" hint-placeholder-count="7"><button type="button" role="radio" aria-checked="{{z.on}}" aria-label="{{z.label}}" onClick="{{z.pick}}" style="position:relative;min-width:44px;height:44px;padding:0 8px;border:1px solid #111111;border-radius:2px;background:{{z.bg}};color:{{z.fg}};font:500 13px/1 Inter, system-ui, -apple-system, sans-serif;cursor:pointer">{{z.z}}<span style="position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:999px;background:{{z.dot}}"></span></button></sc-for>
+</div>
+</div>
+<table style="width:100%;border-collapse:collapse;font:400 13px/18px Inter, system-ui, -apple-system, sans-serif;color:#3A3835">
+<thead><tr><th scope="col" style="text-align:left;padding:6px 0;border-bottom:1px solid #111111;font:400 12px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63"></th><th scope="col" style="text-align:left;padding:6px 0;border-bottom:1px solid #111111;font:600 13px Inter, system-ui, -apple-system, sans-serif;color:#111111">{{dv.h1}}</th><th scope="col" style="text-align:left;padding:6px 0;border-bottom:1px solid #111111;font:600 13px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{dv.h2}}</th></tr></thead>
+<tbody><sc-for list="{{dv.rows}}" as="row" hint-placeholder-count="3"><tr><th scope="row" style="text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid #E4DFD6;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;vertical-align:top">{{row.label}}</th><td style="padding:8px 8px 8px 0;border-bottom:1px solid #E4DFD6;vertical-align:top;color:#111111">{{row.a}}<br><span style="font-size:11px;color:#6F6A63">{{row.an}}</span></td><td style="padding:8px 0;border-bottom:1px solid #E4DFD6;vertical-align:top">{{row.b}}<br><span style="font-size:11px;color:#6F6A63">{{row.bn}}</span></td></tr></sc-for></tbody>
+</table>
+</sc-if>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{dv.buys}}" as="b" hint-placeholder-count="1"><a href="{{b.href}}" target="_blank" rel="noreferrer" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#111111;color:#FFFFFF">{{b.label}} <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 L9 3 M4 3 H9 V8" fill="none" stroke="#FFFFFF" stroke-width="1.25"></path></svg></a></sc-for>
+<sc-if value="{{dv.canCompare}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{dv.compare}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#FFFFFF;color:#111111">Compare</button></sc-if>
+</div>
+<sc-if value="{{dv.hasWear}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63">{{dv.wearWord}}</p>
+<div style="display:flex;gap:8px;overflow-x:auto">
+<sc-for list="{{dv.wear}}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{o.pick}}" aria-label="{{o.label}}" style="flex:none;width:64px;padding:6px;background:#F4F1EC;border:1px solid #D6D1C8;cursor:pointer"><svg viewBox="0 0 100 120" aria-hidden="true" style="display:block;width:100%;height:auto"><path d="{{o.d}}" fill="{{o.hex}}" stroke="rgba(17,17,17,0.3)" stroke-width="0.8"></path></svg></button></sc-for>
+</div>
+</div>
+</sc-if>
+<button type="button" onClick="{{dv.remove}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;color:#6F6A63;align-self:flex-start">Remove</button>
+</div></div></sc-if>
+<sc-if value="{{isCompare}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:16px">
+<button type="button" onClick="{{goDetail}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:4px;align-self:flex-start"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="#111111" stroke-width="1.25"></path></svg>Back</button>
+<div style="display:flex;gap:12px"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+<div style="position:relative"><svg viewBox="0 0 120 210" aria-hidden="true" style="display:block;width:100%;height:auto"><rect x="0" y="0" width="120" height="210" fill="#E4DFD6"></rect><rect x="0" y="201" width="120" height="9" fill="#D6D1C8"></rect><line x1="41" y1="52" x2="31" y2="124" stroke="{{ca.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="79" y1="52" x2="89" y2="124" stroke="{{ca.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="52" y1="118" x2="50" y2="195" stroke="{{ca.f.skin}}" stroke-width="11" stroke-linecap="round"></line><line x1="68" y1="118" x2="70" y2="195" stroke="{{ca.f.skin}}" stroke-width="11" stroke-linecap="round"></line><ellipse cx="48" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><ellipse cx="72" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><path d="{{ca.f.botD}}" fill="{{ca.f.botFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><rect x="55" y="32" width="10" height="11" fill="{{ca.f.skin}}"></rect><path d="{{ca.f.slD}}" fill="{{ca.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><path d="{{ca.f.topD}}" fill="{{ca.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><circle cx="60" cy="23" r="12" fill="{{ca.f.skin}}"></circle></svg><button type="button" onClick="{{ca.keep}}" aria-label="{{ca.heart.label}}" style="position:absolute;right:0;top:0;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5 C10 16.5 3 12 3 7.5 C3 5.3 4.7 3.8 6.6 3.8 C8 3.8 9.3 4.6 10 5.8 C10.7 4.6 12 3.8 13.4 3.8 C15.3 3.8 17 5.3 17 7.5 C17 12 10 16.5 10 16.5 Z" fill="{{ca.heart.fill}}" stroke="#111111" stroke-width="1.25" stroke-linejoin="round"></path></svg></button></div>
+<p style="margin:0;font:500 13px/18px Inter, system-ui, -apple-system, sans-serif;color:#111111">{{ca.name}}</p>
+<p style="margin:0;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#3A3835">{{ca.size}} · {{ca.price}}</p>
+<p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{ca.row}}</p>
+</div><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+<div style="position:relative"><svg viewBox="0 0 120 210" aria-hidden="true" style="display:block;width:100%;height:auto"><rect x="0" y="0" width="120" height="210" fill="#E4DFD6"></rect><rect x="0" y="201" width="120" height="9" fill="#D6D1C8"></rect><line x1="41" y1="52" x2="31" y2="124" stroke="{{cb.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="79" y1="52" x2="89" y2="124" stroke="{{cb.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="52" y1="118" x2="50" y2="195" stroke="{{cb.f.skin}}" stroke-width="11" stroke-linecap="round"></line><line x1="68" y1="118" x2="70" y2="195" stroke="{{cb.f.skin}}" stroke-width="11" stroke-linecap="round"></line><ellipse cx="48" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><ellipse cx="72" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><path d="{{cb.f.botD}}" fill="{{cb.f.botFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><rect x="55" y="32" width="10" height="11" fill="{{cb.f.skin}}"></rect><path d="{{cb.f.slD}}" fill="{{cb.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><path d="{{cb.f.topD}}" fill="{{cb.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><circle cx="60" cy="23" r="12" fill="{{cb.f.skin}}"></circle></svg><button type="button" onClick="{{cb.keep}}" aria-label="{{cb.heart.label}}" style="position:absolute;right:0;top:0;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none;border:0;cursor:pointer"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.5 C10 16.5 3 12 3 7.5 C3 5.3 4.7 3.8 6.6 3.8 C8 3.8 9.3 4.6 10 5.8 C10.7 4.6 12 3.8 13.4 3.8 C15.3 3.8 17 5.3 17 7.5 C17 12 10 16.5 10 16.5 Z" fill="{{cb.heart.fill}}" stroke="#111111" stroke-width="1.25" stroke-linejoin="round"></path></svg></button></div>
+<p style="margin:0;font:500 13px/18px Inter, system-ui, -apple-system, sans-serif;color:#111111">{{cb.name}}</p>
+<p style="margin:0;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#3A3835">{{cb.size}} · {{cb.price}}</p>
+<p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{cb.row}}</p>
+</div></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63">Compare with</p>
+<div style="display:flex;gap:8px;overflow-x:auto;padding:2px">
+<sc-for list="{{strip}}" as="o" hint-placeholder-count="4"><button type="button" onClick="{{o.pick}}" aria-label="{{o.label}}" aria-pressed="{{o.on}}" style="flex:none;width:56px;padding:6px;background:#F4F1EC;border:0;box-shadow:0 0 0 1px {{o.ring}};cursor:pointer"><svg viewBox="0 0 100 120" aria-hidden="true" style="display:block;width:100%;height:auto"><path d="{{o.d}}" fill="{{o.hex}}" stroke="rgba(17,17,17,0.3)" stroke-width="0.8"></path></svg></button></sc-for>
+</div>
+</div>
+</div></div></sc-if>
+<sc-if value="{{isKept}}" hint-placeholder-val="{{ false }}"><div style="padding:24px 16px 32px"><div style="display:flex;flex-direction:column;gap:16px">
+<button type="button" onClick="{{goWall}}" style="background:none;border:0;padding:0;min-height:44px;font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#111111;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;text-decoration:none;font-size:13px;display:inline-flex;align-items:center;gap:4px;align-self:flex-start"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L5 8 L10 13" fill="none" stroke="#111111" stroke-width="1.25"></path></svg>On you</button>
+<div style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0;font:500 32px/36px 'Cormorant Garamond', 'Times New Roman', serif;color:#111111">Kept</h2><span style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{keptN}}</span></div>
+<sc-if value="{{noKept}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font:400 14px/21px Inter, system-ui, -apple-system, sans-serif;color:#3A3835">Tap ♡ on a photo to keep it.</p></sc-if>
+<sc-if value="{{hasKept}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;border-top:1px solid #D6D1C8">
+<sc-for list="{{keptRows}}" as="k" hint-placeholder-count="2">
+<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #D6D1C8">
+<button type="button" onClick="{{k.open}}" aria-label="Open {{k.name}}" style="flex:none;width:64px;padding:0;border:0;background:none;cursor:pointer"><svg viewBox="0 0 120 210" aria-hidden="true" style="display:block;width:100%;height:auto"><rect x="0" y="0" width="120" height="210" fill="#E4DFD6"></rect><rect x="0" y="201" width="120" height="9" fill="#D6D1C8"></rect><line x1="41" y1="52" x2="31" y2="124" stroke="{{k.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="79" y1="52" x2="89" y2="124" stroke="{{k.f.skin}}" stroke-width="9" stroke-linecap="round"></line><line x1="52" y1="118" x2="50" y2="195" stroke="{{k.f.skin}}" stroke-width="11" stroke-linecap="round"></line><line x1="68" y1="118" x2="70" y2="195" stroke="{{k.f.skin}}" stroke-width="11" stroke-linecap="round"></line><ellipse cx="48" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><ellipse cx="72" cy="199" rx="8" ry="3.5" fill="#111111"></ellipse><path d="{{k.f.botD}}" fill="{{k.f.botFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><rect x="55" y="32" width="10" height="11" fill="{{k.f.skin}}"></rect><path d="{{k.f.slD}}" fill="{{k.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><path d="{{k.f.topD}}" fill="{{k.f.topFill}}" stroke="rgba(17,17,17,0.28)" stroke-width="0.8"></path><circle cx="60" cy="23" r="12" fill="{{k.f.skin}}"></circle></svg></button>
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+<p style="margin:0;font:500 13px/18px Inter, system-ui, -apple-system, sans-serif;color:#111111">{{k.name}}</p>
+<sc-for list="{{k.buys}}" as="b" hint-placeholder-count="1"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font:400 12px/16px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">{{b.sub}}</span><a href="{{b.href}}" target="_blank" rel="noreferrer" style="min-height:44px;min-width:44px;padding:0 12px;background:#FFFFFF;border:1px solid #6F6A63;font:500 11px/14px Inter, system-ui, -apple-system, sans-serif;color:#111111;cursor:pointer;border-radius:2px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;flex:none">{{b.label}} <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 L9 3 M4 3 H9 V8" fill="none" stroke="#111111" stroke-width="1.25"></path></svg></a></div></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;font:500 14px/20px Inter, system-ui, -apple-system, sans-serif"><span>Total</span><span style="font-variant-numeric:tabular-nums">{{keptTotal}}</span></div>
+<div style="display:flex;gap:8px"><button type="button" onClick="{{share}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#FFFFFF;color:#111111;flex:1">Share</button><button type="button" onClick="{{downloadAll}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#FFFFFF;color:#111111;flex:1">Save photos</button></div>
+<p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63">Photos go when you close this tab.</p>
+</sc-if>
+</div></div></sc-if>
+</main>
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}"><div role="status" style="position:absolute;left:16px;right:16px;bottom:96px;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 16px;background:#111111;color:#FFFFFF;border-radius:2px;font:400 13px/18px Inter, system-ui, -apple-system, sans-serif;z-index:5"><span style="flex:1">{{toast}}</span><button type="button" onClick="{{closeToast}}" aria-label="Close" style="width:40px;height:40px;padding:0;background:none;border:0;display:grid;place-items:center;cursor:pointer"><svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15" fill="none" stroke="#FFFFFF" stroke-width="1.5"></path></svg></button></div></sc-if>
+<sc-if value="{{isBrowse}}" hint-placeholder-val="{{ false }}"><sc-if value="{{hasRack}}" hint-placeholder-val="{{ false }}"><div style="flex:none;padding:12px 16px 16px;border-top:1px solid #D6D1C8;background:#FFFFFF;display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{noRun}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{onward}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#111111;color:#FFFFFF;width:100%">Try on {{rackN}}</button></sc-if>
+<sc-if value="{{hasRun}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{goWall}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#FFFFFF;color:#111111;width:100%">See them on you</button></sc-if>
+</div></sc-if></sc-if>
+<sc-if value="{{isRack}}" hint-placeholder-val="{{ false }}"><sc-if value="{{hasRack}}" hint-placeholder-val="{{ true }}"><div style="flex:none;padding:12px 16px 16px;border-top:1px solid #D6D1C8;background:#FFFFFF;display:flex;flex-direction:column;gap:8px"><sc-if value="{{noRun}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{onward}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#111111;color:#FFFFFF;width:100%">Try on {{rackN}} · {{rackTime}}</button>
+<sc-if value="{{notReady}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;text-align:center">{{missing}}</p></sc-if>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;text-align:center">{{freeLine}}</p></sc-if>
+</sc-if>
+<sc-if value="{{hasRun}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{goWall}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#FFFFFF;color:#111111;width:100%">See them on you</button></sc-if></div></sc-if></sc-if>
+<sc-if value="{{isYou}}" hint-placeholder-val="{{ false }}"><div style="flex:none;padding:12px 16px 16px;border-top:1px solid #D6D1C8;background:#FFFFFF;display:flex;flex-direction:column;gap:8px"><sc-if value="{{noRun}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{onward}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#111111;color:#FFFFFF;width:100%">Try on {{rackN}} · {{rackTime}}</button>
+<sc-if value="{{notReady}}" hint-placeholder-val="{{ false }}"><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;text-align:center">{{missing}}</p></sc-if>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ true }}"><p style="margin:0;font:400 12px/17px Inter, system-ui, -apple-system, sans-serif;color:#6F6A63;text-align:center">{{freeLine}}</p></sc-if>
+</sc-if>
+<sc-if value="{{hasRun}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{goWall}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#FFFFFF;color:#111111;width:100%">See them on you</button></sc-if></div></sc-if>
+<sc-if value="{{isWall}}" hint-placeholder-val="{{ false }}"><sc-if value="{{hasKept}}" hint-placeholder-val="{{ false }}"><div style="flex:none;padding:12px 16px 16px;border-top:1px solid #D6D1C8;background:#FFFFFF;display:flex;flex-direction:column;gap:8px"><button type="button" onClick="{{goKept}}" style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border:1px solid #111111;font:600 11px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-radius:0;background:#FFFFFF;color:#111111;width:100%">Kept · {{keptN}}</button></div></sc-if></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scenario":{"editor":"enum","options":["Everything works","One piece fails"],"default":"Everything works","section":"Run"},"speed":{"editor":"range","min":1,"max":20,"step":1,"unit":"×","default":6,"section":"Run"},"start":{"editor":"enum","options":["brand","browse","links","rack","you","wall","detail","compare","kept"],"default":"brand","section":"Start"},"preset":{"editor":"enum","options":["none","empty","rack","midrun","failed","stopped","done"],"default":"none","section":"Start"},"frozen":{"editor":"boolean","default":false,"section":"Start"},"$preview":{"width":390,"height":844}}'>
+const ITEMS=[{"i":"E455365-000","n":"SUPIMA Cotton T-Shirt","p":24.9,"s":"tee","f":"regular","c":[["Gray","07","#686c69"],["White","00","#f0f0f0"],["Gray","04","#b8bcbc"],["Black","09","#313131"],["Pink","12","#fab2b2"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E422992-000","n":"Crew Neck T-Shirt","p":19.9,"s":"tee","f":"regular","c":[["Dark Brown","38","#60493f"],["White","00","#f0eeed"],["Gray","03","#d6d5ca"],["Gray","07","#42444f"],["Black","09","#2f2d34"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E465185-000","n":"AIRism Cotton Oversized T-Shirt | Half-Sleeve","p":24.9,"s":"tee","f":"relaxed","c":[["Dark Brown","39","#584a3e"],["White","00","#f0eff1"],["Light Gray","02","#dbd4ce"],["Gray","07","#4e5053"],["Black","09","#2f2e35"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E465187-000","n":"DRY Color T-Shirt","p":9.9,"s":"tee","f":"regular","c":[["Orange","26","#e18061"],["White","00","#eeedef"],["Gray","03","#cbcfcf"],["Gray","06","#64706e"],["Black","09","#373737"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E474244-000","n":"AIRism Cotton T-Shirt","p":14.9,"s":"tee","f":"regular","c":[["Navy","69","#34394c"],["White","00","#f2f1f3"],["Gray","07","#717782"],["Black","09","#2d2d2e"],["Olive","57","#6b7a5d"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E487962-000","n":"Boxy Cropped T-Shirt","p":19.9,"s":"tee","f":"relaxed","c":[["Dark Brown","38","#6d493f"],["White","00","#f6f5f7"],["Dark Gray","08","#3f3d3d"],["Black","09","#313333"],["Pink","11","#eededf"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E483924-000","n":"DRY Waffle Henley T-Shirt","p":24.9,"s":"tee","f":"relaxed","c":[["Black","09","#2b2b2b"],["White","00","#f1f1f1"],["Olive","57","#7b816b"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E481004-000","n":"Washable Milano Ribbed Knitted T-Shirt","p":39.9,"s":"tee","f":"regular","c":[["Black","09","#1c1d1e"],["Off White","01","#f0eee5"],["Beige","31","#e0d4bd"],["Navy","69","#25252e"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E482299-000","n":"DRY-EX T-Shirt","p":24.9,"s":"tee","f":"regular","c":[["Green","54","#507771"],["White","00","#f6f6f6"],["Dark Gray","08","#4c515b"],["Black","09","#2b2d30"],["Orange","24","#d0704c"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E482514-000","n":"AIRism T-Shirt","p":14.9,"s":"tee","f":"regular","c":[["White","00","#f1f1ef"],["Light Gray","02","#cbced1"],["Black","09","#444444"],["Navy","69","#33405c"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E475376-000","n":"DRY V-Neck T-Shirt","p":9.9,"s":"tee","f":"regular","c":[["White","00","#f5f4f6"],["Gray","03","#cbcdd0"],["Black","09","#2f3135"],["Navy","69","#31384f"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E453754-000","n":"Washable Milano Ribbed Sweater","p":49.9,"s":"sweater","f":"regular","c":[["Gray","03","#b3bab9"],["Off White","01","#f2ede0"],["Black","09","#272628"],["Wine","19","#47282a"],["Orange","26","#e94b37"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E450543-000","n":"Cashmere Sweater","p":79.9,"s":"sweater","f":"regular","c":[["Dark Gray","08","#71736c"],["Off White","01","#f2f0e5"],["Gray","03","#bfbfc0"],["Black","09","#1f1e20"],["Red","15","#b01431"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E465193-000","n":"AIRism Cotton T-Shirt | Long Sleeve","p":29.9,"s":"sweater","f":"regular","c":[["Black","09","#2e3232"],["White","00","#f0f4f3"],["Gray","06","#7c8b9e"],["Pink","12","#cfb5bf"],["Red","16","#7c3039"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E450179-000","n":"Soft Brushed T-Shirt | Long Sleeve","p":29.9,"s":"sweater","f":"regular","c":[["Olive","56","#696c50"],["White","00","#f4f4f2"],["Dark Gray","08","#636b6c"],["Black","09","#2e2e2e"],["Dark Orange","28","#d65952"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E450535-000","n":"Merino Sweater","p":49.9,"s":"sweater","f":"regular","c":[["Dark Brown","38","#4e403f"],["Gray","07","#6d6e74"],["Black","09","#232223"],["Red","17","#961523"],["Olive","57","#353e36"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E484780-000","n":"Waffle T-Shirt","p":29.9,"s":"sweater","f":"regular","c":[["Off White","01","#f3f3ef"],["Black","09","#292929"],["Beige","32","#cabcab"],["Olive","57","#616255"],["Blue","65","#3e485b"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E479791-000","n":"Soft Knitted Fleece T-Shirt","p":29.9,"s":"sweater","f":"regular","c":[["Yellow","42","#d2be93"],["Off White","01","#e6e5de"],["Gray","03","#bec0c1"],["Black","09","#282828"],["Wine","18","#793644"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E482766-000","n":"Waffle Henley Neck T-Shirt | Long Sleeve","p":29.9,"s":"sweater","f":"regular","c":[["Beige","32","#cbbdaa"],["Off White","01","#f2f2f0"],["Dark Gray","08","#595c61"],["Black","09","#323232"],["Blue","66","#3f5a87"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E482321-000","n":"Washable 3D Knit Sweater","p":49.9,"s":"sweater","f":"regular","c":[["Orange","27","#8d472c"],["Light Gray","02","#c4c5be"],["Black","09","#212021"],["Brown","37","#846549"],["Yellow","41","#d7cda8"]],"z":["XXS","XS","S","M","L","XL","XXL","3XL"]},{"i":"E450536-000","n":"Merino Sweater | V-Neck","p":39.9,"s":"sweater","f":"regular","c":[["Gray","03","#a8a9a9"],["Brown","35","#93502b"],["Dark Brown","39","#3c3533"],["Green","55","#254a41"],["Navy","69","#282a3e"]],"z":["S","M","L","XL"]},{"i":"E450544-000","n":"Cashmere Turtleneck Sweater","p":79.9,"s":"sweater","f":"regular","c":[["Red","14","#b93235"],["Gray","03","#bebeba"],["Black","09","#1c1c1e"],["Blue","68","#3a515d"],["Navy","69","#191d2d"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E474146-000","n":"Cashmere Quarter-Zip Sweater","p":129.9,"s":"sweater","f":"regular","c":[["Navy","69","#1a1d2d"],["Gray","03","#bdbdb9"],["Black","09","#212121"],["Dark Brown","39","#292427"],["Green","55","#083d35"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E475598-000","n":"Ultra Stretch Pants","p":59.9,"s":"pants","f":"regular","c":[["Black","09","#292b2e"],["Dark Gray","08","#4a4f58"],["Beige","32","#bbb08e"],["Olive","57","#545448"],["Navy","69","#38404f"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E471809-000","n":"Wide Sweatpants","p":49.9,"s":"pants","f":"relaxed","c":[["Black","09","#262526"],["Gray","03","#babcc1"],["Gray","05","#858489"],["Dark Gray","08","#555a61"],["Beige","31","#c9beb7"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E462197-000","n":"Pleated Wide Pants","p":59.9,"s":"pants","f":"relaxed","c":[["Black","09","#29282a"],["Gray","06","#69676e"],["Beige","32","#d2c2a9"],["Dark Brown","38","#544e49"],["Navy","69","#33333d"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E450251-000","n":"Slim Chino Pants","p":19.9,"s":"pants","f":"slim","c":[["Beige","32","#dcd2bc"],["Dark Gray","08","#505156"],["Black","09","#323232"],["Olive","57","#525552"],["Navy","69","#303744"]],"z":["27\"","28\"","29\"","30\"","31\"","32\"","33\"","34\"","35\"","36\"","38\"","40\""]},{"i":"E455476-000","n":"EZY Ultra Stretch Jeans","p":29.9,"s":"pants","f":"slim","c":[["Blue","67","#3e556f"],["Black","09","#303030"],["Beige","32","#d0c7b8"],["Blue","65","#597e99"],["Navy","69","#3a404b"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E467769-000","n":"Ultra Stretch DRY-EX Tapered Pants","p":49.9,"s":"pants","f":"regular","c":[["Olive","57","#64685f"],["Gray","07","#6d7171"],["Black","09","#2b2f2e"],["Beige","32","#bdac97"],["Navy","69","#30343b"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E484875-000","n":"Barrel Pants","p":59.9,"s":"pants","f":"relaxed","c":[["Brown","34","#5c4f45"],["Off White","01","#f1f0ea"],["Black","09","#232122"],["Beige","32","#b39c7d"],["Navy","69","#2d3346"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E461420-000","n":"Stretch Easy Ankle Pants | Denim","p":29.9,"s":"pants","f":"regular","c":[["Gray","07","#3a373e"],["Blue","68","#3e4a6c"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E482920-000","n":"Linen Blend Relaxed Pants","p":59.9,"s":"pants","f":"relaxed","c":[["Dark Brown","38","#5f4e46"],["Black","09","#292929"],["Natural","30","#eae5de"],["Beige","32","#cec6ae"],["Olive","57","#707264"]],"z":["XS","S","M","L","XL","XXL","3XL"]},{"i":"E482868-000","n":"Baggy Jeans","p":59.9,"s":"pants","f":"relaxed","c":[["Dark Gray","08","#464a4d"],["Black","09","#1f1e20"],["Blue","62","#7fa1c6"],["Blue","67","#38506b"]],"z":["27\"","28\"","29\"","30\"","31\"","32\"","33\"","34\"","35\"","36\"","38\"","40\""]},{"i":"E482883-000","n":"Wide Cargo Pants","p":39.9,"s":"pants","f":"relaxed","c":[["Black","09","#323636"],["Dark Brown","39","#60574c"],["Dark Green","58","#5d5d4c"]],"z":["XS","S","M","L","XL","XXL","3XL"]}];
+const FIT={"E455365-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","12.5 cm","regular","6.5 cm","close"],["Length","71 cm","at the hip","68 cm","at the hip"],["Shoulders","44.5 cm","","43 cm",""],["Sleeve","44 cm","","42 cm",""]]},"E422992-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","15.5 cm","regular","9.5 cm","regular"],["Length","72 cm","2.5 cm below hip","69 cm","at the hip"],["Shoulders","48 cm","","46.5 cm",""],["Sleeve","47 cm","","45 cm",""]]},"E465185-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","20.5 cm","relaxed","14.5 cm","regular"],["Length","72 cm","2.5 cm below hip","69 cm","at the hip"],["Shoulders","54 cm","","52.5 cm",""],["Sleeve","55 cm","","53 cm",""]]},"E465187-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","11.5 cm","regular","5.5 cm","close"],["Length","72 cm","2.5 cm below hip","69 cm","at the hip"],["Shoulders","45.5 cm","","44 cm",""],["Sleeve","43.5 cm","","41.5 cm",""]]},"E474244-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","11.5 cm","regular","5.5 cm","close"],["Length","72 cm","2.5 cm below hip","69 cm","at the hip"],["Shoulders","47 cm","","45.5 cm",""],["Sleeve","45 cm","","43 cm",""]]},"E487962-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","22.5 cm","relaxed","16.5 cm","relaxed"],["Length","66 cm","3.5 cm above hip","63 cm","6.5 cm above hip"],["Shoulders","55 cm","","53.5 cm",""],["Sleeve","50 cm","","48 cm",""]]},"E483924-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","17.5 cm","relaxed","11.5 cm","regular"],["Length","70 cm","at the hip","67 cm","2.5 cm above hip"],["Shoulders","47 cm","","45.5 cm",""],["Sleeve","52 cm","","50 cm",""]]},"E481004-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","12.5 cm","regular","6.5 cm","close"],["Length","68 cm","at the hip","65 cm","4.5 cm above hip"],["Shoulders","43 cm","","41.5 cm",""],["Sleeve","49 cm","","47 cm",""]]},"E482299-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","7.5 cm","close","1.5 cm","close"],["Length","70 cm","at the hip","67 cm","2.5 cm above hip"],["Sleeve","47 cm","","45 cm",""]]},"E482514-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","0.5 cm","close","5.5 cm tight","close"],["Length","72 cm","2.5 cm below hip","69 cm","at the hip"],["Shoulders","43 cm","","41.5 cm",""],["Sleeve","39.5 cm","","37.5 cm",""]]},"E475376-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","11.5 cm","regular","5.5 cm","close"],["Length","72 cm","2.5 cm below hip","69 cm","at the hip"],["Shoulders","45.5 cm","","44 cm",""],["Sleeve","43.5 cm","","41.5 cm",""]]},"E453754-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","11.5 cm","regular","5.5 cm","close"],["Length","68 cm","at the hip","65 cm","4.5 cm above hip"],["Shoulders","44.5 cm","","43 cm",""],["Sleeve","88 cm","","86 cm",""]]},"E450543-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","11.5 cm","regular","5.5 cm","close"],["Length","68 cm","at the hip","65 cm","4.5 cm above hip"],["Shoulders","44 cm","","42.5 cm",""],["Sleeve","85 cm","","82.5 cm",""]]},"E465193-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","19.5 cm","relaxed","13.5 cm","regular"],["Length","72.5 cm","3 cm below hip","69.5 cm","at the hip"],["Shoulders","49 cm","","47.5 cm",""],["Sleeve","89 cm","","86.5 cm",""]]},"E450179-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","15.5 cm","regular","9.5 cm","regular"],["Length","72 cm","2.5 cm below hip","69 cm","at the hip"],["Shoulders","44 cm","","42.5 cm",""],["Sleeve","85.5 cm","","83 cm",""]]},"E450535-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","9.5 cm","regular","3.5 cm","close"],["Length","69 cm","at the hip","66 cm","3.5 cm above hip"],["Shoulders","43 cm","","41.5 cm",""],["Sleeve","87 cm","","84.5 cm",""]]},"E484780-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","16.5 cm","relaxed","10.5 cm","regular"],["Length","70.5 cm","at the hip","67.5 cm","at the hip"],["Shoulders","42 cm","","40.5 cm",""],["Sleeve","85.5 cm","","83 cm",""]]},"E479791-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","17.5 cm","relaxed","11.5 cm","regular"],["Length","69 cm","at the hip","66 cm","3.5 cm above hip"],["Shoulders","47 cm","","45.5 cm",""],["Sleeve","86 cm","","83.5 cm",""]]},"E482766-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","16.5 cm","relaxed","10.5 cm","regular"],["Length","73.5 cm","4 cm below hip","70.5 cm","at the hip"],["Shoulders","42 cm","","40.5 cm",""],["Sleeve","85.5 cm","","83 cm",""]]},"E482321-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","11.5 cm","regular","5.5 cm","close"],["Length","66 cm","3.5 cm above hip","63 cm","6.5 cm above hip"],["Sleeve","83.5 cm","","81.5 cm",""]]},"E450536-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","9.5 cm","regular","3.5 cm","close"],["Length","69 cm","at the hip","66 cm","3.5 cm above hip"],["Shoulders","43 cm","","41.5 cm",""],["Sleeve","87 cm","","84.5 cm",""]]},"E450544-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","11.5 cm","regular","5.5 cm","close"],["Length","68 cm","at the hip","65 cm","4.5 cm above hip"],["Shoulders","44 cm","","42.5 cm",""],["Sleeve","85 cm","","82.5 cm",""]]},"E474146-000":{"y":"M","o":"S","t":"Between S and M: your chest is estimated. Likely an M; measure your chest to be sure.","r":[["Chest room","11.5 cm","regular","5.5 cm","close"],["Length","68 cm","at the hip","65 cm","4.5 cm above hip"],["Shoulders","46 cm","","44.5 cm",""],["Sleeve","86 cm","","83.5 cm",""]]},"E475598-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","9.5 cm","regular","15.5 cm","relaxed"],["Inseam","73 cm","ankle length","75 cm","ankle length"],["Thigh","66 cm","","70 cm",""]]},"E471809-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","16.5 cm","relaxed","22.5 cm","relaxed"],["Inseam","72 cm","cropped","74 cm","ankle length"],["Thigh","72 cm","","75 cm",""]]},"E462197-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","16.5 cm","relaxed","22.5 cm","relaxed"],["Inseam","77 cm","ankle length","79 cm","full length"],["Thigh","72 cm","","75 cm",""]]},"E450251-000":{"y":"33\"","o":"31\"","t":"Anywhere from 31\" waist to 35\" waist: your waist is estimated. Likely a 33\" waist; measure your waist to be sure.","r":[["Waist","84 cm","loose by 1.5 cm","78.5 cm","snug by 4 cm"],["Hip room","8 cm","regular","3 cm","close"],["Inseam","86.5 cm","full length","86.5 cm","full length"],["Thigh","66 cm","","63 cm",""]]},"E455476-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","10 cm","regular","16.5 cm","relaxed"],["Inseam","79 cm","full length","82 cm","full length"],["Thigh","63 cm","","67 cm",""]]},"E467769-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","11.5 cm","regular","17.5 cm","relaxed"],["Inseam","74.5 cm","ankle length","76.5 cm","ankle length"],["Thigh","68 cm","","72 cm",""]]},"E484875-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","18.5 cm","relaxed","24.5 cm","oversized"],["Inseam","77 cm","ankle length","79 cm","full length"],["Thigh","75 cm","","79 cm",""]]},"E461420-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","15.5 cm","relaxed","21.5 cm","relaxed"],["Inseam","71.5 cm","cropped","73.5 cm","ankle length"],["Thigh","70 cm","","74 cm",""]]},"E482920-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","13 cm","regular","19 cm","relaxed"],["Inseam","79 cm","full length","81 cm","full length"],["Thigh","69 cm","","73 cm",""]]},"E482868-000":{"y":"33\"","o":"31\"","t":"Anywhere from 31\" waist to 35\" waist: your waist is estimated. Likely a 33\" waist; measure your waist to be sure.","r":[["Waist","84 cm","loose by 1.5 cm","78.5 cm","snug by 4 cm"],["Hip room","22.5 cm","relaxed","17 cm","relaxed"],["Inseam","81 cm","full length","80 cm","full length"],["Thigh","76 cm","","73 cm",""]]},"E482883-000":{"y":"M","o":"L","t":"Between M and L: your waist is estimated. Likely an M; measure your waist to be sure.","r":[["Waist","76–84 cm","fits your waist","84–92 cm","loose by 1.5 cm"],["Hip room","23 cm","relaxed","29 cm","oversized"],["Inseam","73.5 cm","ankle length","75.5 cm","ankle length"],["Thigh","78 cm","","82 cm",""]]}};
+
+const D = 23;
+const FREE = 8;
+const SKIN = '#C9B8A6', OWN_TOP = '#9AA5AE', OWN_BOT = '#3D4656';
+const FLAT = {
+  tee: 'M30 20 L42 14 Q50 21 58 14 L70 20 L86 36 L76 46 L70 40 L70 106 L30 106 L30 40 L24 46 L14 36 Z',
+  sweater: 'M30 20 L42 14 Q50 21 58 14 L70 20 L90 88 L80 92 L70 48 L70 106 L30 106 L30 48 L20 92 L10 88 Z',
+  pants: 'M30 10 L70 10 L76 112 L56 112 L50 42 L44 112 L24 112 Z'
+};
+const SL_SHORT = 'M42 42 L33 47 L29 74 L39 76 L41 60 Z M78 42 L87 47 L91 74 L81 76 L79 60 Z';
+const SL_LONG = 'M42 42 L33 47 L25 122 L35 124 L41 64 Z M78 42 L87 47 L95 122 L85 124 L79 64 Z';
+const PANTS = 'M40 114 L80 114 L79 198 L63 198 L60 134 L57 198 L41 198 Z';
+const WIDE = 'M39 114 L81 114 L85 198 L62 198 L60 136 L58 198 L35 198 Z';
+const BY = {};
+ITEMS.forEach((it) => { BY[it.i] = it; });
+const DEFAULT_RACK = ['E422992-000.09', 'E453754-000.01', 'E484780-000.65', 'E475598-000.32', 'E450251-000.69', 'E471809-000.03'];
+const SHOP = 'https://www.uniqlo.com/us/en/products/';
+const TABS = [['all', 'All'], ['tee', 'Tees'], ['sweater', 'Long sleeves'], ['pants', 'Pants']];
+const BRANDS = [['uniqlo', 'UNIQLO', true], ['br', 'Banana Republic'], ['gap', 'Gap'], ['on', 'Old Navy'], ['ath', 'Athleta'], ['brandy', 'Brandy Melville'], ['quince', 'Quince'], ['nike', 'Nike']];
+
+function money(v) { return '$' + v.toFixed(2); }
+function dur(s) { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), r = s % 60; return m ? m + ' min' + (r ? ' ' + r + ' s' : '') : r + ' s'; }
+function roughly(s) { s = Math.max(0, Math.round(s)); return s < 60 ? s + ' s' : Math.round(s / 60) + ' min'; }
+function slotOf(it) { return it.s === 'pants' ? 'bottom' : 'top'; }
+function isLook(k) { return k.indexOf('+') > 0; }
+function piece(k) {
+  const parts = k.split('.');
+  const it = BY[parts[0]];
+  const c = it.c.find((x) => x[1] === parts[1]) || it.c[0];
+  return { k, id: it.i, it, code: c[1], color: c[0], hex: c[2], slot: slotOf(it) };
+}
+function partsOf(k) { return isLook(k) ? k.split('+').map(piece) : [piece(k)]; }
+function figure(top, bot, shift) {
+  shift = shift || 0;
+  const shape = top ? top.it.s : 'tee';
+  const hem = (shape === 'sweater' ? 124 : 120) + shift;
+  const w = shift / 3;
+  const f = (n) => n.toFixed(1);
+  return {
+    topD: 'M' + f(42 - w) + ' 42 Q60 49 ' + f(78 + w) + ' 42 L' + f(80 + w) + ' ' + f(hem) + ' L' + f(40 - w) + ' ' + f(hem) + ' Z',
+    slD: shape === 'sweater' ? SL_LONG : SL_SHORT,
+    topFill: top ? top.hex : OWN_TOP,
+    botD: bot && bot.it.f === 'relaxed' ? WIDE : PANTS,
+    botFill: bot ? bot.hex : OWN_BOT,
+    skin: SKIN
+  };
+}
+function lockWords(it, z) {
+  if (it.s === 'tee') return 'Hem and sleeves at ' + z;
+  if (it.s === 'sweater') return 'Hem at ' + z;
+  return '';
+}
+
+class Component extends DCLogic {
+  componentDidMount() { this.iv = setInterval(() => this.tick(), 250); }
+  componentWillUnmount() { clearInterval(this.iv); }
+  failing() { return String(this.props.scenario || '').indexOf('One') === 0; }
+  base() {
+    const p = this.props || {};
+    const preset = p.preset || 'none';
+    const b = { screen: p.start || 'brand', brand: 'uniqlo', tab: 'all', col: {}, rack: [], photo: false, h: '', w: '', chest: '', units: 'metric', sizing: 'men', run: null, kept: {}, detail: null, other: null, size: {}, toast: '' };
+    const full = DEFAULT_RACK.slice();
+    if (preset !== 'none' && preset !== 'empty') { b.rack = full; b.photo = true; b.h = '178'; b.w = '72'; }
+    const run = (fin, failed, cur, curT, line, stopped) => ({ fin, failed, cur, curT, line, stopped, last: fin[fin.length - 1] || null, retried: false });
+    if (preset === 'midrun') b.run = run(full.slice(0, 2), [], full[2], 14, full.slice(3), false);
+    if (preset === 'failed') b.run = run(full.slice(0, 3), [full[1]], full[3], 9, full.slice(4), false);
+    if (preset === 'stopped') b.run = run(full.slice(0, 3), [], null, 0, full.slice(3), true);
+    if (preset === 'done') { b.run = run(full.slice(), [], null, 0, [], false); b.kept = { [full[0]]: true, [full[3]]: true }; }
+    if (b.screen === 'detail' || b.screen === 'compare') b.detail = full[0];
+    if (b.screen === 'compare') b.other = full[2];
+    return b;
+  }
+  S() { return Object.assign(this.base(), this.state || {}); }
+  tick() {
+    if (this.props && this.props.frozen) return;
+    const s = this.S();
+    const r = s.run;
+    if (!r || !r.cur) return;
+    const t = r.curT + 0.25 * (Number(this.props.speed) || 6);
+    if (t < D) { this.setState({ run: Object.assign({}, r, { curT: t }) }); return; }
+    const fin = r.fin.concat([r.cur]);
+    let failed = r.failed;
+    if (this.failing() && r.fin.length === 1 && !r.retried) failed = failed.concat([r.cur]);
+    const line = r.line.slice();
+    this.setState({ run: Object.assign({}, r, { fin, failed, line, cur: line.shift() || null, curT: 0, last: r.cur }) });
+  }
+  go(screen) { this.setState({ screen, toast: '' }); }
+  ready(s) { return s.photo && Number(s.h) > 0 && Number(s.w) > 0; }
+  toggleRack(k) {
+    const s = this.S();
+    const run = s.run ? Object.assign({}, s.run) : null;
+    if (s.rack.indexOf(k) >= 0) { this.remove(k); return; }
+    if (s.rack.length >= 12) { this.setState({ toast: 'Your rack is full (12)' }); return; }
+    if (run) {
+      run.line = run.line.concat([k]);
+      if (!run.cur && !run.stopped) { run.cur = run.line.shift(); run.curT = 0; }
+    }
+    this.setState({ rack: s.rack.concat([k]), run, toast: run ? 'Added to the line' : '' });
+  }
+  remove(k) {
+    const s = this.S();
+    const run = s.run ? Object.assign({}, s.run) : null;
+    const gone = (x) => x !== k && x.split('+').indexOf(k) < 0;
+    if (run) {
+      run.fin = run.fin.filter(gone);
+      run.failed = run.failed.filter(gone);
+      run.line = run.line.filter(gone);
+      if (run.cur && !gone(run.cur)) { run.cur = run.stopped ? null : run.line.shift() || null; run.curT = 0; }
+    }
+    const kept = Object.assign({}, s.kept, { [k]: false });
+    const back = s.screen === 'detail' || s.screen === 'compare' ? 'wall' : s.screen;
+    this.setState({ rack: s.rack.filter((x) => x !== k), run, kept, screen: back, toast: 'Removed' });
+  }
+  next(k) {
+    const r = Object.assign({}, this.S().run);
+    r.line = [k].concat(r.line.filter((x) => x !== k));
+    this.setState({ run: r });
+  }
+  stop() {
+    const r = Object.assign({}, this.S().run);
+    r.line = (r.cur ? [r.cur] : []).concat(r.line); r.cur = null; r.curT = 0; r.stopped = true;
+    this.setState({ run: r, toast: '' });
+  }
+  resume() {
+    const r = Object.assign({}, this.S().run);
+    const line = r.line.slice();
+    r.cur = line.shift() || null; r.line = line; r.curT = 0; r.stopped = false;
+    this.setState({ run: r });
+  }
+  retry(k) {
+    const r = Object.assign({}, this.S().run);
+    r.fin = r.fin.filter((x) => x !== k);
+    r.failed = r.failed.filter((x) => x !== k);
+    r.retried = true;
+    if (r.cur || r.stopped) r.line = [k].concat(r.line); else { r.cur = k; r.curT = 0; }
+    this.setState({ run: r });
+  }
+  start() {
+    const s = this.S();
+    if (!this.ready(s)) { this.go('you'); return; }
+    if (s.run) { this.go('wall'); return; }
+    const line = s.rack.slice();
+    this.setState({ screen: 'wall', toast: '', run: { fin: [], failed: [], cur: line.shift() || null, curT: 0, line, stopped: false, last: null, retried: false } });
+  }
+  wearWith(a, b) {
+    const s = this.S();
+    const top = piece(a).slot === 'top' ? a : b;
+    const k = top + '+' + (top === a ? b : a);
+    const r = Object.assign({}, s.run);
+    if (r.fin.indexOf(k) >= 0 || r.cur === k || r.line.indexOf(k) >= 0) { this.setState({ detail: k, screen: 'detail' }); return; }
+    if (r.cur || r.stopped) r.line = [k].concat(r.line); else { r.cur = k; r.curT = 0; }
+    this.setState({ run: r, screen: 'wall', detail: null, toast: 'Next in line' });
+  }
+  renderVals() {
+    const s = this.S();
+    const self = this;
+    const ready = this.ready(s);
+    const sized = Number(s.h) > 0 && Number(s.w) > 0;
+    const sure = Number(s.chest) > 0;
+    const r = s.run;
+    const yours = (id) => (FIT[id] ? FIT[id].y : '');
+    const shown = (k) => s.size[k] || yours(piece(k).id);
+    const doneKeys = r ? r.fin.filter((k) => r.failed.indexOf(k) < 0) : [];
+    const shift = (k, z) => { const p = piece(k); return p.slot === 'top' ? 2.5 * (p.it.z.indexOf(z) - p.it.z.indexOf(yours(p.id))) : 0; };
+    const figOf = (k, z) => {
+      if (isLook(k)) { const ab = partsOf(k); return figure(ab[0], ab[1], 0); }
+      const p = piece(k);
+      return p.slot === 'top' ? figure(p, null, shift(k, z || shown(k))) : figure(null, p, 0);
+    };
+    const heart = (on) => ({ fill: on ? '#111111' : 'none', label: on ? 'Kept' : 'Keep' });
+    const keepFn = (k) => () => self.setState({ kept: Object.assign({}, s.kept, { [k]: !s.kept[k] }) });
+
+    const tabs = TABS.map((t) => ({ label: t[1], on: s.tab === t[0], dec: s.tab === t[0] ? '#111111' : 'transparent', pick: () => self.setState({ tab: t[0] }) }));
+    const browse = ITEMS.filter((it) => s.tab === 'all' || it.s === s.tab).map((it) => {
+      const code = s.col[it.i] || it.c[0][1];
+      const k = it.i + '.' + code;
+      const c = it.c.find((x) => x[1] === code);
+      const on = s.rack.indexOf(k) >= 0;
+      return {
+        k, name: it.n, price: money(it.p), d: FLAT[it.s], hex: c[2], on, off: !on, addLabel: (on ? 'Take ' : 'Add ') + it.n + ', ' + c[0] + (on ? ' off the rack' : ' to the rack'),
+        swatches: it.c.map((x) => ({ hex: x[2], label: x[0], on: x[1] === code, ring: x[1] === code ? '#111111' : 'transparent', pick: () => self.setState({ col: Object.assign({}, s.col, { [it.i]: x[1] }) }) })),
+        add: () => self.toggleRack(k)
+      };
+    });
+
+    const n = s.rack.length;
+    const rackRows = s.rack.map((k) => {
+      const p = piece(k);
+      return { k, name: p.it.n, sub: p.color + (sized ? ' · ' + yours(p.id) : ''), hex: p.hex, d: FLAT[p.it.s], remove: () => self.remove(k), removeLabel: 'Remove ' + p.it.n };
+    });
+    const freeLine = n <= FREE ? 'Uses ' + n + ' of your ' + FREE + ' free try-ons' : 'Uses your ' + FREE + ' free try-ons + ' + (n - FREE) + ' from a pack';
+
+    let wall = [], total = 0, left = 0, pct = 0, nowN = 0, running = false, stopped = false, complete = false, notTriedN = 0;
+    if (r) {
+      const keys = [].concat(r.fin, r.cur ? [r.cur] : [], r.line).filter((k, i, a) => a.indexOf(k) === i && (isLook(k) || s.rack.indexOf(k) >= 0));
+      total = keys.length;
+      running = Boolean(r.cur);
+      stopped = r.stopped;
+      complete = !running && !stopped && total > 0;
+      notTriedN = stopped ? r.line.length : 0;
+      left = running ? D - r.curT + r.line.length * D : 0;
+      pct = total ? Math.round((100 * (r.fin.length + (running ? r.curT / D : 0))) / total) : 0;
+      nowN = Math.min(total, r.fin.length + 1);
+      wall = keys.map((k) => {
+        const look = isLook(k);
+        const parts = partsOf(k);
+        const failed = r.failed.indexOf(k) >= 0;
+        const done = r.fin.indexOf(k) >= 0 && !failed;
+        const li = r.line.indexOf(k);
+        const kept = Boolean(s.kept[k]);
+        return {
+          k, name: look ? parts.map((q) => q.it.n.split(' ').slice(0, 2).join(' ')).join(' + ') : parts[0].it.n,
+          size: look ? parts.map((q) => shown(q.k)).join(' · ') : shown(k), f: figOf(k), d: FLAT[parts[0].it.s], hex: parts[0].hex,
+          done, cur: r.cur === k, queued: li >= 0 && !stopped, notTried: li >= 0 && stopped, failed,
+          justIn: done && r.last === k && running,
+          eta: li >= 0 ? 'in ' + roughly(D - r.curT + li * D) : '', canNext: li > 0 && !stopped,
+          prog: r.cur === k ? Math.round((100 * r.curT) / D) + '%' : '0%', secs: r.cur === k ? Math.ceil(D - r.curT) + ' s' : '',
+          kept, heart: heart(kept),
+          open: () => self.setState({ detail: k, screen: 'detail', toast: '' }), keep: keepFn(k),
+          next: () => self.next(k), retry: () => self.retry(k), label: 'Open ' + (look ? 'the look' : parts[0].it.n)
+        };
+      });
+    }
+    const keptKeys = doneKeys.filter((k) => s.kept[k]);
+    const keptRows = keptKeys.map((k) => {
+      const parts = partsOf(k);
+      return {
+        k, f: figOf(k), name: parts.map((q) => q.it.n).join(' + '),
+        buys: parts.map((q) => ({ label: 'Buy ' + shown(q.k), href: SHOP + q.id + '/00?colorDisplayCode=' + q.code, sub: q.color + ' · ' + money(q.it.p) })),
+        open: () => self.setState({ detail: k, screen: 'detail' })
+      };
+    });
+    const keptTotal = money(keptKeys.reduce((a, k) => a + partsOf(k).reduce((b, q) => b + q.it.p, 0), 0));
+
+    const noop = () => null;
+    const blank = { k: '', look: false, single: false, name: '', sub: '', f: figure(null, null, 0), caption: '', hasCaption: false, advice: '', unsure: false, chips: [], h1: '', h2: '', rows: [], buys: [], wear: [], hasWear: false, wearWord: '', heart: heart(false), keep: noop, canCompare: false, compare: noop, remove: noop, download: noop, size: '', price: '', row: '' };
+    let dv = blank;
+    if (s.detail && r && r.fin.indexOf(s.detail) >= 0) {
+      const k = s.detail;
+      const look = isLook(k);
+      const parts = partsOf(k);
+      const p = parts[0];
+      const fit = FIT[p.id];
+      const z = shown(k);
+      const kept = Boolean(s.kept[k]);
+      const wear = look ? [] : doneKeys.filter((o) => !isLook(o) && piece(o).slot !== p.slot).map((o) => {
+        const q = piece(o);
+        return { name: q.it.n, d: FLAT[q.it.s], hex: q.hex, pick: () => self.wearWith(k, o), label: 'Wear with ' + q.it.n + ', ' + q.color };
+      });
+      dv = {
+        k, look, single: !look, name: look ? 'The look' : p.it.n, sub: look ? parts.map((q) => q.it.n).join(' + ') : p.color + ' · ' + money(p.it.p),
+        f: figOf(k, z), caption: look ? '' : lockWords(p.it, z), hasCaption: !look && lockWords(p.it, z) !== '',
+        advice: look ? '' : (sure ? 'Your size: ' : 'Likely ') + fit.y, unsure: !look && !sure,
+        chips: look ? [] : p.it.z.map((x) => ({ z: x, on: x === z, yours: x === fit.y, bg: x === z ? '#111111' : '#FFFFFF', fg: x === z ? '#FFFFFF' : '#111111', dot: x === fit.y ? '#8B7E66' : 'transparent', label: x + (x === fit.y ? ', your size' : ''), pick: () => self.setState({ size: Object.assign({}, s.size, { [k]: x }) }) })),
+        h1: fit.y, h2: fit.o, rows: look ? [] : fit.r.filter((row) => row[0] !== 'Shoulders' && row[0] !== 'Thigh').map((row) => ({ label: row[0], a: row[1], an: row[2], b: row[3], bn: row[4] })),
+        buys: parts.map((q) => ({ label: 'Buy ' + shown(q.k) + ' · ' + money(q.it.p), href: SHOP + q.id + '/00?colorDisplayCode=' + q.code })),
+        wear, hasWear: wear.length > 0, wearWord: p.slot === 'top' ? 'Wear with' : 'Wear under',
+        heart: heart(kept), keep: keepFn(k), canCompare: doneKeys.length > 1,
+        compare: () => self.setState({ screen: 'compare', other: s.other && s.other !== k && doneKeys.indexOf(s.other) >= 0 ? s.other : doneKeys.find((o) => o !== k) }),
+        remove: () => self.remove(isLook(k) ? k : k),
+        download: () => self.setState({ toast: 'Photo saved' })
+      };
+    }
+    let ca = blank, cb = blank, strip = [];
+    if (s.screen === 'compare' && dv !== blank && s.other && doneKeys.indexOf(s.other) >= 0) {
+      const col = (k) => {
+        const parts = partsOf(k);
+        const p = parts[0];
+        const kept = Boolean(s.kept[k]);
+        const row = isLook(k) ? null : FIT[p.id].r[0];
+        return { k, f: figOf(k), name: isLook(k) ? 'The look' : p.it.n, size: isLook(k) ? parts.map((q) => shown(q.k)).join(' · ') : shown(k), price: money(parts.reduce((a, q) => a + q.it.p, 0)), row: row ? row[0] + ' ' + row[1] : '', heart: heart(kept), keep: keepFn(k) };
+      };
+      ca = col(dv.k); cb = col(s.other);
+      strip = doneKeys.filter((o) => o !== dv.k).map((o) => {
+        const p = partsOf(o)[0];
+        return { d: FLAT[p.it.s], hex: p.hex, on: o === s.other, ring: o === s.other ? '#111111' : '#D6D1C8', label: 'Compare with ' + (isLook(o) ? 'the look' : p.it.n), pick: () => self.setState({ other: o }) };
+      });
+    }
+
+    const brands = BRANDS.map((b) => ({ name: b[1], open: () => self.setState({ screen: b[2] ? 'browse' : 'links', brand: b[0], toast: '' }) }));
+    const brand = BRANDS.find((b) => b[0] === s.brand) || BRANDS[0];
+    const isWallish = ['wall', 'detail', 'compare', 'kept'].indexOf(s.screen) >= 0 && Boolean(r);
+
+    return {
+      isBrand: s.screen === 'brand', isLinks: s.screen === 'links', isBrowse: s.screen === 'browse', isRack: s.screen === 'rack', isYou: s.screen === 'you',
+      isWall: s.screen === 'wall' && Boolean(r), isDetail: s.screen === 'detail' && dv !== blank, isCompare: s.screen === 'compare' && ca !== blank, isKept: s.screen === 'kept',
+      deskSetup: !isWallish, deskWall: isWallish && s.screen !== 'compare', deskCompare: s.screen === 'compare' && ca !== blank,
+      deskStores: s.screen === 'brand' || s.screen === 'links', deskRail: ['browse', 'rack', 'you'].indexOf(s.screen) >= 0,
+      railPiece: (s.screen === 'detail' || s.screen === 'compare') && dv !== blank, railKept: isWallish && !((s.screen === 'detail' || s.screen === 'compare') && dv !== blank),
+      brands, brandName: brand[1], tabs, browse,
+      rackN: n, rackEmpty: n === 0, hasRack: n > 0, rackRows, rackTime: roughly(n * D), freeLine,
+      photo: s.photo, noPhoto: !s.photo, h: s.h, w: s.w, chest: s.chest, hUnit: s.units === 'metric' ? 'cm' : 'in', wUnit: s.units === 'metric' ? 'kg' : 'lb',
+      metricBg: s.units === 'metric' ? '#111111' : '#FFFFFF', metricFg: s.units === 'metric' ? '#FFFFFF' : '#111111', impBg: s.units !== 'metric' ? '#111111' : '#FFFFFF', impFg: s.units !== 'metric' ? '#FFFFFF' : '#111111',
+      menBg: s.sizing === 'men' ? '#111111' : '#FFFFFF', menFg: s.sizing === 'men' ? '#FFFFFF' : '#111111', womenBg: s.sizing !== 'men' ? '#111111' : '#FFFFFF', womenFg: s.sizing !== 'men' ? '#FFFFFF' : '#111111',
+      men: s.sizing === 'men', women: s.sizing !== 'men', chestWord: s.sizing === 'men' ? 'Chest' : 'Bust',
+      youFig: figure(null, null, 0), ready, notReady: !ready, missing: !s.photo ? 'Add a photo' : 'Add height and weight',
+      hasRun: Boolean(r), noRun: !r, running, stopped, complete, total, nowN, notTriedN, left: roughly(left), pct: pct + '%',
+      wall, keptN: keptKeys.length, hasKept: keptKeys.length > 0, noKept: keptKeys.length === 0, keptRows, keptTotal,
+      dv, ca, cb, strip,
+      toast: s.toast, hasToast: Boolean(s.toast),
+      goBrand: () => self.go('brand'), goBrowse: () => self.go('browse'), goRack: () => self.go('rack'), goYou: () => self.go('you'), goWall: () => self.setState({ screen: 'wall', detail: null, toast: '' }), goKept: () => self.go('kept'), goDetail: () => self.go('detail'),
+      onward: () => (ready ? self.start() : self.go('you')), start: () => self.start(), stop: () => self.stop(), resume: () => self.resume(),
+      addPhoto: () => self.setState({ photo: true }),
+      removePhoto: () => self.setState({ photo: false, run: null, kept: {}, detail: null, toast: r ? 'Photo removed, and its try-ons' : '' }),
+      setH: (e) => self.setState({ h: e.target.value }), setW: (e) => self.setState({ w: e.target.value }), setChest: (e) => self.setState({ chest: e.target.value }),
+      setMetric: () => self.setState({ units: 'metric' }), setImperial: () => self.setState({ units: 'imperial' }),
+      setMen: () => self.setState({ sizing: 'men' }), setWomen: () => self.setState({ sizing: 'women' }),
+      measure: () => self.setState({ screen: 'you', toast: '' }),
+      linkAdd: () => self.setState({ toast: 'Only UNIQLO is stocked in this prototype' }),
+      share: () => self.setState({ toast: 'Link copied' }), downloadAll: () => self.setState({ toast: keptKeys.length + ' photos saved' }),
+      closeToast: () => self.setState({ toast: '' })
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import type { Body } from '../photos/body';
 import { changedMask, isSkin } from './composite';
 import { armOf, lockSleeve, MAX_SIDE_GAP_CM, measureSleeve, predictSleeveEnd, SHORT_SLEEVE_CM, sleeveSkip, type Side, type SleeveMeasure } from './sleeveLock';
+import { planShoulders, shoulderMoveCm, type ShoulderSkip } from './shoulderLock';
 import { lockWidth, measureWidth, planWidth, type WidthBody, type WidthGarment, type WidthPlan, type WidthSkip } from './widthLock';
 
 export const TAU = 0.304;
@@ -456,6 +457,8 @@ export interface TopWidth {
   body: WidthBody;
   garment: WidthGarment;
   anchorChestCm: number;
+  shoulderCm?: number;
+  anchorShoulderCm?: number;
 }
 
 export type HemLock =
@@ -467,10 +470,12 @@ export type HemLock =
       sleeves: boolean;
       widthCm: number | null;
       widthSkip?: WidthSkip;
+      shoulderCm: number | null;
+      shoulderSkip?: ShoulderSkip;
       width: number;
       height: number;
     }
-  | { skipped: SkipReason };
+  | { skipped: SkipReason; widthSkip?: WidthSkip; shoulderSkip?: ShoulderSkip };
 
 export interface Crop {
   x: number;
@@ -503,6 +508,16 @@ export async function pixelsOf(src: string, w: number, h: number): Promise<Uint8
   } finally {
     bmp.close();
   }
+}
+
+function downscale(data: Uint8ClampedArray, W: number, H: number, w: number, h: number): Uint8ClampedArray {
+  const src = new OffscreenCanvas(W, H);
+  src.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), W, H), 0, 0);
+  const c = new OffscreenCanvas(w, h);
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h).data;
 }
 
 export async function encodeJpeg(data: Uint8ClampedArray, W: number, H: number): Promise<string> {
@@ -548,7 +563,7 @@ export async function lockTopHem(
     } else widthSkip = skip === 'redrawn' ? 'redrawn' : skip === 'no hem' ? 'no hem' : 'no landmarks';
   }
   const widthSet = Boolean(widthPlan) || widthSkip === 'same width';
-  if (!hemOk && !widthSet) return { skipped: skip! };
+  const shoulderMove = width ? shoulderMoveCm(width.shoulderCm, width.anchorShoulderCm) : null;
   let plan: { moves: SleeveMove[]; to: number } | undefined;
   const parts = hemOk && sleeveCm !== undefined && sleeveCm < SHORT_SLEEVE_CM ? garmentParts(before, after, w, h, body) : null;
   if (parts && sleeveCm !== undefined) {
@@ -562,15 +577,30 @@ export async function lockTopHem(
     const [left, right] = moves;
     if (left && right && Math.abs(left.measure.end - right.measure.end) * cmPx! <= MAX_SIDE_GAP_CM) plan = { moves: [left, right], to };
   }
-  const { data: locked, sleeves } = applyTopLock(await pixelsOf(image, W, H), W, H, body, hemOk ? hem : null, hemOk ? target : null, k, cmPx!, plan, widthPlan);
+  const drawn = await pixelsOf(image, W, H);
+  const { data: locked, sleeves } =
+    hemOk || widthSet ? applyTopLock(drawn, W, H, body, hemOk ? hem : null, hemOk ? target : null, k, cmPx!, plan, widthPlan) : { data: drawn, sleeves: false };
+  let shoulderPlan: WidthPlan | undefined;
+  let shoulderSkip: ShoulderSkip | undefined;
+  if (shoulderMove !== null) {
+    const small = k < 1 ? downscale(locked, W, H, w, h) : locked;
+    const sp = planShoulders(small, w, h, body, cmPx, garmentParts(before, after, w, h, body)?.col ?? null, shoulderMove);
+    if ('skipped' in sp) shoulderSkip = sp.skipped;
+    else shoulderPlan = sp;
+  }
+  const shoulderSet = Boolean(shoulderPlan) || shoulderSkip === 'same width';
+  if (!hemOk && !widthSet && !shoulderSet) return { skipped: skip!, ...(widthSkip ? { widthSkip } : {}), ...(shoulderSkip ? { shoulderSkip } : {}) };
+  const out = shoulderPlan ? lockWidth(locked, W, H, shoulderPlan, k) : locked;
   return {
-    image: await encodeJpeg(locked, W, H),
+    image: await encodeJpeg(out, W, H),
     hem: hemOk,
     ...(hemOk ? {} : { hemSkip: skip! }),
     movedCm: hemOk ? Math.round((target! - hem!.row) * cmPx! * 10) / 10 : 0,
     sleeves,
     widthCm: widthPlan ? widthPlan.movedCm : widthSet ? 0 : null,
     ...(widthSkip && !widthSet ? { widthSkip } : {}),
+    shoulderCm: shoulderPlan ? shoulderPlan.movedCm : shoulderSet ? 0 : null,
+    ...(shoulderSkip && !shoulderSet ? { shoulderSkip } : {}),
     width: W,
     height: H,
   };

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FitRoom rack: states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#3A3835}
+button{font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #8B7E66;outline-offset:2px}
+input::placeholder{color:#8a847b}
+.dev{animation:dev .8s ease-out}
+@keyframes dev{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.dev{animation:none}}
+</style>
+</helmet>
+<div style="width:3050px;height:960px;box-sizing:border-box;padding:40px;display:flex;gap:40px;background:#FFFFFF;font-family:Inter, system-ui, -apple-system, sans-serif;color:#111111">
+<div style="display:flex;flex-direction:column;gap:12px;width:390px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63;color:#111111">Empty rack</p>
+<div style="width:390px;height:844px;border:1px solid #D6D1C8;overflow:hidden"><dc-import name="Main" start="rack" preset="empty" frozen="{{ true }}" hint-size="390px,844px"></dc-import></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;width:390px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63;color:#111111">Ready to try on</p>
+<div style="width:390px;height:844px;border:1px solid #D6D1C8;overflow:hidden"><dc-import name="Main" start="rack" preset="rack" frozen="{{ true }}" hint-size="390px,844px"></dc-import></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;width:390px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63;color:#111111">Results arriving</p>
+<div style="width:390px;height:844px;border:1px solid #D6D1C8;overflow:hidden"><dc-import name="Main" start="wall" preset="midrun" frozen="{{ true }}" hint-size="390px,844px"></dc-import></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;width:390px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63;color:#111111">One didn't work</p>
+<div style="width:390px;height:844px;border:1px solid #D6D1C8;overflow:hidden"><dc-import name="Main" start="wall" preset="failed" frozen="{{ true }}" hint-size="390px,844px"></dc-import></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;width:390px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63;color:#111111">Stopped</p>
+<div style="width:390px;height:844px;border:1px solid #D6D1C8;overflow:hidden"><dc-import name="Main" start="wall" preset="stopped" frozen="{{ true }}" hint-size="390px,844px"></dc-import></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;width:390px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63;color:#111111">One piece</p>
+<div style="width:390px;height:844px;border:1px solid #D6D1C8;overflow:hidden"><dc-import name="Main" start="detail" preset="done" frozen="{{ true }}" hint-size="390px,844px"></dc-import></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;width:390px">
+<p style="margin:0;font:500 10px/14px Inter, system-ui, -apple-system, sans-serif;letter-spacing:0.22em;text-transform:uppercase;color:#6F6A63;color:#111111">Kept</p>
+<div style="width:390px;height:844px;border:1px solid #D6D1C8;overflow:hidden"><dc-import name="Main" start="kept" preset="done" frozen="{{ true }}" hint-size="390px,844px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":3050,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

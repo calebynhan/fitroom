@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { startCheckout, watchPurchase } from '../account/checkout';
 import { freeLine, leftText, loadAccount, tryOns, usedUpLine, useAccount, type AccountDialog as Dialog } from '../account/store';
 import { TRY_ON } from '../look/engine';
+import { METERED } from '../tryon/space';
 import { GoogleButton } from './GoogleButton';
 
 const FOCUSABLE = 'button:not(:disabled), a[href], iframe';
@@ -28,7 +29,7 @@ export function lookRule(freeLooks: number): string {
 
 export const GPU_CAVEAT = "Each try-on still runs on Hugging Face's free GPUs, which allow a few a day per connection.";
 
-function Body({ dialog }: { dialog: Dialog }) {
+function Body({ dialog, onward }: { dialog: Dialog; onward: string }) {
   const view = useAccount((s) => s.view);
   const pending = useAccount((s) => s.pending);
   const close = useAccount((s) => s.closeDialog);
@@ -67,7 +68,7 @@ function Body({ dialog }: { dialog: Dialog }) {
           ) : (
             <p className="dialog-copy">Buying more try-ons isn't open yet. Check back soon.</p>
           )}
-          {TRY_ON && <p className="note">{GPU_CAVEAT}</p>}
+          {TRY_ON && METERED && <p className="note">{GPU_CAVEAT}</p>}
         </>
       );
     case 'waiting':
@@ -95,7 +96,7 @@ function Body({ dialog }: { dialog: Dialog }) {
               ? ' You can close this tab and go back to FitRoom: your photos are in the other tab.'
               : dialog.photosLost
                 ? ' Photos never leave the page they were added on, so add yours again to carry on.'
-                : ' Press Try It On to carry on.'}
+                : onward}
           </p>
           <button type="button" className="btn btn-dark dialog-cta" onClick={close}>
             {dialog.returnTab ? 'Done' : 'Carry On'}
@@ -120,7 +121,7 @@ function Body({ dialog }: { dialog: Dialog }) {
   }
 }
 
-export function AccountDialog() {
+export function AccountDialog({ onward = ' Press Try It On to carry on.' }: { onward?: string }) {
   const dialog = useAccount((s) => s.dialog);
   const close = useAccount((s) => s.closeDialog);
   const ref = useRef<HTMLDivElement>(null);
@@ -165,7 +166,7 @@ export function AccountDialog() {
             Close
           </button>
         </div>
-        <Body dialog={dialog} />
+        <Body dialog={dialog} onward={onward} />
         {dialog.message && (
           <p className="note warn" role="alert">
             {dialog.message}

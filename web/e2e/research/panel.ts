@@ -15,6 +15,7 @@ export interface PanelInput {
   result?: string;
   primeHex?: string;
   primedResult?: string;
+  shoulders?: boolean;
 }
 
 export interface PanelLock {
@@ -23,11 +24,13 @@ export interface PanelLock {
   hem: boolean;
   sleeves: boolean;
   sidesCm: number | null;
+  shouldersCm?: number | null;
   image?: string;
 }
 
 export interface PanelResult {
   image: string;
+  roomier: { pick: string; up: string; widthPickCm: number | null; widthUpCm: number | null; ratio: number | null } | null;
   primedPhoto?: string;
   primed?: string;
   seconds: number;
@@ -106,23 +109,59 @@ export async function panelCase(input: PanelInput): Promise<PanelResult> {
     const sleeve = spec?.garment?.sleeveCm;
     const chestCm = spec?.garment?.chestCm;
     const anchorChestCm = chart ? item.sizeChart?.[chart]?.garment?.chestCm : undefined;
+    const shoulderCm = spec?.garment?.shoulderCm;
+    const anchorShoulderCm = chart ? item.sizeChart?.[chart]?.garment?.shoulderCm : undefined;
     const width: TopWidth | undefined =
       chestCm && anchorChestCm
-        ? { body: { chestCm: person.chestCm, waistCm: person.waistCm, hipsCm: person.hipsCm }, garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular }, anchorChestCm }
+        ? { body: { chestCm: person.chestCm, waistCm: person.waistCm, hipsCm: person.hipsCm }, garment: { chestCm, taperCm: TOP_TAPER_CM[item.fit] ?? TOP_TAPER_CM.regular }, anchorChestCm, ...(input.shoulders !== false && shoulderCm && anchorShoulderCm ? { shoulderCm, anchorShoulderCm } : {}) }
         : undefined;
     const locked = await lockTopHem(pass.image, primedPhoto ?? photo, body, input.heightCm, lengthCm, primedImage ?? pass.image, sleeve !== undefined && sleeve < SHORT_SLEEVE_CM ? sleeve : undefined, width);
     if ('skipped' in locked) {
-      locks.push({ size, lock: `as drawn: ${locked.skipped}`, hem: false, sleeves: false, sidesCm: null });
+      locks.push({ size, lock: `as drawn: ${locked.skipped}${locked.widthSkip ? `, sides ${locked.widthSkip}` : ''}${locked.shoulderSkip ? `, shoulders ${locked.shoulderSkip}` : ''}`, hem: false, sleeves: false, sidesCm: null });
       continue;
     }
     const parts = [
       locked.hem ? `hem ${locked.movedCm > 0 ? '+' : ''}${locked.movedCm} cm` : `hem as drawn (${locked.hemSkip})`,
       locked.sleeves ? 'sleeves' : 'sleeves as drawn',
       locked.widthCm !== null ? `sides ${locked.widthCm > 0 ? '+' : ''}${locked.widthCm} cm` : `sides as drawn (${locked.widthSkip ?? '?'})`,
+      locked.shoulderCm !== null ? `shoulders ${locked.shoulderCm > 0 ? '+' : ''}${locked.shoulderCm} cm` : `shoulders as drawn (${locked.shoulderSkip ?? '-'})`,
     ];
-    locks.push({ size, lock: parts.join(', '), hem: locked.hem, sleeves: locked.sleeves, sidesCm: locked.widthCm, image: locked.image });
+    locks.push({ size, lock: parts.join(', '), hem: locked.hem, sleeves: locked.sleeves, sidesCm: locked.widthCm, shouldersCm: locked.shoulderCm, image: locked.image });
   }
-  return { image: pass.image, primedPhoto, primed: primedImage, seconds: pass.seconds, landmarks: Boolean(body), tips, chart, locks };
+  const roomy = await roomierOf(locks, chart, item, photo, pass.image, body, input.heightCm);
+  return { image: pass.image, roomier: roomy, primedPhoto, primed: primedImage, seconds: pass.seconds, landmarks: Boolean(body), tips, chart, locks };
+}
+
+async function roomierOf(
+  locks: PanelLock[],
+  chart: string | null,
+  item: { sizes: string[]; sizeChart: Record<string, { garment?: { chestCm?: number } }> | null },
+  photo: string,
+  drawn: string,
+  body: Awaited<ReturnType<typeof bodyOf>>,
+  statureCm: number,
+): Promise<PanelResult['roomier']> {
+  if (!chart || !body) return null;
+  const up = item.sizes[item.sizes.indexOf(chart) + 1];
+  const chestPick = item.sizeChart?.[chart]?.garment?.chestCm;
+  const chestUp = up ? item.sizeChart?.[up]?.garment?.chestCm : undefined;
+  if (!up || !chestPick || !chestUp) return null;
+  const { chestWidthCm, roomier } = await import('../../src/eval/roomier');
+  const pixels = async (src: string) => {
+    const b = await createImageBitmap(await (await fetch(src)).blob());
+    const c = new OffscreenCanvas(b.width, b.height);
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(b, 0, 0);
+    return { px: ctx.getImageData(0, 0, b.width, b.height).data, w: b.width, h: b.height };
+  };
+  const before = await pixels(photo);
+  const widthAt = async (size: string) => {
+    const shown = await pixels(locks.find((l) => l.size === size)?.image ?? drawn);
+    return chestWidthCm(before.px, shown.px, shown.w, shown.h, body, statureCm);
+  };
+  const [widthPickCm, widthUpCm] = [await widthAt(chart), await widthAt(up)];
+  const ratio = widthPickCm !== null && widthUpCm !== null ? roomier(widthPickCm, widthUpCm, chestPick, chestUp).ratio : null;
+  return { pick: chart, up, widthPickCm, widthUpCm, ratio };
 }
 
 export async function diagnose(input: { person: string; result: string; heightCm: number; sleeveCm: number }): Promise<Record<string, unknown>> {

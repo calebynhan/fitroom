@@ -2,29 +2,9 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-TOOLS="$HERE/../.tools"
 OUT="$HERE/out"
-TLC_VERSION="v1.7.4"
-TLC_URL="https://github.com/tlaplus/tlaplus/releases/download/$TLC_VERSION/tla2tools.jar"
-TLC_SHA256="936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
-JAR="$TOOLS/tla2tools-$TLC_VERSION.jar"
-SHARED_JAR="${XDG_CACHE_HOME:-$HOME/.cache}/tlaplus/tla2tools-$TLC_VERSION.jar"
-[[ -f "$JAR" || ! -f "$SHARED_JAR" ]] || JAR="$SHARED_JAR"
-
-command -v java >/dev/null || { echo "Java 11+ is needed (macOS: brew install openjdk@17)." >&2; exit 2; }
-mkdir -p "$TOOLS" "$OUT"
-if [[ ! -f "$JAR" ]]; then
-  echo "Downloading TLC $TLC_VERSION..."
-  curl -fsSL -o "$JAR.part" "$TLC_URL"
-  mv "$JAR.part" "$JAR"
-fi
-actual="$( (sha256sum "$JAR" 2>/dev/null || shasum -a 256 "$JAR") | cut -d' ' -f1)"
-if [[ -z "$TLC_SHA256" ]]; then
-  echo "warning: TLC_SHA256 is not pinned in check.sh; this jar is $actual" >&2
-elif [[ "$actual" != "$TLC_SHA256" ]]; then
-  echo "TLC jar checksum mismatch: $actual (expected $TLC_SHA256). Delete $JAR and run again." >&2
-  exit 2
-fi
+source "$HERE/../tlc.sh"
+mkdir -p "$OUT"
 
 CODE="AbortOnPhotoChange=TRUE AbortCheckBeforeSend=TRUE VersionCheckBeforeShow=TRUE PartialVersionCheck=TRUE RefundWhenNothingMade=TRUE"
 
@@ -51,18 +31,13 @@ case_() {
     for prop in ${props//,/ }; do echo "INVARIANT $prop"; done
     echo "CHECK_DEADLOCK FALSE"
   } >"$cfg"
-  java -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -workers auto -cleanup -metadir "$OUT/states-$name" \
+  local workers=1
+  [[ "$name" == code ]] && workers=auto
+  java -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -workers "$workers" -cleanup -metadir "$OUT/states-$name" \
     -config "$cfg" "$HERE/TryOnRun.tla" >"$log" 2>&1 || true
-  local got
-  if grep -q "Model checking completed. No error has been found." "$log"; then
-    got=pass
-  elif grep -q "Invariant .* is violated" "$log"; then
-    got="$(grep -Eo 'Invariant [A-Za-z]+ is violated' "$log" | head -1 | cut -d' ' -f2)"
-  else
-    got=error
-  fi
-  local states
-  states="$(grep -Eo '[0-9,]+ distinct states found' "$log" | tail -1 | cut -d' ' -f1 || true)"
+  local got states
+  got="$(tlc_result "$log")"
+  states="$(tlc_states "$log")"
   local mark=""
   if [[ "$got" != "$expect" ]]; then
     mark="  <-- UNEXPECTED, read $log"

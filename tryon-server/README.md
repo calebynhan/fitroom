@@ -37,6 +37,11 @@ The app now sends every try-on to your server only: no allowance notes, no count
 - Results are kept on disk by request (`~/.cache/fitroom-tryon/results`; the seed is fixed, so the same photo and
   garment give the same result): repeating a try-on is instant. They are photos of whoever was tried on: `--no-cache`
   keeps none, or delete the folder.
+- **A server shoppers use runs with `--no-cache`, always.** It then keeps nothing: no result cache, and gradio's own
+  copies of each upload (the shopper's photo, the garment photo) and of each result are deleted every minute once
+  they are 2 minutes old, and all of them when the server stops (`gr.Blocks(delete_cache=...)`). The server logs only
+  the category, the time and the image sizes, never a photo. Without `--no-cache` it is a developer's server: results
+  stay on its disk.
 - `--device cuda|mps|cpu` overrides the choice; `--port`; `--host 0.0.0.0` serves other devices on your network.
 - Results from another device differ slightly from the Space's (the noise for seed 42 depends on the device).
 - The live site (https) can't use `http://localhost`: gradio refuses other sites calling a local server. Use the dev

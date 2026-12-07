@@ -1,0 +1,93 @@
+{
+  "source": {
+    "artifact": "https://claude.ai/artifact/EMYNmk75qysd73H3gqjite",
+    "files": {
+      "Main.dc.html": "ffbfc2838ee3e2ef9c02f76234157c09a5fc5de50f9e280c120ea414c40dfe73",
+      "Desktop.dc.html": "d9b87c96e79a1b18ab19c4dae356b072ead8d2c0c16315208574b9fd3fc0e8b1"
+    }
+  },
+  "journey": {
+    "store": "UNIQLO",
+    "pieces": [
+      "Crew Neck T-Shirt",
+      "Ultra Stretch Pants",
+      "Washable Milano Ribbed Sweater"
+    ],
+    "body": {
+      "heightCm": "178",
+      "weightKg": "72"
+    },
+    "screens": [
+      "stores",
+      "store",
+      "you",
+      "wall-running",
+      "wall-done",
+      "piece",
+      "kept"
+    ]
+  },
+  "tapsToFirstPhoto": 9,
+  "words": {
+    "phone": {
+      "stores": {
+        "count": 4,
+        "words": "FitRoom Pick a store"
+      },
+      "store": {
+        "count": 9,
+        "words": "FitRoom Stores All Tees Long sleeves Pants Try on"
+      },
+      "you": {
+        "count": 30,
+        "words": "FitRoom Rack You Add photo Height cm Weight kg Chest optional cm cm kg in lb Men's Women's Only photos of you Never saved Try on min Add a photo"
+      },
+      "wall-running": {
+        "count": 10,
+        "words": "FitRoom s of s left Stop New s in s"
+      },
+      "wall-done": {
+        "count": 10,
+        "words": "FitRoom On you on you Tap one for its size"
+      },
+      "piece": {
+        "count": 39,
+        "words": "FitRoom On you On you Hem and sleeves at M Likely M Add your chest Chest room cm regular cm regular Length cm cm below hip cm at the hip Sleeve cm cm Buy M Compare Wear with Remove"
+      },
+      "kept": {
+        "count": 19,
+        "words": "FitRoom On you On you Kept Buy M Total Share Save photos Photos go when you close this tab"
+      }
+    },
+    "desktop": {
+      "stores": {
+        "count": 32,
+        "words": "FitRoom Pick a store Rack of Empty Pick a store You Add photo Height cm Weight kg Chest optional cm cm kg in lb Men's Women's Only photos of you Never saved"
+      },
+      "store": {
+        "count": 37,
+        "words": "FitRoom Stores All Tees Long sleeves Pants Rack of You Add photo Height cm Weight kg Chest optional cm cm kg in lb Men's Women's Only photos of you Never saved Try on min Add a photo"
+      },
+      "you": {
+        "count": 37,
+        "words": "FitRoom Stores All Tees Long sleeves Pants Rack of You Add photo Height cm Weight kg Chest optional cm cm kg in lb Men's Women's Only photos of you Never saved Try on min Add a photo"
+      },
+      "wall-running": {
+        "count": 18,
+        "words": "FitRoom s of s left Stop New s in s Kept Tap on a photo to keep it"
+      },
+      "wall-done": {
+        "count": 18,
+        "words": "FitRoom On you on you Tap one for its size Kept Tap on a photo to keep it"
+      },
+      "piece": {
+        "count": 44,
+        "words": "FitRoom On you on you Tap one for its size Hem and sleeves at M Likely M Add your chest Chest room cm regular cm regular Length cm cm below hip cm at the hip Sleeve cm cm Buy M Compare Wear with Remove"
+      },
+      "kept": {
+        "count": 24,
+        "words": "FitRoom On you on you Tap one for its size Kept Buy M Total Share Save photos Photos go when you close this tab"
+      }
+    }
+  }
+}

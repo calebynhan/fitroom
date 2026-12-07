@@ -283,6 +283,9 @@ def load_model(args, device: str):
     return QwenEditModel(device, size, steps, guidance, args.lora, args.offload), size, steps, guidance
 
 
+KEEP_NOTHING = (60, 120)
+
+
 def build(args) -> gr.Blocks:
     device = "fake" if args.fake else pick_device(args.device)
     torch_module = None
@@ -296,7 +299,8 @@ def build(args) -> gr.Blocks:
     cache_dir = None if args.no_cache else Path(args.cache_dir).expanduser()
     if cache_dir:
         cache_dir.mkdir(parents=True, exist_ok=True)
-    print(f"Try-on with {label} on {device}" + (f" at {size[0]}x{size[1]}" if size else "") + (f"; results kept in {cache_dir}" if cache_dir else "; no result cache"))
+    kept = f"; results kept in {cache_dir}" if cache_dir else f"; nothing kept: uploads and results deleted within {sum(KEEP_NOTHING)} s"
+    print(f"Try-on with {label} on {device}" + (f" at {size[0]}x{size[1]}" if size else "") + kept)
     stats = {
         "model": "fake" if args.fake else args.model,
         "label": label,
@@ -364,7 +368,7 @@ def build(args) -> gr.Blocks:
     def server_stats():
         return {**stats, "gpu": gpu_memory(torch_module, device) or stats["gpu"]}
 
-    with gr.Blocks(title="FitRoom try-on server") as demo:
+    with gr.Blocks(title="FitRoom try-on server", delete_cache=KEEP_NOTHING if args.no_cache else None) as demo:
         gr.Markdown(f"# FitRoom try-on server\n{label} on `{device}`. The app calls `/try_on`; this page is for a quick check.")
         with gr.Row():
             person = gr.Image(type="pil", label="Person")
@@ -404,7 +408,7 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to serve other devices on your network")
     parser.add_argument("--share", action="store_true", help="a public gradio.live address as well (Kaggle, Colab)")
     parser.add_argument("--cache-dir", default="~/.cache/fitroom-tryon/results", help="finished results, by request")
-    parser.add_argument("--no-cache", action="store_true", help="keep no results on disk")
+    parser.add_argument("--no-cache", action="store_true", help="keep nothing: no result cache, and gradio's copies of uploads and results deleted within 3 minutes (production)")
     parser.add_argument("--fake", action="store_true", help="no model: tint the photo (tests the app's side)")
     parser.add_argument("--fake-seconds", type=float, default=1.0)
     args = parser.parse_args()

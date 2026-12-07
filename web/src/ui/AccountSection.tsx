@@ -1,5 +1,6 @@
 import { leftText, signOut, useAccount } from '../account/store';
 import { TRY_ON } from '../look/engine';
+import { METERED } from '../tryon/space';
 import { GPU_CAVEAT, lookRule } from './AccountDialog';
 import { GoogleButton } from './GoogleButton';
 
@@ -23,7 +24,7 @@ export function AccountSection() {
               <button type="button" className="btn btn-outline" disabled={pending} onClick={() => openDialog({ kind: 'buy' })}>
                 Buy {view.pack.looks} · {view.pack.price}
               </button>
-              {TRY_ON && <p className="note fine">{GPU_CAVEAT}</p>}
+              {TRY_ON && METERED && <p className="note fine">{GPU_CAVEAT}</p>}
             </div>
           )}
           <p className="note account-who">

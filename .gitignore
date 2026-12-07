@@ -13,7 +13,7 @@ evidence/
 
 # Research downloads (UNIQLO photos, model data): never committed
 research/accuracy/data/
-# TLC (formal/tryon/check.sh): the downloaded jar, its output and any trace specs it writes
+# TLC (formal/*/check.sh): the downloaded jar, its output and any trace specs it writes
 formal/.tools/
 formal/**/out/
 formal/**/*_TTrace_*
