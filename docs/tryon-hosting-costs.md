@@ -161,8 +161,8 @@ never a shopper's. Modal's GPU memory snapshots (alpha, Q: "3-10x faster") might
   `true`) and for a garment photo worn by a person (`garment_photo_type` "model": everything but the garment greyed;
   the app sends it for model shots). So the server now runs no NVIDIA code: a stand-in module answers the first two
   with nothing and masks model shots with SAM 2.1 prompted from DWPose's keypoints (tryon-server/README.md,
-  `--parser`; `--parser fashn` keeps the old path for evaluation). How it was checked, and what is still to check on
-  the GPU: docs/accuracy-research.md N17. FASHN's API and fal include commercial use (Q). FLUX.2 [klein] 4B's path in
+  `--parser`; `--parser fashn` keeps the old path for evaluation). Checked on the A10G at the app's settings
+  (docs/accuracy-research.md N17): flat-lay try-ons byte-identical, model shots no worse on the eval's gates. FASHN's API and fal include commercial use (Q). FLUX.2 [klein] 4B's path in
   `server.py` never loaded FASHN's parser.
 - **Data kept by each provider, against "their photos are theirs":**
 

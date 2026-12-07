@@ -676,10 +676,38 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     holes at the knees of the trousers (grey patches the model would see): holes enclosed by the garment are filled
     (`fill_holes`; a gap open to the edge, between the legs or at the neck, stays open). A one-piece is two prompts,
     chest to flanks and just below the hips, joined (one image encoding).
-  - *Not covered on CPU*: the try-on itself for model shots (a pass is ~65 min on this CPU, 130 s a step), so the eval's
-    metrics on them (colourDE, changed area, detail; check.py's port of metrics.ts scoreTryOn matches the TypeScript to
-    1e-12 on the same pixels) wait for the GPU. A tee and trousers sent as one "one-piece" (not something the app sends:
-    one-pieces are dresses) gives SAM the tee only (IoU 0.60): the point below the hips lands on the tee's hem.
+  - *On the GPU* (2026-12-07, the A10G of the own-server runs, bfloat16, 30 steps, the app's settings; the server's
+    own code path via check.py, through the owner's Mac): every flat-lay try-on is **byte-identical** with and without
+    the parser (black tee on the standing person and on the dark one, beige trousers, the drawn dress as a one-piece;
+    e.g. the flat tee on the standing person SHA-256 b79104fa... in both), and two runs with the parser give the same
+    bytes (the GPU is deterministic here, so identity is the claim, not "close"). The parser-free arms loaded no
+    `fashn_human_parser` file and no SegFormer module; the stock arm loaded both. GPU memory 4.45 GB peak with SAM
+    against 3.64 GB with the parser.
+  - *Through the endpoint*: two copies of tryon-server/server.py from this branch on the same GPU (`--parser sam`
+    and `--parser fashn`, no result cache), called with gradio_client as the app calls `/try_on` (30 steps, guidance
+    1.5, seed 42, segmentation_free true) on six cases (three flat-lays, the black tee, the beige trousers and the worn
+    dress as model shots): each server's image is byte-identical to check.py's for the same arm, so the numbers below
+    are the server's; the flat-lays are identical between the two servers.
+  - *Model shots on the GPU*, the eval's own measures (check.py's port of metrics.ts scoreTryOn; aboveGarment and
+    colourDE are the eval's gates, lower is better, tolerance 0.1), parser -> SAM:
+
+    | Case | Mask IoU | Output mean abs diff (pixels > 40) | aboveGarment | colourDE | detail |
+    |---|---|---|---|---|---|
+    | black tee on the standing person | 0.971 | 0.50 (0.24%) | 0.372 -> 0.361 | 1.097 -> 1.096 | 1.64 -> 1.52 |
+    | white tee over his black tee | 0.939 | 0.43 (0.17%) | 0.941 -> 0.866 | 0.504 -> 0.539 | 2.04 -> 2.22 |
+    | charcoal trousers on the standing person | 0.946 | 0.38 (0.16%) | 0.404 -> 0.343 | 0.097 -> 0.097 | 2.81 -> 2.90 |
+    | beige trousers on the dark one | 0.911 | 0.51 (0.20%) | 0.402 -> 0.331 | 0.594 -> 0.473 | 4.24 -> 4.55 |
+    | the dress, worn, on the dark one | 0.962 | 0.67 (0.20%) | 0.359 -> 0.350 | 1.081 -> 1.078 | 2.17 -> 2.28 |
+
+    Changed area the same to 0.001 in every case. No gate is worse (the white tee's colour is 0.035 off, inside the
+    0.1 tolerance); the try-ons can't be told apart side by side. The worn dress is FASHN's own 30-step result of the
+    drawn slip dress on the standing person (dress-model.jpg): it drew a green tank over green trousers, one colour
+    chest to ankle, so it tests a one-piece model shot, not a skirt's hem. A tee and trousers sent as one "one-piece"
+    (not something the app sends: one-pieces are dresses) gives SAM the tee only (IoU 0.60, 4.2% of pixels > 40
+    different): the point below the hips lands on the tee's hem.
+  - *Not covered*: real product photos (only generated people and drawn stand-ins were used), a real dress with a
+    skirt, patterned or multi-colour garments (SAM's prompt points must land on the garment), and another GPU or a
+    newer fashn_vton (re-run check.py).
 
 ## How to rerun
 
@@ -716,7 +744,8 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     VITE_TRYON_URL=<server> node research/accuracy/leak/preset_leak.mjs web/e2e/fixtures/person-standing.png <dir>
     node research/accuracy/texture/table.mjs <dir>/out <label> [label...] && python3 research/accuracy/texture/sheet.py <dir>/out <sheet.png> <label> [label...]
     # N17 (the server's Python environment plus `pip install fashn-human-parser` for the stock arm, evaluation only;
-    # --device cpu works for --inputs-only; a GPU for the try-ons; --steps for a quick end-to-end check)
+    # --device cpu works for --inputs-only; a GPU for the try-ons; --steps for a quick end-to-end check; dress-model.jpg
+    # is the none arm's 30-step output of flat-dress-on-standing, saved at JPEG quality 92)
     python3 research/accuracy/parser/stand_in_dress.py research/accuracy/parser/dress-flat.png
     python research/accuracy/parser/check.py run --arm stock --cases research/accuracy/parser/cases.json --out <dir>/stock [--inputs-only]
     python research/accuracy/parser/check.py run --arm sam --cases research/accuracy/parser/cases.json --out <dir>/sam [--inputs-only]

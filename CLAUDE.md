@@ -602,7 +602,7 @@ docs/tryon-hosting-costs.md Risks): FASHN's pipeline runs FASHN's human parser o
 NVIDIA's SegFormer licence (research or evaluation only); the pipeline uses that parse only with segmentation_free false
 (the person) and for a garment photo worn by a person (`model`: all but the garment greyed). `tryon-server/parser_free.py`
 stands in for the parser's module: nothing for the person and flat-lays (the same photo, byte for byte), SAM 2.1
-(Apache-2.0) prompted at DWPose's keypoints for model shots, an error for segmentation_free false; `--parser fashn`
+(Apache-2.0) prompted at DWPose's keypoints for model shots (on the A10G no worse on the eval's gates), an error for segmentation_free false; `--parser fashn`
 keeps FASHN's for evaluation; fashn-vton is pinned to the commit the stand-in follows. VITE_TRYON_URL (space.ts `ownServer`, `OWN_SERVER`, `METERED`) points the app at
 it: no other Space is tried (no silent fallback that spends the allowance or sends the photo elsewhere), the allowance
 is neither counted nor shown, and the deadlines are 30 min without progress / 60 min a pass. First real run 2026-12-06 on AWS (g5.xlarge,
