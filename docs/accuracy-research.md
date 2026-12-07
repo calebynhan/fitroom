@@ -743,17 +743,24 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     | white tee over his black tee | 0.939 | 0.43 (0.17%) | 0.941 -> 0.866 | 0.504 -> 0.539 | 2.04 -> 2.22 |
     | charcoal trousers on the standing person | 0.946 | 0.38 (0.16%) | 0.404 -> 0.343 | 0.097 -> 0.097 | 2.81 -> 2.90 |
     | beige trousers on the dark one | 0.911 | 0.51 (0.20%) | 0.402 -> 0.331 | 0.594 -> 0.473 | 4.24 -> 4.55 |
-    | the dress, worn, on the dark one | 0.962 | 0.67 (0.20%) | 0.359 -> 0.350 | 1.081 -> 1.078 | 2.17 -> 2.28 |
+    | the drawn dress as FASHN drew it, on the dark one | 0.962 | 0.67 (0.20%) | 0.359 -> 0.350 | 1.081 -> 1.078 | 2.17 -> 2.28 |
+    | a generated dress over bare legs, on the standing person | 0.981 | 0.52 (0.04%) | 0.337 -> 0.335 | 63.7 -> 63.6 | 2.25 -> 2.22 |
+    | the same dress on the dark one | 0.981 | 0.77 (0.04%) | 0.363 -> 0.351 | 62.8 -> 62.1 | 2.51 -> 2.53 |
 
     Changed area the same to 0.001 in every case. No gate is worse (the white tee's colour is 0.035 off, inside the
-    0.1 tolerance); the try-ons can't be told apart side by side. The worn dress is FASHN's own 30-step result of the
-    drawn slip dress on the standing person (dress-model.jpg): it drew a green tank over green trousers, one colour
-    chest to ankle, so it tests a one-piece model shot, not a skirt's hem. A tee and trousers sent as one "one-piece"
-    (not something the app sends: one-pieces are dresses) gives SAM the tee only (IoU 0.60, 4.2% of pixels > 40
-    different): the point below the hips lands on the tee's hem.
-  - *Not covered*: real product photos (only generated people and drawn stand-ins were used), a real dress with a
-    skirt, patterned or multi-colour garments (SAM's prompt points must land on the garment), and another GPU or a
-    newer fashn_vton (re-run check.py).
+    0.1 tolerance); the try-ons can't be told apart side by side. The drawn dress as FASHN drew it is its own 30-step
+    result of the drawn slip dress on the standing person (dress-model.jpg): a green tank over green trousers, one
+    colour chest to ankle, so it tests a one-piece model shot, not a skirt's hem. The generated dress is a real dress
+    with a skirt (dress-worn.jpg: a generated woman in a dark green knee-length slip dress, bare legs below; FLUX.2
+    [klein] 4B, Apache-2.0): both masks are the dress alone, neckline to hem, arms and legs left out (IoU 0.981), and
+    both try-ons draw the same sleeveless knee-length dress over his own legs. But FASHN drew it white in both arms
+    (colourDE 63 with and without the parser), so this case tests the mask and the shape drawn, not the colour; why
+    FASHN lost the colour of this photo wasn't looked into (the instance had stopped). A tee and trousers sent as one
+    "one-piece" (not something the app sends: one-pieces are dresses) gives SAM the tee only (IoU 0.60, 4.2% of
+    pixels > 40 different): the point below the hips lands on the tee's hem.
+  - *Not covered*: real product photos (only generated people and drawn stand-ins were used), the colour of a dress
+    worn by a person (FASHN drew the generated one white either way), patterned or multi-colour garments (SAM's
+    prompt points must land on the garment), and another GPU or a newer fashn_vton (re-run check.py).
 
 ## How to rerun
 
@@ -791,7 +798,11 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     node research/accuracy/texture/table.mjs <dir>/out <label> [label...] && python3 research/accuracy/texture/sheet.py <dir>/out <sheet.png> <label> [label...]
     # N19 (the server's Python environment plus `pip install fashn-human-parser` for the stock arm, evaluation only;
     # --device cpu works for --inputs-only; a GPU for the try-ons; --steps for a quick end-to-end check; dress-model.jpg
-    # is the none arm's 30-step output of flat-dress-on-standing, saved at JPEG quality 92)
+    # is the none arm's 30-step output of flat-dress-on-standing, saved at JPEG quality 92; dress-worn.jpg is FLUX.2
+    # [klein] 4B at 832x1248, 4 steps, guidance 1.0, seed 1, saved at JPEG quality 92, prompt "Full-length catalogue
+    # photo of a woman standing straight and facing the camera, arms relaxed and a little away from her sides,
+    # wearing a plain dark green sleeveless knee-length slip dress and white sneakers, bare legs below the dress,
+    # light grey seamless studio backdrop, soft even lighting, the whole body in frame from head to feet")
     python3 research/accuracy/parser/stand_in_dress.py research/accuracy/parser/dress-flat.png
     python research/accuracy/parser/check.py run --arm stock --cases research/accuracy/parser/cases.json --out <dir>/stock [--inputs-only]
     python research/accuracy/parser/check.py run --arm sam --cases research/accuracy/parser/cases.json --out <dir>/sam [--inputs-only]
