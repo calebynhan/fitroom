@@ -657,7 +657,7 @@ Own server (2026-12-06, tryon-server/, not deployed): the daily limit is Hugging
 model's. `tryon-server/server.py` serves the same open model (pip `fashn-vton` from GitHub, weights from Hugging Face,
 ~2.3 GB) with the Space's `/try_on` endpoint on our own hardware (NVIDIA GPU, else Apple Silicon `mps`, else CPU, which
 is too slow to use; `--share` for a gradio.live address from a free Kaggle GPU; `--fake` = no model, a tinted photo;
-results cached on disk by request). No NVIDIA code (2026-12-06, docs/accuracy-research.md N17, licence table in
+results cached on disk by request). No NVIDIA code (2026-12-06, docs/accuracy-research.md N19, licence table in
 docs/tryon-hosting-costs.md Risks): FASHN's pipeline runs FASHN's human parser on every pass, and its weights carry
 NVIDIA's SegFormer licence (research or evaluation only); the pipeline uses that parse only with segmentation_free false
 (the person) and for a garment photo worn by a person (`model`: all but the garment greyed). `tryon-server/parser_free.py`

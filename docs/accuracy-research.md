@@ -654,7 +654,53 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     tops (left as photographed, so they still leak), photos without ankles (the hip anchor, which drifts), the Space.
     The eval gates the preset itself (presetScene.ts: 4/4 set, read error, spread), not the model's leak, which needs
     the server.
-- **N17. Our server without FASHN's human parser (2026-12-06; research/accuracy/parser/check.py, cases.json).** The
+- **N17. Width when the arms hang close (2026-12-06; our server, the app's own top pass; not shipped).** Goal: a size up
+  looks roomier on real photos, where the width lock reads `hidden`. Panel: the owner's four photos (black Crew Neck T,
+  178 cm / 65 kg, chart S, primed) and the standing fixture (178 / 72, chart M), `panel.mjs --relock`, roomier between
+  the chart size and one size up (the eval's chest-band metric).
+  - *Baseline*: width set at one size up on 2 of 5 (me4 sides +1.4 cm at M; standing +1.7 cm at L); roomier me4 0.39,
+    standing 0.27, me2 / me5 0, me3 unmeasured. Skips: me2 `tucked` and its right arm's landmarks unseen (crop and a
+    backpack); me3 `hands` (a hand at the chest, a dark curtain behind a dark tee); me5 `hands`.
+  - *Why the sides can't be read* (width/rows.mjs, widthWhy.ts): in the chest band (0.15-0.45 of shoulders -> hips) no
+    photo has a single row with background between the torso and the arm: the sleeves lie on the torso and the arms
+    below them. The lock only ever finds rows near the waist and hips, which the chest-band metric doesn't see. On
+    me3 the tee barely changes the owner's dark sweater, so the garment's pixels are nearly empty.
+  - *Tried: the shoulder lock* (web/e2e/research/shoulderLock.ts). Where a size's width shows with the arms down is
+    the sleeve: its outer edge moves out by half the chart's shoulder difference (Crew Neck T: 1.5-2 cm a size, 0.75-1 cm
+    a side), row by row from the shoulder landmark down the sleeve, through the widthLock remap (garment stretched from
+    the torso line, the background beside the sleeve squeezed), never into skin or the garment's colour, ramped in over
+    the top 30%. Rules found on the way: the garment's colour includes its shadows (a lit black sleeve reads 4-10, 60
+    from the tee's colour); the background starts 3 px past the edge (antialiasing); a sleeve cut by the photo's edge is
+    out of frame (its extra width would be too), and only the other side moves; the moved run must cover 60% of the
+    sleeve, else `hidden` (on me5 a short run moved only the top of one sleeve).
+  - *Result*: standing roomier 0.27 -> **0.96** (our server's pass) and 0.27 -> **0.89** on the eval's own standing Space
+    try-on (no gated metric worse); no skin pixel changed (shoulder pass vs none, YCbCr skin box: 0 of 2,507 changed
+    pixels at L). Photos with the width set at one size up: still **2 of 5** (me4 gains +0.8 cm at the shoulders; me5 has
+    73 of the 76 rows it needs; me2's right arm has no landmarks; me3's curtain is the tee's colour).
+  - *Gate not met, shipped on the owner's call (2026-12-06)*: the gate was 3 of 5 photos at one size up and roomier
+    clearly above 0.27; only the second holds. Lowering the run share or bridging rows to pass me5 would be tuning on
+    the panel itself, so the thresholds are as measured. Shipped as tryon/shoulderLock.ts, applied last in lockTopHem;
+    the chart size counts as `same width` only once the sleeves were read (else a tucked photo's caption would claim a
+    width nothing checked). Tests: tryon/shoulderLock.test.ts (a drawn sleeve scene).
+  - *Other ideas, not tried*: moving the torso's side under the arm changes nothing visible (the arm covers it), and
+    over the arm would put fabric where a looser tee doesn't go; the hem's width below the hands is already the width
+    lock's own rows (me4, standing). What would add photos: a garment/background edge for dark-on-dark (me3), and a
+    photo tip that already exists ("Hold your arms a hand's width away").
+- **N18. Trousers length on the same photos (2026-12-06; our server, both passes).** Beige Ultra Stretch Pants (the
+  drawn stand-in photo) over the black tee, `twopass.mjs`, then the drawn hem read along each leg down to the feet
+  (research/accuracy/trousers.mjs, web/e2e/research/trouserLength.ts), checked by eye; me5 (one foot forward) and me2's
+  left leg (cream trousers on a light ground) misread and are left out.
+  - *Drawn*: every readable leg ends on the shoe top, 0.4 cm above to 3.4 cm below the ankle landmark (me2 -3.4, me3
+    -3.1 / -2.1, me4 -2.8 / -2.8, standing +0.4 / -1.4).
+  - *The sizes*: garment inseam 69 / 71 / 73 / 75 cm (XS-L). Against the body's inseam (84 cm, the owner; 86.6
+    estimated for standing) the hem ends 1-7 cm above the ankle bone (0.045 x stature) for XS-L on the owner, 3.6-9.6
+    cm on standing: the model draws trousers 3-10 cm longer than the size, the same length at every size.
+  - *A lock is not feasible with the photo alone*: making them the size's length means showing 3-10 cm of ankle or sock
+    that the shopper's own photo doesn't have (their own trousers run to the shoe under the drawn ones); the hemline
+    lock's reveal needs bare legs in the photo, and stretching the rows below would stretch the shoes. It would need a
+    pass that draws the ankle (the model doesn't take a length: N9, full length even over shorts). Trousers stay as
+    drawn, with the length in the fit card.
+- **N19. Our server without FASHN's human parser (2026-12-06; research/accuracy/parser/check.py, cases.json).** The
   parser's weights carry NVIDIA's SegFormer licence, research or evaluation only (docs/tryon-hosting-costs.md, Risks),
   and fashn_vton runs it on the person and the garment in every pass. Read in the pinned source (pipeline.py,
   preprocessing/agnostic.py at 7c0f10a): the person's parse is dropped when `segmentation_free` is true
@@ -709,53 +755,6 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     skirt, patterned or multi-colour garments (SAM's prompt points must land on the garment), and another GPU or a
     newer fashn_vton (re-run check.py).
 
-- **N17. Width when the arms hang close (2026-12-06; our server, the app's own top pass; not shipped).** Goal: a size up
-  looks roomier on real photos, where the width lock reads `hidden`. Panel: the owner's four photos (black Crew Neck T,
-  178 cm / 65 kg, chart S, primed) and the standing fixture (178 / 72, chart M), `panel.mjs --relock`, roomier between
-  the chart size and one size up (the eval's chest-band metric).
-  - *Baseline*: width set at one size up on 2 of 5 (me4 sides +1.4 cm at M; standing +1.7 cm at L); roomier me4 0.39,
-    standing 0.27, me2 / me5 0, me3 unmeasured. Skips: me2 `tucked` and its right arm's landmarks unseen (crop and a
-    backpack); me3 `hands` (a hand at the chest, a dark curtain behind a dark tee); me5 `hands`.
-  - *Why the sides can't be read* (width/rows.mjs, widthWhy.ts): in the chest band (0.15-0.45 of shoulders -> hips) no
-    photo has a single row with background between the torso and the arm: the sleeves lie on the torso and the arms
-    below them. The lock only ever finds rows near the waist and hips, which the chest-band metric doesn't see. On
-    me3 the tee barely changes the owner's dark sweater, so the garment's pixels are nearly empty.
-  - *Tried: the shoulder lock* (web/e2e/research/shoulderLock.ts). Where a size's width shows with the arms down is
-    the sleeve: its outer edge moves out by half the chart's shoulder difference (Crew Neck T: 1.5-2 cm a size, 0.75-1 cm
-    a side), row by row from the shoulder landmark down the sleeve, through the widthLock remap (garment stretched from
-    the torso line, the background beside the sleeve squeezed), never into skin or the garment's colour, ramped in over
-    the top 30%. Rules found on the way: the garment's colour includes its shadows (a lit black sleeve reads 4-10, 60
-    from the tee's colour); the background starts 3 px past the edge (antialiasing); a sleeve cut by the photo's edge is
-    out of frame (its extra width would be too), and only the other side moves; the moved run must cover 60% of the
-    sleeve, else `hidden` (on me5 a short run moved only the top of one sleeve).
-  - *Result*: standing roomier 0.27 -> **0.96** (our server's pass) and 0.27 -> **0.89** on the eval's own standing Space
-    try-on (no gated metric worse); no skin pixel changed (shoulder pass vs none, YCbCr skin box: 0 of 2,507 changed
-    pixels at L). Photos with the width set at one size up: still **2 of 5** (me4 gains +0.8 cm at the shoulders; me5 has
-    73 of the 76 rows it needs; me2's right arm has no landmarks; me3's curtain is the tee's colour).
-  - *Gate not met, shipped on the owner's call (2026-12-06)*: the gate was 3 of 5 photos at one size up and roomier
-    clearly above 0.27; only the second holds. Lowering the run share or bridging rows to pass me5 would be tuning on
-    the panel itself, so the thresholds are as measured. Shipped as tryon/shoulderLock.ts, applied last in lockTopHem;
-    the chart size counts as `same width` only once the sleeves were read (else a tucked photo's caption would claim a
-    width nothing checked). Tests: tryon/shoulderLock.test.ts (a drawn sleeve scene).
-  - *Other ideas, not tried*: moving the torso's side under the arm changes nothing visible (the arm covers it), and
-    over the arm would put fabric where a looser tee doesn't go; the hem's width below the hands is already the width
-    lock's own rows (me4, standing). What would add photos: a garment/background edge for dark-on-dark (me3), and a
-    photo tip that already exists ("Hold your arms a hand's width away").
-- **N18. Trousers length on the same photos (2026-12-06; our server, both passes).** Beige Ultra Stretch Pants (the
-  drawn stand-in photo) over the black tee, `twopass.mjs`, then the drawn hem read along each leg down to the feet
-  (research/accuracy/trousers.mjs, web/e2e/research/trouserLength.ts), checked by eye; me5 (one foot forward) and me2's
-  left leg (cream trousers on a light ground) misread and are left out.
-  - *Drawn*: every readable leg ends on the shoe top, 0.4 cm above to 3.4 cm below the ankle landmark (me2 -3.4, me3
-    -3.1 / -2.1, me4 -2.8 / -2.8, standing +0.4 / -1.4).
-  - *The sizes*: garment inseam 69 / 71 / 73 / 75 cm (XS-L). Against the body's inseam (84 cm, the owner; 86.6
-    estimated for standing) the hem ends 1-7 cm above the ankle bone (0.045 x stature) for XS-L on the owner, 3.6-9.6
-    cm on standing: the model draws trousers 3-10 cm longer than the size, the same length at every size.
-  - *A lock is not feasible with the photo alone*: making them the size's length means showing 3-10 cm of ankle or sock
-    that the shopper's own photo doesn't have (their own trousers run to the shoe under the drawn ones); the hemline
-    lock's reveal needs bare legs in the photo, and stretching the rows below would stretch the shoes. It would need a
-    pass that draws the ankle (the model doesn't take a length: N9, full length even over shorts). Trousers stay as
-    drawn, with the length in the fit card.
-
 ## How to rerun
 
     # BodyM (CC BY-NC 4.0, s3://amazon-bodym, ~110 MB of masks): see research/accuracy/README.md
@@ -790,7 +789,7 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     # N16 (our server, 8 passes: four own-top lengths, as photographed and preset)
     VITE_TRYON_URL=<server> node research/accuracy/leak/preset_leak.mjs web/e2e/fixtures/person-standing.png <dir>
     node research/accuracy/texture/table.mjs <dir>/out <label> [label...] && python3 research/accuracy/texture/sheet.py <dir>/out <sheet.png> <label> [label...]
-    # N17 (the server's Python environment plus `pip install fashn-human-parser` for the stock arm, evaluation only;
+    # N19 (the server's Python environment plus `pip install fashn-human-parser` for the stock arm, evaluation only;
     # --device cpu works for --inputs-only; a GPU for the try-ons; --steps for a quick end-to-end check; dress-model.jpg
     # is the none arm's 30-step output of flat-dress-on-standing, saved at JPEG quality 92)
     python3 research/accuracy/parser/stand_in_dress.py research/accuracy/parser/dress-flat.png
