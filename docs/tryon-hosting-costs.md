@@ -16,9 +16,9 @@ CLAUDE.md ("Own server") and docs/any-brand-roadmap.md (M5).
 - **At 1,000 visits a day: a reserved base plus per-second bursts.** 3 always-on g5.xlarge on a 1-year EC2 Instance
   Savings Plan for the base load, Modal (or RunPod, once its speed is measured) for the evening peak: about **$94 a
   day, $0.09 per visit, $0.016 per look** (E). FASHN's API would be $900 a day for the same passes (Q).
-- **Before charging anyone for self-hosted try-ons, settle a licence question.** The model is Apache-2.0, but its
-  pipeline runs FASHN's human parser on every pass, and that model's weights carry NVIDIA's SegFormer licence:
-  "non-commercially ... for research or evaluation purposes only" (Q). See Risks.
+- **The licence question is answered in `tryon-server/server.py` (2026-12-06): it no longer runs FASHN's human parser**,
+  whose weights carry NVIDIA's SegFormer licence ("non-commercially ... for research or evaluation purposes only", Q).
+  Every part it runs now allows a paid product (Q), with one doubt about training data. See Risks.
 
 ## What one look and one visit use
 
@@ -139,14 +139,31 @@ never a shopper's. Modal's GPU memory snapshots (alpha, Q: "3-10x faster") might
 
 ## Risks
 
-- **Licence (blocks paid self-hosting until settled).** fashn_vton's pipeline loads `FashnHumanParser` and runs it on
-  the person and the garment in every pass, `segmentation_free` or not (src/fashn_vton/pipeline.py). Its weights
-  inherit NVIDIA's SegFormer licence: use "non-commercially ... for research or evaluation purposes only" (Q). The
-  try-on model and DWPose are Apache-2.0. Paid try-ons, or a store's own fitting room, would be commercial: ask FASHN
-  (or NVIDIA) for terms, or replace the parser (which changes the output and needs the eval again). Not legal advice.
-  FASHN's API and fal include commercial use (Q). docs/accuracy-research.md N14 lists FASHN v1.5 as allowed on its
-  own Apache-2.0 licence; the parser it runs is not covered by that. FLUX.2 [klein] 4B's path in `server.py` doesn't
-  load FASHN's parser.
+- **Licence (checked 2026-12-06; engineering review, not legal advice).** Every part of a self-hosted FASHN pass, from
+  its own licence file or model card (Q, read 2026-12-06):
+
+  | Part | Source | Licence, quoted | Paid product? |
+  |---|---|---|---|
+  | fashn_vton code (the pipeline) | github.com/fashn-AI/fashn-vton-1.5 @ 7c0f10a, its package metadata | "License: Apache-2.0" | yes |
+  | FASHN VTON v1.5 weights | huggingface.co/fashn-ai/fashn-vton-1.5 | card `license: apache-2.0`, "This model is released under the Apache-2.0 License"; "trained from scratch" | yes |
+  | DWPose ONNX weights (yolox_l, dw-ll_ucoco_384) | huggingface.co/fashn-ai/DWPose | card `license: apache-2.0`; "This is NOT an original work by FASHN AI", from IDEA-Research/DWPose (LICENSE: Apache License 2.0), whose detector is YOLOX (Megvii-BaseDetection/YOLOX, LICENSE: Apache License 2.0) | yes |
+  | FASHN's human parser (pip `fashn-human-parser` 0.1.1, weights fashn-ai/fashn-human-parser) | its model card and package README | "A SegFormer-B4 model fine-tuned for human parsing", "Base Model: nvidia/mit-b4", `license_name: nvidia-segformer`, "This model inherits the NVIDIA Source Code License for SegFormer" | **no** |
+  | nvidia/mit-b4 (what the parser was fine-tuned from) | its model card, then NVlabs/SegFormer LICENSE | "The license for this model can be found here" (the SegFormer LICENSE); section 3.3: "The Work and any derivative works thereof only may be used or intended for use non-commercially. Notwithstanding the foregoing, NVIDIA and its affiliates may use the Work and any derivative works commercially. As used herein, "non-commercially" means for research or evaluation purposes only." | **no** |
+  | SAM 2.1 Hiera Large (the parser's replacement for model shots) | huggingface.co/facebook/sam2.1-hiera-large @ 665f8e2, facebookresearch/sam2 README | card `license: apache-2.0`; "The SAM 2 model checkpoints, SAM 2 demo code (front-end and back-end), and SAM 2 training code are licensed under Apache 2.0" | yes |
+  | transformers (runs SAM 2.1; ran the parser) | huggingface/transformers | Apache-2.0 | yes |
+  | MediaPipe Pose Landmarker (in the shopper's browser, not the server) | @mediapipe/tasks-vision | Apache-2.0 | yes |
+
+  Unsure: Apache-2.0 on a set of weights says nothing about the data they were trained on, and none of these cards
+  says what that data's terms mean for using the weights: FASHN v1.5's training data isn't published; DWPose was
+  trained on COCO-WholeBody and UBody; SAM 2.1 on SA-1B and SA-V. Whether "evaluation" covers a free public demo is
+  also a reading, not a fact: the change below makes it moot. A lawyer, not this table, settles both.
+  What was done: the parser's output is used only with `segmentation_free=false` (the person; the app always sends
+  `true`) and for a garment photo worn by a person (`garment_photo_type` "model": everything but the garment greyed;
+  the app sends it for model shots). So the server now runs no NVIDIA code: a stand-in module answers the first two
+  with nothing and masks model shots with SAM 2.1 prompted from DWPose's keypoints (tryon-server/README.md,
+  `--parser`; `--parser fashn` keeps the old path for evaluation). Checked on the A10G at the app's settings
+  (docs/accuracy-research.md N19): flat-lay try-ons byte-identical, model shots no worse on the eval's gates. FASHN's API and fal include commercial use (Q). FLUX.2 [klein] 4B's path in
+  `server.py` never loaded FASHN's parser.
 - **Data kept by each provider, against "their photos are theirs":**
 
 | Where | What is kept (Q unless marked) | Fits the promise? |
@@ -192,7 +209,7 @@ is (same model, settings and precision; an A10 is the same Ampere class as the A
 boots containers in about a second and bills by the second: ~$0.29 a visit, ~$3 a day at 10 visits (E), against $24
 for an always-on GPU. Settings: min 0, max 1 container, ~60 s keep-warm, weights in the image, a warm-up pass at start,
 `--no-cache` and gradio `delete_cache`. App side, later: `VITE_TRYON_URL` to it, a wait on 503 while it starts, the
-signed-token check, and a ping when the shopper adds a photo. First, the parser licence, and one short timing run on
+signed-token check, and a ping when the shopper adds a photo. First, one short timing run on
 Modal's A10 and H100 (if the H100 does a pass in ~6 s or less, it costs the same and the wait drops 4x). If no app
 change at all is wanted: a paid Hugging Face Space duplicating FASHN's (`VITE_TRYON_SPACE` already exists), ~$5 a day
 at 10 visits, with a wake-up of minutes.
@@ -222,5 +239,7 @@ HTTP endpoint) for several replicas.
 - Replicate pricing and docs (billing, data retention).
 - FASHN pricing (fashn.ai/pricing, fashn.ai/products/api) and docs (data-retention-privacy, model-lifecycle); fal
   (fal.ai/models/fal-ai/fashn/tryon/v1.5).
-- fashn-ai/fashn-vton-1.5 README and model card; fashn_vton source (pipeline.py); fashn-ai/fashn-human-parser model
-  card; NVlabs/SegFormer LICENSE.
+- fashn-ai/fashn-vton-1.5 README and model card; fashn_vton source (pipeline.py, preprocessing/agnostic.py) at 7c0f10a;
+  fashn-ai/fashn-human-parser model card and the fashn-human-parser 0.1.1 package; nvidia/mit-b4 model card;
+  NVlabs/SegFormer LICENSE; fashn-ai/DWPose card; IDEA-Research/DWPose, Megvii-BaseDetection/YOLOX and
+  facebookresearch/sam2 LICENSE and README; facebook/sam2.1-hiera-large card.

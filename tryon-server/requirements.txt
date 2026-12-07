@@ -1,7 +1,9 @@
 # FitRoom's own try-on server. Install these, then the model code without its own dependency list (it pins
 # onnxruntime-gpu, which has no macOS build; the CPU onnxruntime below runs the small pose model everywhere):
 #   pip install -r requirements.txt
-#   pip install --no-deps "git+https://github.com/fashn-AI/fashn-vton-1.5.git"
+#   pip install --no-deps "git+https://github.com/fashn-AI/fashn-vton-1.5.git@7c0f10af3f91ad4048fe9729c470a13ef905d25a"
+# (pinned: parser_free.py stands in for FASHN's human parser in that commit's pipeline; --parser fashn needs
+# `pip install fashn-human-parser`, whose weights are for research or evaluation only)
 torch>=2.0.0
 torchvision>=0.15.0
 safetensors>=0.3.0
@@ -13,5 +15,5 @@ tqdm>=4.65.0
 einops>=0.6.0
 onnxruntime>=1.14.0
 matplotlib>=3.5.0
-fashn-human-parser>=0.1.1
+transformers>=4.56
 gradio>=5.0

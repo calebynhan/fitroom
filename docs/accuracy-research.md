@@ -654,7 +654,6 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     tops (left as photographed, so they still leak), photos without ankles (the hip anchor, which drifts), the Space.
     The eval gates the preset itself (presetScene.ts: 4/4 set, read error, spread), not the model's leak, which needs
     the server.
-
 - **N17. Width when the arms hang close (2026-12-06; our server, the app's own top pass; not shipped).** Goal: a size up
   looks roomier on real photos, where the width lock reads `hidden`. Panel: the owner's four photos (black Crew Neck T,
   178 cm / 65 kg, chart S, primed) and the standing fixture (178 / 72, chart M), `panel.mjs --relock`, roomier between
@@ -701,6 +700,67 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     lock's reveal needs bare legs in the photo, and stretching the rows below would stretch the shoes. It would need a
     pass that draws the ankle (the model doesn't take a length: N9, full length even over shorts). Trousers stay as
     drawn, with the length in the fit card.
+- **N19. Our server without FASHN's human parser (2026-12-06; research/accuracy/parser/check.py, cases.json).** The
+  parser's weights carry NVIDIA's SegFormer licence, research or evaluation only (docs/tryon-hosting-costs.md, Risks),
+  and fashn_vton runs it on the person and the garment in every pass. Read in the pinned source (pipeline.py,
+  preprocessing/agnostic.py at 7c0f10a): the person's parse is dropped when `segmentation_free` is true
+  (`create_clothing_agnostic_image` returns the photo), the garment's when the photo is a flat-lay
+  (`create_garment_image`); the parser uses no random numbers, and the seed is set before it runs. So the server now
+  runs a stand-in (tryon-server/parser_free.py; README, `--parser`): nothing for those two, SAM 2.1 Hiera Large for a
+  garment photo worn by a person. Cases: the generated standing person (and the same person in charcoal trousers),
+  drawn stand-ins (the black tee and beige trousers verify uses, a green slip dress: stand_in_dress.py), and as model
+  shots the generated people themselves and FASHN's own result on them (a person wearing the drawn dress). Every arm
+  is the server's own code path; "stock" is fashn_vton with FASHN's parser, run here only to evaluate it.
+  - *What the model is given* (`--inputs-only`: SHA-256 of every tensor the sampler gets, the torch and numpy random
+    states, the settings; CPU, real weights): flat-lay tops, bottoms and a one-piece are **byte-identical** with and
+    without the parser, so the photo is too, at any step count on the same machine. With the stand-in only it is
+    imported: no `fashn_human_parser` package file, no SegFormer module. End to end (2 steps on CPU, the flat tee on
+    the standing person): the same image, byte for byte (SHA-256 62d02560...).
+  - *Model shots*: only the garment image differs. SAM's mask against the parser's (IoU): black tee 0.971, white tee
+    0.939, charcoal trousers 0.946, beige trousers 0.911 (SAM tighter at the edges: the parser keeps a light fringe and
+    bits of the shoes; on the white tee the parser keeps a shaded strip at each side that SAM leaves out). SAM first left
+    holes at the knees of the trousers (grey patches the model would see): holes enclosed by the garment are filled
+    (`fill_holes`; a gap open to the edge, between the legs or at the neck, stays open). A one-piece is two prompts,
+    chest to flanks and just below the hips, joined (one image encoding).
+  - *On the GPU* (2026-12-07, the A10G of the own-server runs, bfloat16, 30 steps, the app's settings; the server's
+    own code path via check.py, through the owner's Mac): every flat-lay try-on is **byte-identical** with and without
+    the parser (black tee on the standing person and on the dark one, beige trousers, the drawn dress as a one-piece;
+    e.g. the flat tee on the standing person SHA-256 b79104fa... in both), and two runs with the parser give the same
+    bytes (the GPU is deterministic here, so identity is the claim, not "close"). The parser-free arms loaded no
+    `fashn_human_parser` file and no SegFormer module; the stock arm loaded both. GPU memory 4.45 GB peak with SAM
+    against 3.64 GB with the parser.
+  - *Through the endpoint*: two copies of tryon-server/server.py from this branch on the same GPU (`--parser sam`
+    and `--parser fashn`, no result cache), called with gradio_client as the app calls `/try_on` (30 steps, guidance
+    1.5, seed 42, segmentation_free true) on six cases (three flat-lays, the black tee, the beige trousers and the worn
+    dress as model shots): each server's image is byte-identical to check.py's for the same arm, so the numbers below
+    are the server's; the flat-lays are identical between the two servers.
+  - *Model shots on the GPU*, the eval's own measures (check.py's port of metrics.ts scoreTryOn; aboveGarment and
+    colourDE are the eval's gates, lower is better, tolerance 0.1), parser -> SAM:
+
+    | Case | Mask IoU | Output mean abs diff (pixels > 40) | aboveGarment | colourDE | detail |
+    |---|---|---|---|---|---|
+    | black tee on the standing person | 0.971 | 0.50 (0.24%) | 0.372 -> 0.361 | 1.097 -> 1.096 | 1.64 -> 1.52 |
+    | white tee over his black tee | 0.939 | 0.43 (0.17%) | 0.941 -> 0.866 | 0.504 -> 0.539 | 2.04 -> 2.22 |
+    | charcoal trousers on the standing person | 0.946 | 0.38 (0.16%) | 0.404 -> 0.343 | 0.097 -> 0.097 | 2.81 -> 2.90 |
+    | beige trousers on the dark one | 0.911 | 0.51 (0.20%) | 0.402 -> 0.331 | 0.594 -> 0.473 | 4.24 -> 4.55 |
+    | the drawn dress as FASHN drew it, on the dark one | 0.962 | 0.67 (0.20%) | 0.359 -> 0.350 | 1.081 -> 1.078 | 2.17 -> 2.28 |
+    | a generated dress over bare legs, on the standing person | 0.981 | 0.52 (0.04%) | 0.337 -> 0.335 | 63.7 -> 63.6 | 2.25 -> 2.22 |
+    | the same dress on the dark one | 0.981 | 0.77 (0.04%) | 0.363 -> 0.351 | 62.8 -> 62.1 | 2.51 -> 2.53 |
+
+    Changed area the same to 0.001 in every case. No gate is worse (the white tee's colour is 0.035 off, inside the
+    0.1 tolerance); the try-ons can't be told apart side by side. The drawn dress as FASHN drew it is its own 30-step
+    result of the drawn slip dress on the standing person (dress-model.jpg): a green tank over green trousers, one
+    colour chest to ankle, so it tests a one-piece model shot, not a skirt's hem. The generated dress is a real dress
+    with a skirt (dress-worn.jpg: a generated woman in a dark green knee-length slip dress, bare legs below; FLUX.2
+    [klein] 4B, Apache-2.0): both masks are the dress alone, neckline to hem, arms and legs left out (IoU 0.981), and
+    both try-ons draw the same sleeveless knee-length dress over his own legs. But FASHN drew it white in both arms
+    (colourDE 63 with and without the parser), so this case tests the mask and the shape drawn, not the colour; why
+    FASHN lost the colour of this photo wasn't looked into (the instance had stopped). A tee and trousers sent as one
+    "one-piece" (not something the app sends: one-pieces are dresses) gives SAM the tee only (IoU 0.60, 4.2% of
+    pixels > 40 different): the point below the hips lands on the tee's hem.
+  - *Not covered*: real product photos (only generated people and drawn stand-ins were used), the colour of a dress
+    worn by a person (FASHN drew the generated one white either way), patterned or multi-colour garments (SAM's
+    prompt points must land on the garment), and another GPU or a newer fashn_vton (re-run check.py).
 
 ## How to rerun
 
@@ -736,6 +796,17 @@ still carries the +-2 cm of G1 and an uncalibrated constant, which N1 (or the ow
     # N16 (our server, 8 passes: four own-top lengths, as photographed and preset)
     VITE_TRYON_URL=<server> node research/accuracy/leak/preset_leak.mjs web/e2e/fixtures/person-standing.png <dir>
     node research/accuracy/texture/table.mjs <dir>/out <label> [label...] && python3 research/accuracy/texture/sheet.py <dir>/out <sheet.png> <label> [label...]
+    # N19 (the server's Python environment plus `pip install fashn-human-parser` for the stock arm, evaluation only;
+    # --device cpu works for --inputs-only; a GPU for the try-ons; --steps for a quick end-to-end check; dress-model.jpg
+    # is the none arm's 30-step output of flat-dress-on-standing, saved at JPEG quality 92; dress-worn.jpg is FLUX.2
+    # [klein] 4B at 832x1248, 4 steps, guidance 1.0, seed 1, saved at JPEG quality 92, prompt "Full-length catalogue
+    # photo of a woman standing straight and facing the camera, arms relaxed and a little away from her sides,
+    # wearing a plain dark green sleeveless knee-length slip dress and white sneakers, bare legs below the dress,
+    # light grey seamless studio backdrop, soft even lighting, the whole body in frame from head to feet")
+    python3 research/accuracy/parser/stand_in_dress.py research/accuracy/parser/dress-flat.png
+    python research/accuracy/parser/check.py run --arm stock --cases research/accuracy/parser/cases.json --out <dir>/stock [--inputs-only]
+    python research/accuracy/parser/check.py run --arm sam --cases research/accuracy/parser/cases.json --out <dir>/sam [--inputs-only]
+    python research/accuracy/parser/check.py compare --cases research/accuracy/parser/cases.json --a <dir>/stock --b <dir>/sam --out <dir>/compare.json
     # I4 (needs `cd web && npm run dev`, Playwright; two GPU passes, then one more that keeps its raw output)
     node research/accuracy/twopass_passes.cjs <dir> beige <photo> <tee photo> '#2f2d34' <pants photo> '#bbb08e'
     node research/accuracy/twopass_rawpass.cjs <dir> beige_bottoms <dir>/appflow/beige_photo.img <dir>/appflow/beige_top.img <pants photo> bottoms
