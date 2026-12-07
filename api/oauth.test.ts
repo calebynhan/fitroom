@@ -227,7 +227,7 @@ describe('the linked account on /api/mcp', () => {
     expect(tools.recommend_size._meta.securitySchemes).toEqual([{ type: 'noauth' }]);
     expect(tools.get_profile._meta['openai/profile']).toBe(true);
     const left = await mcp('tools/call', { name: 'my_try_ons', arguments: {} }, access);
-    expect(left.body.result.structuredContent).toMatchObject({ try_ons_left: 5, free_try_ons: 5 });
+    expect(left.body.result.structuredContent).toMatchObject({ try_ons_left: 8, free_try_ons: 8 });
     const profile = await mcp('tools/call', { name: 'get_profile', arguments: {} }, access);
     expect(profile.body.result.structuredContent).toMatchObject({ id: expect.stringMatching(/^fr_/), email: ME.email });
   });

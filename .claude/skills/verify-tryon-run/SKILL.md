@@ -1,6 +1,6 @@
 ---
 name: verify-tryon-run
-description: Use when a change touches how a try-on runs in the browser (web/src/tryon/shoot.ts, tryon/pass.ts dressPass, tryon/space.ts within or runSpace, look/shoot.ts exclusive, state/looks.ts, account/gate.ts admit or release, or the ledger's charge/refund). Model-checks every order of the shopper's actions and the run's async steps (TLA+, npm run formal) against three promises - a replaced or removed photo is never sent to the try-on Space, nothing made from one is put in its look, and every look still charged made a photo - and says how to keep the model in step with the code.
+description: Use when a change touches how a try-on runs in the browser (web/src/tryon/shoot.ts, tryon/pass.ts dressPass, tryon/space.ts within or runSpace, look/shoot.ts exclusive, state/looks.ts, account/gate.ts admit or release, or the ledger's charge/refund) or how the rack queues them (web/src/rack/runner.ts, line.ts, rack.ts). Model-checks every order of the shopper's actions and the runs' async steps (TLA+, npm run formal) against the promises - a replaced or removed photo is never sent to the try-on Space, nothing made from one is put in its look, every look still charged made a photo, and the rack runs one try-on at a time, never counts a cancelled one as failed, never shows a result of an old photo and never stalls - and says how to keep the models in step with the code.
 ---
 
 # Verify the try-on run (TLA+)
@@ -32,10 +32,10 @@ pass. A pass on a model that no longer describes the code proves nothing.
 
 ## Run it
 
-    npm run formal        # repo root, ~20 s; Java 11+; TLC (pinned in check.sh) from ~/.cache/tlaplus/ when there
+    npm run formal        # repo root, ~1 min; Java 11+; TLC (pinned in formal/tlc.sh) from ~/.cache/tlaplus/ when there
                           # (the cloud setup script puts it there), else downloaded once into formal/.tools/
 
-It runs TLC on formal/tryon/TryOnRun.tla six times and prints one row per case, with what it expected and got
+It runs TLC on formal/tryon/TryOnRun.tla six times (then the rack's queue model, below) and prints one row per case, with what it expected and got
 (`pass`, or the property TLC found violated):
 
 | Case | Expected today |
@@ -122,6 +122,59 @@ forgetting looks after LOOK_MEMORY_S, changing the outfit mid-run, the OpenAI en
 the ChatGPT plugin, /api/photoreal, and anything about the photo's pixels. A pass covers the model within its bounds,
 not the whole app.
 
+## The rack's queue (formal/rack/RackQueue.tla)
+
+The rack (web/src/rack/) runs many try-ons one after another. Each one is the run above, unchanged (`makeTryOnLook`
+for one piece); this second model treats a run as three waits (the charge, the pass, the settle) and checks the queue
+around it: what the shopper does to the line (Stop, Resume, Next, Retry, add or remove a piece, start again), the tab
+going hidden and back, and photo changes, in every order against those waits. "Wear with" (a top and bottoms tried on
+together, step 3) is one more key in the same line.
+
+| Property | In plain words | The harm if it breaks |
+|---|---|---|
+| `NoSwallowedStart` | The rack never starts a try-on while one is still running. | `exclusive` ignores the second call, the piece reads "Didn't work" and nothing ran. |
+| `CancelledNotFailed` | A try-on the shopper stopped, moved past or removed, or that a photo change cut short, never marks its piece "Didn't work". | The shopper sees a failure they didn't have, and Retry for a piece that only waited. |
+| `NoStaleResult` | Every piece the wall shows as tried on was made from the current photo. | A photo of the old picture (or a card with no photo) after the shopper changed it. |
+| `ChargedHasPhoto` | When nothing runs, every charged look made a photo. | A piece paid for nothing. |
+| `NoStall` | While the line has a current piece, the tab is visible and nothing runs, a try-on starts. | The wall says "1 of 3" for ever. |
+| `NoHiddenFailure` | A try-on that failed while the tab was hidden is not counted as failed (it runs again when the tab is back). | Phones cut connections in the background: every piece left running in a pocket would read "Didn't work". |
+| `RefusedNotFailed` | A piece whose charge was refused (signed out, no try-ons left) is never marked "Didn't work": the line stops with it back in front. | Every piece after the last free one reads "Didn't work" and each one asks to pay again. |
+
+| Model | Code |
+|---|---|
+| `StartRun`, `StopRun`, `ResumeRun`, `NextPiece`, `RetryPiece`, `AddPiece`, `RemovePiece` | rack.ts `start`, `stop`, `resume`, `next`, `retry`, `toggle` / `addPieces` (a `?rack=` link), `remove` with line.ts's pure functions; removing a piece also removes the looks made with it (rack.ts `keysWith`), which the model's `RemovePiece` of that key covers |
+| `WearWith`, `FirstLine` | rack.ts `wearWith` with line.ts `firstInLine`: a look (top + bottoms, key `<top>+<bottom>`) is a new key put first in line, after the one running; a look already in the line or made is not added again |
+| `Apply` (after every change of the line or pieces) | runner.ts's `useRack.subscribe` -> `reconcile` (cancel the active run when its piece is no longer current) -> `pump`; the model's `nCur \in nPieces` is runner.ts `targetOf` (a key whose pieces are gone is finished as not tried, never left current) |
+| `ChangePhoto` | shoot.ts's subscription (aborts a running pass) and rack.ts's `useApp.subscribe` (`dropRun`) |
+| `Hide`, `Show` | runner.ts `onVisibility` (`active.hidden`, `pump`) |
+| `ChargeAnswered`, `ChargeRefused` | makeTryOnLook's `ticketFor` + `stillCurrent` (not abortable: `cancelTryOn` only aborts `running`); a refusal is `admit` returning null, which opens the sign-in or buy dialog: runner.ts `tryOnPiece` watches `useAccount`'s dialog during the run and answers `{ kind: 'paywall', need }` (`run.refused`) |
+| `PassEnds` | `shootViews` (abortable; a photo only if not aborted) |
+| `Settle` | `settle` (refund when nothing was made), `exclusive`'s `finally`, then runner.ts's handler in the same microtasks |
+
+| Constant (guard) | Code | Today |
+|---|---|---|
+| `WaitForRunEnd` | runner.ts pump: `if (!run?.cur \|\| active \|\| ...) return` (a cancelled run is still `active` until it ends) | TRUE |
+| `IgnoreCancelledResult` | runner.ts handler: `if (mine.cancelled \|\| ... \|\| now?.cur !== mine.key) { reconcile(); return; }` | TRUE |
+| `ResetOnPhotoChange` | rack.ts `useApp.subscribe`: `dropRun` when photoVersion changes | TRUE |
+| `RetryWhenHidden` | runner.ts handler: a failure with `mine.hidden \|\| hidden()` sets `waitVisible` and keeps the piece current | TRUE |
+| `PumpOnVisible` | runner.ts `onVisibility`: `pump()` when the tab is visible again | TRUE |
+| `StopOnRefusal` | runner.ts handler: `if (outcome.kind === 'paywall')` (before the hidden-tab check) -> rack.ts `paywalled` (`stopLine`, `paywall`); rack.ts's `useAccount.subscribe` resumes once the account can pay (`ResumeRun`) | TRUE |
+
+`npm run formal` runs it after the try-on model: `code` (every property, about 2.6 million states) and one
+`broken-*` case per guard, each expected to break the property that guard keeps (without `ResetOnPhotoChange` the
+first to break is `CancelledNotFailed`, the aborted try-on counted as failed; `broken-no-reset-stale` checks
+`NoStaleResult` alone). The broken cases run on one TLC worker, so the first violation found is the same every run;
+with several workers it can be either of two found at the same depth. Bounds: 3 pieces, one photo
+change, 2 adds or removes. When runner.ts, line.ts or rack.ts change, check the diff against these tables the same way
+as the run's (`git diff <sync commit> -- web/src/rack/runner.ts web/src/rack/line.ts web/src/rack/rack.ts`).
+
+Not covered by the queue model: what happens inside a run (the model above), the wall's own rendering, other tabs,
+and how the account comes to pay again (signing in, buying: the model's `ResumeRun` stands for the resume that follows).
+
+Known, by design: Stop, Next-away or Remove during a run's charge can't cancel it (`running` is set after the
+charge); the run finishes with its photo, keeps its charge, the rack ignores the result, and the piece's next run
+reuses that photo for free (`ChargedHasPhoto` holds).
+
 ## Findings
 
 **F1 (fixed in 7910fd6): a partial photo of a replaced photo was put in its look.** In shootView's catch, when a pass
@@ -142,7 +195,12 @@ replaced before it was shown"; `broken-no-partial-check` shows the model still r
   web/src/tryon/pass.ts (dressPass), web/src/tryon/space.ts (within, runSpace), web/src/look/shoot.ts (exclusive),
   web/src/state/looks.ts (start, setView, addView, restore, doneCount), web/src/account/gate.ts (admit, release),
   api/_lib/ledger.ts (CHARGE_LUA, REFUND_LUA).
-- Model: formal/tryon/TryOnRun.tla; runner: formal/tryon/check.sh (TLC v1.7.4, jar sha256 pinned).
+- Model: formal/tryon/TryOnRun.tla; runner: formal/tryon/check.sh (TLC v1.7.4, jar sha256 pinned in formal/tlc.sh).
+- Rack queue: formal/rack/RackQueue.tla + formal/rack/check.sh; files web/src/rack/runner.ts (reconcile, pump, the
+  handler, onVisibility, targetOf), line.ts (firstInLine), rack.ts (start, stop, resume, next, retry, toggle,
+  addPieces, wearWith, remove, finished, dropRun).
+  Sync commit: step 4 of the rack (2026-12-06: `StopOnRefusal`, `RefusedNotFailed`; step 3 added `WearWith`; 3053b1c,
+  step 2, the first).
 - Sync commit: 4f106cc536beab5ae7f2dafee5107a0a93a65070 (the own-top preset, 2026-12-06: prepareTop in primePhoto's place; the model was checked against the code
   there). Before that: ab68e56 (priming, 2026-12-06: primePhoto before the top pass's crop and the restore after its composite,
   both non-abortable and in the same waits as the model's `crop` and `composite`; the model was checked against the

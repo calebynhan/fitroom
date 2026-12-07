@@ -10,7 +10,7 @@
     "typecheck": "tsc -p scripts",
     "icons": "node scripts/app-icons.mjs",
     "eval": "node evals/run.mjs",
-    "formal": "bash formal/tryon/check.sh",
+    "formal": "bash formal/tryon/check.sh && bash formal/rack/check.sh",
     "no-comments": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/no-comments.ts"
   },
   "dependencies": {

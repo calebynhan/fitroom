@@ -129,8 +129,14 @@
       return { width: state.person.width, height: state.person.height };
     },
 
-    async answer({ cropB64, cropType }) {
+    async answer({ cropB64, cropType, unchanged = false }) {
       const crop = await decode(cropB64, cropType);
+      if (unchanged) {
+        const box = { x: 0, y: 0, w: crop.width, h: crop.height };
+        const canvas = cutRegion(crop, box);
+        crop.bitmap.close();
+        return { b64: await encode(canvas, 'image/jpeg', 0.92), type: 'image/jpeg', kind: 'unchanged', crop: { width: crop.width, height: crop.height }, box, cost: null, output: { width: canvas.width, height: canvas.height } };
+      }
       const whole = { x: 0, y: 0, w: state.result.width, h: state.result.height };
       const wholePhoto = crop.width >= whole.w || crop.height >= whole.h;
       const found = wholePhoto ? null : locate(crop, [state.person, state.result]);

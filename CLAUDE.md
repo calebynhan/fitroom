@@ -111,6 +111,24 @@ the last step for every item is the same check on the live URL, on desktop and a
 - [x] Mix tops and bottoms.
 - [x] Save outfits; share an outfit by link (state encoded in the URL; never the photos).
 - [x] Mobile layout: photos on top, controls below (bottom sheet later).
+- [x] The rack (2026-12-06, docs/design/rack/: the approved design; behind VITE_RACK=1, which needs VITE_TRYON_URL):
+      pick a store, add up to 12 pieces, each tried on alone in the size to buy, one at a time on our own server,
+      results as they finish; keep, compare, share. Four steps, one PR each: (1) done means: the journey and its gates
+      in `npm run verify`, the flag, the store list read from data; (2) rack and queue (built 2026-12-06: a store's
+      grid with tabs and colours, the rack, You, the line on the wall: Stop, Resume, Next, Retry, results as they
+      finish, a failure in a hidden tab retried when it is back, the photo changed = the line dropped; checked by
+      verify's journey to "results one by one" on three devices with the mocked server, and `npm run formal`'s queue
+      model); (3) results wall, piece view, kept list, `?rack=` (built 2026-12-06: a done card opens its piece: the
+      photo at the size to buy, size chips, fit rows, Buy, Compare, "Wear with" / "Wear under" (a top and bottoms as
+      one look, first in line, reusing the top's finished pass), Keep; the kept list with Buy, Total, Share (the
+      `?rack=` link) and Save photos; checked by verify's journey to "keep one" on three devices, and `npm run formal`
+      with Wear with in the queue model); (4) paid try-ons per piece, 8 free (built 2026-12-06: a piece or a Wear with
+      look is one look, charged as its try-on starts and given back if it makes no photo; "Uses 3 of your 8 free
+      try-ons" under Try on; a refused charge stops the line, the piece back at the front, never "Didn't work": "No
+      try-ons left" + "20 for $4.99", or "Sign in", and the line carries on once the account can pay; checked by
+      verify's journey to "out of try-ons" on three devices with billing mocked, and `npm run formal` with
+      StopOnRefusal; also on a real gradio server, `verify --server` with tryon-server/server.py `--fake --no-cache`,
+      Pixel 7). Not yet: the rack with the real model, nor on the live URL.
 
 **Production**
 - [x] Error handling on every API call and Space call (deadlines, Cancel, shopper-facing messages); loading states.
@@ -132,13 +150,13 @@ the last step for every item is the same check on the live URL, on desktop and a
       counts, then maybe "Sign in with Hugging Face" (5 GPU-min instead of 2).
 
 **Paid try-ons** (2026-11-11; off until configured, see Paid try-ons below)
-- [x] 5 free looks per person (Google account), then a pack (default 20 for $4.99) on Stripe Checkout; the owner's account
+- [x] 8 free looks per person (Google account; 5 until 2026-12-06), then a pack (default 20 for $4.99) on Stripe Checkout; the owner's account
       and BILLING_EXEMPT_EMAILS never pay. Built and checked in a browser on a local build (in-memory ledger, Stripe and
       Google faked); not yet configured on Vercel, so not checked on the live URL.
 
 **FitRoom accounts in the ChatGPT plugin** (2026-11-11; see Accounts in the ChatGPT plugin below)
 - [x] With paid try-ons on, ChatGPT links the shopper's FitRoom account (OAuth, Google sign-in) and the plugin's try_on
-      spends the same try-ons as the website (5 free, then bought ones; the owner never pays). Built and tested locally
+      spends the same try-ons as the website (8 free, then bought ones; the owner never pays). Built and tested locally
       (OAuth end to end, try_on against a fake FASHN API); not yet deployed or connected in ChatGPT.
 
 **Paid generator only** (VITE_PHOTO_ENGINE=openai): four shots per look (front, three-quarter, side, back) with settings
@@ -277,6 +295,29 @@ A brand that doesn't answer keeps its catalogue as it was, and the script prints
                           the rest
       tryon/allowance.ts  estimate of the free GPU allowance (passes today, used up, when it's back), localStorage
       outfit/             share links (share.ts), saved outfits (saved.ts), wearing either (load.ts)
+      rack/               the rack (being built, docs/design/rack/): flag.ts (RACK_ON = VITE_RACK=1 and an own server;
+                          main.tsx shows RackApp instead of App), stores.ts (the stores from /catalogs/index.json, else
+                          UNIQLO's catalog.json, then the link-only brands of BRAND_NAMES: new ones show with no code
+                          change), RackApp.tsx (`.rk-app[data-view][data-run]`; phone: one screen + its bar; desktop:
+                          main + aside "Your fitting room"), line.ts (the line, pure: cur, line, fin, failed, stopped;
+                          Stop puts cur back at the front, Next reorders, Retry only a failed piece), rack.ts (useRack:
+                          pieces in localStorage `fitroom.rack.v1`, max 12, the line, piece -> look key, errors; a
+                          photo change drops the line), runner.ts (one try-on at a time: each piece alone through
+                          tryOnInput + makeTryOnLook, the try-on itself untouched; a cancelled run is waited for and
+                          its result ignored; a failure in a hidden tab waits for the tab), Shop.tsx (stores, a
+                          store's grid, a link store), You.tsx (rack list, photo + height/weight, Try on bar),
+                          Wall.tsx (cards: done / cur / queued / failed / not tried, the clock; a done card opens its
+                          piece), Piece.tsx (the piece view: photo via useShown / useHemAt at the size to buy, size
+                          chips (a hand-picked size is the piece's `size`), fit rows, Buy, Compare, Wear with, Keep;
+                          CompareView; KeptList: Buy, Total, Share, Save photos), link.ts (`?rack=`: rackQuery,
+                          parseRackQuery, openRackLink), time.ts (23 s a piece). A line key is a piece
+                          (`<id>.<colour>`) or a look (`<top key>+<bottom key>`, line.ts lookKey; runner.ts targetOf
+                          resolves it to its pieces; removing a piece removes its looks). Kept keys in localStorage
+                          `fitroom.kept.v1` (dropped with the photo). pay.ts (paid try-ons in the rack: the free line
+                          under Try on, the paywall's words, canGoOn); a charge refused by account/gate.ts (its dialog
+                          opened) comes back from runner.ts as `paywall`: the line stops with the piece at the front,
+                          rack.ts `paywall` = signin | buy (the wall's heading and its one button; the buy dialog is
+                          closed for it), and an account view that can pay resumes it (useAccount.subscribe)
       look/request.ts     app state -> the request every view shares + a key (same key = same photos)
       look/shoot.ts       front first, then three-quarter / side / back in parallel with the front shot attached;
                           shootCompare = the front again with one item in its comparison size
@@ -330,7 +371,8 @@ A brand that doesn't answer keeps its catalogue as it was, and the script prints
 
 Env (Vercel + .env.local): VITE_TRYON_URL (build time, in web/.env.local: our own try-on server, e.g.
 http://localhost:7860; set = every try-on goes there and to no Space, no allowance counted; Photo engines, "Own
-server"), VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
+server"), VITE_RACK (build time: `1` = the rack instead of today's flow, only with VITE_TRYON_URL; unset = today's
+flow), VITE_TRYON_SPACE (build time: `owner/name` of our own duplicate of the FASHN Space; unset =
 FASHN's), VITE_HEM_LOCK (build time: `0` = photos as the model drew them, no hem lock), VITE_SLEEVE_LOCK (build time:
 `0` = sleeves as drawn, the hem lock stays), VITE_HEMLINE_LOCK (build time: `0` = dress, skirt and shorts hems as drawn), VITE_WIDTH_LOCK (build time: `0` = width as drawn, the hem and sleeve locks
 stay), VITE_PRESET_HEM (build time: `0` = the top pass sees the shopper's own top at its own length), VITE_PHOTO_ENGINE (build time: unset = free try-on Space, `openai` = the paid generator
@@ -346,7 +388,7 @@ clothes" in terms.html), MCP_STATS_TOKEN (opens GET /api/mcp?stats=<token>), MCP
 VITE_CHATGPT_PLUGIN_URL (build time: the Plugin Directory listing; set = About shows "Use FitRoom in ChatGPT").
 Paid try-ons (server, runtime; .env.example): GOOGLE_CLIENT_ID, SESSION_SECRET (32+ chars), KV_REST_API_URL +
 KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL/_TOKEN; the same store as the plugin's counters), STRIPE_SECRET_KEY,
-STRIPE_WEBHOOK_SECRET, FREE_LOOKS (5), PACK_LOOKS (20), PACK_PRICE_CENTS (499), PACK_CURRENCY (usd), STRIPE_PRICE_ID
+STRIPE_WEBHOOK_SECRET, FREE_LOOKS (8), PACK_LOOKS (20), PACK_PRICE_CENTS (499), PACK_CURRENCY (usd), STRIPE_PRICE_ID
 (optional), BILLING_EXEMPT_EMAILS (comma-separated), APP_URL (one exact origin: Stripe return links, the OAuth issuer
 and the plugin's resource; default the request's host), OAUTH_CLIENT_HOSTS (CIMD client hosts, default
 chatgpt.com,openai.com), BILLING_DISABLED=1 (kill switch). vite dev reads these from ../.env.local.
@@ -647,11 +689,12 @@ web/e2e/research/texturePass.ts, metrics.ts).
 **Generated (openai, paid)**: four views from /api/photoreal (below), size comparison shots, settings, 3 looks per visitor.
 
 ## Paid try-ons
-Every person gets FREE_LOOKS (5) free looks, then buys a pack (PACK_LOOKS for PACK_PRICE_CENTS) on Stripe Checkout.
+Every person gets FREE_LOOKS (8) free looks, then buys a pack (PACK_LOOKS for PACK_PRICE_CENTS) on Stripe Checkout.
 **A look** = a new outfit on your photo, or the same outfit with one piece changed: one charge per look id. Free: the same
 look again (Try On Again, Retry, a reshoot), the side photo of a look, and any try-on whose passes are all already made
 (passesNeeded = 0). A look that makes no photo (failed, cancelled, out of GPU time) is given back; a partial photo keeps
-the charge and its retry is free. **A person** = a Google account (Sign in with Google; the session is a signed HttpOnly
+the charge and its retry is free. In the rack a look is a piece, or a top and bottoms worn together (Wear with): the same
+gate, one charge each; a refusal stops the line instead of failing the piece (Experience, "The rack"). **A person** = a Google account (Sign in with Google; the session is a signed HttpOnly
 cookie, `fr_session`, Path=/api, 30 days). **Never pays**: the owner's account (built in as a SHA-256 of the email in
 api/_lib/billing.ts, so the address isn't in the repo) and BILLING_EXEMPT_EMAILS; they see "Unlimited", no buy button.
 **Off unless configured**: GOOGLE_CLIENT_ID + SESSION_SECRET + a ledger (Upstash on Vercel; in memory off Vercel, i.e. vite
@@ -941,6 +984,14 @@ photos or measurements. On load (after the catalog) items outside catalog.json a
 colours fall back to the item's first, unknown sizes are dropped, and the params are stripped from the URL. Saved
 outfits: localStorage `fitroom.saved.v1`, newest first, max 20, `{ id, name, outfit, scene, savedAt }`. Share uses the
 native share sheet on touch devices, else the clipboard.
+**Rack link** (web/src/rack/link.ts; the rack only, VITE_RACK=1): `/?rack=<id>.<colour code>[.<size>]~<id>.<colour
+code>[.<size>]~...`, e.g. `?rack=E422992-000.09~E475598-000.32.M~br:811426.811427002`: the kept pieces (or the rack's),
+in order, at most 12, repeats dropped; each part is the share link's `<ID>.<colour>[.<size>]` (same ids, URI-encoded
+but for `:` and `/`), the size only when hand-picked. Never photos, measurements, try-ons or what was kept. On load
+(once, after the stores) the pieces are added to the rack (UNIQLO's from its shelf, others via /api/product; unknown
+colours fall back to the item's first, unknown sizes dropped), the params stripped (`rack`, and `top`, `bottom`,
+`scene`: an outfit share link opens in the rack as its pieces), and the rack screen shows "N pieces from a link"
+("; M didn't load", "Already on your rack", "Couldn't load this link").
 
 **Size recommendation** (api/_lib/fit/sizing.ts, re-exported at web/src/fit/sizing.ts): the chart size is the smallest size whose body ranges cover the user's. Tops go by
 chest, plus waist only when the user typed one (an ANSUR estimate, SD 4.4 cm, must not push a size up), and then judged
@@ -1106,7 +1157,20 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # 2026-12-04) and no network: Google Fonts and drawn stand-ins for UNIQLO's product
                                    # photos (e2e/lib/stand-ins.mjs; never UNIQLO's own, the repo is public) from
                                    # e2e/fixtures/network/, anything else outside localhost refused and failed
-                                   # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); evidence
+                                   # (e2e/lib/network-fixtures.mjs; `-- --record-network` saves them again); then the
+                                   # rack journey (e2e/lib/rack.mjs; a second vite with VITE_RACK=1 and a mocked own server,
+                                   # runs <device>-rack-NN-...; `--journeys shopper|rack`): choose a brand, add three
+                                   # pieces, try on, results one by one in rack order, open a piece (its caption names
+                                   # what the locks set: "Hem, sleeves and width at M", as today's flow), keep one, out of
+                                   # try-ons (billing mocked, e2e/lib/billing-mock.mjs: 8 free, "Uses 3 of your 8 free
+                                   # try-ons", one charge a piece and none given back, then a refused charge (its 402 the
+                                   # one expected failed request) stops the line: "No try-ons left", "20 for $4.99", no
+                                   # "Didn't work"); gated: taps
+                                   # to the first photo <= the design's 9, first result <= 10 s (mocked), at most one pass
+                                   # at once, a way forward on every screen, words per screen <= the design's + 10%
+                                   # (e2e/lib/words.mjs; the design's numbers in e2e/fixtures/rack-design.json, measured on
+                                   # docs/design/rack/ by `node e2e/rack-design.mjs`); steps not in RACK_REQUIRED
+                                   # (e2e/lib/rack-journey.mjs) are reported "pending", never passed; evidence
                                    # (screenshots, downloads, report.json) in web/evidence/<time>/
     VITE_TRYON_URL=<server> node web/e2e/verify.mjs --server --devices desktop   # (from web/) the same path with the real
                                    # model on our own try-on server (tryon-server/): no Space, no allowance; fonts and
@@ -1132,10 +1196,14 @@ gives. Truth leaves ANSUR's waist out of tops: it is taken at the navel, the cha
                                    # (size right, hem, size-step errors) against fitroom-truth/baseline.json; no folder
                                    # (a cloud session) = "Ground truth: none", nothing gated
     npm run no-comments            # (repo root, ~2 s) every code comment in the repo; `-- --fix` removes them
-    npm run formal                 # (repo root, < 1 min, Java 11+) TLA+ model check of the try-on run (TLC, pinned, downloaded
-                                   # once): every order of photo changes, Cancel and retries against each await of a run;
-                                   # a replaced photo is never sent or shown, a charged look made a photo. When to run it
-                                   # and how to keep the model in step: .claude/skills/verify-tryon-run/SKILL.md
+    npm run formal                 # (repo root, ~1 min, Java 11+) TLA+ model checks (TLC, pinned, downloaded once,
+                                   # formal/tlc.sh): the try-on run (formal/tryon/: every order of photo changes, Cancel and
+                                   # retries against each await of a run; a replaced photo is never sent or shown, a
+                                   # charged look made a photo) and the rack's queue (formal/rack/: Stop, Resume, Next,
+                                   # Retry, Remove, a hidden tab, photo changes against each run's charge, pass and settle;
+                                   # one try-on at a time, a cancelled one never "Didn't work", no result of an old
+                                   # photo, no stall). When to run it and how to keep the models in step:
+                                   # .claude/skills/verify-tryon-run/SKILL.md
 
 Feature map: docs/feature-map.md (2026-12-05) lists every shopper-facing feature: how to reach it (route and clicks), how
 to control it (selectors, flags, fixtures, storage keys) and its traps, each checked against the running app. Update the

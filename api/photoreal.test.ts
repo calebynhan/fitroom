@@ -247,7 +247,7 @@ describe('POST /api/photoreal with paid try-ons on', () => {
     const res = await call(look(), signedIn);
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data).toMatchObject({ account: { user: { freeUsed: 1, left: 4 } } });
+    expect(data).toMatchObject({ account: { user: { freeUsed: 1, left: 7 } } });
     expect(res.headers.get('set-cookie')).toBeNull();
     await call(look({ view: 'side', lookToken: data.lookToken, reference: PHOTO }), signedIn);
     expect(await ledger().balance(ME.sub)).toEqual({ freeUsed: 1, credits: 0 });

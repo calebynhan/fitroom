@@ -30,7 +30,8 @@ How each entry was checked:
 
 Build-time flags (set in the shell before `npm run dev` / `npm run build`, or in Vercel): `VITE_PHOTO_ENGINE=openai`
 (paid generator; unset = free try-on), `VITE_TRYON_SPACE=<owner>/<name>` (our Space first), `VITE_HEM_LOCK=0`,
-`VITE_SLEEVE_LOCK=0`, `VITE_WIDTH_LOCK=0`, `VITE_PRESET_HEM=0` (the top pass sees the own top at its own length), `VITE_CHATGPT_PLUGIN_URL=https://...`. Server flags are read at runtime from
+`VITE_SLEEVE_LOCK=0`, `VITE_WIDTH_LOCK=0`, `VITE_PRESET_HEM=0` (the top pass sees the own top at its own length),
+`VITE_CHATGPT_PLUGIN_URL=https://...`, `VITE_RACK=1` (the rack, only with `VITE_TRYON_URL`). Server flags are read at runtime from
 `../.env.local` by vite dev (list: CLAUDE.md, Env).
 
 What the browser keeps (checked after a full session: no image data in localStorage, sessionStorage or IndexedDB):
@@ -429,7 +430,7 @@ Tests: `analytics.test.ts`.
 
 **Reach:** only when the server has `GOOGLE_CLIENT_ID` and `SESSION_SECRET` (32+ chars) and a ledger (in memory under
 vite dev). Then: a "Sign in" chip in the header (`a.account-chip` -> `#account`), a "Your account" rail section, a
-line under the checklist ("Sign in to try it on. Your first 5 try-ons are free."), and pressing "Try It On" signed
+line under the checklist ("Sign in to try it on. Your first 8 try-ons are free."), and pressing "Try It On" signed
 out opens the dialog "Sign in to try it on" instead of running.
 
 **Control:**
@@ -438,7 +439,7 @@ out opens the dialog "Sign in to try it on" instead of running.
   `BILLING_DISABLED=1` turns it all off; `FREE_LOOKS`, `PACK_LOOKS`, `PACK_PRICE_CENTS` set the numbers.
 - Dialog: `.account-dialog` (`role="dialog"`, title `#account-dialog-title`: "Sign in to try it on", "More try-ons",
   "Finish paying in the new tab", "Thank you", "Payment cancelled"); "Close" or Escape.
-- Rail: `#account` ("Buy 20 · $4.99", "Signed in as …", "Sign out"). Notes: `CreditNote` ("Uses 1 of your 5 free
+- Rail: `#account` ("Buy 20 · $4.99", "Signed in as …", "Sign out"). Notes: `CreditNote` ("Uses 1 of your 8 free
   try-ons.").
 - Stripe's return: `/?checkout=done&session_id=…` (confirmed, then stripped).
 - State-changing POSTs need `Content-Type: application/json` and no cross-site `Sec-Fetch-Site` (403 otherwise).
@@ -494,6 +495,96 @@ deployments sit behind Vercel Authentication. No selling or upsell wording in an
 **Checked:** [browser/HTTP] against vite dev: GET, `tools/list` (three tools), `recommend_size` for the Crew Neck T
 at 178 cm / 72 kg (M, same advice as the website), stats 404, OAuth metadata 404 off and 200 on. [not checked]
 inside ChatGPT, `try_on` (no FASHN key; `api/mcp.test.ts`).
+
+## The rack (behind `VITE_RACK=1`)
+
+**Reach:** a build with `VITE_RACK=1` and `VITE_TRYON_URL` set (our own try-on server; without one the flag stays off and
+today's flow shows). `/` opens "Pick a store" instead of today's page. Design: docs/design/rack/ (copies of the
+approved Claude Design canvas: phone and desktop prototypes, states, flow spec, decisions). Built so far (steps 1-2 of
+4): the store list; a store's grid (tabs by kind when it has two or more, colour swatches, + adds a piece in that
+colour, a tick takes it off; "Not yet" on a piece with no photo); a link-only store (paste a product link, Add); the
+rack (up to 12, × removes); You (photo, height, weight, chest or bust, units, "Size me as"); "Try on n · time" (it
+goes to You and focuses what is missing until the photo and height + weight are in); the wall: one try-on at a time,
+each piece alone, results as they finish (the likely size on each), Stop / Resume, Next on a queued piece, Retry on
+one that didn't work, + to add more (added pieces join the line). Step 3: a done card opens its piece (the photo at
+the size to buy, hem-locked for tees and sweaters; "Your size: M" or "Likely M"; size chips; three fit rows; "Buy M ·
+$price"; Compare when two or more are done; "Wear with" / "Wear under": the other slot's done pieces, one tap puts
+that look first in line and the top's finished pass is reused, so it costs one pass; ♡ Keep; Remove), Compare (two
+photos side by side, the first fit row of each), the kept list (Buy per piece, Total, Share = the `?rack=` link, Save
+photos, "Photos go when you close this tab."). Step 4, paid try-ons (when they are on): each piece, and each Wear with
+look, is one look, charged as its try-on starts and given back if it makes no photo; under "Try on n · time" the line
+"Uses 3 of your 8 free try-ons" (or "Uses your 2 free try-ons + 1 from a pack", "Enough try-ons for 2 of 3", "No
+try-ons left", "Sign in for 8 free try-ons"); a refused charge stops the line with that piece back at the front: the
+wall reads "No try-ons left" with the pack's button ("20 for $4.99", Stripe Checkout as on today's page) or "Sign in",
+the toast says so, and the line carries on by itself once the account can pay.
+
+**Control:**
+- Which screen: `.rk-app[data-view]` = `stores`, `store` (a store with a catalogue), `links` (a link-only store),
+  `rack`, `you`, `wall`, `piece`, `compare`, `kept`; `data-run` = `none` / `running` / `stopped` / `done`; `data-wide`
+  (900 px and up: main + aside "Your fitting room", no rack or You screens of their own).
+- Store grid: add `getByRole('button', { name: /^Add <name>, <colour> to the rack$/ })` (then `Take ... off the
+  rack`), colours `getByRole('radio', { name: '<colour>' })` in the radiogroup "<name> colour", tabs `role=tab` in
+  "Kind". The grid is `ul.rk-grid`; every card's photo loads at once (no lazy loading), so the network fixtures hold
+  them all.
+- Rack: the header's `Rack, n pieces`; rows `Remove <name>`. Stored in localStorage `fitroom.rack.v1` (pieces with
+  their catalog item; photos never). A fresh profile (no height or weight) starts in cm · kg.
+- You: `#rk-photo-input` (file), `[data-photo=ready|loading|none]`, textboxes `Height`, `Weight`, `Chest`/`Bust`;
+  radios `cm · kg` / `in · lb`, `Men's` / `Women's`.
+- Wall: `li[data-card=<item id>.<colour code>][data-name][data-state=done|cur|queued|failed|notTried]`; a done card's
+  `img` is the hem-locked photo at the likely size (`useShown`). Buttons `Stop`, `Resume`, `Next`, `Retry`,
+  `Add pieces`; the header pill `n/N · time` while running, `On you` after.
+- Piece (web/src/rack/Piece.tsx): open from the wall with `getByRole('button', { name: 'Open <name>' })` (a look: `Open
+  <first two words> + <first two words>`); the title is `#rk-piece-title` (h1 on phones, h2 in the desktop rail, which
+  closes with `Close`); `Keep` / `Kept` (aria-pressed), `Save photo` (a download), the radiogroup `Size` (radios
+  `<size>` and `<size>, your size`; a pick is stored as the piece's `size`), `Buy <size> · $<price>` links, `Compare`,
+  `Wear with <name>, <colour>` thumbnails, `Remove`. Back on phones: `[data-back]`.
+- Kept: the wall's `Kept · n` (phones) or the desktop rail when no piece is open; rows `li[data-kept=<key>]` with
+  `Open <name>`, `Buy <size>`; `Share` (clipboard or the share sheet; toast "Link copied"), `Save photos` (one download
+  per photo, 300 ms apart). Kept keys in localStorage `fitroom.kept.v1`, dropped with the photo.
+- Links: `/?rack=<id>.<colour>[.<size>]~...` (CLAUDE.md, Contracts, "Rack link"); an outfit link `?top=&bottom=` opens as
+  its pieces. Toast "N pieces from a link" on the rack screen.
+- The line (web/src/rack/line.ts) and the runner (runner.ts): `runnerState()` (the active piece, whether it was
+  cancelled, whether it waits for the tab), `setPieceRunner` (tests). Each piece runs as the outfit of that piece
+  alone through `makeTryOnLook`, so its look key, cache and charge are the try-on's own.
+- Stores: `getByRole('button', { name: 'UNIQLO', exact: true })`. The list is data: `/catalogs/index.json`
+  (`{ brands: [{ key, brand, file, items }] }`, from the catalogue work in another branch), else UNIQLO's
+  `/catalog.json`; then every link-only brand in `BRAND_NAMES` (api/_lib/brands/hosts.ts). A new catalogue file or
+  brand shows without code changes.
+- Paid try-ons: the free line is `.rk-bar-note` under the Try on button (web/src/rack/pay.ts `freeLineFor`); the
+  paywall is `.rk-app[data-run="stopped"]` with the heading "No try-ons left" (or "Sign in") and the button "20 for
+  $4.99" (or "Sign in"); `useRack.getState().paywall` = `buy` | `signin` | null. The sign-in, waiting and thanks
+  dialogs are today's `.account-dialog` ("Your try-ons carry on." in the rack). In verify, billing is mocked per
+  context (web/e2e/lib/billing-mock.mjs: `GET /api/account`, `POST /api/credits`; `out = true` refuses the next charge).
+- Back: `[data-back]`. Product and brand names carry `data-catalog` (not counted as words).
+
+**Traps:** vite dev serves index.html for a missing `/catalogs/index.json`, so the list checks the content type and
+falls back to UNIQLO. verify starts a second vite (port 5181, `node_modules/.vite-rack`) with the flag on and a mocked
+try-on server at `https://tryon.fitroom.test/`. The mock answers every tops pass with its one recorded result (a black
+tee, whatever the garment) and, for the rack only (`bottomsUnchanged`), every bottoms pass with the photo unchanged:
+the recorded result would put a black tee on a trousers-only try-on. So the wall's photos show the flow, not the
+garments; the real model is `verify --server`. Stop, Next-away or Remove while a try-on is still being charged can't
+cancel it (the try-on's `cancelTryOn` only aborts a running pass): it finishes, makes its photo (and keeps its
+charge), the rack ignores its result, and the piece's next run reuses that photo for free. Changing or removing the
+photo drops the line ("Photo removed, and its try-ons") and the kept list. Line keys are pieces (`<id>.<colour>`) or
+looks (`<top key>+<bottom key>`); a wall card's `data-card` is that key. Removing a piece removes the looks made with
+it. The mock answers a look's bottoms pass with the photo unchanged, so a mocked look shows the top only. A try-on that fails while the tab is hidden is tried again
+when the tab is back, not shown as "Didn't work". The wake lock (screen stays on) is held only while the line runs.
+A refused charge (gate.ts `admit` opens the account dialog and makeTryOnLook returns with no photo) is read by the runner
+from that dialog, so a piece that fails for another reason while a dialog happens to open would read as the paywall:
+the line stops instead of "Didn't work", and Resume / the account changing carries on. The buy dialog is closed in the
+rack (the wall carries the pack's button); the sign-in dialog stays, since signing in is in it. The "Out of free GPU"
+caveats of today's page are hidden with our own server (`METERED` false), there and in the rack.
+
+**Checked:** [verify] the rack journey on three devices (`<device>-rack-NN-*.png`): stores, a store's grid with three
+pieces added, You, the first result (9 taps, ~3 s mocked), all three in rack order one pass apart and never two at
+once, open a piece (its caption "Hem, sleeves and width at M": what the locks set, as in today's flow; the
+shoulder lock's width counts too, `RACK_GATES.pieceCaption`), keep it, the kept list; words and a way forward on every screen (web/e2e/lib/rack-journey.mjs
+`RACK_REQUIRED`: all eight steps; billing mocked: "Uses 3 of your 8 free try-ons", three charges, none given back,
+then "out of try-ons": a Wear with refused, the line stopped, "No try-ons left" in view, "20 for $4.99", no "Didn't
+work", the dialog closed). [verify --server] the same on Pixel 7 against tryon-server/server.py `--fake --no-cache` (a real
+gradio server). [formal] `npm run formal`, formal/rack/RackQueue.tla. [unit] web/src/rack/line.test.ts,
+runner.test.ts (order, Stop/Resume, a cancelled run waited for, Next, a photo change, a hidden tab, a look, a key whose
+pieces are gone, a refused charge stops the line, carrying on once the account can pay), pay.test.ts (the free line), rack.test.ts (Wear with, remove with its looks, keep, sizes), link.test.ts (`?rack=` round trip).
 
 ## Try-on eval page (dev only)
 
